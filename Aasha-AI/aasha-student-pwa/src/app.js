@@ -165,6 +165,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderStudentDoubtJournalCard(cohortSummary)}
       ${renderTeacherDoubtBroadcastCard(cohortSummary)}
       ${renderOfflinePeerArenaChallengeCard(cohortSummary)}
+      ${renderOfflinePeerChallengeAcceptanceCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -3684,6 +3685,50 @@ export function renderOfflinePeerArenaChallengeCard(stateOrSummary = {}) {
       </header>
       <p style="margin:0;font-size:0.86rem;color:#581c87;">
         Invite Code: <code>${inv.inviteCode}</code> • Target Mastery: <strong>${inv.targetScorePct}%</strong> • 60fps Offline LAN/QR Duel Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+
+// Phase G96: Offline Student Peer Challenge Acceptance & Score Merge
+export function mergeOfflinePeerChallengeResult(stateOrSummary = {}) {
+  const inviteCode = String(stateOrSummary.inviteCode || "ARENA-SCI_CH08-60FPS").trim();
+  const challengerId = String(stateOrSummary.challengerId || "STU-CHALLENGER").trim();
+  const responderId = String(stateOrSummary.responderId || stateOrSummary.studentId || "STU-RESPONDER").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
+  const challengerScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.challengerScorePct ?? 85)));
+  const responderScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.responderScorePct ?? 90)));
+  const winnerId = responderScorePct > challengerScorePct
+    ? responderId
+    : challengerScorePct > responderScorePct
+      ? challengerId
+      : "TIE";
+  const xpDelta = responderScorePct > challengerScorePct ? 40 : challengerScorePct > responderScorePct ? 15 : 25;
+  return {
+    ok: true,
+    inviteCode,
+    challengerId,
+    responderId,
+    chapterId,
+    challengerScorePct,
+    responderScorePct,
+    winnerId,
+    xpDelta,
+    offlineOnly: true,
+  };
+}
+
+export function renderOfflinePeerChallengeAcceptanceCard(stateOrSummary = {}) {
+  const m = mergeOfflinePeerChallengeResult(stateOrSummary);
+  return `
+    <section id="offline-peer-challenge-acceptance-card" aria-label="Offline Peer Challenge Acceptance & Score Merge"
+             style="padding:14px;border-radius:14px;background:#ecfeff;border:1px solid #22d3ee;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#155e75;">🏆 ऑफ़लाइन सहपाठी स्कोर विलय / Peer Challenge Acceptance & Score Merge (G96)</h3>
+      </header>
+      <p style="margin:0;font-size:0.86rem;color:#0e7490;">
+        Invite: <code>${m.inviteCode}</code> • Winner: <strong>${m.winnerId}</strong> • XP: <strong>+${m.xpDelta}</strong> • Offline LAN/QR Scoreboard Merged
       </p>
     </section>
   `.trim();

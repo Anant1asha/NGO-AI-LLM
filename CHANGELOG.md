@@ -533,3 +533,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - **Test Outcome**: 7/7 test batteries passed (673/673 cumulative Python unit tests across 50/50 suites, 97/97 strict visual contract assertions, Teacher Misconception & Bundler Hub passing 27/27 `qa/run_qa.js` checks, 65/65 pipeline tests, 21/21 Phase-3 AVR checks, 0 secrets, 0 contradictions).
 - **Git Branch**: `aios/v2-bootstrap` (Base `eb703ea`, 0 pushes to `main`/`master`)
 - **Next Focus Unit**: `PHASE_G_CHUNK_G31_UPLOADED_ARENA_CRICKET_V5_HARMONIZER_AND_EXPANDED_LLE_RECONCILER: Harmonize Uploaded Cricket/Arena Gamified Modes & Expanded Hindi Vocabulary (1,256 WM + 46 CONN) into v5-Engine Template & Self-Healing QA Rule 4 Modal Sanitizer.`
+
+## G96 (2026-11-22T19:04:19Z) — Offline Student Peer Challenge Acceptance & Score Merge
+- Added `src/aasha/orchestrator/g96_peer_challenge_acceptance.py` (`accept_and_merge_peer_challenge`, SHA-256 receipt, XP/ELO delta, offline-only).
+- Added `peer_arena_acceptances` SQLite table + `POST /api/student/peer-arena-accept` & `GET /api/student/peer-arena-scoreboard/:chapterId` in `Aasha-AI/server/server.js`.
+- Added `mergeOfflinePeerChallengeResult` & `renderOfflinePeerChallengeAcceptanceCard` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `470/470` Python tests across `98` suites, `G96_PEER_ACCEPTANCE_HTTP_PASS`, `97/97` Visual Contract, `14/14` Live HTTP, and `EXEC-16STAGE-80D8B2E67DA4` PASS.

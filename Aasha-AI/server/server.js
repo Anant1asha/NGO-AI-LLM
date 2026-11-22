@@ -2951,6 +2951,98 @@ export function buildServer() {
     return { status: 'ok', chapterId, count: challenges.length, challenges };
   });
 
+  // Phase G96: Offline Student Peer Challenge Acceptance & Score Merge
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS peer_arena_acceptances (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      invite_code TEXT NOT NULL,
+      challenger_id TEXT NOT NULL,
+      responder_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      genre_id TEXT NOT NULL,
+      challenger_score_pct REAL NOT NULL DEFAULT 85,
+      responder_score_pct REAL NOT NULL,
+      winner_id TEXT NOT NULL,
+      xp_delta INTEGER NOT NULL DEFAULT 25,
+      acceptance_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/peer-arena-accept', async (request, reply) => {
+    const body = request.body || {};
+    const inviteCode = String(body.inviteCode || '').trim();
+    const responderId = String(body.responderId || '').trim();
+    if (!inviteCode || !responderId) {
+      return reply.code(400).send({ error: 'inviteCode and responderId are required' });
+    }
+    const existingChallenge = db.prepare(
+      `SELECT challenger_id AS challengerId, chapter_id AS chapterId, genre_id AS genreId, target_score_pct AS targetScorePct
+       FROM peer_arena_challenges WHERE invite_code = ?`
+    ).get(inviteCode);
+
+    const challengerId = String(body.challengerId || existingChallenge?.challengerId || 'STU-PEER').trim();
+    const chapterId = String(body.chapterId || existingChallenge?.chapterId || 'NCERT-G08-SCI-CH08').trim();
+    const genreId = String(body.genreId || existingChallenge?.genreId || 'GENRE-CRICKET-STRATEGY-ARENA').trim();
+    const challengerScorePct = Math.max(0, Math.min(100, Number(body.challengerScorePct ?? existingChallenge?.targetScorePct ?? 85)));
+    const responderScorePct = Math.max(0, Math.min(100, Number(body.responderScorePct ?? 0)));
+
+    if (challengerId === responderId) {
+      return reply.code(400).send({ error: 'SELF_CHALLENGE_NOT_ALLOWED' });
+    }
+
+    let winnerId = 'TIE';
+    let xpDelta = 25;
+    if (responderScorePct > challengerScorePct) {
+      winnerId = responderId;
+      xpDelta = 40;
+    } else if (challengerScorePct > responderScorePct) {
+      winnerId = challengerId;
+      xpDelta = 15;
+    }
+
+    const createdAt = new Date().toISOString();
+    const acceptanceSha256 = crypto.createHash('sha256')
+      .update(`${inviteCode}|${challengerId}|${responderId}|${chapterId}|${challengerScorePct}|${responderScorePct}|${winnerId}`, 'utf-8')
+      .digest('hex');
+
+    db.prepare(`
+      INSERT INTO peer_arena_acceptances (
+        invite_code, challenger_id, responder_id, chapter_id, genre_id,
+        challenger_score_pct, responder_score_pct, winner_id, xp_delta, acceptance_sha256, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(inviteCode, challengerId, responderId, chapterId, genreId, challengerScorePct, responderScorePct, winnerId, xpDelta, acceptanceSha256, createdAt);
+
+    return {
+      status: 'ok',
+      inviteCode,
+      challengerId,
+      responderId,
+      chapterId,
+      genreId,
+      challengerScorePct,
+      responderScorePct,
+      winnerId,
+      xpDelta,
+      offlineOnly: true,
+      acceptance_sha256: acceptanceSha256,
+    };
+  });
+
+  app.get('/api/student/peer-arena-scoreboard/:chapterId', async (request) => {
+    const chapterId = String(request.params.chapterId || '').trim();
+    const matches = db.prepare(`
+      SELECT invite_code AS inviteCode, challenger_id AS challengerId, responder_id AS responderId,
+             chapter_id AS chapterId, genre_id AS genreId,
+             challenger_score_pct AS challengerScorePct, responder_score_pct AS responderScorePct,
+             winner_id AS winnerId, xp_delta AS xpDelta,
+             acceptance_sha256 AS acceptanceSha256, created_at AS createdAt
+      FROM peer_arena_acceptances WHERE chapter_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(chapterId);
+    return { status: 'ok', chapterId, count: matches.length, matches };
+  });
+
   return app;
 
 

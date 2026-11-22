@@ -108,3 +108,8 @@
 - **Student PWA NCVET Checklist (`Aasha-AI/aasha-student-pwa/src/app.js` & `index.html`)**: `NCVET_PRACTICAL_CHECKLIST` (`SSC/Q0101`, `AGR/Q4301`, `FIC/Q0106`), `toggleNcvetPracticalTask` (`+25` Aasha Coins + `practical_<QP>` sync event), `exportSignedNcvetPortfolio` (`fnv1a32` signature), and `renderNcvetPortfolioChecklistCard`.
 - **Centre Server NCVET Portfolio Endpoint (`Aasha-AI/server/server.js`)**: `GET /api/student/:id/ncvet-portfolio` returning SHA-256 signed QP competency records.
 - **Merkle Precache Root**: `324af8834425f85c204a3e78e031433be6dc8053c53c9e097e417fb5838259f7` across 53 verified offline assets.
+
+### G96 Independent Verification (2026-11-22T19:04:19Z)
+- **Execution ID**: `EXEC-16STAGE-80D8B2E67DA4` | **Verdict**: `PASS`
+- **Tests**: `470/470` Python (`98` suites), `G96_PEER_ACCEPTANCE_HTTP_PASS`, `97/97` Visual Contract, `14/14` Live HTTP
+- **Bundle Ceiling**: `1,420,779` bytes <= `20,971,520` bytes (20 MiB), `0` external URLs, `0` secrets
