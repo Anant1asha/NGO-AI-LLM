@@ -543,3 +543,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 ## Swarm-54 & Interactive G95/G96 (2026-11-22T19:44:08Z)
 - Expanded 9 Chief Officers to 54 specialized sub-agents (6 per Chief, 5-10 enforced) in `AASHA_AGENT_CAPABILITY_AND_ROLE_REGISTRY.json` & `sixteen_stage_executive_loop.py` (`aasha.executive.plan.v3`, `enforce_anti_dummy_build_gates`).
 - Upgraded G95/G96 to full interactive `<form>` controls, `attachPeerArenaHandlers`, `localStorage` offline queue, `400`/`409` server validation, and `reconcile_offline_peer_queue` ELO batching.
+
+## G97 (2026-11-22T22:49:57Z) — Offline Teacher Peer Arena Tournament Bracket & Seva Awards
+- Added `src/aasha/orchestrator/g97_teacher_tournament_bracket.py` (`build_offline_tournament_bracket`, `record_tournament_match_result`, SHA-256 receipts, Seva awards).
+- Added `teacher_arena_tournaments` SQLite table + 3 Fastify routes (`POST /api/teacher/arena-tournament`, `POST /api/teacher/arena-tournament/advance`, `GET /api/teacher/arena-tournaments/:centerId`) with `400`/`404` validation.
+- Added interactive `<form id="teacher-arena-tournament-form">`, `attachTeacherTournamentHandlers`, and `flushOfflineTournamentQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

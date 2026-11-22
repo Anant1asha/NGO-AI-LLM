@@ -166,6 +166,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherDoubtBroadcastCard(cohortSummary)}
       ${renderOfflinePeerArenaChallengeCard(cohortSummary)}
       ${renderOfflinePeerChallengeAcceptanceCard(cohortSummary)}
+      ${renderTeacherArenaTournamentCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -3844,6 +3845,112 @@ export function attachPeerArenaHandlers(rootDoc = globalThis.document, fetchImpl
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflinePeerArenaQueue(fetchImpl, storageImpl, apiBase);
       if (acceptStatus) acceptStatus.textContent = `Synced ${out.synced} queued matches (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G97: Interactive Offline Teacher Peer Arena Tournament Bracket & Awards
+const TEACHER_TOURNAMENT_QUEUE_KEY = "aasha_teacher_tournament_queue";
+
+export function buildTeacherArenaTournamentSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-DEFAULT").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
+  const participants = Array.isArray(stateOrSummary.participants) && stateOrSummary.participants.length >= 2
+    ? stateOrSummary.participants
+    : ["STU-01", "STU-02", "STU-03"];
+  return {
+    ok: true,
+    centerId,
+    chapterId,
+    participants,
+    participantCount: participants.length,
+    offlineOnly: true,
+  };
+}
+
+export function renderTeacherArenaTournamentCard(stateOrSummary = {}) {
+  const t = buildTeacherArenaTournamentSummary(stateOrSummary);
+  return `
+    <section id="teacher-arena-tournament-card" aria-label="Teacher Peer Arena Tournament Bracket"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:1px solid #facc15;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#854d0e;">🥇 शिक्षक कक्षा एरीना टूर्नामेंट / Teacher Arena Tournament Bracket (G97)</h3>
+      </header>
+      <form id="teacher-arena-tournament-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${t.centerId}" aria-label="Center ID" required />
+        <input name="chapterId" value="${t.chapterId}" aria-label="Chapter ID" required />
+        <input name="participantsCsv" value="${t.participants.join(",")}" aria-label="Participants CSV" required />
+        <button type="submit">Create Tournament Bracket</button>
+        <button id="teacher-tournament-sync-btn" type="button">Sync Offline Brackets</button>
+      </form>
+      <p id="teacher-arena-tournament-status" style="margin:8px 0 0;font-size:0.86rem;color:#713f12;">
+        Center: <code>${t.centerId}</code> • Participants: <strong>${t.participantCount}</strong> • Offline Classroom Bracket & Seva Awards Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineTournamentQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(TEACHER_TOURNAMENT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(TEACHER_TOURNAMENT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachTeacherTournamentHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("teacher-arena-tournament-form");
+  const statusEl = rootDoc.getElementById("teacher-arena-tournament-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const participants = String(form.elements.participantsCsv.value || "")
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      const payload = {
+        centerId: form.elements.centerId.value,
+        chapterId: form.elements.chapterId.value,
+        participants,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/arena-tournament`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Tournament Created: ${data.tournamentId}`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(TEACHER_TOURNAMENT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/arena-tournament", payload });
+          storageImpl.setItem(TEACHER_TOURNAMENT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Tournament queued offline for Centre sync.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("teacher-tournament-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineTournamentQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} tournament brackets (${out.remaining} remaining).`;
     });
   }
   return true;

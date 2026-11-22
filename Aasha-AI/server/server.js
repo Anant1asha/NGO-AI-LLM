@@ -3055,6 +3055,84 @@ export function buildServer() {
     return { status: 'ok', chapterId, count: matches.length, totalMatches: matches.length, topScorer, matches };
   });
 
+  // Phase G97: Offline Teacher Peer Arena Tournament Bracket & Seva Awards
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS teacher_arena_tournaments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tournament_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      genre_id TEXT NOT NULL,
+      participants_json TEXT NOT NULL,
+      matches_json TEXT NOT NULL,
+      champion_id TEXT,
+      tournament_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/arena-tournament', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim();
+    const chapterId = String(body.chapterId || '').trim();
+    const rawParticipants = Array.isArray(body.participants) ? body.participants : [];
+    const participants = [...new Set(rawParticipants.map((p) => String(p || '').trim()).filter(Boolean))];
+    if (!centerId || !chapterId || participants.length < 2) {
+      return reply.code(400).send({ error: 'MIN_TWO_UNIQUE_PARTICIPANTS_REQUIRED' });
+    }
+    const genreId = String(body.genreId || 'GENRE-CRICKET-STRATEGY-ARENA').trim();
+    const matches = [];
+    for (let i = 0, m = 1; i < participants.length; i += 2, m += 1) {
+      const p1 = participants[i];
+      const p2 = participants[i + 1] || 'BYE';
+      matches.push({ matchId: `M${m}`, round: 1, playerA: p1, playerB: p2, winnerId: p2 === 'BYE' ? p1 : null });
+    }
+    const tournamentId = `TOURN-${centerId.slice(0, 6).toUpperCase()}-${chapterId.slice(0, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
+    const createdAt = new Date().toISOString();
+    const tournamentSha256 = crypto.createHash('sha256')
+      .update(`${tournamentId}|${centerId}|${chapterId}|${participants.join(',')}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO teacher_arena_tournaments
+        (tournament_id, center_id, chapter_id, genre_id, participants_json, matches_json, champion_id, tournament_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)
+    `).run(tournamentId, centerId, chapterId, genreId, JSON.stringify(participants), JSON.stringify(matches), tournamentSha256, createdAt);
+    return { status: 'ok', tournamentId, centerId, chapterId, genreId, participants, matches, offlineOnly: true, tournament_sha256: tournamentSha256 };
+  });
+
+  app.post('/api/teacher/arena-tournament/advance', async (request, reply) => {
+    const body = request.body || {};
+    const tournamentId = String(body.tournamentId || '').trim();
+    const matchId = String(body.matchId || '').trim();
+    const winnerId = String(body.winnerId || '').trim();
+    const row = db.prepare(`SELECT * FROM teacher_arena_tournaments WHERE tournament_id = ?`).get(tournamentId);
+    if (!row) {
+      return reply.code(404).send({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    const matches = JSON.parse(row.matches_json || '[]');
+    const target = matches.find((m) => m.matchId === matchId);
+    if (!target || (winnerId !== target.playerA && winnerId !== target.playerB)) {
+      return reply.code(400).send({ error: 'INVALID_MATCH_OR_WINNER' });
+    }
+    target.winnerId = winnerId;
+    const allDone = matches.every((m) => Boolean(m.winnerId));
+    const championId = allDone ? winnerId : row.champion_id;
+    db.prepare(`UPDATE teacher_arena_tournaments SET matches_json = ?, champion_id = ? WHERE tournament_id = ?`)
+      .run(JSON.stringify(matches), championId, tournamentId);
+    return { status: 'ok', tournamentId, matchId, winnerId, championId, matches };
+  });
+
+  app.get('/api/teacher/arena-tournaments/:centerId', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const rows = db.prepare(`
+      SELECT tournament_id AS tournamentId, center_id AS centerId, chapter_id AS chapterId,
+             genre_id AS genreId, champion_id AS championId, tournament_sha256 AS tournamentSha256, created_at AS createdAt
+      FROM teacher_arena_tournaments WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: rows.length, tournaments: rows };
+  });
+
   return app;
 
 
