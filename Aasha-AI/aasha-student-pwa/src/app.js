@@ -3659,7 +3659,9 @@ export function renderTeacherDoubtBroadcastCard(stateOrSummary = {}) {
 }
 
 
-// Phase G95: Offline Student Peer Challenge & Arena Invite
+// Phase G95 & G96: Interactive Offline-Queued Peer Arena Challenge & Score Merge
+const PEER_ARENA_QUEUE_KEY = "aasha_peer_arena_queue";
+
 export function buildOfflinePeerArenaInvite(stateOrSummary = {}) {
   const challengerId = String(stateOrSummary.challengerId || stateOrSummary.studentId || "STU-DEFAULT").trim();
   const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
@@ -3671,7 +3673,7 @@ export function buildOfflinePeerArenaInvite(stateOrSummary = {}) {
     chapterId,
     targetScorePct,
     inviteCode,
-    offlineOnly: true
+    offlineOnly: true,
   };
 }
 
@@ -3683,15 +3685,20 @@ export function renderOfflinePeerArenaChallengeCard(stateOrSummary = {}) {
       <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <h3 style="margin:0;font-size:1rem;color:#6b21a8;">🎮 ऑफ़लाइन सहपाठी एरीना चुनौती / Offline Peer Arena Challenge (G95)</h3>
       </header>
-      <p style="margin:0;font-size:0.86rem;color:#581c87;">
+      <form id="peer-arena-challenge-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="challengerId" value="${inv.challengerId}" aria-label="Challenger ID" required />
+        <input name="chapterId" value="${inv.chapterId}" aria-label="Chapter ID" required />
+        <input name="genreId" value="GENRE-CRICKET-STRATEGY-ARENA" aria-label="Genre ID" />
+        <input name="targetScorePct" type="number" min="50" max="100" value="${inv.targetScorePct}" aria-label="Target Score %" />
+        <button type="submit">Create Offline Invite</button>
+      </form>
+      <p id="peer-arena-challenge-status" style="margin:8px 0 0;font-size:0.86rem;color:#581c87;">
         Invite Code: <code>${inv.inviteCode}</code> • Target Mastery: <strong>${inv.targetScorePct}%</strong> • 60fps Offline LAN/QR Duel Ready
       </p>
     </section>
   `.trim();
 }
 
-
-// Phase G96: Offline Student Peer Challenge Acceptance & Score Merge
 export function mergeOfflinePeerChallengeResult(stateOrSummary = {}) {
   const inviteCode = String(stateOrSummary.inviteCode || "ARENA-SCI_CH08-60FPS").trim();
   const challengerId = String(stateOrSummary.challengerId || "STU-CHALLENGER").trim();
@@ -3727,9 +3734,117 @@ export function renderOfflinePeerChallengeAcceptanceCard(stateOrSummary = {}) {
       <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <h3 style="margin:0;font-size:1rem;color:#155e75;">🏆 ऑफ़लाइन सहपाठी स्कोर विलय / Peer Challenge Acceptance & Score Merge (G96)</h3>
       </header>
-      <p style="margin:0;font-size:0.86rem;color:#0e7490;">
-        Invite: <code>${m.inviteCode}</code> • Winner: <strong>${m.winnerId}</strong> • XP: <strong>+${m.xpDelta}</strong> • Offline LAN/QR Scoreboard Merged
+      <form id="peer-arena-accept-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="inviteCode" value="${m.inviteCode}" aria-label="Invite Code" required />
+        <input name="challengerId" value="${m.challengerId}" aria-label="Challenger ID" required />
+        <input name="challengerScorePct" type="number" min="0" max="100" value="${m.challengerScorePct}" aria-label="Challenger Score %" />
+        <input name="responderId" value="${m.responderId}" aria-label="Responder ID" required />
+        <input name="responderScorePct" type="number" min="0" max="100" value="${m.responderScorePct}" aria-label="Responder Score %" />
+        <input name="chapterId" value="${m.chapterId}" aria-label="Chapter ID" required />
+        <button type="submit">Accept & Merge Score</button>
+        <button id="peer-arena-sync-queue-btn" type="button">Sync Offline Queue</button>
+      </form>
+      <p id="peer-arena-accept-status" style="margin:8px 0 0;font-size:0.86rem;color:#0e7490;">
+        Invite: <code>${m.inviteCode}</code> • Winner: <strong>${m.winnerId}</strong> • XP: <strong>+${m.xpDelta}</strong> • Offline LAN/QR Scoreboard Ready
       </p>
     </section>
   `.trim();
+}
+
+export async function flushOfflinePeerArenaQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PEER_ARENA_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok || res.status === 409) {
+        synced += 1;
+      } else {
+        remaining.push(item);
+      }
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PEER_ARENA_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachPeerArenaHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const enqueue = (endpoint, payload) => {
+    if (!storageImpl) return;
+    const queue = JSON.parse(storageImpl.getItem(PEER_ARENA_QUEUE_KEY) || "[]");
+    queue.push({ endpoint, payload });
+    storageImpl.setItem(PEER_ARENA_QUEUE_KEY, JSON.stringify(queue));
+  };
+
+  const challengeForm = rootDoc.getElementById("peer-arena-challenge-form");
+  const challengeStatus = rootDoc.getElementById("peer-arena-challenge-status");
+  if (challengeForm) {
+    challengeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        challengerId: challengeForm.elements.challengerId.value,
+        chapterId: challengeForm.elements.chapterId.value,
+        genreId: challengeForm.elements.genreId.value,
+        targetScorePct: Number(challengeForm.elements.targetScorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/peer-arena-challenge`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (challengeStatus) challengeStatus.textContent = `Invite Ready: ${data.inviteCode}`;
+      } catch {
+        enqueue("/api/student/peer-arena-challenge", payload);
+        if (challengeStatus) challengeStatus.textContent = "Queued offline for LAN/Centre sync.";
+      }
+    });
+  }
+
+  const acceptForm = rootDoc.getElementById("peer-arena-accept-form");
+  const acceptStatus = rootDoc.getElementById("peer-arena-accept-status");
+  if (acceptForm) {
+    acceptForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        inviteCode: acceptForm.elements.inviteCode.value,
+        challengerId: acceptForm.elements.challengerId.value,
+        challengerScorePct: Number(acceptForm.elements.challengerScorePct.value),
+        responderId: acceptForm.elements.responderId.value,
+        responderScorePct: Number(acceptForm.elements.responderScorePct.value),
+        chapterId: acceptForm.elements.chapterId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/peer-arena-accept`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (acceptStatus) acceptStatus.textContent = `Merged Winner: ${data.winnerId} (+${data.xpDelta} XP)`;
+      } catch {
+        enqueue("/api/student/peer-arena-accept", payload);
+        if (acceptStatus) acceptStatus.textContent = "Match queued offline for Centre Server merge.";
+      }
+    });
+  }
+
+  const syncBtn = rootDoc.getElementById("peer-arena-sync-queue-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflinePeerArenaQueue(fetchImpl, storageImpl, apiBase);
+      if (acceptStatus) acceptStatus.textContent = `Synced ${out.synced} queued matches (${out.remaining} remaining).`;
+    });
+  }
+  return true;
 }

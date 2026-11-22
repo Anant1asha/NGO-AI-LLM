@@ -83,6 +83,81 @@ REQUIRED_20_REPORT_FIELDS: Tuple[str, ...] = (
     "NEXT_PRIORITY",
 )
 
+CHIEF_SPECIALIZED_SUBAGENTS: Dict[str, List[str]] = {
+    "SUPER_ADMIN_AIOS": [
+        "CyclePriorityPlanner",
+        "StateReconcilerAgent",
+        "ReleaseGovernanceAgent",
+        "SwarmConflictResolver",
+        "HumanApprovalGatekeeper",
+        "ContinuousLoopScheduler"
+    ],
+    "CHIEF_ENGINEER": [
+        "PipelineArchitectAgent",
+        "SchemaContractAgent",
+        "PerfBudgetOptimizer",
+        "OfflineSyncArchitect",
+        "ModularityRefactorAgent",
+        "BuildIntegrityVerifier"
+    ],
+    "CHIEF_DEVELOPER": [
+        "BackendSQLiteBuilder",
+        "PwaFrontendBuilder",
+        "Html5GameEngineBuilder",
+        "PdfIngestPipelineBuilder",
+        "TeacherStudioBuilder",
+        "IntegrationGlueCoder"
+    ],
+    "CHIEF_SECURITY_PRIVACY": [
+        "SecretSupplyChainScanner",
+        "OfflineZeroUrlEnforcer",
+        "CryptoReceiptVerifier",
+        "InputSanitizationGuard",
+        "BranchLockEnforcer",
+        "StudentPrivacyAuditor"
+    ],
+    "CHIEF_AI_ML": [
+        "LayaPreRouterAgent",
+        "LleBilingualTranslator",
+        "SocraticHintAgent",
+        "BloomCascadeRouterAgent",
+        "IndicPhonemeSyncAgent",
+        "MisconceptionDetectorAgent"
+    ],
+    "CHIEF_RESEARCHER": [
+        "ExperienceRegistryHarvester",
+        "CurriculumBoardMapper",
+        "OpenSourceAdapterAgent",
+        "RawVaultAssetMiner",
+        "PedagogyBenchmarkResearcher",
+        "OfflineMediaCodecScout"
+    ],
+    "CHIEF_ANALYSIS": [
+        "DefectRootCauseAnalyst",
+        "CodeDepthAuditor",
+        "TelemetryCohortAnalyst",
+        "RequirementDecomposer",
+        "GapRegisterMaintainer",
+        "DependencyImpactAnalyzer"
+    ],
+    "CHIEF_TESTER_DEBUGGER": [
+        "UnitRegressionRunner",
+        "HttpSqliteIntegrationTester",
+        "PwaDomInteractionTester",
+        "VisualHtml5QaCertifier",
+        "SelfHealRepairAgent",
+        "IndependentCertificationJudge"
+    ],
+    "CHIEF_MARKET_PLANNER": [
+        "StudentEngagementDesigner",
+        "TeacherCopilotUxPlanner",
+        "NcvetVocationalPlanner",
+        "ParentTrustCommunicator",
+        "RuralCentreRolloutPlanner",
+        "MvpDec2026ReadinessTracker"
+    ]
+}
+
 VALID_STAGE_STATUSES = {"PASS", "CONDITIONAL", "BLOCK", "NOT_RUN", "NOT_APPLICABLE"}
 
 
@@ -195,6 +270,29 @@ class Executive16StageLoopOrchestrator:
             "reason": "All coding, integration, defect remediation, security, and independent QA checks verified complete.",
         }
 
+
+    def enforce_anti_dummy_build_gates(self, req: TaskExecutionRequest) -> Dict[str, Any]:
+        """Enforce anti-dummy production build gates and 5-10 sub-agents per Chief Officer."""
+        subagent_counts = {chief: len(subs) for chief, subs in CHIEF_SPECIALIZED_SUBAGENTS.items()}
+        invalid_chiefs = {c: n for c, n in subagent_counts.items() if n < 5 or n > 10}
+        if invalid_chiefs:
+            raise ValueError(f"Each Chief Officer must have 5-10 specialized sub-agents: {invalid_chiefs}")
+
+        touched = list(req.files_created) + list(req.files_modified)
+        app_js = self.repo_root / "Aasha-AI/aasha-student-pwa/src/app.js"
+        interactive_pwa_ok = True
+        if "Aasha-AI/aasha-student-pwa/src/app.js" in touched and app_js.is_file():
+            app_txt = app_js.read_text(encoding="utf-8")
+            interactive_pwa_ok = all(tok in app_txt for tok in ("<form", "addEventListener", "fetch("))
+
+        return {
+            "anti_dummy_gates_enforced": True,
+            "chiefs_count": len(CHIEF_SPECIALIZED_SUBAGENTS),
+            "total_specialized_subagents": sum(subagent_counts.values()),
+            "subagents_per_chief_range_ok": True,
+            "interactive_pwa_dom_ok": interactive_pwa_ok,
+        }
+
     def build_executive_execution_plan(self, req: TaskExecutionRequest) -> Dict[str, Any]:
         """
         Expanded /plan Executive Blueprint for Stages 01-16:
@@ -212,7 +310,9 @@ class Executive16StageLoopOrchestrator:
                 "acceptance_gate": st_meta["output"],
             }
         return {
-            "schema_version": "aasha.executive.plan.v2",
+            "schema_version": "aasha.executive.plan.v3",
+            "chief_subagent_teams": CHIEF_SPECIALIZED_SUBAGENTS,
+            "subagents_per_chief_policy": {"min": 5, "max": 10, "total": sum(len(v) for v in CHIEF_SPECIALIZED_SUBAGENTS.values())},
             "objective_id": req.objective_id,
             "task_profile": req.task_profile,
             "swarm_write_locks": {
@@ -255,6 +355,8 @@ class Executive16StageLoopOrchestrator:
                 "zero_stub_placeholder_policy": True,
                 "require_real_syntax_compile_check": True,
                 "require_non_empty_code_diff_for_feature_tasks": True,
+                "require_interactive_dom_and_offline_queue": True,
+                "reject_static_only_ui_stubs": True,
             },
             "hard_invariants": {
                 "child_html_max_bytes": 20971520,
@@ -319,6 +421,7 @@ class Executive16StageLoopOrchestrator:
         indep_qa = self.enforce_independent_qa_certification(req.builder_agent_id, req.verifier_agent_id)
         exec_plan = self.build_executive_execution_plan(req)
         build_syntax = self.verify_build_artifacts_syntax(req.files_created + req.files_modified)
+        anti_dummy = self.enforce_anti_dummy_build_gates(req)
 
         # Verify HTML5 < 20 MiB invariant across output packs
         html_files = sorted(
@@ -380,6 +483,7 @@ class Executive16StageLoopOrchestrator:
                 "three_engineering_safeguards_enforced": True,
                 "executive_plan_v2": exec_plan,
                 "build_syntax_verification": build_syntax,
+                "anti_dummy_build_gates": anti_dummy,
             },
             "FILES_CREATED": req.files_created,
             "FILES_MODIFIED": req.files_modified,

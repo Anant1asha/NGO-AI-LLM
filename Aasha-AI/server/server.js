@@ -2984,11 +2984,20 @@ export function buildServer() {
     const challengerId = String(body.challengerId || existingChallenge?.challengerId || 'STU-PEER').trim();
     const chapterId = String(body.chapterId || existingChallenge?.chapterId || 'NCERT-G08-SCI-CH08').trim();
     const genreId = String(body.genreId || existingChallenge?.genreId || 'GENRE-CRICKET-STRATEGY-ARENA').trim();
-    const challengerScorePct = Math.max(0, Math.min(100, Number(body.challengerScorePct ?? existingChallenge?.targetScorePct ?? 85)));
-    const responderScorePct = Math.max(0, Math.min(100, Number(body.responderScorePct ?? 0)));
-
+    const challengerScorePct = Number(body.challengerScorePct ?? existingChallenge?.targetScorePct ?? 85);
+    const responderScorePct = Number(body.responderScorePct ?? -1);
+    if (!Number.isFinite(challengerScorePct) || !Number.isFinite(responderScorePct) ||
+        challengerScorePct < 0 || challengerScorePct > 100 || responderScorePct < 0 || responderScorePct > 100) {
+      return reply.code(400).send({ error: 'SCORE_OUT_OF_BOUNDS' });
+    }
     if (challengerId === responderId) {
       return reply.code(400).send({ error: 'SELF_CHALLENGE_NOT_ALLOWED' });
+    }
+    const dupCheck = db.prepare(
+      `SELECT id FROM peer_arena_acceptances WHERE invite_code = ? AND responder_id = ?`
+    ).get(inviteCode, responderId);
+    if (dupCheck) {
+      return reply.code(409).send({ error: 'DUPLICATE_CHALLENGE_ACCEPTANCE' });
     }
 
     let winnerId = 'TIE';
@@ -3040,7 +3049,10 @@ export function buildServer() {
       FROM peer_arena_acceptances WHERE chapter_id = ?
       ORDER BY id DESC LIMIT 25
     `).all(chapterId);
-    return { status: 'ok', chapterId, count: matches.length, matches };
+    const topScorer = matches.length
+      ? [...matches].sort((a, b) => b.responderScorePct - a.responderScorePct)[0].responderId
+      : null;
+    return { status: 'ok', chapterId, count: matches.length, totalMatches: matches.length, topScorer, matches };
   });
 
   return app;
