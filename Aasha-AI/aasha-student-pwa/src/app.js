@@ -171,6 +171,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderParentSevaCertificateQrCard(cohortSummary)}
       ${renderG100EcosystemAuditCard(cohortSummary)}
       ${renderSolarCentreWeeklyRollupCard(cohortSummary)}
+      ${renderMultiCentreSolarCompareCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4349,6 +4350,68 @@ export function attachSolarCentreRollupHandlers(rootDoc = globalThis.document, f
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSolarRollupQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} rollups (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G102: Interactive Multi-Centre Solar Federation Compare Card
+export function buildMultiCentreSolarCompareSummary(stateOrSummary = {}) {
+  const weekLabel = String(stateOrSummary.weekLabel || "2026-W47").trim();
+  const centerIds = Array.isArray(stateOrSummary.centerIds) && stateOrSummary.centerIds.length >= 2
+    ? stateOrSummary.centerIds
+    : ["CTR-GN-01", "CTR-NOIDA-02"];
+  return {
+    ok: true,
+    weekLabel,
+    centerIds,
+    centresCount: centerIds.length,
+    offlineOnly: true,
+  };
+}
+
+export function renderMultiCentreSolarCompareCard(stateOrSummary = {}) {
+  const f = buildMultiCentreSolarCompareSummary(stateOrSummary);
+  return `
+    <section id="multi-centre-solar-compare-card" aria-label="Multi-Centre Solar Federation Compare"
+             style="padding:14px;border-radius:14px;background:#f8fafc;border:1px solid #94a3b8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#1e293b;">🔋 बहु-केंद्र सौर फेडरेशन तुलना / Multi-Centre Solar Compare (G102)</h3>
+      </header>
+      <form id="multi-centre-solar-compare-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="weekLabel" value="${f.weekLabel}" aria-label="Week Label" required />
+        <input name="centerIdsCsv" value="${f.centerIds.join(",")}" aria-label="Center IDs CSV" required />
+        <button type="submit">Compare Federation Centres</button>
+      </form>
+      <p id="multi-centre-solar-compare-status" style="margin:8px 0 0;font-size:0.86rem;color:#334155;">
+        Week: <code>${f.weekLabel}</code> • Centres: <strong>${f.centresCount}</strong> • Offline Federation Resilience Compare Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export function attachMultiCentreSolarCompareHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("multi-centre-solar-compare-form");
+  const statusEl = rootDoc.getElementById("multi-centre-solar-compare-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const centerIds = String(form.elements.centerIdsCsv.value || "")
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      const payload = { weekLabel: form.elements.weekLabel.value, centerIds };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/federation/solar-compare-verify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Top Centre: ${data.topCentreId} (${data.centresCompared} compared)`;
+      } catch {
+        if (statusEl) statusEl.textContent = "Federation compare queued offline.";
+      }
     });
   }
   return true;

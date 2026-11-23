@@ -48,7 +48,7 @@ def build_solar_centre_weekly_rollup(
         power_health_tier = "LOW_BATTERY_ALERT"
         sync_priority = "DEFER_TO_SOLAR_PEAK"
 
-    rollup_id = f"SOLAR-{cid[:8].upper()}-{wk.upper()}"
+    rollup_id = f"SOLAR-{cid.upper()}-{wk.upper()}"
     pack: Dict[str, Any] = {
         "ok": True,
         "schema_version": "aasha.solar.centre.rollup.v1",

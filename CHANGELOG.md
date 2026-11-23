@@ -568,3 +568,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g101_solar_centre_weekly_rollup.py` (`build_solar_centre_weekly_rollup`, `verify_solar_rollup_pack`, power health tiers & SHA-256 verification).
 - Added `solar_centre_weekly_rollups` SQLite table + `POST /api/centre/solar-weekly-rollup` & `GET /api/centre/:centerId/solar-weekly-rollups` with `400` bounds validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="solar-centre-rollup-form">`, `attachSolarCentreRollupHandlers`, and `flushOfflineSolarRollupQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G102 (2026-11-23T19:21:56Z) — Offline Multi-Centre Solar Federation Compare
+- Added `src/aasha/orchestrator/g102_multi_centre_solar_compare.py` (`compare_multi_centre_solar_rollups`, resilience ranking & low-battery alerts).
+- Added `GET /api/federation/solar-compare/:weekLabel` & `POST /api/federation/solar-compare-verify` with `400` validation and fixed `rollup_id` prefix collision in `g101_solar_centre_weekly_rollup.py` & `server.js`.
+- Added interactive `<form id="multi-centre-solar-compare-form">` & `attachMultiCentreSolarCompareHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.

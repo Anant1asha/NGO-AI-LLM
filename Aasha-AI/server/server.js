@@ -3335,7 +3335,7 @@ export function buildServer() {
     }
     const powerHealthTier = batteryPct >= 70 ? 'OPTIMAL_SOLAR' : batteryPct >= 30 ? 'CONSERVE_MODE' : 'LOW_BATTERY_ALERT';
     const syncPriority = batteryPct >= 30 ? 'IMMEDIATE_SYNC' : 'DEFER_TO_SOLAR_PEAK';
-    const rollupId = `SOLAR-${centerId.slice(0, 8).toUpperCase()}-${weekLabel.toUpperCase()}`;
+    const rollupId = `SOLAR-${centerId.toUpperCase()}-${weekLabel.toUpperCase()}`;
     const createdAt = new Date().toISOString();
     const rollupSha256 = crypto.createHash('sha256')
       .update(`${rollupId}|${centerId}|${weekLabel}|${batteryPct}|${solarYieldWh}|${activeLearners}|${powerHealthTier}`, 'utf-8')
@@ -3360,6 +3360,50 @@ export function buildServer() {
     `).all(centerId);
     const latestHealthTier = rollups.length ? rollups[0].powerHealthTier : 'UNKNOWN';
     return { status: 'ok', centerId, count: rollups.length, latestHealthTier, rollups };
+  });
+
+  // Phase G102: Offline Multi-Centre Solar Federation Compare
+  const rankSolarRollups = (rows) => {
+    const ranked = rows.map((r) => ({
+      centerId: r.centerId,
+      batteryPct: Number(r.batteryPct),
+      avgMasteryPct: Number(r.avgMasteryPct),
+      activeLearners: Number(r.activeLearners),
+      resilienceScore: Number((Number(r.batteryPct) * 0.4 + Number(r.avgMasteryPct) * 0.6).toFixed(2)),
+    })).sort((a, b) => b.resilienceScore - a.resilienceScore);
+    const atRiskCentres = ranked.filter((r) => r.batteryPct < 30).map((r) => r.centerId);
+    const topCentreId = ranked.length ? ranked[0].centerId : null;
+    const compareSha256 = crypto.createHash('sha256')
+      .update(JSON.stringify({ topCentreId, atRiskCentres, ranked }), 'utf-8')
+      .digest('hex');
+    return { topCentreId, atRiskCentres, ranked, compareSha256 };
+  };
+
+  app.get('/api/federation/solar-compare/:weekLabel', async (request) => {
+    const weekLabel = String(request.params.weekLabel || '').trim();
+    const rows = weekLabel === 'ALL'
+      ? db.prepare(`SELECT center_id AS centerId, battery_pct AS batteryPct, avg_mastery_pct AS avgMasteryPct, active_learners AS activeLearners FROM solar_centre_weekly_rollups ORDER BY id DESC`).all()
+      : db.prepare(`SELECT center_id AS centerId, battery_pct AS batteryPct, avg_mastery_pct AS avgMasteryPct, active_learners AS activeLearners FROM solar_centre_weekly_rollups WHERE week_label = ? ORDER BY id DESC`).all(weekLabel);
+    const { topCentreId, atRiskCentres, ranked, compareSha256 } = rankSolarRollups(rows);
+    return { status: 'ok', weekLabel, centresCompared: ranked.length, topCentreId, atRiskCentres, ranked, offlineOnly: true, compare_sha256: compareSha256 };
+  });
+
+  app.post('/api/federation/solar-compare-verify', async (request, reply) => {
+    const body = request.body || {};
+    const weekLabel = String(body.weekLabel || '2026-W47').trim();
+    const rawIds = Array.isArray(body.centerIds) ? body.centerIds : [];
+    const centerIds = [...new Set(rawIds.map((c) => String(c || '').trim()).filter(Boolean))];
+    if (centerIds.length < 2) {
+      return reply.code(400).send({ error: 'MIN_TWO_CENTRES_REQUIRED' });
+    }
+    const placeholders = centerIds.map(() => '?').join(',');
+    const rows = db.prepare(`
+      SELECT center_id AS centerId, battery_pct AS batteryPct, avg_mastery_pct AS avgMasteryPct, active_learners AS activeLearners
+      FROM solar_centre_weekly_rollups WHERE week_label = ? AND center_id IN (${placeholders})
+      ORDER BY id DESC
+    `).all(weekLabel, ...centerIds);
+    const { topCentreId, atRiskCentres, ranked, compareSha256 } = rankSolarRollups(rows);
+    return { status: 'ok', weekLabel, centresCompared: ranked.length, topCentreId, atRiskCentres, ranked, offlineOnly: true, compare_sha256: compareSha256 };
   });
 
   return app;
