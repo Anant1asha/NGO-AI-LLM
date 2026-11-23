@@ -3406,6 +3406,73 @@ export function buildServer() {
     return { status: 'ok', weekLabel, centresCompared: ranked.length, topCentreId, atRiskCentres, ranked, offlineOnly: true, compare_sha256: compareSha256 };
   });
 
+  // Phase G103: Offline District Solar Dispatch & Remediation Plan
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS district_solar_dispatches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dispatch_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      week_label TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      priority_tier TEXT NOT NULL,
+      action_code TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'OPEN',
+      dispatch_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/federation/solar-dispatch', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim();
+    const weekLabel = String(body.weekLabel || '').trim();
+    const centerId = String(body.centerId || '').trim();
+    const batteryPct = Number(body.batteryPct ?? -1);
+    if (!districtId || !weekLabel || !centerId || !Number.isFinite(batteryPct) || batteryPct < 0 || batteryPct > 100) {
+      return reply.code(400).send({ error: 'INVALID_DISPATCH_PARAMETERS' });
+    }
+    const priorityTier = batteryPct < 20 ? 'P1_CRITICAL' : batteryPct < 30 ? 'P2_HIGH' : 'P3_PEDAGOGY';
+    const actionCode = batteryPct < 20
+      ? 'SOLAR_PANEL_CHECK_AND_BATTERY_SWAP'
+      : batteryPct < 30
+        ? 'CONSERVE_POWER_SYNC_WINDOW'
+        : 'PEDAGOGY_MENTOR_VISIT';
+    const dispatchId = `DISP-${districtId.toUpperCase()}-${centerId.toUpperCase()}-${weekLabel.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const dispatchSha256 = crypto.createHash('sha256')
+      .update(`${dispatchId}|${districtId}|${centerId}|${weekLabel}|${priorityTier}|${actionCode}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO district_solar_dispatches
+        (dispatch_id, district_id, week_label, center_id, priority_tier, action_code, status, dispatch_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?, ?)
+    `).run(dispatchId, districtId, weekLabel, centerId, priorityTier, actionCode, dispatchSha256, createdAt);
+    return { status: 'ok', dispatchId, districtId, weekLabel, centerId, priorityTier, actionCode, statusValue: 'OPEN', offlineOnly: true, dispatch_sha256: dispatchSha256 };
+  });
+
+  app.post('/api/federation/solar-dispatch/:dispatchId/resolve', async (request, reply) => {
+    const dispatchId = String(request.params.dispatchId || '').trim();
+    const row = db.prepare(`SELECT dispatch_id FROM district_solar_dispatches WHERE dispatch_id = ?`).get(dispatchId);
+    if (!row) {
+      return reply.code(404).send({ error: 'DISPATCH_NOT_FOUND' });
+    }
+    db.prepare(`UPDATE district_solar_dispatches SET status = 'RESOLVED' WHERE dispatch_id = ?`).run(dispatchId);
+    return { status: 'ok', dispatchId, statusValue: 'RESOLVED' };
+  });
+
+  app.get('/api/federation/solar-dispatches/:districtId', async (request) => {
+    const districtId = String(request.params.districtId || '').trim();
+    const dispatches = db.prepare(`
+      SELECT dispatch_id AS dispatchId, district_id AS districtId, week_label AS weekLabel,
+             center_id AS centerId, priority_tier AS priorityTier, action_code AS actionCode,
+             status, dispatch_sha256 AS dispatchSha256, created_at AS createdAt
+      FROM district_solar_dispatches WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    const openCount = dispatches.filter((d) => d.status === 'OPEN').length;
+    return { status: 'ok', districtId, count: dispatches.length, openCount, dispatches };
+  });
+
   return app;
 
 

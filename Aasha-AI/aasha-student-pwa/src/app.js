@@ -172,6 +172,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderG100EcosystemAuditCard(cohortSummary)}
       ${renderSolarCentreWeeklyRollupCard(cohortSummary)}
       ${renderMultiCentreSolarCompareCard(cohortSummary)}
+      ${renderDistrictSolarDispatchCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4412,6 +4413,113 @@ export function attachMultiCentreSolarCompareHandlers(rootDoc = globalThis.docum
       } catch {
         if (statusEl) statusEl.textContent = "Federation compare queued offline.";
       }
+    });
+  }
+  return true;
+}
+
+
+// Phase G103: Interactive Offline District Solar Dispatch & Remediation Plan
+const SOLAR_DISPATCH_QUEUE_KEY = "aasha_solar_dispatch_queue";
+
+export function buildDistrictSolarDispatchSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "DIST-GBN-01").trim();
+  const weekLabel = String(stateOrSummary.weekLabel || "2026-W47").trim();
+  const centerId = String(stateOrSummary.centerId || "CTR-NOIDA-02").trim();
+  const batteryPct = Math.max(0, Math.min(100, Number(stateOrSummary.batteryPct ?? 24)));
+  const priorityTier = batteryPct < 20 ? "P1_CRITICAL" : batteryPct < 30 ? "P2_HIGH" : "P3_PEDAGOGY";
+  return {
+    ok: true,
+    districtId,
+    weekLabel,
+    centerId,
+    batteryPct,
+    priorityTier,
+    offlineOnly: true,
+  };
+}
+
+export function renderDistrictSolarDispatchCard(stateOrSummary = {}) {
+  const d = buildDistrictSolarDispatchSummary(stateOrSummary);
+  return `
+    <section id="district-solar-dispatch-card" aria-label="District Solar Dispatch & Remediation Plan"
+             style="padding:14px;border-radius:14px;background:#fef2f2;border:1px solid #f87171;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#991b1b;">🚑 जिला सौर सहायता प्रेषण / District Solar Dispatch Plan (G103)</h3>
+      </header>
+      <form id="district-solar-dispatch-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${d.districtId}" aria-label="District ID" required />
+        <input name="weekLabel" value="${d.weekLabel}" aria-label="Week Label" required />
+        <input name="centerId" value="${d.centerId}" aria-label="Center ID" required />
+        <input name="batteryPct" type="number" min="0" max="100" value="${d.batteryPct}" aria-label="Battery %" />
+        <button type="submit">Dispatch Solar Support</button>
+        <button id="district-dispatch-sync-btn" type="button">Sync Offline Dispatches</button>
+      </form>
+      <p id="district-solar-dispatch-status" style="margin:8px 0 0;font-size:0.86rem;color:#7f1d1d;">
+        Priority: <strong>${d.priorityTier}</strong> • Centre: <code>${d.centerId}</code> • Offline Dispatch Queue Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSolarDispatchQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SOLAR_DISPATCH_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SOLAR_DISPATCH_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDistrictSolarDispatchHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("district-solar-dispatch-form");
+  const statusEl = rootDoc.getElementById("district-solar-dispatch-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        districtId: form.elements.districtId.value,
+        weekLabel: form.elements.weekLabel.value,
+        centerId: form.elements.centerId.value,
+        batteryPct: Number(form.elements.batteryPct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/federation/solar-dispatch`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Dispatched: ${data.dispatchId} (${data.priorityTier})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SOLAR_DISPATCH_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/federation/solar-dispatch", payload });
+          storageImpl.setItem(SOLAR_DISPATCH_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Dispatch queued offline for District sync.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("district-dispatch-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSolarDispatchQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} dispatches (${out.remaining} remaining).`;
     });
   }
   return true;

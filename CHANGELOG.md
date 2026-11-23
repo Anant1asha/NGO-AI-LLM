@@ -573,3 +573,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g102_multi_centre_solar_compare.py` (`compare_multi_centre_solar_rollups`, resilience ranking & low-battery alerts).
 - Added `GET /api/federation/solar-compare/:weekLabel` & `POST /api/federation/solar-compare-verify` with `400` validation and fixed `rollup_id` prefix collision in `g101_solar_centre_weekly_rollup.py` & `server.js`.
 - Added interactive `<form id="multi-centre-solar-compare-form">` & `attachMultiCentreSolarCompareHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G103 (2026-11-23T22:34:30Z) — Offline District Solar Dispatch & Remediation Plan
+- Added `src/aasha/orchestrator/g103_district_solar_dispatch.py` (`build_district_solar_dispatch_plan`, `verify_solar_dispatch_plan`, P1/P2/P3 remediation tickets).
+- Added `district_solar_dispatches` SQLite table + 3 Fastify routes (`POST /api/federation/solar-dispatch`, `POST /api/federation/solar-dispatch/:dispatchId/resolve`, `GET /api/federation/solar-dispatches/:districtId`) with `400`/`404` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="district-solar-dispatch-form">`, `attachDistrictSolarDispatchHandlers`, and `flushOfflineSolarDispatchQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
