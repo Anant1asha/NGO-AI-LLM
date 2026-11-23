@@ -170,6 +170,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderStudentTournamentBadgeCard(cohortSummary)}
       ${renderParentSevaCertificateQrCard(cohortSummary)}
       ${renderG100EcosystemAuditCard(cohortSummary)}
+      ${renderSolarCentreWeeklyRollupCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4237,6 +4238,117 @@ export function attachG100EcosystemHandlers(rootDoc = globalThis.document, fetch
       } catch {
         if (statusEl) statusEl.textContent = "G100 local SHA-256 chain check passed offline.";
       }
+    });
+  }
+  return true;
+}
+
+
+// Phase G101: Interactive Offline Solar Centre Weekly Health & Rollup Pack
+const SOLAR_ROLLUP_QUEUE_KEY = "aasha_solar_rollup_queue";
+
+export function buildSolarCentreWeeklyRollupSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-GN-01").trim();
+  const weekLabel = String(stateOrSummary.weekLabel || "2026-W47").trim();
+  const batteryPct = Math.max(0, Math.min(100, Number(stateOrSummary.batteryPct ?? 85)));
+  const solarYieldWh = Math.max(0, Number(stateOrSummary.solarYieldWh ?? 2200));
+  const activeLearners = Math.max(0, Number(stateOrSummary.activeLearners ?? 35));
+  const powerHealthTier = batteryPct >= 70 ? "OPTIMAL_SOLAR" : batteryPct >= 30 ? "CONSERVE_MODE" : "LOW_BATTERY_ALERT";
+  return {
+    ok: true,
+    centerId,
+    weekLabel,
+    batteryPct,
+    solarYieldWh,
+    activeLearners,
+    powerHealthTier,
+    offlineOnly: true,
+  };
+}
+
+export function renderSolarCentreWeeklyRollupCard(stateOrSummary = {}) {
+  const s = buildSolarCentreWeeklyRollupSummary(stateOrSummary);
+  return `
+    <section id="solar-centre-weekly-rollup-card" aria-label="Solar Centre Weekly Health & Rollup Pack"
+             style="padding:14px;border-radius:14px;background:#f7fee7;border:1px solid #84cc16;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#3f6212;">☀️ सौर केंद्र साप्ताहिक स्वास्थ्य / Solar Centre Weekly Rollup (G101)</h3>
+      </header>
+      <form id="solar-centre-rollup-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="weekLabel" value="${s.weekLabel}" aria-label="Week Label" required />
+        <input name="batteryPct" type="number" min="0" max="100" value="${s.batteryPct}" aria-label="Battery %" />
+        <input name="solarYieldWh" type="number" min="0" value="${s.solarYieldWh}" aria-label="Solar Yield Wh" />
+        <input name="activeLearners" type="number" min="0" value="${s.activeLearners}" aria-label="Active Learners" />
+        <button type="submit">Save Weekly Solar Rollup</button>
+        <button id="solar-rollup-sync-btn" type="button">Sync Offline Rollups</button>
+      </form>
+      <p id="solar-centre-rollup-status" style="margin:8px 0 0;font-size:0.86rem;color:#365314;">
+        Health: <strong>${s.powerHealthTier}</strong> • Battery: <strong>${s.batteryPct}%</strong> • Offline Rollup Pack Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSolarRollupQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SOLAR_ROLLUP_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SOLAR_ROLLUP_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachSolarCentreRollupHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("solar-centre-rollup-form");
+  const statusEl = rootDoc.getElementById("solar-centre-rollup-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        weekLabel: form.elements.weekLabel.value,
+        batteryPct: Number(form.elements.batteryPct.value),
+        solarYieldWh: Number(form.elements.solarYieldWh.value),
+        activeLearners: Number(form.elements.activeLearners.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/centre/solar-weekly-rollup`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Rollup Saved: ${data.powerHealthTier}`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SOLAR_ROLLUP_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/centre/solar-weekly-rollup", payload });
+          storageImpl.setItem(SOLAR_ROLLUP_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Rollup queued offline for Solar peak sync.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("solar-rollup-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSolarRollupQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} rollups (${out.remaining} remaining).`;
     });
   }
   return true;

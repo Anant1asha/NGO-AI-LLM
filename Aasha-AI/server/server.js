@@ -3302,6 +3302,66 @@ export function buildServer() {
     };
   });
 
+  // Phase G101: Offline Solar Centre Weekly Health & Rollup Pack
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS solar_centre_weekly_rollups (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rollup_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      week_label TEXT NOT NULL,
+      battery_pct REAL NOT NULL,
+      solar_yield_wh REAL NOT NULL,
+      active_learners INTEGER NOT NULL,
+      modules_completed INTEGER NOT NULL DEFAULT 0,
+      avg_mastery_pct REAL NOT NULL DEFAULT 0,
+      power_health_tier TEXT NOT NULL,
+      sync_priority TEXT NOT NULL,
+      rollup_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/centre/solar-weekly-rollup', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim();
+    const weekLabel = String(body.weekLabel || '').trim();
+    const batteryPct = Number(body.batteryPct ?? -1);
+    const solarYieldWh = Number(body.solarYieldWh ?? 0);
+    const activeLearners = Number(body.activeLearners ?? 0);
+    const modulesCompleted = Number(body.modulesCompleted ?? 0);
+    const avgMasteryPct = Number(body.avgMasteryPct ?? 80);
+    if (!centerId || !weekLabel || !Number.isFinite(batteryPct) || batteryPct < 0 || batteryPct > 100 || avgMasteryPct < 0 || avgMasteryPct > 100 || solarYieldWh < 0 || activeLearners < 0) {
+      return reply.code(400).send({ error: 'INVALID_SOLAR_ROLLUP_METRICS' });
+    }
+    const powerHealthTier = batteryPct >= 70 ? 'OPTIMAL_SOLAR' : batteryPct >= 30 ? 'CONSERVE_MODE' : 'LOW_BATTERY_ALERT';
+    const syncPriority = batteryPct >= 30 ? 'IMMEDIATE_SYNC' : 'DEFER_TO_SOLAR_PEAK';
+    const rollupId = `SOLAR-${centerId.slice(0, 8).toUpperCase()}-${weekLabel.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const rollupSha256 = crypto.createHash('sha256')
+      .update(`${rollupId}|${centerId}|${weekLabel}|${batteryPct}|${solarYieldWh}|${activeLearners}|${powerHealthTier}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO solar_centre_weekly_rollups
+        (rollup_id, center_id, week_label, battery_pct, solar_yield_wh, active_learners, modules_completed, avg_mastery_pct, power_health_tier, sync_priority, rollup_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(rollupId, centerId, weekLabel, batteryPct, solarYieldWh, activeLearners, modulesCompleted, avgMasteryPct, powerHealthTier, syncPriority, rollupSha256, createdAt);
+    return { status: 'ok', rollupId, centerId, weekLabel, batteryPct, solarYieldWh, activeLearners, powerHealthTier, syncPriority, offlineOnly: true, rollup_sha256: rollupSha256 };
+  });
+
+  app.get('/api/centre/:centerId/solar-weekly-rollups', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const rollups = db.prepare(`
+      SELECT rollup_id AS rollupId, center_id AS centerId, week_label AS weekLabel,
+             battery_pct AS batteryPct, solar_yield_wh AS solarYieldWh,
+             active_learners AS activeLearners, power_health_tier AS powerHealthTier,
+             sync_priority AS syncPriority, rollup_sha256 AS rollupSha256, created_at AS createdAt
+      FROM solar_centre_weekly_rollups WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    const latestHealthTier = rollups.length ? rollups[0].powerHealthTier : 'UNKNOWN';
+    return { status: 'ok', centerId, count: rollups.length, latestHealthTier, rollups };
+  });
+
   return app;
 
 

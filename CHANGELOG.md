@@ -563,3 +563,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g100_full_ecosystem_e2e_pipeline.py` (`run_full_ecosystem_centre_to_parent_e2e` chaining G95->G99 with SHA-256 verification).
 - Added `GET /api/ecosystem/g100-centre-to-parent-audit/:centerId` & `POST /api/ecosystem/g100-run-e2e-check` cross-table SQLite audit endpoints in `Aasha-AI/server/server.js`.
 - Added interactive `g100-run-audit-btn` & `attachG100EcosystemHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G101 (2026-11-23T15:08:37Z) — Offline Solar Centre Weekly Health & Rollup Pack
+- Added `src/aasha/orchestrator/g101_solar_centre_weekly_rollup.py` (`build_solar_centre_weekly_rollup`, `verify_solar_rollup_pack`, power health tiers & SHA-256 verification).
+- Added `solar_centre_weekly_rollups` SQLite table + `POST /api/centre/solar-weekly-rollup` & `GET /api/centre/:centerId/solar-weekly-rollups` with `400` bounds validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="solar-centre-rollup-form">`, `attachSolarCentreRollupHandlers`, and `flushOfflineSolarRollupQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
