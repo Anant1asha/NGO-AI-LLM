@@ -558,3 +558,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g99_parent_seva_qr_verifier.py` (`issue_parent_seva_certificate_qr`, `verify_parent_seva_certificate_qr`, SHA-256 tamper detection).
 - Added `parent_seva_certificate_verifications` SQLite table + `POST /api/parent/verify-seva-certificate-qr` & `GET /api/parent/:studentId/seva-certificates` with `400` tamper/bounds validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="parent-seva-qr-verify-form">`, `attachParentSevaQrHandlers`, and `flushOfflineParentSevaQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G100 (2026-11-23T11:12:40Z) — Offline Full Ecosystem E2E Centre-to-Parent Pipeline
+- Added `src/aasha/orchestrator/g100_full_ecosystem_e2e_pipeline.py` (`run_full_ecosystem_centre_to_parent_e2e` chaining G95->G99 with SHA-256 verification).
+- Added `GET /api/ecosystem/g100-centre-to-parent-audit/:centerId` & `POST /api/ecosystem/g100-run-e2e-check` cross-table SQLite audit endpoints in `Aasha-AI/server/server.js`.
+- Added interactive `g100-run-audit-btn` & `attachG100EcosystemHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
