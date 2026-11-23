@@ -553,3 +553,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g98_student_tournament_qr_badge.py` (`sync_offline_tournament_qr_and_mint_badge`, `verify_minted_badge_receipt`, SHA-256 receipts).
 - Added `student_tournament_badges` SQLite table + `POST /api/student/tournament-badge-mint` & `GET /api/student/:studentId/tournament-badges` with `400`/`409` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="student-tournament-badge-form">`, `attachStudentTournamentBadgeHandlers`, and `flushOfflineBadgeMintQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G99 (2026-11-23T06:38:40Z) — Offline Parent Seva Badge Certificate QR Verifier
+- Added `src/aasha/orchestrator/g99_parent_seva_qr_verifier.py` (`issue_parent_seva_certificate_qr`, `verify_parent_seva_certificate_qr`, SHA-256 tamper detection).
+- Added `parent_seva_certificate_verifications` SQLite table + `POST /api/parent/verify-seva-certificate-qr` & `GET /api/parent/:studentId/seva-certificates` with `400` tamper/bounds validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="parent-seva-qr-verify-form">`, `attachParentSevaQrHandlers`, and `flushOfflineParentSevaQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

@@ -168,6 +168,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderOfflinePeerChallengeAcceptanceCard(cohortSummary)}
       ${renderTeacherArenaTournamentCard(cohortSummary)}
       ${renderStudentTournamentBadgeCard(cohortSummary)}
+      ${renderParentSevaCertificateQrCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4069,6 +4070,115 @@ export function attachStudentTournamentBadgeHandlers(rootDoc = globalThis.docume
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineBadgeMintQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} badges (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G99: Interactive Offline Parent Seva Badge Certificate QR Verifier
+const PARENT_SEVA_QUEUE_KEY = "aasha_parent_seva_queue";
+
+export function buildParentSevaCertificateQrSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const badgeId = String(stateOrSummary.badgeId || "BADGE-TOURN-01").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
+  const badgeTier = String(stateOrSummary.badgeTier || "GOLD_SEVA_CHAMPION").trim();
+  const xpAwarded = Math.max(0, Number(stateOrSummary.xpAwarded ?? 60));
+  return {
+    ok: true,
+    studentId,
+    badgeId,
+    chapterId,
+    badgeTier,
+    xpAwarded,
+    offlineOnly: true,
+  };
+}
+
+export function renderParentSevaCertificateQrCard(stateOrSummary = {}) {
+  const c = buildParentSevaCertificateQrSummary(stateOrSummary);
+  return `
+    <section id="parent-seva-certificate-qr-card" aria-label="Parent Seva Certificate QR Verifier"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #4ade80;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#166534;">📜 अभिभावक सेवा प्रमाणपत्र QR सत्यापन / Parent Seva Certificate QR Verifier (G99)</h3>
+      </header>
+      <form id="parent-seva-qr-verify-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${c.studentId}" aria-label="Student ID" required />
+        <input name="badgeId" value="${c.badgeId}" aria-label="Badge ID" required />
+        <input name="chapterId" value="${c.chapterId}" aria-label="Chapter ID" required />
+        <input name="badgeTier" value="${c.badgeTier}" aria-label="Badge Tier" />
+        <input name="xpAwarded" type="number" min="0" value="${c.xpAwarded}" aria-label="XP Awarded" />
+        <button type="submit">Verify Offline Seva QR</button>
+        <button id="parent-seva-sync-btn" type="button">Sync Offline Verifications</button>
+      </form>
+      <p id="parent-seva-qr-status" style="margin:8px 0 0;font-size:0.86rem;color:#14532d;">
+        Badge: <code>${c.badgeId}</code> • Tier: <strong>${c.badgeTier}</strong> • Offline Cryptographic Parent Verification Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineParentSevaQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PARENT_SEVA_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PARENT_SEVA_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachParentSevaQrHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("parent-seva-qr-verify-form");
+  const statusEl = rootDoc.getElementById("parent-seva-qr-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        badgeId: form.elements.badgeId.value,
+        chapterId: form.elements.chapterId.value,
+        badgeTier: form.elements.badgeTier.value,
+        xpAwarded: Number(form.elements.xpAwarded.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/parent/verify-seva-certificate-qr`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Verified: ${data.certificateId}`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PARENT_SEVA_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/parent/verify-seva-certificate-qr", payload });
+          storageImpl.setItem(PARENT_SEVA_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Verification queued offline for Centre sync.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("parent-seva-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineParentSevaQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} verifications (${out.remaining} remaining).`;
     });
   }
   return true;

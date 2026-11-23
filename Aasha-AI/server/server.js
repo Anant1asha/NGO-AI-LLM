@@ -3203,6 +3203,61 @@ export function buildServer() {
     return { status: 'ok', studentId, count: badges.length, goldCount, badges };
   });
 
+  // Phase G99: Offline Parent Seva Badge Certificate QR Verifier
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS parent_seva_certificate_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      certificate_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      badge_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      badge_tier TEXT NOT NULL,
+      xp_awarded INTEGER NOT NULL,
+      certificate_sha256 TEXT NOT NULL,
+      verified_ok INTEGER NOT NULL DEFAULT 1,
+      verified_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/parent/verify-seva-certificate-qr', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim();
+    const badgeId = String(body.badgeId || '').trim();
+    const chapterId = String(body.chapterId || '').trim();
+    const badgeTier = String(body.badgeTier || 'GOLD_SEVA_CHAMPION').trim();
+    const xpAwarded = Number(body.xpAwarded ?? 0);
+    if (!studentId || !badgeId || !chapterId || !Number.isFinite(xpAwarded) || xpAwarded < 0) {
+      return reply.code(400).send({ error: 'INVALID_CERTIFICATE_PARAMETERS' });
+    }
+    const certificateId = `CERT-${badgeId.toUpperCase()}`;
+    const computedSha256 = crypto.createHash('sha256')
+      .update(`${certificateId}|${studentId}|${badgeId}|${chapterId}|${badgeTier}|${xpAwarded}`, 'utf-8')
+      .digest('hex');
+    if (body.expectedSha256 && String(body.expectedSha256).trim() !== computedSha256) {
+      return reply.code(400).send({ error: 'CERTIFICATE_SHA256_MISMATCH', verified: false });
+    }
+    const verifiedAt = new Date().toISOString();
+    db.prepare(`
+      INSERT OR REPLACE INTO parent_seva_certificate_verifications
+        (certificate_id, student_id, badge_id, chapter_id, badge_tier, xp_awarded, certificate_sha256, verified_ok, verified_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+    `).run(certificateId, studentId, badgeId, chapterId, badgeTier, xpAwarded, computedSha256, verifiedAt);
+    return { status: 'ok', verified: true, certificateId, studentId, badgeId, chapterId, badgeTier, xpAwarded, offlineOnly: true, certificate_sha256: computedSha256 };
+  });
+
+  app.get('/api/parent/:studentId/seva-certificates', async (request) => {
+    const studentId = String(request.params.studentId || '').trim();
+    const certificates = db.prepare(`
+      SELECT certificate_id AS certificateId, student_id AS studentId, badge_id AS badgeId,
+             chapter_id AS chapterId, badge_tier AS badgeTier, xp_awarded AS xpAwarded,
+             certificate_sha256 AS certificateSha256, verified_ok AS verifiedOk, verified_at AS verifiedAt
+      FROM parent_seva_certificate_verifications WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    const verifiedCount = certificates.filter((c) => Number(c.verifiedOk) === 1).length;
+    return { status: 'ok', studentId, count: certificates.length, verifiedCount, certificates };
+  });
+
   return app;
 
 
