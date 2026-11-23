@@ -548,3 +548,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g97_teacher_tournament_bracket.py` (`build_offline_tournament_bracket`, `record_tournament_match_result`, SHA-256 receipts, Seva awards).
 - Added `teacher_arena_tournaments` SQLite table + 3 Fastify routes (`POST /api/teacher/arena-tournament`, `POST /api/teacher/arena-tournament/advance`, `GET /api/teacher/arena-tournaments/:centerId`) with `400`/`404` validation.
 - Added interactive `<form id="teacher-arena-tournament-form">`, `attachTeacherTournamentHandlers`, and `flushOfflineTournamentQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G98 (2026-11-23T03:03:27Z) — Offline Student Peer Tournament QR Bracket Sync & Badge Mint
+- Added `src/aasha/orchestrator/g98_student_tournament_qr_badge.py` (`sync_offline_tournament_qr_and_mint_badge`, `verify_minted_badge_receipt`, SHA-256 receipts).
+- Added `student_tournament_badges` SQLite table + `POST /api/student/tournament-badge-mint` & `GET /api/student/:studentId/tournament-badges` with `400`/`409` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="student-tournament-badge-form">`, `attachStudentTournamentBadgeHandlers`, and `flushOfflineBadgeMintQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

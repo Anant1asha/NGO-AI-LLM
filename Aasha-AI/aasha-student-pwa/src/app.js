@@ -167,6 +167,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderOfflinePeerArenaChallengeCard(cohortSummary)}
       ${renderOfflinePeerChallengeAcceptanceCard(cohortSummary)}
       ${renderTeacherArenaTournamentCard(cohortSummary)}
+      ${renderStudentTournamentBadgeCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -3951,6 +3952,123 @@ export function attachTeacherTournamentHandlers(rootDoc = globalThis.document, f
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineTournamentQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} tournament brackets (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G98: Interactive Offline Student Tournament QR Bracket Sync & Badge Mint
+const STUDENT_BADGE_QUEUE_KEY = "aasha_student_badge_queue";
+
+export function buildStudentTournamentBadgeSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const tournamentId = String(stateOrSummary.tournamentId || "TOURN-CTR-SCI-4").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
+  const rankPosition = Math.max(1, Number(stateOrSummary.rankPosition ?? 1));
+  const scorePct = Math.max(0, Math.min(100, Number(stateOrSummary.scorePct ?? 92)));
+  const badgeTier = rankPosition === 1
+    ? "GOLD_SEVA_CHAMPION"
+    : rankPosition === 2
+      ? "SILVER_ARENA_FINALIST"
+      : rankPosition === 3
+        ? "BRONZE_PODIUM_SCHOLAR"
+        : "PARTICIPATION_ARENA_SCHOLAR";
+  return {
+    ok: true,
+    studentId,
+    tournamentId,
+    chapterId,
+    rankPosition,
+    scorePct,
+    badgeTier,
+    offlineOnly: true,
+  };
+}
+
+export function renderStudentTournamentBadgeCard(stateOrSummary = {}) {
+  const b = buildStudentTournamentBadgeSummary(stateOrSummary);
+  return `
+    <section id="student-tournament-badge-card" aria-label="Student Tournament QR Badge Mint"
+             style="padding:14px;border-radius:14px;background:#fff7ed;border:1px solid #fb923c;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#9a3412;">🎖️ छात्र टूर्नामेंट QR बैज / Student Tournament Badge Mint (G98)</h3>
+      </header>
+      <form id="student-tournament-badge-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${b.studentId}" aria-label="Student ID" required />
+        <input name="tournamentId" value="${b.tournamentId}" aria-label="Tournament ID" required />
+        <input name="chapterId" value="${b.chapterId}" aria-label="Chapter ID" required />
+        <input name="rankPosition" type="number" min="1" value="${b.rankPosition}" aria-label="Rank Position" />
+        <input name="scorePct" type="number" min="0" max="100" value="${b.scorePct}" aria-label="Score %" />
+        <button type="submit">Mint Offline Badge</button>
+        <button id="student-badge-sync-btn" type="button">Sync Offline Badges</button>
+      </form>
+      <p id="student-tournament-badge-status" style="margin:8px 0 0;font-size:0.86rem;color:#7c2d12;">
+        Tier: <strong>${b.badgeTier}</strong> • Tournament: <code>${b.tournamentId}</code> • Offline SHA-256 Receipt Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineBadgeMintQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(STUDENT_BADGE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok || res.status === 409) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(STUDENT_BADGE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachStudentTournamentBadgeHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("student-tournament-badge-form");
+  const statusEl = rootDoc.getElementById("student-tournament-badge-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        tournamentId: form.elements.tournamentId.value,
+        chapterId: form.elements.chapterId.value,
+        rankPosition: Number(form.elements.rankPosition.value),
+        scorePct: Number(form.elements.scorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/tournament-badge-mint`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Badge Minted: ${data.badgeTier}`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(STUDENT_BADGE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/tournament-badge-mint", payload });
+          storageImpl.setItem(STUDENT_BADGE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Badge queued offline for Centre sync.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("student-badge-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineBadgeMintQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} badges (${out.remaining} remaining).`;
     });
   }
   return true;

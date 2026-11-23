@@ -3133,6 +3133,76 @@ export function buildServer() {
     return { status: 'ok', centerId, count: rows.length, tournaments: rows };
   });
 
+  // Phase G98: Offline Student Peer Tournament QR Bracket Sync & Badge Mint
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS student_tournament_badges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      badge_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      tournament_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      rank_position INTEGER NOT NULL,
+      score_pct REAL NOT NULL,
+      badge_tier TEXT NOT NULL,
+      xp_awarded INTEGER NOT NULL,
+      badge_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/tournament-badge-mint', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim();
+    const tournamentId = String(body.tournamentId || '').trim();
+    const chapterId = String(body.chapterId || '').trim();
+    const rankPosition = Number(body.rankPosition ?? 0);
+    const scorePct = Number(body.scorePct ?? -1);
+    if (!studentId || !tournamentId || !chapterId || !Number.isInteger(rankPosition) || rankPosition < 1) {
+      return reply.code(400).send({ error: 'INVALID_BADGE_MINT_PARAMETERS' });
+    }
+    if (!Number.isFinite(scorePct) || scorePct < 0 || scorePct > 100) {
+      return reply.code(400).send({ error: 'SCORE_OUT_OF_BOUNDS' });
+    }
+    const dup = db.prepare(
+      `SELECT id FROM student_tournament_badges WHERE tournament_id = ? AND student_id = ?`
+    ).get(tournamentId, studentId);
+    if (dup) {
+      return reply.code(409).send({ error: 'DUPLICATE_BADGE_MINT' });
+    }
+    const badgeTier = rankPosition === 1
+      ? 'GOLD_SEVA_CHAMPION'
+      : rankPosition === 2
+        ? 'SILVER_ARENA_FINALIST'
+        : rankPosition === 3
+          ? 'BRONZE_PODIUM_SCHOLAR'
+          : 'PARTICIPATION_ARENA_SCHOLAR';
+    const xpAwarded = rankPosition === 1 ? 60 : rankPosition === 2 ? 40 : rankPosition === 3 ? 25 : 15;
+    const badgeId = `BADGE-${tournamentId.toUpperCase()}-${studentId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const badgeSha256 = crypto.createHash('sha256')
+      .update(`${badgeId}|${studentId}|${tournamentId}|${chapterId}|${rankPosition}|${scorePct}|${badgeTier}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT INTO student_tournament_badges
+        (badge_id, student_id, tournament_id, chapter_id, rank_position, score_pct, badge_tier, xp_awarded, badge_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(badgeId, studentId, tournamentId, chapterId, rankPosition, scorePct, badgeTier, xpAwarded, badgeSha256, createdAt);
+    return { status: 'ok', badgeId, studentId, tournamentId, chapterId, rankPosition, scorePct, badgeTier, xpAwarded, offlineOnly: true, badge_sha256: badgeSha256 };
+  });
+
+  app.get('/api/student/:studentId/tournament-badges', async (request) => {
+    const studentId = String(request.params.studentId || '').trim();
+    const badges = db.prepare(`
+      SELECT badge_id AS badgeId, student_id AS studentId, tournament_id AS tournamentId,
+             chapter_id AS chapterId, rank_position AS rankPosition, score_pct AS scorePct,
+             badge_tier AS badgeTier, xp_awarded AS xpAwarded, badge_sha256 AS badgeSha256, created_at AS createdAt
+      FROM student_tournament_badges WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    const goldCount = badges.filter((b) => b.badgeTier === 'GOLD_SEVA_CHAMPION').length;
+    return { status: 'ok', studentId, count: badges.length, goldCount, badges };
+  });
+
   return app;
 
 
