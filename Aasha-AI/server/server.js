@@ -3473,6 +3473,67 @@ export function buildServer() {
     return { status: 'ok', districtId, count: dispatches.length, openCount, dispatches };
   });
 
+  // Phase G104: Offline Teacher Remediation Lesson Export from Dispatch
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS teacher_remediation_exports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      export_id TEXT NOT NULL UNIQUE,
+      dispatch_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      hotspot_nodes_json TEXT NOT NULL,
+      bilingual_mode TEXT NOT NULL DEFAULT 'HI_EN',
+      export_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/remediation-export-from-dispatch', async (request, reply) => {
+    const body = request.body || {};
+    const dispatchId = String(body.dispatchId || '').trim();
+    const centerId = String(body.centerId || '').trim();
+    const chapterId = String(body.chapterId || '').trim();
+    const rawNodes = Array.isArray(body.hotspotNodes) ? body.hotspotNodes : [];
+    const hotspotNodes = rawNodes.map((n) => String(n || '').trim()).filter(Boolean);
+    if (!dispatchId || !centerId || !chapterId || hotspotNodes.length === 0) {
+      return reply.code(400).send({ error: 'HOTSPOT_NODES_AND_IDS_REQUIRED' });
+    }
+    const bilingualMode = String(body.bilingualMode || 'HI_EN').trim();
+    const exportId = `REM-${centerId.toUpperCase()}-${chapterId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const exportSha256 = crypto.createHash('sha256')
+      .update(`${exportId}|${dispatchId}|${centerId}|${chapterId}|${hotspotNodes.join(',')}|${bilingualMode}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO teacher_remediation_exports
+        (export_id, dispatch_id, center_id, chapter_id, hotspot_nodes_json, bilingual_mode, export_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(exportId, dispatchId, centerId, chapterId, JSON.stringify(hotspotNodes), bilingualMode, exportSha256, createdAt);
+    return {
+      status: 'ok',
+      exportId,
+      dispatchId,
+      centerId,
+      chapterId,
+      bilingualMode,
+      exerciseCount: hotspotNodes.length,
+      offlineOnly: true,
+      export_sha256: exportSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/remediation-exports', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const exportsList = db.prepare(`
+      SELECT export_id AS exportId, dispatch_id AS dispatchId, center_id AS centerId,
+             chapter_id AS chapterId, bilingual_mode AS bilingualMode,
+             export_sha256 AS exportSha256, created_at AS createdAt
+      FROM teacher_remediation_exports WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: exportsList.length, exports: exportsList };
+  });
+
   return app;
 
 

@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-BFEB472BF361",
+  "EXECUTION_ID": "EXEC-16STAGE-281DD539F843",
   "START_AND_END_STATE": {
-    "start_utc": "2026-11-23T22:34:29.887948+00:00",
-    "end_utc": "2026-11-23T22:34:30.175069+00:00",
+    "start_utc": "2026-11-24T03:11:40.479433+00:00",
+    "end_utc": "2026-11-24T03:11:40.774663+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -121,8 +121,8 @@
     }
   },
   "OBJECTIVE": {
-    "id": "G103_OFFLINE_DISTRICT_SOLAR_DISPATCH_AND_REMEDIATION_PLAN",
-    "title": "Offline District Solar Dispatch & Remediation Plan (Interactive Offline-Queued PWA + SQLite)",
+    "id": "G104_OFFLINE_TEACHER_REMEDIATION_LESSON_EXPORT_FROM_DISPATCH",
+    "title": "Offline Teacher Remediation Lesson Export from Dispatch (Interactive Offline-Queued PWA + SQLite)",
     "task_profile": "FULL_FEATURE"
   },
   "IMPLEMENTATION_DETAILS": {
@@ -211,7 +211,7 @@
         "max": 10,
         "total": 54
       },
-      "objective_id": "G103_OFFLINE_DISTRICT_SOLAR_DISPATCH_AND_REMEDIATION_PLAN",
+      "objective_id": "G104_OFFLINE_TEACHER_REMEDIATION_LESSON_EXPORT_FROM_DISPATCH",
       "task_profile": "FULL_FEATURE",
       "swarm_write_locks": {
         "CHIEF_RESEARCHER": [
@@ -429,9 +429,9 @@
     "build_syntax_verification": {
       "files_syntax_checked": 5,
       "checked_list": [
-        "src/aasha/orchestrator/g103_district_solar_dispatch.py",
-        "tests/test_g103_district_solar_dispatch.py",
-        "tests/test_g103_district_solar_dispatch_http.mjs",
+        "src/aasha/orchestrator/g104_remediation_lesson_export.py",
+        "tests/test_g104_remediation_lesson_export.py",
+        "tests/test_g104_remediation_lesson_export_http.mjs",
         "Aasha-AI/server/server.js",
         "Aasha-AI/aasha-student-pwa/src/app.js"
       ],
@@ -447,9 +447,9 @@
     }
   },
   "FILES_CREATED": [
-    "src/aasha/orchestrator/g103_district_solar_dispatch.py",
-    "tests/test_g103_district_solar_dispatch.py",
-    "tests/test_g103_district_solar_dispatch_http.mjs"
+    "src/aasha/orchestrator/g104_remediation_lesson_export.py",
+    "tests/test_g104_remediation_lesson_export.py",
+    "tests/test_g104_remediation_lesson_export_http.mjs"
   ],
   "FILES_MODIFIED": [
     "Aasha-AI/server/server.js",
@@ -473,8 +473,8 @@
     "html5_bundles_checked": 39,
     "learn_arena_modules_certified": 26,
     "visual_contract_assertions": "97/97",
-    "python_unit_tests": "485/485 across 105 suites",
-    "g103_solar_dispatch_http": "G103_SOLAR_DISPATCH_HTTP_PASS"
+    "python_unit_tests": "487/487 across 106 suites",
+    "g104_remediation_export_http": "G104_REMEDIATION_EXPORT_HTTP_PASS"
   },
   "SECURITY_RESULTS": {
     "sec001_zero_secrets": true,
@@ -515,5 +515,5 @@
   },
   "PENDING_APPROVALS": [],
   "UNRESOLVED_WORK": [],
-  "NEXT_PRIORITY": "G104_OFFLINE_TEACHER_REMEDIATION_LESSON_EXPORT_FROM_DISPATCH"
+  "NEXT_PRIORITY": "G105_OFFLINE_STUDENT_REMEDIATION_EXERCISE_COMPLETION_SYNC"
 }

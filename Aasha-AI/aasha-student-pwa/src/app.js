@@ -173,6 +173,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderSolarCentreWeeklyRollupCard(cohortSummary)}
       ${renderMultiCentreSolarCompareCard(cohortSummary)}
       ${renderDistrictSolarDispatchCard(cohortSummary)}
+      ${renderTeacherRemediationExportCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4520,6 +4521,116 @@ export function attachDistrictSolarDispatchHandlers(rootDoc = globalThis.documen
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSolarDispatchQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} dispatches (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G104: Interactive Offline Teacher Remediation Lesson Export from Dispatch
+const REMEDIATION_EXPORT_QUEUE_KEY = "aasha_remediation_export_queue";
+
+export function buildTeacherRemediationExportSummary(stateOrSummary = {}) {
+  const dispatchId = String(stateOrSummary.dispatchId || "DISP-GBN-CTR03-2026-W47").trim();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G06-MATH-CH07").trim();
+  const hotspotNodes = Array.isArray(stateOrSummary.hotspotNodes) && stateOrSummary.hotspotNodes.length > 0
+    ? stateOrSummary.hotspotNodes
+    : ["G6_CH07_N4_LIKE_UNLIKE_ADD"];
+  return {
+    ok: true,
+    dispatchId,
+    centerId,
+    chapterId,
+    hotspotNodes,
+    exerciseCount: hotspotNodes.length,
+    offlineOnly: true,
+  };
+}
+
+export function renderTeacherRemediationExportCard(stateOrSummary = {}) {
+  const r = buildTeacherRemediationExportSummary(stateOrSummary);
+  return `
+    <section id="teacher-remediation-export-card" aria-label="Teacher Remediation Lesson Export"
+             style="padding:14px;border-radius:14px;background:#fdf4ff;border:1px solid #e879f9;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#86198f;">📝 द्विभाषी उपचारात्मक पाठ निर्यात / Remediation Lesson Export (G104)</h3>
+      </header>
+      <form id="teacher-remediation-export-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="dispatchId" value="${r.dispatchId}" aria-label="Dispatch ID" required />
+        <input name="centerId" value="${r.centerId}" aria-label="Center ID" required />
+        <input name="chapterId" value="${r.chapterId}" aria-label="Chapter ID" required />
+        <input name="hotspotNodesCsv" value="${r.hotspotNodes.join(",")}" aria-label="Hotspot Nodes CSV" required />
+        <button type="submit">Export Offline Lesson Pack</button>
+        <button id="teacher-remediation-sync-btn" type="button">Sync Offline Exports</button>
+      </form>
+      <p id="teacher-remediation-export-status" style="margin:8px 0 0;font-size:0.86rem;color:#701a75;">
+        Chapter: <code>${r.chapterId}</code> • Exercises: <strong>${r.exerciseCount}</strong> • Bilingual HI/EN Offline Pack Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineRemediationExportQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(REMEDIATION_EXPORT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(REMEDIATION_EXPORT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachTeacherRemediationExportHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("teacher-remediation-export-form");
+  const statusEl = rootDoc.getElementById("teacher-remediation-export-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const hotspotNodes = String(form.elements.hotspotNodesCsv.value || "")
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      const payload = {
+        dispatchId: form.elements.dispatchId.value,
+        centerId: form.elements.centerId.value,
+        chapterId: form.elements.chapterId.value,
+        hotspotNodes,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/remediation-export-from-dispatch`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Exported: ${data.exportId} (${data.exerciseCount} exercises)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(REMEDIATION_EXPORT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/remediation-export-from-dispatch", payload });
+          storageImpl.setItem(REMEDIATION_EXPORT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Remediation export queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("teacher-remediation-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineRemediationExportQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} exports (${out.remaining} remaining).`;
     });
   }
   return true;

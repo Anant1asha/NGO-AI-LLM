@@ -578,3 +578,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g103_district_solar_dispatch.py` (`build_district_solar_dispatch_plan`, `verify_solar_dispatch_plan`, P1/P2/P3 remediation tickets).
 - Added `district_solar_dispatches` SQLite table + 3 Fastify routes (`POST /api/federation/solar-dispatch`, `POST /api/federation/solar-dispatch/:dispatchId/resolve`, `GET /api/federation/solar-dispatches/:districtId`) with `400`/`404` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="district-solar-dispatch-form">`, `attachDistrictSolarDispatchHandlers`, and `flushOfflineSolarDispatchQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G104 (2026-11-24T03:11:40Z) — Offline Teacher Remediation Lesson Export from Dispatch
+- Added `src/aasha/orchestrator/g104_remediation_lesson_export.py` (`export_remediation_lesson_pack_from_dispatch`, `verify_remediation_lesson_pack`, bilingual HI/EN exercises & SHA-256 verification).
+- Added `teacher_remediation_exports` SQLite table + `POST /api/teacher/remediation-export-from-dispatch` & `GET /api/teacher/:centerId/remediation-exports` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="teacher-remediation-export-form">`, `attachTeacherRemediationExportHandlers`, and `flushOfflineRemediationExportQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
