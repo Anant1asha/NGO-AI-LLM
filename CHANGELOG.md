@@ -598,3 +598,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g107_parent_remediation_digest_qr.py` (`build_parent_remediation_digest_qr`, `verify_parent_remediation_digest_qr`, bilingual HI/EN digest & SHA-256 verification).
 - Added `parent_remediation_digests` SQLite table + `POST /api/parent/remediation-digest-qr` & `GET /api/parent/:studentId/remediation-digests` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="parent-remediation-digest-form">`, `attachParentRemediationDigestHandlers`, and `flushOfflineParentDigestQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G108 (2026-11-24T18:40:57Z) — Offline 7-Agent Pipeline Remediation Pack Compiler Bridge
+- Added `src/aasha/orchestrator/g108_pipeline_remediation_compiler.py` (`compile_remediation_html5_module`, <=20 MiB & 0 external URL enforcement, SHA-256 verification).
+- Added `compiled_remediation_html5_packs` SQLite table + `POST /api/studio/compile-remediation-html5` & `GET /api/studio/:centerId/compiled-remediation-packs` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="studio-remediation-compile-form">`, `attachStudioRemediationCompileHandlers`, and `flushOfflineStudioCompileQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

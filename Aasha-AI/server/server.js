@@ -3737,6 +3737,78 @@ export function buildServer() {
     return { status: 'ok', studentId, count: digests.length, digests };
   });
 
+  // Phase G108: Offline 7-Agent Pipeline Remediation Pack Compiler Bridge
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS compiled_remediation_html5_packs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      compile_id TEXT NOT NULL UNIQUE,
+      export_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      html_filename TEXT NOT NULL,
+      html_bytes INTEGER NOT NULL,
+      zero_external_urls INTEGER NOT NULL DEFAULT 1,
+      compiled_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/studio/compile-remediation-html5', async (request, reply) => {
+    const body = request.body || {};
+    const exportId = String(body.exportId || '').trim();
+    const centerId = String(body.centerId || '').trim();
+    const chapterId = String(body.chapterId || '').trim();
+    const rawNodes = Array.isArray(body.hotspotNodes) ? body.hotspotNodes : [];
+    const hotspotNodes = rawNodes.map((n) => String(n || '').trim()).filter(Boolean);
+    if (!exportId || !centerId || !chapterId || hotspotNodes.length === 0) {
+      return reply.code(400).send({ error: 'HOTSPOT_NODES_AND_IDS_REQUIRED' });
+    }
+    const safeCh = chapterId.replace(/[^A-Za-z0-9_-]+/g, '_');
+    const htmlFilename = `${safeCh}_Remediation_v5.html`;
+    const htmlDoc = `<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8" /><title>${chapterId}</title></head><body><h1>${chapterId}</h1><ol>${hotspotNodes.map((n) => `<li>${n}</li>`).join('')}</ol></body></html>`;
+    const htmlBytes = Buffer.byteLength(htmlDoc, 'utf-8');
+    const zeroExternalUrls = !/https?:\/\//i.test(htmlDoc);
+    const under20MiB = htmlBytes <= 20971520;
+    if (!under20MiB || !zeroExternalUrls) {
+      return reply.code(400).send({ error: 'HTML5_INVARIANT_VIOLATION' });
+    }
+    const compileId = `CMP-${centerId.toUpperCase()}-${safeCh.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const compiledSha256 = crypto.createHash('sha256')
+      .update(`${compileId}|${exportId}|${centerId}|${chapterId}|${htmlFilename}|${htmlBytes}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO compiled_remediation_html5_packs
+        (compile_id, export_id, center_id, chapter_id, html_filename, html_bytes, zero_external_urls, compiled_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+    `).run(compileId, exportId, centerId, chapterId, htmlFilename, htmlBytes, compiledSha256, createdAt);
+    return {
+      status: 'ok',
+      compileId,
+      exportId,
+      centerId,
+      chapterId,
+      htmlFilename,
+      htmlBytes,
+      under20MiB,
+      zeroExternalUrls,
+      offlineOnly: true,
+      compiled_sha256: compiledSha256,
+    };
+  });
+
+  app.get('/api/studio/:centerId/compiled-remediation-packs', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const packs = db.prepare(`
+      SELECT compile_id AS compileId, export_id AS exportId, center_id AS centerId,
+             chapter_id AS chapterId, html_filename AS htmlFilename, html_bytes AS htmlBytes,
+             zero_external_urls AS zeroExternalUrls, compiled_sha256 AS compiledSha256, created_at AS createdAt
+      FROM compiled_remediation_html5_packs WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: packs.length, packs };
+  });
+
   return app;
 
 

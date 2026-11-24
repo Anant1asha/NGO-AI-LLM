@@ -177,6 +177,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderStudentRemediationCompletionCard(cohortSummary)}
       ${renderTeacherCohortClosureCard(cohortSummary)}
       ${renderParentRemediationDigestCard(cohortSummary)}
+      ${renderStudioRemediationCompileCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4951,6 +4952,116 @@ export function attachParentRemediationDigestHandlers(rootDoc = globalThis.docum
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineParentDigestQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} digests (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G108: Interactive Offline 7-Agent Pipeline Remediation Pack Compiler Bridge
+const STUDIO_COMPILE_QUEUE_KEY = "aasha_studio_compile_queue";
+
+export function buildStudioRemediationCompileSummary(stateOrSummary = {}) {
+  const exportId = String(stateOrSummary.exportId || "REM-CTR-03-CH07").trim();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G06-MATH-CH07").trim();
+  const hotspotNodes = Array.isArray(stateOrSummary.hotspotNodes) && stateOrSummary.hotspotNodes.length > 0
+    ? stateOrSummary.hotspotNodes
+    : ["G6_CH07_N4_LIKE_UNLIKE_ADD"];
+  return {
+    ok: true,
+    exportId,
+    centerId,
+    chapterId,
+    hotspotNodes,
+    nodeCount: hotspotNodes.length,
+    offlineOnly: true,
+  };
+}
+
+export function renderStudioRemediationCompileCard(stateOrSummary = {}) {
+  const c = buildStudioRemediationCompileSummary(stateOrSummary);
+  return `
+    <section id="studio-remediation-compile-card" aria-label="Studio Remediation HTML5 Compiler"
+             style="padding:14px;border-radius:14px;background:#f5f3ff;border:1px solid #a78bfa;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#5b21b6;">⚙️ स्टूडियो उपचारात्मक HTML5 संकलक / Studio Remediation HTML5 Compiler (G108)</h3>
+      </header>
+      <form id="studio-remediation-compile-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="exportId" value="${c.exportId}" aria-label="Export ID" required />
+        <input name="centerId" value="${c.centerId}" aria-label="Center ID" required />
+        <input name="chapterId" value="${c.chapterId}" aria-label="Chapter ID" required />
+        <input name="hotspotNodesCsv" value="${c.hotspotNodes.join(",")}" aria-label="Hotspot Nodes CSV" required />
+        <button type="submit">Compile Offline HTML5 Pack</button>
+        <button id="studio-compile-sync-btn" type="button">Sync Offline Compiles</button>
+      </form>
+      <p id="studio-remediation-compile-status" style="margin:8px 0 0;font-size:0.86rem;color:#4c1d95;">
+        Chapter: <code>${c.chapterId}</code> • Nodes: <strong>${c.nodeCount}</strong> • <=20 MiB Zero-URL HTML5 Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineStudioCompileQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(STUDIO_COMPILE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(STUDIO_COMPILE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachStudioRemediationCompileHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("studio-remediation-compile-form");
+  const statusEl = rootDoc.getElementById("studio-remediation-compile-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const hotspotNodes = String(form.elements.hotspotNodesCsv.value || "")
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      const payload = {
+        exportId: form.elements.exportId.value,
+        centerId: form.elements.centerId.value,
+        chapterId: form.elements.chapterId.value,
+        hotspotNodes,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/studio/compile-remediation-html5`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Compiled: ${data.htmlFilename} (${data.htmlBytes} bytes)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(STUDIO_COMPILE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/studio/compile-remediation-html5", payload });
+          storageImpl.setItem(STUDIO_COMPILE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Compile job queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("studio-compile-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineStudioCompileQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} compile jobs (${out.remaining} remaining).`;
     });
   }
   return true;
