@@ -176,6 +176,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherRemediationExportCard(cohortSummary)}
       ${renderStudentRemediationCompletionCard(cohortSummary)}
       ${renderTeacherCohortClosureCard(cohortSummary)}
+      ${renderParentRemediationDigestCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4841,6 +4842,115 @@ export function attachTeacherCohortClosureHandlers(rootDoc = globalThis.document
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineCohortClosureQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} closures (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G107: Interactive Offline Teacher-to-Parent Remediation Closure Digest QR
+const PARENT_DIGEST_QUEUE_KEY = "aasha_parent_digest_queue";
+
+export function buildParentRemediationDigestSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const closureId = String(stateOrSummary.closureId || "CLOSE-CTR-03-CH07").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G06-MATH-CH07").trim();
+  const clearanceRatePct = Math.max(0, Math.min(100, Number(stateOrSummary.clearanceRatePct ?? 90)));
+  return {
+    ok: true,
+    studentId,
+    centerId,
+    closureId,
+    chapterId,
+    clearanceRatePct,
+    offlineOnly: true,
+  };
+}
+
+export function renderParentRemediationDigestCard(stateOrSummary = {}) {
+  const p = buildParentRemediationDigestSummary(stateOrSummary);
+  return `
+    <section id="parent-remediation-digest-card" aria-label="Parent Remediation Closure Digest QR"
+             style="padding:14px;border-radius:14px;background:#fff1f2;border:1px solid #fda4af;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#9f1239;">👪 अभिभावक उपचारात्मक सारांश QR / Parent Remediation Digest QR (G107)</h3>
+      </header>
+      <form id="parent-remediation-digest-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${p.studentId}" aria-label="Student ID" required />
+        <input name="centerId" value="${p.centerId}" aria-label="Center ID" required />
+        <input name="closureId" value="${p.closureId}" aria-label="Closure ID" required />
+        <input name="chapterId" value="${p.chapterId}" aria-label="Chapter ID" required />
+        <input name="clearanceRatePct" type="number" min="0" max="100" value="${p.clearanceRatePct}" aria-label="Clearance Rate %" />
+        <button type="submit">Generate Parent Digest QR</button>
+        <button id="parent-digest-sync-btn" type="button">Sync Offline Digests</button>
+      </form>
+      <p id="parent-remediation-digest-status" style="margin:8px 0 0;font-size:0.86rem;color:#881337;">
+        Chapter: <code>${p.chapterId}</code> • Mastery: <strong>${p.clearanceRatePct}%</strong> • Bilingual Parent QR Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineParentDigestQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PARENT_DIGEST_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PARENT_DIGEST_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachParentRemediationDigestHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("parent-remediation-digest-form");
+  const statusEl = rootDoc.getElementById("parent-remediation-digest-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        centerId: form.elements.centerId.value,
+        closureId: form.elements.closureId.value,
+        chapterId: form.elements.chapterId.value,
+        clearanceRatePct: Number(form.elements.clearanceRatePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/parent/remediation-digest-qr`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Digest Ready: ${data.digestId}`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PARENT_DIGEST_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/parent/remediation-digest-qr", payload });
+          storageImpl.setItem(PARENT_DIGEST_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Parent digest queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("parent-digest-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineParentDigestQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} digests (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -593,3 +593,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g106_cohort_remediation_closure.py` (`evaluate_cohort_remediation_closure`, `verify_cohort_remediation_closure`, clearance threshold & SHA-256 verification).
 - Added `teacher_remediation_closures` SQLite table + `POST /api/teacher/remediation-cohort-closure` & `GET /api/teacher/:centerId/remediation-closures` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="teacher-cohort-closure-form">`, `attachTeacherCohortClosureHandlers`, and `flushOfflineCohortClosureQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G107 (2026-11-24T14:37:13Z) — Offline Teacher-to-Parent Remediation Closure Digest QR
+- Added `src/aasha/orchestrator/g107_parent_remediation_digest_qr.py` (`build_parent_remediation_digest_qr`, `verify_parent_remediation_digest_qr`, bilingual HI/EN digest & SHA-256 verification).
+- Added `parent_remediation_digests` SQLite table + `POST /api/parent/remediation-digest-qr` & `GET /api/parent/:studentId/remediation-digests` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="parent-remediation-digest-form">`, `attachParentRemediationDigestHandlers`, and `flushOfflineParentDigestQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
