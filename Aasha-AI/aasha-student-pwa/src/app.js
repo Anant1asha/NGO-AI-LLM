@@ -174,6 +174,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderMultiCentreSolarCompareCard(cohortSummary)}
       ${renderDistrictSolarDispatchCard(cohortSummary)}
       ${renderTeacherRemediationExportCard(cohortSummary)}
+      ${renderStudentRemediationCompletionCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4631,6 +4632,113 @@ export function attachTeacherRemediationExportHandlers(rootDoc = globalThis.docu
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineRemediationExportQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} exports (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G105: Interactive Offline Student Remediation Exercise Completion Sync
+const STUDENT_REMEDIATION_QUEUE_KEY = "aasha_student_remediation_queue";
+
+export function buildStudentRemediationCompletionSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const exportId = String(stateOrSummary.exportId || "REM-CTR-03-CH07").trim();
+  const nodeId = String(stateOrSummary.nodeId || "G6_CH07_N4_LIKE_UNLIKE_ADD").trim();
+  const postScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.postScorePct ?? 85)));
+  const masteryCleared = postScorePct >= 75;
+  return {
+    ok: true,
+    studentId,
+    exportId,
+    nodeId,
+    postScorePct,
+    masteryCleared,
+    offlineOnly: true,
+  };
+}
+
+export function renderStudentRemediationCompletionCard(stateOrSummary = {}) {
+  const s = buildStudentRemediationCompletionSummary(stateOrSummary);
+  return `
+    <section id="student-remediation-completion-card" aria-label="Student Remediation Exercise Completion"
+             style="padding:14px;border-radius:14px;background:#ecfdf5;border:1px solid #34d399;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#065f46;">✅ छात्र उपचारात्मक अभ्यास पूर्णता / Student Remediation Completion (G105)</h3>
+      </header>
+      <form id="student-remediation-completion-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="exportId" value="${s.exportId}" aria-label="Export ID" required />
+        <input name="nodeId" value="${s.nodeId}" aria-label="Node ID" required />
+        <input name="postScorePct" type="number" min="0" max="100" value="${s.postScorePct}" aria-label="Post Score %" />
+        <button type="submit">Record Remediation Completion</button>
+        <button id="student-remediation-sync-btn" type="button">Sync Offline Completions</button>
+      </form>
+      <p id="student-remediation-completion-status" style="margin:8px 0 0;font-size:0.86rem;color:#064e3b;">
+        Node: <code>${s.nodeId}</code> • Score: <strong>${s.postScorePct}%</strong> • Cleared: <strong>${s.masteryCleared}</strong>
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineStudentRemediationQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(STUDENT_REMEDIATION_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok || res.status === 409) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(STUDENT_REMEDIATION_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachStudentRemediationCompletionHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("student-remediation-completion-form");
+  const statusEl = rootDoc.getElementById("student-remediation-completion-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        exportId: form.elements.exportId.value,
+        nodeId: form.elements.nodeId.value,
+        postScorePct: Number(form.elements.postScorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/remediation-completion`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Recorded: ${data.completionId} (+${data.xpEarned} XP)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(STUDENT_REMEDIATION_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/remediation-completion", payload });
+          storageImpl.setItem(STUDENT_REMEDIATION_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Completion queued offline for Centre sync.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("student-remediation-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineStudentRemediationQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} completions (${out.remaining} remaining).`;
     });
   }
   return true;

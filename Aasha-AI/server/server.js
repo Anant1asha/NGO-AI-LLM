@@ -3534,6 +3534,79 @@ export function buildServer() {
     return { status: 'ok', centerId, count: exportsList.length, exports: exportsList };
   });
 
+  // Phase G105: Offline Student Remediation Exercise Completion Sync
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS student_remediation_completions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      completion_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      export_id TEXT NOT NULL,
+      node_id TEXT NOT NULL,
+      post_score_pct REAL NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 1,
+      mastery_cleared INTEGER NOT NULL,
+      xp_earned INTEGER NOT NULL,
+      completion_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/remediation-completion', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim();
+    const exportId = String(body.exportId || '').trim();
+    const nodeId = String(body.nodeId || '').trim();
+    const postScorePct = Number(body.postScorePct ?? -1);
+    const attempts = Number(body.attempts ?? 1);
+    if (!studentId || !exportId || !nodeId || !Number.isFinite(postScorePct) || postScorePct < 0 || postScorePct > 100 || attempts < 1) {
+      return reply.code(400).send({ error: 'INVALID_REMEDIATION_COMPLETION' });
+    }
+    const dup = db.prepare(
+      `SELECT id FROM student_remediation_completions WHERE student_id = ? AND export_id = ? AND node_id = ?`
+    ).get(studentId, exportId, nodeId);
+    if (dup) {
+      return reply.code(409).send({ error: 'DUPLICATE_REMEDIATION_COMPLETION' });
+    }
+    const masteryCleared = postScorePct >= 75;
+    const xpEarned = masteryCleared ? 35 : 15;
+    const completionId = `REMC-${studentId.toUpperCase()}-${nodeId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const completionSha256 = crypto.createHash('sha256')
+      .update(`${completionId}|${studentId}|${exportId}|${nodeId}|${postScorePct}|${xpEarned}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT INTO student_remediation_completions
+        (completion_id, student_id, export_id, node_id, post_score_pct, attempts, mastery_cleared, xp_earned, completion_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(completionId, studentId, exportId, nodeId, postScorePct, attempts, masteryCleared ? 1 : 0, xpEarned, completionSha256, createdAt);
+    return {
+      status: 'ok',
+      completionId,
+      studentId,
+      exportId,
+      nodeId,
+      postScorePct,
+      masteryCleared,
+      xpEarned,
+      offlineOnly: true,
+      completion_sha256: completionSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/remediation-completions', async (request) => {
+    const studentId = String(request.params.studentId || '').trim();
+    const completions = db.prepare(`
+      SELECT completion_id AS completionId, student_id AS studentId, export_id AS exportId,
+             node_id AS nodeId, post_score_pct AS postScorePct, attempts,
+             mastery_cleared AS masteryCleared, xp_earned AS xpEarned,
+             completion_sha256 AS completionSha256, created_at AS createdAt
+      FROM student_remediation_completions WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    const clearedCount = completions.filter((c) => Number(c.masteryCleared) === 1).length;
+    return { status: 'ok', studentId, count: completions.length, clearedCount, completions };
+  });
+
   return app;
 
 

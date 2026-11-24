@@ -583,3 +583,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g104_remediation_lesson_export.py` (`export_remediation_lesson_pack_from_dispatch`, `verify_remediation_lesson_pack`, bilingual HI/EN exercises & SHA-256 verification).
 - Added `teacher_remediation_exports` SQLite table + `POST /api/teacher/remediation-export-from-dispatch` & `GET /api/teacher/:centerId/remediation-exports` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="teacher-remediation-export-form">`, `attachTeacherRemediationExportHandlers`, and `flushOfflineRemediationExportQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G105 (2026-11-24T06:59:16Z) — Offline Student Remediation Exercise Completion Sync
+- Added `src/aasha/orchestrator/g105_student_remediation_completion.py` (`record_student_remediation_completion`, `verify_remediation_completion`, mastery clearance & XP award).
+- Added `student_remediation_completions` SQLite table + `POST /api/student/remediation-completion` & `GET /api/student/:studentId/remediation-completions` with `400`/`409` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="student-remediation-completion-form">`, `attachStudentRemediationCompletionHandlers`, and `flushOfflineStudentRemediationQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
