@@ -603,3 +603,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g108_pipeline_remediation_compiler.py` (`compile_remediation_html5_module`, <=20 MiB & 0 external URL enforcement, SHA-256 verification).
 - Added `compiled_remediation_html5_packs` SQLite table + `POST /api/studio/compile-remediation-html5` & `GET /api/studio/:centerId/compiled-remediation-packs` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="studio-remediation-compile-form">`, `attachStudioRemediationCompileHandlers`, and `flushOfflineStudioCompileQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G109 (2026-11-24T22:55:36Z) — Offline Student PWA Remediation Module Precache Sync
+- Added `src/aasha/orchestrator/g109_pwa_remediation_precache.py` (`build_pwa_remediation_precache_manifest`, `verify_pwa_remediation_precache_manifest`, <=20 MiB & 0 URL enforcement).
+- Added `student_pwa_precache_receipts` SQLite table + `POST /api/student/remediation-precache-sync` & `GET /api/student/:studentId/remediation-precache-status` with `400`/`404` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="student-pwa-precache-form">`, `attachStudentPwaPrecacheHandlers`, and `flushOfflineStudentPrecacheQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

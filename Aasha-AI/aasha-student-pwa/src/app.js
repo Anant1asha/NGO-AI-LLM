@@ -178,6 +178,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherCohortClosureCard(cohortSummary)}
       ${renderParentRemediationDigestCard(cohortSummary)}
       ${renderStudioRemediationCompileCard(cohortSummary)}
+      ${renderStudentPwaPrecacheCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5062,6 +5063,105 @@ export function attachStudioRemediationCompileHandlers(rootDoc = globalThis.docu
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineStudioCompileQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} compile jobs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G109: Interactive Offline Student PWA Remediation Module Precache Sync
+const STUDENT_PRECACHE_QUEUE_KEY = "aasha_student_precache_queue";
+
+export function buildStudentPwaPrecacheSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const packCount = Math.max(0, Number(stateOrSummary.packCount ?? 1));
+  return {
+    ok: true,
+    centerId,
+    studentId,
+    packCount,
+    offlineOnly: true,
+  };
+}
+
+export function renderStudentPwaPrecacheCard(stateOrSummary = {}) {
+  const p = buildStudentPwaPrecacheSummary(stateOrSummary);
+  return `
+    <section id="student-pwa-precache-card" aria-label="Student PWA Remediation Precache Sync"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:1px solid #eab308;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#854d0e;">📦 छात्र PWA ऑफ़लाइन प्रीकैश सिंक / Student PWA Precache Sync (G109)</h3>
+      </header>
+      <form id="student-pwa-precache-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${p.centerId}" aria-label="Center ID" required />
+        <input name="studentId" value="${p.studentId}" aria-label="Student ID" required />
+        <button type="submit">Sync Remediation Precache</button>
+        <button id="student-precache-flush-btn" type="button">Flush Offline Precache</button>
+      </form>
+      <p id="student-pwa-precache-status" style="margin:8px 0 0;font-size:0.86rem;color:#713f12;">
+        Center: <code>${p.centerId}</code> • Packs: <strong>${p.packCount}</strong> • Service Worker Precache Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineStudentPrecacheQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(STUDENT_PRECACHE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(STUDENT_PRECACHE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachStudentPwaPrecacheHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("student-pwa-precache-form");
+  const statusEl = rootDoc.getElementById("student-pwa-precache-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        studentId: form.elements.studentId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/remediation-precache-sync`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Precached: ${data.packCount} packs (${data.totalBytes} bytes)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(STUDENT_PRECACHE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/remediation-precache-sync", payload });
+          storageImpl.setItem(STUDENT_PRECACHE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Precache sync queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("student-precache-flush-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineStudentPrecacheQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} precache jobs (${out.remaining} remaining).`;
     });
   }
   return true;

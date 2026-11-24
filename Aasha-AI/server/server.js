@@ -3809,6 +3809,69 @@ export function buildServer() {
     return { status: 'ok', centerId, count: packs.length, packs };
   });
 
+  // Phase G109: Offline Student PWA Remediation Module Precache Sync
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS student_pwa_precache_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      precache_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      pack_count INTEGER NOT NULL,
+      total_bytes INTEGER NOT NULL,
+      precache_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/remediation-precache-sync', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim();
+    const studentId = String(body.studentId || '').trim();
+    if (!centerId || !studentId) {
+      return reply.code(400).send({ error: 'CENTER_AND_STUDENT_REQUIRED' });
+    }
+    const packs = db.prepare(`
+      SELECT html_filename AS htmlFilename, html_bytes AS htmlBytes, zero_external_urls AS zeroExternalUrls, compiled_sha256 AS compiledSha256
+      FROM compiled_remediation_html5_packs WHERE center_id = ?
+    `).all(centerId);
+    if (!packs.length) {
+      return reply.code(404).send({ error: 'NO_COMPILED_PACKS_FOUND' });
+    }
+    const totalBytes = packs.reduce((acc, p) => acc + Number(p.htmlBytes || 0), 0);
+    const precacheId = `PRE-${centerId.toUpperCase()}-${studentId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const precacheSha256 = crypto.createHash('sha256')
+      .update(`${precacheId}|${centerId}|${studentId}|${packs.length}|${totalBytes}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO student_pwa_precache_receipts
+        (precache_id, center_id, student_id, pack_count, total_bytes, precache_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(precacheId, centerId, studentId, packs.length, totalBytes, precacheSha256, createdAt);
+    return {
+      status: 'ok',
+      precacheId,
+      centerId,
+      studentId,
+      packCount: packs.length,
+      totalBytes,
+      offlineOnly: true,
+      precache_sha256: precacheSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/remediation-precache-status', async (request) => {
+    const studentId = String(request.params.studentId || '').trim();
+    const receipts = db.prepare(`
+      SELECT precache_id AS precacheId, center_id AS centerId, student_id AS studentId,
+             pack_count AS packCount, total_bytes AS totalBytes, precache_sha256 AS precacheSha256, created_at AS createdAt
+      FROM student_pwa_precache_receipts WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    const latestTotalBytes = receipts.length ? Number(receipts[0].totalBytes) : 0;
+    return { status: 'ok', studentId, count: receipts.length, latestTotalBytes, receipts };
+  });
+
   return app;
 
 
