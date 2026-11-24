@@ -175,6 +175,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderDistrictSolarDispatchCard(cohortSummary)}
       ${renderTeacherRemediationExportCard(cohortSummary)}
       ${renderStudentRemediationCompletionCard(cohortSummary)}
+      ${renderTeacherCohortClosureCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -4739,6 +4740,107 @@ export function attachStudentRemediationCompletionHandlers(rootDoc = globalThis.
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineStudentRemediationQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} completions (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G106: Interactive Offline Teacher Cohort Remediation Mastery Closure
+const COHORT_CLOSURE_QUEUE_KEY = "aasha_cohort_closure_queue";
+
+export function buildTeacherCohortClosureSummary(stateOrSummary = {}) {
+  const exportId = String(stateOrSummary.exportId || "REM-CTR-03-CH07").trim();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const minClearancePct = Math.max(0, Math.min(100, Number(stateOrSummary.minClearancePct ?? 75)));
+  return {
+    ok: true,
+    exportId,
+    centerId,
+    minClearancePct,
+    offlineOnly: true,
+  };
+}
+
+export function renderTeacherCohortClosureCard(stateOrSummary = {}) {
+  const c = buildTeacherCohortClosureSummary(stateOrSummary);
+  return `
+    <section id="teacher-cohort-closure-card" aria-label="Teacher Cohort Remediation Closure"
+             style="padding:14px;border-radius:14px;background:#f0f9ff;border:1px solid #38bdf8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#075985;">🎯 कक्षा उपचारात्मक दक्षता समापन / Cohort Remediation Closure (G106)</h3>
+      </header>
+      <form id="teacher-cohort-closure-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="exportId" value="${c.exportId}" aria-label="Export ID" required />
+        <input name="centerId" value="${c.centerId}" aria-label="Center ID" required />
+        <input name="minClearancePct" type="number" min="0" max="100" value="${c.minClearancePct}" aria-label="Min Clearance %" />
+        <button type="submit">Evaluate Cohort Closure</button>
+        <button id="teacher-closure-sync-btn" type="button">Sync Offline Closures</button>
+      </form>
+      <p id="teacher-cohort-closure-status" style="margin:8px 0 0;font-size:0.86rem;color:#0c4a6e;">
+        Export: <code>${c.exportId}</code> • Threshold: <strong>${c.minClearancePct}%</strong> • Cohort Closure Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineCohortClosureQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(COHORT_CLOSURE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(COHORT_CLOSURE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachTeacherCohortClosureHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("teacher-cohort-closure-form");
+  const statusEl = rootDoc.getElementById("teacher-cohort-closure-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        exportId: form.elements.exportId.value,
+        centerId: form.elements.centerId.value,
+        minClearancePct: Number(form.elements.minClearancePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/remediation-cohort-closure`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Closure: ${data.closureStatus} (${data.clearanceRatePct}%)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(COHORT_CLOSURE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/remediation-cohort-closure", payload });
+          storageImpl.setItem(COHORT_CLOSURE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Closure evaluation queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("teacher-closure-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineCohortClosureQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} closures (${out.remaining} remaining).`;
     });
   }
   return true;

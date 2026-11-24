@@ -588,3 +588,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g105_student_remediation_completion.py` (`record_student_remediation_completion`, `verify_remediation_completion`, mastery clearance & XP award).
 - Added `student_remediation_completions` SQLite table + `POST /api/student/remediation-completion` & `GET /api/student/:studentId/remediation-completions` with `400`/`409` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="student-remediation-completion-form">`, `attachStudentRemediationCompletionHandlers`, and `flushOfflineStudentRemediationQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G106 (2026-11-24T10:59:26Z) — Offline Teacher Cohort Remediation Mastery Closure
+- Added `src/aasha/orchestrator/g106_cohort_remediation_closure.py` (`evaluate_cohort_remediation_closure`, `verify_cohort_remediation_closure`, clearance threshold & SHA-256 verification).
+- Added `teacher_remediation_closures` SQLite table + `POST /api/teacher/remediation-cohort-closure` & `GET /api/teacher/:centerId/remediation-closures` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="teacher-cohort-closure-form">`, `attachTeacherCohortClosureHandlers`, and `flushOfflineCohortClosureQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

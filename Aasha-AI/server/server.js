@@ -3607,6 +3607,73 @@ export function buildServer() {
     return { status: 'ok', studentId, count: completions.length, clearedCount, completions };
   });
 
+  // Phase G106: Offline Teacher Cohort Remediation Mastery Closure
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS teacher_remediation_closures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      closure_id TEXT NOT NULL UNIQUE,
+      export_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      total_completions INTEGER NOT NULL,
+      cleared_count INTEGER NOT NULL,
+      clearance_rate_pct REAL NOT NULL,
+      closure_status TEXT NOT NULL,
+      closure_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/remediation-cohort-closure', async (request, reply) => {
+    const body = request.body || {};
+    const exportId = String(body.exportId || '').trim();
+    const centerId = String(body.centerId || '').trim();
+    const minClearancePct = Number(body.minClearancePct ?? 75);
+    if (!exportId || !centerId || !Number.isFinite(minClearancePct) || minClearancePct < 0 || minClearancePct > 100) {
+      return reply.code(400).send({ error: 'INVALID_CLOSURE_PARAMETERS' });
+    }
+    const rows = db.prepare(`SELECT mastery_cleared AS masteryCleared FROM student_remediation_completions WHERE export_id = ?`).all(exportId);
+    const totalCompletions = rows.length;
+    const clearedCount = rows.filter((r) => Number(r.masteryCleared) === 1).length;
+    const clearanceRatePct = totalCompletions > 0 ? Number(((clearedCount / totalCompletions) * 100).toFixed(1)) : 0;
+    const closureStatus = totalCompletions > 0 && clearanceRatePct >= minClearancePct ? 'COHORT_CLOSED_MASTERED' : 'FOLLOWUP_REQUIRED';
+    const closureId = `CLOSE-${centerId.toUpperCase()}-${exportId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const closureSha256 = crypto.createHash('sha256')
+      .update(`${closureId}|${exportId}|${centerId}|${totalCompletions}|${clearedCount}|${closureStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO teacher_remediation_closures
+        (closure_id, export_id, center_id, total_completions, cleared_count, clearance_rate_pct, closure_status, closure_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(closureId, exportId, centerId, totalCompletions, clearedCount, clearanceRatePct, closureStatus, closureSha256, createdAt);
+    return {
+      status: 'ok',
+      closureId,
+      exportId,
+      centerId,
+      totalCompletions,
+      clearedCount,
+      clearanceRatePct,
+      closureStatus,
+      offlineOnly: true,
+      closure_sha256: closureSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/remediation-closures', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const closures = db.prepare(`
+      SELECT closure_id AS closureId, export_id AS exportId, center_id AS centerId,
+             total_completions AS totalCompletions, cleared_count AS clearedCount,
+             clearance_rate_pct AS clearanceRatePct, closure_status AS closureStatus,
+             closure_sha256 AS closureSha256, created_at AS createdAt
+      FROM teacher_remediation_closures WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    const closedCount = closures.filter((c) => c.closureStatus === 'COHORT_CLOSED_MASTERED').length;
+    return { status: 'ok', centerId, count: closures.length, closedCount, closures };
+  });
+
   return app;
 
 
