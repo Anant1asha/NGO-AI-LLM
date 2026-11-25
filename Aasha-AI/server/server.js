@@ -3975,6 +3975,75 @@ export function buildServer() {
     return { status: 'ok', chapterId, count: quizzes.length, quizzes };
   });
 
+  // Phase G112: Offline Voice Phoneme Student Attempt & Pronunciation Score
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS voice_phoneme_student_attempts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      attempt_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      quiz_id TEXT NOT NULL,
+      pronunciation_score_pct REAL NOT NULL,
+      mastery_cleared INTEGER NOT NULL,
+      xp_earned INTEGER NOT NULL,
+      attempt_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/voice-phoneme-attempt', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim();
+    const quizId = String(body.quizId || '').trim();
+    const expectedTokens = (Array.isArray(body.expectedTokens) ? body.expectedTokens : [])
+      .map((t) => String(t || '').trim().toLowerCase()).filter(Boolean);
+    const spokenTokens = (Array.isArray(body.spokenTokens) ? body.spokenTokens : [])
+      .map((t) => String(t || '').trim().toLowerCase()).filter(Boolean);
+    if (!studentId || !quizId || expectedTokens.length === 0) {
+      return reply.code(400).send({ error: 'STUDENT_QUIZ_AND_EXPECTED_TOKENS_REQUIRED' });
+    }
+    const spkSet = new Set(spokenTokens);
+    const matched = expectedTokens.filter((t) => spkSet.has(t));
+    const pronunciationScorePct = Number(((matched.length / expectedTokens.length) * 100).toFixed(1));
+    const masteryCleared = pronunciationScorePct >= 75;
+    const xpEarned = masteryCleared ? 30 : 10;
+    const attemptId = `VATT-${studentId.toUpperCase()}-${quizId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const attemptSha256 = crypto.createHash('sha256')
+      .update(`${attemptId}|${studentId}|${quizId}|${pronunciationScorePct}|${xpEarned}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO voice_phoneme_student_attempts
+        (attempt_id, student_id, quiz_id, pronunciation_score_pct, mastery_cleared, xp_earned, attempt_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(attemptId, studentId, quizId, pronunciationScorePct, masteryCleared ? 1 : 0, xpEarned, attemptSha256, createdAt);
+    return {
+      status: 'ok',
+      attemptId,
+      studentId,
+      quizId,
+      pronunciationScorePct,
+      masteryCleared,
+      xpEarned,
+      offlineOnly: true,
+      attempt_sha256: attemptSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/voice-phoneme-attempts', async (request) => {
+    const studentId = String(request.params.studentId || '').trim();
+    const attempts = db.prepare(`
+      SELECT attempt_id AS attemptId, student_id AS studentId, quiz_id AS quizId,
+             pronunciation_score_pct AS pronunciationScorePct, mastery_cleared AS masteryCleared,
+             xp_earned AS xpEarned, attempt_sha256 AS attemptSha256, created_at AS createdAt
+      FROM voice_phoneme_student_attempts WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    const avgScorePct = attempts.length
+      ? Number((attempts.reduce((a, b) => a + Number(b.pronunciationScorePct || 0), 0) / attempts.length).toFixed(1))
+      : 0;
+    return { status: 'ok', studentId, count: attempts.length, avgScorePct, attempts };
+  });
+
   return app;
 
 

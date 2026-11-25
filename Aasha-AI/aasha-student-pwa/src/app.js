@@ -181,6 +181,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderStudentPwaPrecacheCard(cohortSummary)}
       ${renderG110SwAuditCard(cohortSummary)}
       ${renderVoicePhonemeRemediationQuizCard(cohortSummary)}
+      ${renderVoicePronunciationAttemptCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5328,6 +5329,118 @@ export function attachVoicePhonemeRemediationHandlers(rootDoc = globalThis.docum
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineVoiceQuizQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} voice quizzes (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+
+// Phase G112: Interactive Offline Voice Phoneme Student Attempt & Pronunciation Score
+const VOICE_ATTEMPT_QUEUE_KEY = "aasha_voice_attempt_queue";
+
+export function buildVoicePronunciationAttemptSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const quizId = String(stateOrSummary.quizId || "VQZ-CH07-N4").trim();
+  const expectedText = String(stateOrSummary.expectedText || "समान हर वाले भिन्नों").trim();
+  const spokenText = String(stateOrSummary.spokenText || expectedText).trim();
+  const exp = expectedText.split(/\s+/).filter(Boolean);
+  const spkSet = new Set(spokenText.split(/\s+/).filter(Boolean));
+  const matched = exp.filter((t) => spkSet.has(t)).length;
+  const pronunciationScorePct = exp.length ? Number(((matched / exp.length) * 100).toFixed(1)) : 0;
+  return {
+    ok: true,
+    studentId,
+    quizId,
+    expectedText,
+    spokenText,
+    pronunciationScorePct,
+    offlineOnly: true,
+  };
+}
+
+export function renderVoicePronunciationAttemptCard(stateOrSummary = {}) {
+  const v = buildVoicePronunciationAttemptSummary(stateOrSummary);
+  return `
+    <section id="voice-pronunciation-attempt-card" aria-label="Voice Pronunciation Attempt Scorer"
+             style="padding:14px;border-radius:14px;background:#ecfeff;border:1px solid #06b6d4;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#155e75;">🎙️ उच्चारण अभ्यास स्कोरर / Voice Pronunciation Attempt Scorer (G112)</h3>
+      </header>
+      <form id="voice-pronunciation-attempt-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${v.studentId}" aria-label="Student ID" required />
+        <input name="quizId" value="${v.quizId}" aria-label="Quiz ID" required />
+        <input name="expectedText" value="${v.expectedText}" aria-label="Expected Text" required />
+        <input name="spokenText" value="${v.spokenText}" aria-label="Spoken Text" required />
+        <button type="submit">Score Voice Attempt</button>
+        <button id="voice-attempt-sync-btn" type="button">Sync Offline Attempts</button>
+      </form>
+      <p id="voice-pronunciation-attempt-status" style="margin:8px 0 0;font-size:0.86rem;color:#164e63;">
+        Quiz: <code>${v.quizId}</code> • Score: <strong>${v.pronunciationScorePct}%</strong> • Offline Pronunciation Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineVoiceAttemptQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(VOICE_ATTEMPT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(VOICE_ATTEMPT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachVoicePronunciationAttemptHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("voice-pronunciation-attempt-form");
+  const statusEl = rootDoc.getElementById("voice-pronunciation-attempt-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const expectedTokens = String(form.elements.expectedText.value || "").split(/\s+/).filter(Boolean);
+      const spokenTokens = String(form.elements.spokenText.value || "").split(/\s+/).filter(Boolean);
+      const payload = {
+        studentId: form.elements.studentId.value,
+        quizId: form.elements.quizId.value,
+        expectedTokens,
+        spokenTokens,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/voice-phoneme-attempt`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Scored: ${data.pronunciationScorePct}% (+${data.xpEarned} XP)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(VOICE_ATTEMPT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/voice-phoneme-attempt", payload });
+          storageImpl.setItem(VOICE_ATTEMPT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Voice attempt queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("voice-attempt-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineVoiceAttemptQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} voice attempts (${out.remaining} remaining).`;
     });
   }
   return true;

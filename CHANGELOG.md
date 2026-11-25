@@ -619,3 +619,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g111_voice_phoneme_remediation_quiz.py` (`build_voice_phoneme_remediation_quiz`, `verify_voice_phoneme_remediation_quiz`, bilingual phoneme cues & 3 zero-spoiler hint tiers).
 - Added `voice_phoneme_remediation_quizzes` SQLite table + `POST /api/student/voice-phoneme-remediation-quiz` & `GET /api/student/voice-phoneme-remediation-quizzes/:chapterId` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="voice-phoneme-remediation-form">`, `attachVoicePhonemeRemediationHandlers`, and `flushOfflineVoiceQuizQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G112 (2026-11-25T11:22:17Z) — Offline Voice Phoneme Student Attempt & Pronunciation Score
+- Added `src/aasha/orchestrator/g112_voice_pronunciation_score.py` (`score_student_voice_phoneme_attempt`, `verify_voice_attempt_receipt`, token accuracy, missed tokens & SHA-256 verification).
+- Added `voice_phoneme_student_attempts` SQLite table + `POST /api/student/voice-phoneme-attempt` & `GET /api/student/:studentId/voice-phoneme-attempts` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="voice-pronunciation-attempt-form">`, `attachVoicePronunciationAttemptHandlers`, and `flushOfflineVoiceAttemptQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
