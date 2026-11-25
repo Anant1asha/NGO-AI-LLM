@@ -3590,7 +3590,9 @@ export function renderTeacherCopilotLessonPrepCard(stateOrSummary = {}) {
 }
 
 
-// Phase G93: Offline Student Doubt Journal & Zero-Spoiler Socratic Peer Hint Card
+// Phase G93 & G94: Interactive Offline-Queued Doubt Journal, Socratic Hints & Teacher Broadcast
+const DOUBT_QUEUE_KEY = "aasha_doubt_journal_queue";
+
 export function recordOfflineStudentDoubt(state = {}, doubt = {}) {
   if (!state || typeof state !== "object") {
     throw new Error("Valid state object is required");
@@ -3617,13 +3619,21 @@ export function recordOfflineStudentDoubt(state = {}, doubt = {}) {
 
 export function renderStudentDoubtJournalCard(stateOrSummary = {}) {
   const list = Array.isArray(stateOrSummary.studentDoubtJournal) ? stateOrSummary.studentDoubtJournal : [];
+  const studentId = String(stateOrSummary.studentId || "STU-DEFAULT").trim();
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
   return `
     <section id="student-doubt-journal-card" aria-label="Offline Student Doubt Journal and Socratic Hints"
              style="padding:14px;border-radius:14px;background:#f0f9ff;border:1px solid #38bdf8;margin-top:14px;">
       <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <h3 style="margin:0;font-size:1rem;color:#0c4a6e;">❓ ऑफ़लाइन शंका डायरी एवं संकेत / Offline Doubt Journal &amp; Hints (G93)</h3>
       </header>
-      <p style="margin:0;font-size:0.86rem;color:#0369a1;">
+      <form id="doubt-journal-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${studentId}" aria-label="Student ID" required />
+        <input name="chapterId" value="${chapterId}" aria-label="Chapter ID" required />
+        <input name="doubtText" placeholder="अपनी शंका लिखें / Type your doubt..." aria-label="Doubt Text" required style="min-width:200px;" />
+        <button type="submit">Log Doubt</button>
+      </form>
+      <p id="doubt-journal-status" style="margin:8px 0 0;font-size:0.86rem;color:#0369a1;">
         Logged Offline Doubts: <strong>${list.length}</strong> • Zero-Spoiler Socratic Hint Engine Active
       </p>
     </section>
@@ -3635,10 +3645,12 @@ export function renderStudentDoubtJournalCard(stateOrSummary = {}) {
 export function buildTeacherDoubtBroadcast(stateOrSummary = {}) {
   const chapterId = String(stateOrSummary.chapterId || "NCERT-G08-SCI-CH08").trim();
   const doubtsResolvedCount = Math.max(0, Number(stateOrSummary.doubtsResolvedCount ?? 0));
+  const broadcastMessage = String(stateOrSummary.broadcastMessage || "").trim();
   return {
     ok: true,
     chapterId,
     doubtsResolvedCount,
+    broadcastMessage,
     offlineOnly: true
   };
 }
@@ -3651,11 +3663,114 @@ export function renderTeacherDoubtBroadcastCard(stateOrSummary = {}) {
       <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <h3 style="margin:0;font-size:1rem;color:#166534;">📢 कक्षा शंका समाधान प्रसारण / Teacher Doubt Broadcast (G94)</h3>
       </header>
-      <p style="margin:0;font-size:0.86rem;color:#15803d;">
+      <form id="doubt-broadcast-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="chapterId" value="${b.chapterId}" aria-label="Chapter ID" required />
+        <input name="doubtsResolvedCount" type="number" min="0" value="${b.doubtsResolvedCount}" aria-label="Doubts Resolved Count" />
+        <input name="broadcastMessage" placeholder="प्रसारण संदेश / Broadcast message..." aria-label="Broadcast Message" style="min-width:200px;" />
+        <button type="submit">Broadcast Resolution</button>
+        <button id="doubt-broadcast-sync-btn" type="button">Sync Offline Queue</button>
+      </form>
+      <p id="doubt-broadcast-status" style="margin:8px 0 0;font-size:0.86rem;color:#15803d;">
         Chapter: <code>${b.chapterId}</code> • Doubts Resolved: <strong>${b.doubtsResolvedCount}</strong> • Bilingual Offline Clarification Ready
       </p>
     </section>
   `.trim();
+}
+
+export async function flushOfflineDoubtQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(DOUBT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok || res.status === 409) {
+        synced += 1;
+      } else {
+        remaining.push(item);
+      }
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(DOUBT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDoubtJournalHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const enqueue = (endpoint, payload) => {
+    if (!storageImpl) return;
+    const queue = JSON.parse(storageImpl.getItem(DOUBT_QUEUE_KEY) || "[]");
+    queue.push({ endpoint, payload });
+    storageImpl.setItem(DOUBT_QUEUE_KEY, JSON.stringify(queue));
+  };
+
+  const doubtForm = rootDoc.getElementById("doubt-journal-form");
+  const doubtStatus = rootDoc.getElementById("doubt-journal-status");
+  if (doubtForm) {
+    doubtForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: doubtForm.elements.studentId.value,
+        chapterId: doubtForm.elements.chapterId.value,
+        doubtText: doubtForm.elements.doubtText.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/doubt-journal`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (doubtStatus) doubtStatus.textContent = `Doubt logged: ${data.totalDoubts} total • Socratic hint ready.`;
+        doubtForm.elements.doubtText.value = "";
+      } catch {
+        enqueue("/api/student/doubt-journal", payload);
+        if (doubtStatus) doubtStatus.textContent = "Doubt queued offline for Centre Server sync.";
+        doubtForm.elements.doubtText.value = "";
+      }
+    });
+  }
+
+  const broadcastForm = rootDoc.getElementById("doubt-broadcast-form");
+  const broadcastStatus = rootDoc.getElementById("doubt-broadcast-status");
+  if (broadcastForm) {
+    broadcastForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        chapterId: broadcastForm.elements.chapterId.value,
+        doubtsResolvedCount: Number(broadcastForm.elements.doubtsResolvedCount.value),
+        broadcastMessage: broadcastForm.elements.broadcastMessage.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/doubt-broadcast`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (broadcastStatus) broadcastStatus.textContent = `Broadcast sent for ${data.chapterId}: ${data.doubtsResolvedCount} resolved.`;
+      } catch {
+        enqueue("/api/teacher/doubt-broadcast", payload);
+        if (broadcastStatus) broadcastStatus.textContent = "Broadcast queued offline for Centre Server sync.";
+      }
+    });
+  }
+
+  const syncBtn = rootDoc.getElementById("doubt-broadcast-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineDoubtQueue(fetchImpl, storageImpl, apiBase);
+      if (broadcastStatus) broadcastStatus.textContent = `Synced ${out.synced} queued doubts/broadcasts (${out.remaining} remaining).`;
+    });
+  }
+  return true;
 }
 
 
