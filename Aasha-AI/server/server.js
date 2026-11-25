@@ -4044,6 +4044,78 @@ export function buildServer() {
     return { status: 'ok', studentId, count: attempts.length, avgScorePct, attempts };
   });
 
+  // Phase G113: Offline Teacher Voice Phoneme Cohort Fluency Report
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS teacher_voice_fluency_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      report_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      quiz_id TEXT NOT NULL,
+      attempt_count INTEGER NOT NULL,
+      avg_score_pct REAL NOT NULL,
+      fluency_clearance_rate_pct REAL NOT NULL,
+      fluency_tier TEXT NOT NULL,
+      fluency_report_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/voice-fluency-report', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim();
+    const quizId = String(body.quizId || '').trim();
+    if (!centerId || !quizId) {
+      return reply.code(400).send({ error: 'CENTER_AND_QUIZ_REQUIRED' });
+    }
+    const attempts = db.prepare(`
+      SELECT pronunciation_score_pct AS scorePct, mastery_cleared AS masteryCleared
+      FROM voice_phoneme_student_attempts WHERE quiz_id = ?
+    `).all(quizId);
+    const attemptCount = attempts.length;
+    const avgScorePct = attemptCount > 0
+      ? Number((attempts.reduce((a, b) => a + Number(b.scorePct || 0), 0) / attemptCount).toFixed(1))
+      : 0;
+    const cleared = attempts.filter((a) => Number(a.masteryCleared) === 1).length;
+    const fluencyClearanceRatePct = attemptCount > 0 ? Number(((cleared / attemptCount) * 100).toFixed(1)) : 0;
+    const fluencyTier = avgScorePct >= 80 ? 'FLUENCY_MASTERED' : 'PRACTICE_RECOMMENDED';
+    const reportId = `VFLU-${centerId.toUpperCase()}-${quizId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const fluencyReportSha256 = crypto.createHash('sha256')
+      .update(`${reportId}|${centerId}|${quizId}|${attemptCount}|${avgScorePct}|${fluencyTier}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO teacher_voice_fluency_reports
+        (report_id, center_id, quiz_id, attempt_count, avg_score_pct, fluency_clearance_rate_pct, fluency_tier, fluency_report_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(reportId, centerId, quizId, attemptCount, avgScorePct, fluencyClearanceRatePct, fluencyTier, fluencyReportSha256, createdAt);
+    return {
+      status: 'ok',
+      reportId,
+      centerId,
+      quizId,
+      attemptCount,
+      avgScorePct,
+      fluencyClearanceRatePct,
+      fluencyTier,
+      offlineOnly: true,
+      fluency_report_sha256: fluencyReportSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/voice-fluency-reports', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const reports = db.prepare(`
+      SELECT report_id AS reportId, center_id AS centerId, quiz_id AS quizId,
+             attempt_count AS attemptCount, avg_score_pct AS avgScorePct,
+             fluency_clearance_rate_pct AS fluencyClearanceRatePct, fluency_tier AS fluencyTier,
+             fluency_report_sha256 AS fluencyReportSha256, created_at AS createdAt
+      FROM teacher_voice_fluency_reports WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    const masteredCount = reports.filter((r) => r.fluencyTier === 'FLUENCY_MASTERED').length;
+    return { status: 'ok', centerId, count: reports.length, masteredCount, reports };
+  });
+
   return app;
 
 

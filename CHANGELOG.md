@@ -624,3 +624,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g112_voice_pronunciation_score.py` (`score_student_voice_phoneme_attempt`, `verify_voice_attempt_receipt`, token accuracy, missed tokens & SHA-256 verification).
 - Added `voice_phoneme_student_attempts` SQLite table + `POST /api/student/voice-phoneme-attempt` & `GET /api/student/:studentId/voice-phoneme-attempts` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="voice-pronunciation-attempt-form">`, `attachVoicePronunciationAttemptHandlers`, and `flushOfflineVoiceAttemptQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G113 (2026-11-25T15:21:09Z) — Offline Teacher Voice Phoneme Cohort Fluency Report
+- Added `src/aasha/orchestrator/g113_teacher_voice_fluency_report.py` (`build_teacher_voice_fluency_report`, `verify_teacher_voice_fluency_report`, fluency tiering & SHA-256 verification).
+- Added `teacher_voice_fluency_reports` SQLite table + `POST /api/teacher/voice-fluency-report` & `GET /api/teacher/:centerId/voice-fluency-reports` aggregating `voice_phoneme_student_attempts` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="teacher-voice-fluency-form">`, `attachTeacherVoiceFluencyHandlers`, and `flushOfflineVoiceFluencyQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
