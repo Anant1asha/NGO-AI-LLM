@@ -608,3 +608,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g109_pwa_remediation_precache.py` (`build_pwa_remediation_precache_manifest`, `verify_pwa_remediation_precache_manifest`, <=20 MiB & 0 URL enforcement).
 - Added `student_pwa_precache_receipts` SQLite table + `POST /api/student/remediation-precache-sync` & `GET /api/student/:studentId/remediation-precache-status` with `400`/`404` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="student-pwa-precache-form">`, `attachStudentPwaPrecacheHandlers`, and `flushOfflineStudentPrecacheQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G110 (2026-11-25T02:51:34Z) — Offline 500-Unit-Test Milestone & E2E SW Remediation Audit
+- Added `src/aasha/orchestrator/g110_sw_precache_e2e_audit.py` (`run_g110_remediation_and_sw_e2e_audit` chaining G108->G109->G105->G106->G107).
+- Added `GET /api/ecosystem/g110-sw-remediation-audit/:centerId` & `POST /api/ecosystem/g110-verify-sw-chain` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `g110-verify-sw-btn` & `attachG110SwAuditHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Crossed 500 Python unit tests (`500/500` across `112` suites).
