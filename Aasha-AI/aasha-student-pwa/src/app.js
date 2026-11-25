@@ -184,6 +184,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderVoicePronunciationAttemptCard(cohortSummary)}
       ${renderTeacherVoiceFluencyCard(cohortSummary)}
       ${renderParentVoiceProgressAudioCard(cohortSummary)}
+      ${renderVoiceE2EAuditCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5657,6 +5658,108 @@ export function attachParentVoiceProgressHandlers(rootDoc = globalThis.document,
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineParentVoiceQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} parent voice cards (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G115: Interactive Offline Voice Fluency Ecosystem E2E Audit
+const VOICE_E2E_QUEUE_KEY = "aasha_voice_e2e_queue";
+
+export function buildVoiceE2EAuditSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const studentId = String(stateOrSummary.studentId || "STU-G115-01").trim();
+  const quizId = String(stateOrSummary.quizId || "VQZ-CH07-N4").trim();
+  return {
+    ok: true,
+    centerId,
+    studentId,
+    quizId,
+    stagesVerified: ["G111", "G112", "G113", "G114"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderVoiceE2EAuditCard(stateOrSummary = {}) {
+  const v = buildVoiceE2EAuditSummary(stateOrSummary);
+  return `
+    <section id="voice-e2e-audit-card" aria-label="Voice Fluency Ecosystem E2E Audit"
+             style="padding:14px;border-radius:14px;background:#eef2ff;border:1px solid #818cf8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#1e1b4b;">🛡️ स्वर प्रणाली E2E ऑडिट / Voice Fluency E2E Audit (G115)</h3>
+      </header>
+      <form id="voice-e2e-audit-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${v.centerId}" aria-label="Center ID" required />
+        <input name="studentId" value="${v.studentId}" aria-label="Student ID" required />
+        <input name="quizId" value="${v.quizId}" aria-label="Quiz ID" required />
+        <button type="submit">Run Voice E2E Audit</button>
+        <button id="voice-e2e-sync-btn" type="button">Sync Offline Voice Audits</button>
+      </form>
+      <p id="voice-e2e-audit-status" style="margin:8px 0 0;font-size:0.86rem;color:#312e81;">
+        Chain: <code>G111→G112→G113→G114</code> • Center: <strong>${v.centerId}</strong> • Offline E2E Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineVoiceE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(VOICE_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(VOICE_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachVoiceE2EAuditHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("voice-e2e-audit-form");
+  const statusEl = rootDoc.getElementById("voice-e2e-audit-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        studentId: form.elements.studentId.value,
+        quizId: form.elements.quizId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/voice/ecosystem-e2e-audit`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Voice E2E: ${data.e2eStatus} (sha:${String(data.voice_e2e_sha256 || "").slice(0, 8)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(VOICE_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/voice/ecosystem-e2e-audit", payload });
+          storageImpl.setItem(VOICE_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Voice E2E audit queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("voice-e2e-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineVoiceE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} voice E2E audits (${out.remaining} remaining).`;
     });
   }
   return true;

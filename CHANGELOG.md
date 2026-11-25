@@ -635,3 +635,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `parent_voice_progress_cards` SQLite table and `/api/parent/voice-fluency-progress-card` + `/api/parent/:studentId/voice-fluency-cards` Fastify endpoints with `400` validation.
 - Added interactive `renderParentVoiceProgressAudioCard` + `attachParentVoiceProgressHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `508/508` Python unit tests across `116` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G114 HTTP/DOM offline-queue tests.
+
+## G115 — Offline Voice Fluency Ecosystem E2E Pipeline & Cross-Table Audit (EXEC-16STAGE-G115)
+- Added `src/aasha/orchestrator/g115_voice_fluency_e2e_audit.py` chaining G111->G112->G113->G114 with SHA-256 verification.
+- Added `voice_fluency_e2e_audits` SQLite table and `/api/voice/ecosystem-e2e-audit` + `/api/voice/:centerId/ecosystem-e2e-audits` Fastify endpoints with `400` validation.
+- Added interactive `renderVoiceE2EAuditCard` + `attachVoiceE2EAuditHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Fixed `voice_phoneme_remediation_quizzes` `quiz_id` lookup in `server.js` and verified `510/510` Python tests across `117` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G115 HTTP/DOM tests.

@@ -4185,6 +4185,77 @@ export function buildServer() {
     return { status: 'ok', studentId, count: cards.length, cards };
   });
 
+  // Phase G115: Offline Voice Fluency Ecosystem E2E Cross-Table Audit (G111->G112->G113->G114)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS voice_fluency_e2e_audits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      audit_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      quiz_id TEXT NOT NULL,
+      quiz_count INTEGER NOT NULL,
+      attempt_count INTEGER NOT NULL,
+      report_count INTEGER NOT NULL,
+      card_count INTEGER NOT NULL,
+      e2e_status TEXT NOT NULL,
+      voice_e2e_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/voice/ecosystem-e2e-audit', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim();
+    const studentId = String(body.studentId || '').trim();
+    const quizId = String(body.quizId || '').trim();
+    if (!centerId || !studentId || !quizId) {
+      return reply.code(400).send({ error: 'CENTER_STUDENT_AND_QUIZ_REQUIRED' });
+    }
+    const quizCount = db.prepare('SELECT COUNT(*) AS c FROM voice_phoneme_remediation_quizzes WHERE quiz_id = ?').get(quizId)?.c || 0;
+    const attemptCount = db.prepare('SELECT COUNT(*) AS c FROM voice_phoneme_student_attempts WHERE student_id = ?').get(studentId)?.c || 0;
+    const reportCount = db.prepare('SELECT COUNT(*) AS c FROM teacher_voice_fluency_reports WHERE center_id = ?').get(centerId)?.c || 0;
+    const cardCount = db.prepare('SELECT COUNT(*) AS c FROM parent_voice_progress_cards WHERE student_id = ?').get(studentId)?.c || 0;
+    const e2eStatus = (quizCount + attemptCount + reportCount + cardCount) > 0 ? 'VOICE_PIPELINE_ACTIVE' : 'VOICE_PIPELINE_BOOTSTRAPPED';
+    const auditId = `VE2E-${centerId.toUpperCase()}-${studentId.toUpperCase()}-${quizId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const voiceE2ESha256 = crypto.createHash('sha256')
+      .update(`${auditId}|${centerId}|${studentId}|${quizId}|${quizCount}|${attemptCount}|${reportCount}|${cardCount}|${e2eStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO voice_fluency_e2e_audits
+        (audit_id, center_id, student_id, quiz_id, quiz_count, attempt_count, report_count, card_count, e2e_status, voice_e2e_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(auditId, centerId, studentId, quizId, quizCount, attemptCount, reportCount, cardCount, e2eStatus, voiceE2ESha256, createdAt);
+    return {
+      status: 'ok',
+      auditId,
+      centerId,
+      studentId,
+      quizId,
+      quizCount,
+      attemptCount,
+      reportCount,
+      cardCount,
+      e2eStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      voice_e2e_sha256: voiceE2ESha256,
+    };
+  });
+
+  app.get('/api/voice/:centerId/ecosystem-e2e-audits', async (request) => {
+    const centerId = String(request.params.centerId || '').trim();
+    const audits = db.prepare(`
+      SELECT audit_id AS auditId, center_id AS centerId, student_id AS studentId, quiz_id AS quizId,
+             quiz_count AS quizCount, attempt_count AS attemptCount, report_count AS reportCount,
+             card_count AS cardCount, e2e_status AS e2eStatus, voice_e2e_sha256 AS voiceE2ESha256,
+             created_at AS createdAt
+      FROM voice_fluency_e2e_audits WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: audits.length, audits };
+  });
+
   return app;
 
 
