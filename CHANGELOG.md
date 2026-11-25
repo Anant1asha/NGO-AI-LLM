@@ -629,3 +629,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/g113_teacher_voice_fluency_report.py` (`build_teacher_voice_fluency_report`, `verify_teacher_voice_fluency_report`, fluency tiering & SHA-256 verification).
 - Added `teacher_voice_fluency_reports` SQLite table + `POST /api/teacher/voice-fluency-report` & `GET /api/teacher/:centerId/voice-fluency-reports` aggregating `voice_phoneme_student_attempts` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `<form id="teacher-voice-fluency-form">`, `attachTeacherVoiceFluencyHandlers`, and `flushOfflineVoiceFluencyQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## G114 — Offline Parent Voice Fluency Progress Audio Card (EXEC-16STAGE-G114)
+- Added `src/aasha/orchestrator/g114_parent_voice_progress_card.py` with bilingual (HI/EN) audio card synthesis and SHA-256 verification.
+- Added `parent_voice_progress_cards` SQLite table and `/api/parent/voice-fluency-progress-card` + `/api/parent/:studentId/voice-fluency-cards` Fastify endpoints with `400` validation.
+- Added interactive `renderParentVoiceProgressAudioCard` + `attachParentVoiceProgressHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `508/508` Python unit tests across `116` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G114 HTTP/DOM offline-queue tests.

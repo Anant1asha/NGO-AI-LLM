@@ -183,6 +183,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderVoicePhonemeRemediationQuizCard(cohortSummary)}
       ${renderVoicePronunciationAttemptCard(cohortSummary)}
       ${renderTeacherVoiceFluencyCard(cohortSummary)}
+      ${renderParentVoiceProgressAudioCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5543,6 +5544,119 @@ export function attachTeacherVoiceFluencyHandlers(rootDoc = globalThis.document,
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineVoiceFluencyQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} fluency reports (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G114: Interactive Offline Parent Voice Fluency Progress Audio Card
+const PARENT_VOICE_QUEUE_KEY = "aasha_parent_voice_queue";
+
+export function buildParentVoiceProgressSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G114-01").trim();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim();
+  const quizId = String(stateOrSummary.quizId || "VQZ-CH07-N4").trim();
+  const avgScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.avgScorePct ?? 91)));
+  const fluencyTier = avgScorePct >= 80 ? "FLUENCY_MASTERED" : "PRACTICE_RECOMMENDED";
+  return {
+    ok: true,
+    studentId,
+    centerId,
+    quizId,
+    avgScorePct: Number(avgScorePct.toFixed(1)),
+    fluencyTier,
+    audioScriptHi: `आपके बच्चे ने ${quizId} उच्चारण अभ्यास में ${Number(avgScorePct.toFixed(1))}% अंक प्राप्त किए।`,
+    audioScriptEn: `Your child achieved ${Number(avgScorePct.toFixed(1))}% in voice fluency ${quizId}.`,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderParentVoiceProgressAudioCard(stateOrSummary = {}) {
+  const p = buildParentVoiceProgressSummary(stateOrSummary);
+  return `
+    <section id="parent-voice-progress-card" aria-label="Parent Voice Fluency Progress Audio Card"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #86efac;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#14532d;">🔊 अभिभावक स्वर प्रगति कार्ड / Parent Voice Progress Audio Card (G114)</h3>
+      </header>
+      <p style="margin:0 0 8px;font-size:0.86rem;color:#166534;">
+        <strong>HI:</strong> ${p.audioScriptHi}<br />
+        <strong>EN:</strong> ${p.audioScriptEn}
+      </p>
+      <form id="parent-voice-progress-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${p.studentId}" aria-label="Student ID" required />
+        <input name="centerId" value="${p.centerId}" aria-label="Center ID" required />
+        <input name="quizId" value="${p.quizId}" aria-label="Quiz ID" required />
+        <input name="avgScorePct" type="number" min="0" max="100" value="${p.avgScorePct}" aria-label="Average Score %" required />
+        <button type="submit">Generate Parent Voice Card</button>
+        <button id="parent-voice-sync-btn" type="button">Sync Offline Parent Voice Cards</button>
+      </form>
+      <p id="parent-voice-progress-status" style="margin:8px 0 0;font-size:0.86rem;color:#166534;">
+        Student: <code>${p.studentId}</code> • Tier: <strong>${p.fluencyTier}</strong> • Offline Bilingual Audio Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineParentVoiceQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PARENT_VOICE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PARENT_VOICE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachParentVoiceProgressHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("parent-voice-progress-form");
+  const statusEl = rootDoc.getElementById("parent-voice-progress-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        centerId: form.elements.centerId.value,
+        quizId: form.elements.quizId.value,
+        avgScorePct: Number(form.elements.avgScorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/parent/voice-fluency-progress-card`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Parent Card: ${data.fluencyTier} (${data.avgScorePct}%)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PARENT_VOICE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/parent/voice-fluency-progress-card", payload });
+          storageImpl.setItem(PARENT_VOICE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Parent voice card queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("parent-voice-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineParentVoiceQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} parent voice cards (${out.remaining} remaining).`;
     });
   }
   return true;

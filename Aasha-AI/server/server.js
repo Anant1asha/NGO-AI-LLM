@@ -4116,6 +4116,75 @@ export function buildServer() {
     return { status: 'ok', centerId, count: reports.length, masteredCount, reports };
   });
 
+  // Phase G114: Offline Parent Voice Fluency Progress Audio Card
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS parent_voice_progress_cards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      card_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      quiz_id TEXT NOT NULL,
+      avg_score_pct REAL NOT NULL,
+      fluency_tier TEXT NOT NULL,
+      audio_script_hi TEXT NOT NULL,
+      audio_script_en TEXT NOT NULL,
+      voice_card_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/parent/voice-fluency-progress-card', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim();
+    const centerId = String(body.centerId || '').trim();
+    const quizId = String(body.quizId || '').trim();
+    const avgScorePct = Number(body.avgScorePct);
+    const fluencyTier = String(body.fluencyTier || (avgScorePct >= 80 ? 'FLUENCY_MASTERED' : 'PRACTICE_RECOMMENDED')).trim();
+    if (!studentId || !centerId || !quizId || !Number.isFinite(avgScorePct) || avgScorePct < 0 || avgScorePct > 100) {
+      return reply.code(400).send({ error: 'INVALID_PARENT_VOICE_CARD_INPUT' });
+    }
+    const score = Number(avgScorePct.toFixed(1));
+    const cardId = `PVC-${studentId.toUpperCase()}-${quizId.toUpperCase()}`;
+    const audioScriptHi = `आपके बच्चे ने ${quizId} उच्चारण अभ्यास में ${score}% अंक प्राप्त किए।`;
+    const audioScriptEn = `Your child achieved ${score}% in voice fluency ${quizId}.`;
+    const createdAt = new Date().toISOString();
+    const voiceCardSha256 = crypto.createHash('sha256')
+      .update(`${cardId}|${studentId}|${centerId}|${quizId}|${score}|${fluencyTier}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO parent_voice_progress_cards
+        (card_id, student_id, center_id, quiz_id, avg_score_pct, fluency_tier, audio_script_hi, audio_script_en, voice_card_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(cardId, studentId, centerId, quizId, score, fluencyTier, audioScriptHi, audioScriptEn, voiceCardSha256, createdAt);
+    return {
+      status: 'ok',
+      cardId,
+      studentId,
+      centerId,
+      quizId,
+      avgScorePct: score,
+      fluencyTier,
+      audioScriptHi,
+      audioScriptEn,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      voice_card_sha256: voiceCardSha256,
+    };
+  });
+
+  app.get('/api/parent/:studentId/voice-fluency-cards', async (request) => {
+    const studentId = String(request.params.studentId || '').trim();
+    const cards = db.prepare(`
+      SELECT card_id AS cardId, student_id AS studentId, center_id AS centerId, quiz_id AS quizId,
+             avg_score_pct AS avgScorePct, fluency_tier AS fluencyTier,
+             audio_script_hi AS audioScriptHi, audio_script_en AS audioScriptEn,
+             voice_card_sha256 AS voiceCardSha256, created_at AS createdAt
+      FROM parent_voice_progress_cards WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: cards.length, cards };
+  });
+
   return app;
 
 
