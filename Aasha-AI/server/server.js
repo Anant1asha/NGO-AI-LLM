@@ -3917,6 +3917,64 @@ export function buildServer() {
     };
   });
 
+  // Phase G111: Offline Voice Phoneme Remediation Sync & Quiz
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS voice_phoneme_remediation_quizzes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quiz_id TEXT NOT NULL UNIQUE,
+      chapter_id TEXT NOT NULL,
+      node_id TEXT NOT NULL,
+      language TEXT NOT NULL DEFAULT 'hi',
+      cue_count INTEGER NOT NULL,
+      quiz_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/voice-phoneme-remediation-quiz', async (request, reply) => {
+    const body = request.body || {};
+    const chapterId = String(body.chapterId || '').trim();
+    const nodeId = String(body.nodeId || '').trim();
+    const promptHi = String(body.promptHi || '').trim();
+    const language = String(body.language || 'hi').trim();
+    if (!chapterId || !nodeId || !promptHi) {
+      return reply.code(400).send({ error: 'CHAPTER_NODE_AND_PROMPT_REQUIRED' });
+    }
+    const tokens = promptHi.split(/\s+/).filter(Boolean);
+    const cueCount = tokens.length;
+    const quizId = `VQZ-${chapterId.toUpperCase()}-${nodeId.toUpperCase()}`;
+    const createdAt = new Date().toISOString();
+    const quizSha256 = crypto.createHash('sha256')
+      .update(`${quizId}|${chapterId}|${nodeId}|${language}|${cueCount}|${promptHi}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO voice_phoneme_remediation_quizzes
+        (quiz_id, chapter_id, node_id, language, cue_count, quiz_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(quizId, chapterId, nodeId, language, cueCount, quizSha256, createdAt);
+    return {
+      status: 'ok',
+      quizId,
+      chapterId,
+      nodeId,
+      language,
+      cueCount,
+      offlineOnly: true,
+      quiz_sha256: quizSha256,
+    };
+  });
+
+  app.get('/api/student/voice-phoneme-remediation-quizzes/:chapterId', async (request) => {
+    const chapterId = String(request.params.chapterId || '').trim();
+    const quizzes = db.prepare(`
+      SELECT quiz_id AS quizId, chapter_id AS chapterId, node_id AS nodeId,
+             language, cue_count AS cueCount, quiz_sha256 AS quizSha256, created_at AS createdAt
+      FROM voice_phoneme_remediation_quizzes WHERE chapter_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(chapterId);
+    return { status: 'ok', chapterId, count: quizzes.length, quizzes };
+  });
+
   return app;
 
 

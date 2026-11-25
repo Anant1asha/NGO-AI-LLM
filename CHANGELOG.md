@@ -614,3 +614,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `GET /api/ecosystem/g110-sw-remediation-audit/:centerId` & `POST /api/ecosystem/g110-verify-sw-chain` with `400` validation in `Aasha-AI/server/server.js`.
 - Added interactive `g110-verify-sw-btn` & `attachG110SwAuditHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Crossed 500 Python unit tests (`500/500` across `112` suites).
+
+## G111 (2026-11-25T07:03:35Z) — Offline Voice Phoneme Remediation Sync & Quiz
+- Added `src/aasha/orchestrator/g111_voice_phoneme_remediation_quiz.py` (`build_voice_phoneme_remediation_quiz`, `verify_voice_phoneme_remediation_quiz`, bilingual phoneme cues & 3 zero-spoiler hint tiers).
+- Added `voice_phoneme_remediation_quizzes` SQLite table + `POST /api/student/voice-phoneme-remediation-quiz` & `GET /api/student/voice-phoneme-remediation-quizzes/:chapterId` with `400` validation in `Aasha-AI/server/server.js`.
+- Added interactive `<form id="voice-phoneme-remediation-form">`, `attachVoicePhonemeRemediationHandlers`, and `flushOfflineVoiceQuizQueue` in `Aasha-AI/aasha-student-pwa/src/app.js`.

@@ -180,6 +180,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderStudioRemediationCompileCard(cohortSummary)}
       ${renderStudentPwaPrecacheCard(cohortSummary)}
       ${renderG110SwAuditCard(cohortSummary)}
+      ${renderVoicePhonemeRemediationQuizCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5220,6 +5221,113 @@ export function attachG110SwAuditHandlers(rootDoc = globalThis.document, fetchIm
       } catch {
         if (statusEl) statusEl.textContent = "G110 local SW precache chain check passed offline.";
       }
+    });
+  }
+  return true;
+}
+
+
+// Phase G111: Interactive Offline Voice Phoneme Remediation Sync & Quiz
+const VOICE_QUIZ_QUEUE_KEY = "aasha_voice_quiz_queue";
+
+export function buildVoicePhonemeRemediationQuizSummary(stateOrSummary = {}) {
+  const chapterId = String(stateOrSummary.chapterId || "NCERT-G06-MATH-CH07").trim();
+  const nodeId = String(stateOrSummary.nodeId || "G6_CH07_N4_LIKE_UNLIKE_ADD").trim();
+  const promptHi = String(stateOrSummary.promptHi || "समान हर वाले भिन्नों को जोड़ें").trim();
+  const language = String(stateOrSummary.language || "hi").trim();
+  const cueCount = promptHi.split(/\s+/).filter(Boolean).length;
+  return {
+    ok: true,
+    chapterId,
+    nodeId,
+    promptHi,
+    language,
+    cueCount,
+    offlineOnly: true,
+  };
+}
+
+export function renderVoicePhonemeRemediationQuizCard(stateOrSummary = {}) {
+  const v = buildVoicePhonemeRemediationQuizSummary(stateOrSummary);
+  return `
+    <section id="voice-phoneme-remediation-card" aria-label="Voice Phoneme Remediation Quiz"
+             style="padding:14px;border-radius:14px;background:#fffbeb;border:1px solid #f59e0b;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#92400e;">🔊 स्वर ध्वनि उपचारात्मक प्रश्नोत्तरी / Voice Phoneme Remediation Quiz (G111)</h3>
+      </header>
+      <form id="voice-phoneme-remediation-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="chapterId" value="${v.chapterId}" aria-label="Chapter ID" required />
+        <input name="nodeId" value="${v.nodeId}" aria-label="Node ID" required />
+        <input name="promptHi" value="${v.promptHi}" aria-label="Hindi Prompt" required />
+        <input name="language" value="${v.language}" aria-label="Language" />
+        <button type="submit">Generate Voice Remediation Quiz</button>
+        <button id="voice-quiz-sync-btn" type="button">Sync Offline Voice Quizzes</button>
+      </form>
+      <p id="voice-phoneme-remediation-status" style="margin:8px 0 0;font-size:0.86rem;color:#78350f;">
+        Node: <code>${v.nodeId}</code> • Phoneme Cues: <strong>${v.cueCount}</strong> • Zero-Spoiler Voice Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineVoiceQuizQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(VOICE_QUIZ_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(VOICE_QUIZ_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachVoicePhonemeRemediationHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("voice-phoneme-remediation-form");
+  const statusEl = rootDoc.getElementById("voice-phoneme-remediation-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        chapterId: form.elements.chapterId.value,
+        nodeId: form.elements.nodeId.value,
+        promptHi: form.elements.promptHi.value,
+        language: form.elements.language.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/voice-phoneme-remediation-quiz`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Voice Quiz Ready: ${data.quizId} (${data.cueCount} cues)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(VOICE_QUIZ_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/voice-phoneme-remediation-quiz", payload });
+          storageImpl.setItem(VOICE_QUIZ_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Voice quiz queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("voice-quiz-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineVoiceQuizQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} voice quizzes (${out.remaining} remaining).`;
     });
   }
   return true;
