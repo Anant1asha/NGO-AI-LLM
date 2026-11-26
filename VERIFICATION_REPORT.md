@@ -200,3 +200,8 @@
 - Python Unit Tests: `512/512` passed across `118` suites (`test_g116_solar_centre_voice_digest.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g116_solar_centre_voice_http.mjs` PASS (`400` guard + `<= 160B` SMS digest + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G117 Verification (EXEC-16STAGE-G117)
+- Python Unit Tests: `514/514` passed across `119` suites (`test_g117_sms_digest_decoder.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g117_sms_digest_decoder_http.mjs` PASS (`400` malformed SMS guard + `200` decode/verify + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

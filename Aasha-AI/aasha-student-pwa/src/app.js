@@ -186,6 +186,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderParentVoiceProgressAudioCard(cohortSummary)}
       ${renderVoiceE2EAuditCard(cohortSummary)}
       ${renderSolarVoiceDigestCard(cohortSummary)}
+      ${renderSmsDigestDecoderCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5874,6 +5875,115 @@ export function attachSolarVoiceDigestHandlers(rootDoc = globalThis.document, fe
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSolarVoiceDigestQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} solar digests (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G117: Interactive Offline Solar SMS Digest Decoder & Verifier
+const SMS_DECODER_QUEUE_KEY = "aasha_sms_decoder_queue";
+const SOLAR_SMS_REGEX = /^AASHA\|([A-Z0-9-]+)\|C=(\d+)\|L=(\d+)\|AVG=([0-9]+(?:\.[0-9]+)?)%\|(DISTRICT_FLUENCY_GREEN|DISTRICT_FLUENCY_WATCH)$/;
+
+export function parseSolarVoiceSmsPayload(smsPayload = "") {
+  const raw = String(smsPayload || "").trim();
+  const m = SOLAR_SMS_REGEX.exec(raw);
+  if (!m || raw.length > 160) {
+    return { ok: false, error: "MALFORMED_SOLAR_VOICE_SMS" };
+  }
+  const [, districtId, cStr, lStr, avgStr, fluencyTier] = m;
+  const centreCount = Number(cStr);
+  const totalLearners = Number(lStr);
+  const districtAvgScorePct = Number(Number(avgStr).toFixed(1));
+  const expectedTier = districtAvgScorePct >= 80 ? "DISTRICT_FLUENCY_GREEN" : "DISTRICT_FLUENCY_WATCH";
+  return {
+    ok: true,
+    districtId,
+    centreCount,
+    totalLearners,
+    districtAvgScorePct,
+    fluencyTier,
+    tierConsistent: fluencyTier === expectedTier,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderSmsDigestDecoderCard(stateOrSummary = {}) {
+  const smsPayload = String(
+    stateOrSummary.smsPayload || "AASHA|UP-GBN-01|C=2|L=100|AVG=84.4%|DISTRICT_FLUENCY_GREEN"
+  ).trim();
+  const parsed = parseSolarVoiceSmsPayload(smsPayload);
+  return `
+    <section id="sms-digest-decoder-card" aria-label="Offline Solar SMS Digest Decoder"
+             style="padding:14px;border-radius:14px;background:#ecfeff;border:1px solid #06b6d4;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#164e63;">📩 ऑफ़लाइन SMS डाइजेस्ट डिकोडर / Offline Solar SMS Decoder (G117)</h3>
+      </header>
+      <form id="sms-digest-decoder-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="smsPayload" value="${smsPayload}" aria-label="SMS Payload" style="min-width:280px;" required />
+        <button type="submit">Decode & Verify SMS</button>
+        <button id="sms-digest-decoder-sync-btn" type="button">Sync Offline SMS Verifications</button>
+      </form>
+      <p id="sms-digest-decoder-status" style="margin:8px 0 0;font-size:0.86rem;color:#155e75;">
+        Status: <strong>${parsed.ok ? `${parsed.districtId} (${parsed.totalLearners} learners)` : "INVALID"}</strong> • Offline Verifier Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSmsDecoderQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SMS_DECODER_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SMS_DECODER_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachSmsDecoderHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("sms-digest-decoder-form");
+  const statusEl = rootDoc.getElementById("sms-digest-decoder-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = { smsPayload: form.elements.smsPayload.value };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/decode-solar-voice-sms`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Verified: ${data.districtId} (${data.fluencyTier})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SMS_DECODER_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/decode-solar-voice-sms", payload });
+          storageImpl.setItem(SMS_DECODER_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "SMS verification queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("sms-digest-decoder-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSmsDecoderQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} SMS verifications (${out.remaining} remaining).`;
     });
   }
   return true;

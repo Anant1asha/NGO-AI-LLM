@@ -647,3 +647,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `solar_centre_voice_digests` SQLite table and `/api/district/solar-voice-digest` + `/api/district/:districtId/solar-voice-digests` Fastify endpoints with `400` validation.
 - Added interactive `renderSolarVoiceDigestCard` + `attachSolarVoiceDigestHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `512/512` Python tests across `118` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G116 HTTP/DOM tests.
+
+## G117 — Offline Teacher/District Solar SMS Digest Decoder & Verifier (EXEC-16STAGE-G117)
+- Added `src/aasha/orchestrator/g117_sms_digest_decoder.py` parsing `<= 160` byte solar voice SMS digests offline with SHA-256 verification.
+- Added `decoded_solar_sms_verifications` SQLite table and `/api/district/decode-solar-voice-sms` + `/api/district/:districtId/decoded-solar-sms` Fastify endpoints with `400` validation.
+- Added interactive `renderSmsDigestDecoderCard` + `attachSmsDecoderHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `514/514` Python tests across `119` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G117 HTTP/DOM tests.

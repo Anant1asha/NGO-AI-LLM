@@ -4331,6 +4331,81 @@ export function buildServer() {
     return { status: 'ok', districtId, count: digests.length, digests };
   });
 
+  // Phase G117: Offline Teacher/District Solar Voice SMS Digest Decoder & Verifier
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS decoded_solar_sms_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      verification_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      centre_count INTEGER NOT NULL,
+      total_learners INTEGER NOT NULL,
+      district_avg_score_pct REAL NOT NULL,
+      fluency_tier TEXT NOT NULL,
+      tier_consistent INTEGER NOT NULL,
+      decoded_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  const SOLAR_SMS_RE = /^AASHA\|([A-Z0-9-]+)\|C=(\d+)\|L=(\d+)\|AVG=([0-9]+(?:\.[0-9]+)?)%\|(DISTRICT_FLUENCY_GREEN|DISTRICT_FLUENCY_WATCH)$/;
+
+  app.post('/api/district/decode-solar-voice-sms', async (request, reply) => {
+    const body = request.body || {};
+    const smsPayload = String(body.smsPayload || '').trim();
+    if (!smsPayload || Buffer.byteLength(smsPayload, 'utf-8') > 160) {
+      return reply.code(400).send({ error: 'SMS_PAYLOAD_MISSING_OR_OVERSIZED' });
+    }
+    const m = SOLAR_SMS_RE.exec(smsPayload);
+    if (!m) {
+      return reply.code(400).send({ error: 'MALFORMED_SOLAR_VOICE_SMS' });
+    }
+    const [, districtId, centresS, learnersS, avgS, fluencyTier] = m;
+    const centreCount = Number(centresS);
+    const totalLearners = Number(learnersS);
+    const districtAvgScorePct = Number(Number(avgS).toFixed(1));
+    if (centreCount <= 0 || totalLearners <= 0 || districtAvgScorePct < 0 || districtAvgScorePct > 100) {
+      return reply.code(400).send({ error: 'SMS_METRICS_OUT_OF_BOUNDS' });
+    }
+    const expectedTier = districtAvgScorePct >= 80 ? 'DISTRICT_FLUENCY_GREEN' : 'DISTRICT_FLUENCY_WATCH';
+    const tierConsistent = fluencyTier === expectedTier;
+    const verificationId = `SDEC-${districtId}-${centreCount}C-${totalLearners}L`;
+    const createdAt = new Date().toISOString();
+    const decodedSha256 = crypto.createHash('sha256')
+      .update(`${verificationId}|${districtId}|${centreCount}|${totalLearners}|${districtAvgScorePct}|${fluencyTier}|${tierConsistent}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO decoded_solar_sms_verifications
+        (verification_id, district_id, centre_count, total_learners, district_avg_score_pct, fluency_tier, tier_consistent, decoded_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(verificationId, districtId, centreCount, totalLearners, districtAvgScorePct, fluencyTier, tierConsistent ? 1 : 0, decodedSha256, createdAt);
+    return {
+      status: 'ok',
+      verificationId,
+      districtId,
+      centreCount,
+      totalLearners,
+      districtAvgScorePct,
+      fluencyTier,
+      tierConsistent,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      decoded_sha256: decodedSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/decoded-solar-sms', async (request) => {
+    const districtId = String(request.params.districtId || '').trim();
+    const verifications = db.prepare(`
+      SELECT verification_id AS verificationId, district_id AS districtId, centre_count AS centreCount,
+             total_learners AS totalLearners, district_avg_score_pct AS districtAvgScorePct,
+             fluency_tier AS fluencyTier, tier_consistent AS tierConsistent,
+             decoded_sha256 AS decodedSha256, created_at AS createdAt
+      FROM decoded_solar_sms_verifications WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: verifications.length, verifications };
+  });
+
   return app;
 
 
