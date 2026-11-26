@@ -4478,6 +4478,77 @@ export function buildServer() {
     return { status: 'ok', districtId, count: dispatches.length, dispatches };
   });
 
+  // Phase G119: Offline District Intervention Closure Audit
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS district_intervention_closures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      closure_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      dispatch_id TEXT NOT NULL,
+      pre_avg_score_pct REAL NOT NULL,
+      post_avg_score_pct REAL NOT NULL,
+      delta_pct REAL NOT NULL,
+      closure_status TEXT NOT NULL,
+      closure_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/intervention-closure-audit', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    const dispatchId = String(body.dispatchId || '').trim().toUpperCase();
+    const preAvgScorePct = Number(body.preAvgScorePct);
+    const postAvgScorePct = Number(body.postAvgScorePct);
+    if (
+      !districtId || !dispatchId ||
+      !Number.isFinite(preAvgScorePct) || preAvgScorePct < 0 || preAvgScorePct > 100 ||
+      !Number.isFinite(postAvgScorePct) || postAvgScorePct < 0 || postAvgScorePct > 100
+    ) {
+      return reply.code(400).send({ error: 'INVALID_DISTRICT_CLOSURE_INPUT' });
+    }
+    const pre = Number(preAvgScorePct.toFixed(1));
+    const post = Number(postAvgScorePct.toFixed(1));
+    const deltaPct = Number((post - pre).toFixed(1));
+    const closureStatus = (post >= 80 && deltaPct > 0) ? 'CLOSURE_VERIFIED_RECOVERY' : 'FOLLOW_UP_NEEDED';
+    const closureId = `DCLS-${districtId}-${dispatchId}`;
+    const createdAt = new Date().toISOString();
+    const closureSha256 = crypto.createHash('sha256')
+      .update(`${closureId}|${districtId}|${dispatchId}|${pre}|${post}|${deltaPct}|${closureStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO district_intervention_closures
+        (closure_id, district_id, dispatch_id, pre_avg_score_pct, post_avg_score_pct, delta_pct, closure_status, closure_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(closureId, districtId, dispatchId, pre, post, deltaPct, closureStatus, closureSha256, createdAt);
+    return {
+      status: 'ok',
+      closureId,
+      districtId,
+      dispatchId,
+      preAvgScorePct: pre,
+      postAvgScorePct: post,
+      deltaPct,
+      closureStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      closure_sha256: closureSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/intervention-closures', async (request) => {
+    const districtId = String(request.params.districtId || '').trim().toUpperCase();
+    const closures = db.prepare(`
+      SELECT closure_id AS closureId, district_id AS districtId, dispatch_id AS dispatchId,
+             pre_avg_score_pct AS preAvgScorePct, post_avg_score_pct AS postAvgScorePct,
+             delta_pct AS deltaPct, closure_status AS closureStatus,
+             closure_sha256 AS closureSha256, created_at AS createdAt
+      FROM district_intervention_closures WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: closures.length, closures };
+  });
+
   return app;
 
 

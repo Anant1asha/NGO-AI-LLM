@@ -188,6 +188,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderSolarVoiceDigestCard(cohortSummary)}
       ${renderSmsDigestDecoderCard(cohortSummary)}
       ${renderTeacherInterventionDispatchCard(cohortSummary)}
+      ${renderDistrictClosureAuditCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6097,6 +6098,115 @@ export function attachTeacherInterventionHandlers(rootDoc = globalThis.document,
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineTeacherInterventionQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} interventions (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G119: Interactive Offline District Intervention Closure Audit
+const DISTRICT_CLOSURE_QUEUE_KEY = "aasha_district_closure_queue";
+
+export function buildDistrictClosureSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "UP-GBN-01").trim().toUpperCase();
+  const dispatchId = String(stateOrSummary.dispatchId || "INTV-UP-GBN-01-G6_CH07_N4_LIKE_UNLIKE_ADD").trim().toUpperCase();
+  const preAvgScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.preAvgScorePct ?? 72.5)));
+  const postAvgScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.postAvgScorePct ?? 86.5)));
+  const deltaPct = Number((postAvgScorePct - preAvgScorePct).toFixed(1));
+  const closureStatus = (postAvgScorePct >= 80 && deltaPct > 0) ? "CLOSURE_VERIFIED_RECOVERY" : "FOLLOW_UP_NEEDED";
+  return {
+    ok: true,
+    districtId,
+    dispatchId,
+    preAvgScorePct: Number(preAvgScorePct.toFixed(1)),
+    postAvgScorePct: Number(postAvgScorePct.toFixed(1)),
+    deltaPct,
+    closureStatus,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderDistrictClosureAuditCard(stateOrSummary = {}) {
+  const c = buildDistrictClosureSummary(stateOrSummary);
+  return `
+    <section id="district-closure-audit-card" aria-label="District Intervention Closure Audit"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #4ade80;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#14532d;">✅ जिला हस्तक्षेप समापन ऑडिट / District Intervention Closure (G119)</h3>
+      </header>
+      <form id="district-closure-audit-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${c.districtId}" aria-label="District ID" required />
+        <input name="dispatchId" value="${c.dispatchId}" aria-label="Dispatch ID" required />
+        <input name="preAvgScorePct" type="number" min="0" max="100" step="0.1" value="${c.preAvgScorePct}" aria-label="Pre Avg %" required />
+        <input name="postAvgScorePct" type="number" min="0" max="100" step="0.1" value="${c.postAvgScorePct}" aria-label="Post Avg %" required />
+        <button type="submit">Verify District Closure</button>
+        <button id="district-closure-sync-btn" type="button">Sync Offline Closures</button>
+      </form>
+      <p id="district-closure-status" style="margin:8px 0 0;font-size:0.86rem;color:#166534;">
+        Status: <strong>${c.closureStatus}</strong> • Delta: <strong>+${c.deltaPct}%</strong>
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineDistrictClosureQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(DISTRICT_CLOSURE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(DISTRICT_CLOSURE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDistrictClosureHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("district-closure-audit-form");
+  const statusEl = rootDoc.getElementById("district-closure-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        districtId: form.elements.districtId.value,
+        dispatchId: form.elements.dispatchId.value,
+        preAvgScorePct: Number(form.elements.preAvgScorePct.value),
+        postAvgScorePct: Number(form.elements.postAvgScorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/intervention-closure-audit`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Closure: ${data.closureStatus} (+${data.deltaPct}%)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(DISTRICT_CLOSURE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/intervention-closure-audit", payload });
+          storageImpl.setItem(DISTRICT_CLOSURE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "District closure queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("district-closure-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineDistrictClosureQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} closures (${out.remaining} remaining).`;
     });
   }
   return true;
