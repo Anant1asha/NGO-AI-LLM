@@ -195,3 +195,8 @@
 - Python Unit Tests: `510/510` passed across `117` suites (`test_g115_voice_fluency_e2e_audit.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g115_voice_fluency_e2e_http.mjs` PASS (`400` guard + cross-table `200` audit + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G116 Verification (EXEC-16STAGE-G116)
+- Python Unit Tests: `512/512` passed across `118` suites (`test_g116_solar_centre_voice_digest.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g116_solar_centre_voice_http.mjs` PASS (`400` guard + `<= 160B` SMS digest + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

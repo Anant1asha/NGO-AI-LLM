@@ -641,3 +641,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `voice_fluency_e2e_audits` SQLite table and `/api/voice/ecosystem-e2e-audit` + `/api/voice/:centerId/ecosystem-e2e-audits` Fastify endpoints with `400` validation.
 - Added interactive `renderVoiceE2EAuditCard` + `attachVoiceE2EAuditHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Fixed `voice_phoneme_remediation_quizzes` `quiz_id` lookup in `server.js` and verified `510/510` Python tests across `117` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G115 HTTP/DOM tests.
+
+## G116 — Offline Solar Centre Voice Bandwidth Digest (EXEC-16STAGE-G116)
+- Added `src/aasha/orchestrator/g116_solar_centre_voice_digest.py` compressing multi-centre voice fluency rollups into `<= 160` byte SMS/QR payloads with SHA-256 verification.
+- Added `solar_centre_voice_digests` SQLite table and `/api/district/solar-voice-digest` + `/api/district/:districtId/solar-voice-digests` Fastify endpoints with `400` validation.
+- Added interactive `renderSolarVoiceDigestCard` + `attachSolarVoiceDigestHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `512/512` Python tests across `118` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G116 HTTP/DOM tests.

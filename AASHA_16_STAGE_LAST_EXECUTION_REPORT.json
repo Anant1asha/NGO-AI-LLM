@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-13E17FF08691",
+  "EXECUTION_ID": "EXEC-16STAGE-2875EE705F28",
   "START_AND_END_STATE": {
-    "start_utc": "2026-11-25T23:14:53.279853+00:00",
-    "end_utc": "2026-11-25T23:14:53.561714+00:00",
+    "start_utc": "2026-11-26T03:14:06.468781+00:00",
+    "end_utc": "2026-11-26T03:14:06.736498+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -121,8 +121,8 @@
     }
   },
   "OBJECTIVE": {
-    "id": "G115_VOICE_FLUENCY_ECOSYSTEM_E2E_AUDIT",
-    "title": "G115: Offline Voice Fluency Ecosystem E2E Pipeline & Cross-Table Audit",
+    "id": "G116_OFFLINE_SOLAR_CENTRE_VOICE_BANDWIDTH_DIGEST",
+    "title": "G116: Offline Solar Centre Voice Bandwidth Digest",
     "task_profile": "FULL_FEATURE"
   },
   "IMPLEMENTATION_DETAILS": {
@@ -211,7 +211,7 @@
         "max": 10,
         "total": 54
       },
-      "objective_id": "G115_VOICE_FLUENCY_ECOSYSTEM_E2E_AUDIT",
+      "objective_id": "G116_OFFLINE_SOLAR_CENTRE_VOICE_BANDWIDTH_DIGEST",
       "task_profile": "FULL_FEATURE",
       "swarm_write_locks": {
         "CHIEF_RESEARCHER": [
@@ -429,9 +429,9 @@
     "build_syntax_verification": {
       "files_syntax_checked": 5,
       "checked_list": [
-        "src/aasha/orchestrator/g115_voice_fluency_e2e_audit.py",
-        "tests/test_g115_voice_fluency_e2e_audit.py",
-        "tests/test_g115_voice_fluency_e2e_http.mjs",
+        "src/aasha/orchestrator/g116_solar_centre_voice_digest.py",
+        "tests/test_g116_solar_centre_voice_digest.py",
+        "tests/test_g116_solar_centre_voice_http.mjs",
         "Aasha-AI/server/server.js",
         "Aasha-AI/aasha-student-pwa/src/app.js"
       ],
@@ -447,9 +447,9 @@
     }
   },
   "FILES_CREATED": [
-    "src/aasha/orchestrator/g115_voice_fluency_e2e_audit.py",
-    "tests/test_g115_voice_fluency_e2e_audit.py",
-    "tests/test_g115_voice_fluency_e2e_http.mjs"
+    "src/aasha/orchestrator/g116_solar_centre_voice_digest.py",
+    "tests/test_g116_solar_centre_voice_digest.py",
+    "tests/test_g116_solar_centre_voice_http.mjs"
   ],
   "FILES_MODIFIED": [
     "Aasha-AI/server/server.js",

@@ -185,6 +185,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherVoiceFluencyCard(cohortSummary)}
       ${renderParentVoiceProgressAudioCard(cohortSummary)}
       ${renderVoiceE2EAuditCard(cohortSummary)}
+      ${renderSolarVoiceDigestCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5760,6 +5761,119 @@ export function attachVoiceE2EAuditHandlers(rootDoc = globalThis.document, fetch
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineVoiceE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} voice E2E audits (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G116: Interactive Offline Solar Centre Voice Bandwidth Digest
+const SOLAR_VOICE_DIGEST_QUEUE_KEY = "aasha_solar_voice_digest_queue";
+
+export function buildSolarVoiceDigestSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "UP-GBN-01").trim();
+  const centreCount = Math.max(1, Number(stateOrSummary.centreCount ?? 2));
+  const totalLearners = Math.max(1, Number(stateOrSummary.totalLearners ?? 100));
+  const districtAvgScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.districtAvgScorePct ?? 84.4)));
+  const fluencyTier = districtAvgScorePct >= 80 ? "DISTRICT_FLUENCY_GREEN" : "DISTRICT_FLUENCY_WATCH";
+  const smsPayload = `AASHA|${districtId.toUpperCase()}|C=${centreCount}|L=${totalLearners}|AVG=${Number(districtAvgScorePct.toFixed(1))}%|${fluencyTier}`;
+  return {
+    ok: true,
+    districtId,
+    centreCount,
+    totalLearners,
+    districtAvgScorePct: Number(districtAvgScorePct.toFixed(1)),
+    fluencyTier,
+    smsPayload,
+    withinSms160b: smsPayload.length <= 160,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderSolarVoiceDigestCard(stateOrSummary = {}) {
+  const d = buildSolarVoiceDigestSummary(stateOrSummary);
+  return `
+    <section id="solar-voice-digest-card" aria-label="Solar Centre Voice Bandwidth Digest"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:1px solid #facc15;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#713f12;">☀️ सौर केंद्र स्वर डाइजेस्ट / Solar Centre Voice SMS Digest (G116)</h3>
+      </header>
+      <p style="margin:0 0 8px;font-size:0.84rem;color:#854d0e;">
+        SMS Payload (${d.smsPayload.length}/160B): <code>${d.smsPayload}</code>
+      </p>
+      <form id="solar-voice-digest-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${d.districtId}" aria-label="District ID" required />
+        <input name="centreCount" type="number" min="1" value="${d.centreCount}" aria-label="Centre Count" required />
+        <input name="totalLearners" type="number" min="1" value="${d.totalLearners}" aria-label="Total Learners" required />
+        <input name="districtAvgScorePct" type="number" min="0" max="100" step="0.1" value="${d.districtAvgScorePct}" aria-label="District Avg %" required />
+        <button type="submit">Generate Solar Voice Digest</button>
+        <button id="solar-voice-digest-sync-btn" type="button">Sync Offline Solar Digests</button>
+      </form>
+      <p id="solar-voice-digest-status" style="margin:8px 0 0;font-size:0.86rem;color:#854d0e;">
+        District: <code>${d.districtId}</code> • Tier: <strong>${d.fluencyTier}</strong> • Offline 160B SMS Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSolarVoiceDigestQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SOLAR_VOICE_DIGEST_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SOLAR_VOICE_DIGEST_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachSolarVoiceDigestHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("solar-voice-digest-form");
+  const statusEl = rootDoc.getElementById("solar-voice-digest-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        districtId: form.elements.districtId.value,
+        centreCount: Number(form.elements.centreCount.value),
+        totalLearners: Number(form.elements.totalLearners.value),
+        districtAvgScorePct: Number(form.elements.districtAvgScorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/solar-voice-digest`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Solar Digest: ${data.fluencyTier} (${data.smsPayloadBytes}B)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SOLAR_VOICE_DIGEST_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/solar-voice-digest", payload });
+          storageImpl.setItem(SOLAR_VOICE_DIGEST_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Solar voice digest queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("solar-voice-digest-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSolarVoiceDigestQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} solar digests (${out.remaining} remaining).`;
     });
   }
   return true;

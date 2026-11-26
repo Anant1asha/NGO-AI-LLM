@@ -4256,6 +4256,81 @@ export function buildServer() {
     return { status: 'ok', centerId, count: audits.length, audits };
   });
 
+  // Phase G116: Offline Solar Centre Voice Bandwidth Digest
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS solar_centre_voice_digests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      digest_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      centre_count INTEGER NOT NULL,
+      total_learners INTEGER NOT NULL,
+      district_avg_score_pct REAL NOT NULL,
+      fluency_tier TEXT NOT NULL,
+      sms_payload TEXT NOT NULL,
+      sms_payload_bytes INTEGER NOT NULL,
+      voice_digest_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/solar-voice-digest', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim();
+    const centreCount = Number(body.centreCount);
+    const totalLearners = Number(body.totalLearners);
+    const districtAvgScorePct = Number(body.districtAvgScorePct);
+    if (
+      !districtId ||
+      !Number.isInteger(centreCount) || centreCount <= 0 ||
+      !Number.isInteger(totalLearners) || totalLearners <= 0 ||
+      !Number.isFinite(districtAvgScorePct) || districtAvgScorePct < 0 || districtAvgScorePct > 100
+    ) {
+      return reply.code(400).send({ error: 'INVALID_SOLAR_VOICE_DIGEST_INPUT' });
+    }
+    const avg = Number(districtAvgScorePct.toFixed(1));
+    const fluencyTier = avg >= 80 ? 'DISTRICT_FLUENCY_GREEN' : 'DISTRICT_FLUENCY_WATCH';
+    const digestId = `SVDG-${districtId.toUpperCase()}-${centreCount}C`;
+    const smsPayload = `AASHA|${districtId.toUpperCase()}|C=${centreCount}|L=${totalLearners}|AVG=${avg}%|${fluencyTier}`;
+    const smsPayloadBytes = Buffer.byteLength(smsPayload, 'utf-8');
+    const createdAt = new Date().toISOString();
+    const voiceDigestSha256 = crypto.createHash('sha256')
+      .update(`${digestId}|${districtId}|${centreCount}|${totalLearners}|${avg}|${fluencyTier}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO solar_centre_voice_digests
+        (digest_id, district_id, centre_count, total_learners, district_avg_score_pct, fluency_tier, sms_payload, sms_payload_bytes, voice_digest_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(digestId, districtId, centreCount, totalLearners, avg, fluencyTier, smsPayload, smsPayloadBytes, voiceDigestSha256, createdAt);
+    return {
+      status: 'ok',
+      digestId,
+      districtId,
+      centreCount,
+      totalLearners,
+      districtAvgScorePct: avg,
+      fluencyTier,
+      smsPayload,
+      smsPayloadBytes,
+      withinSms160b: smsPayloadBytes <= 160,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      voice_digest_sha256: voiceDigestSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/solar-voice-digests', async (request) => {
+    const districtId = String(request.params.districtId || '').trim();
+    const digests = db.prepare(`
+      SELECT digest_id AS digestId, district_id AS districtId, centre_count AS centreCount,
+             total_learners AS totalLearners, district_avg_score_pct AS districtAvgScorePct,
+             fluency_tier AS fluencyTier, sms_payload AS smsPayload, sms_payload_bytes AS smsPayloadBytes,
+             voice_digest_sha256 AS voiceDigestSha256, created_at AS createdAt
+      FROM solar_centre_voice_digests WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: digests.length, digests };
+  });
+
   return app;
 
 
