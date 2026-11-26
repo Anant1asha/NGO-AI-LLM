@@ -653,3 +653,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `decoded_solar_sms_verifications` SQLite table and `/api/district/decode-solar-voice-sms` + `/api/district/:districtId/decoded-solar-sms` Fastify endpoints with `400` validation.
 - Added interactive `renderSmsDigestDecoderCard` + `attachSmsDecoderHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `514/514` Python tests across `119` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G117 HTTP/DOM tests.
+
+## G118 — Offline Teacher Intervention Action Dispatch (EXEC-16STAGE-G118)
+- Added `src/aasha/orchestrator/g118_teacher_intervention_dispatch.py` dispatching targeted remediation worksheet plans on `DISTRICT_FLUENCY_WATCH` with SHA-256 verification.
+- Added `teacher_intervention_dispatches` SQLite table and `/api/district/teacher-intervention-dispatch` + `/api/district/:districtId/teacher-interventions` Fastify endpoints with `400` validation.
+- Added interactive `renderTeacherInterventionDispatchCard` + `attachTeacherInterventionHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `516/516` Python tests across `120` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G118 HTTP/DOM tests.

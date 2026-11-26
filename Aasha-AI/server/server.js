@@ -4406,6 +4406,78 @@ export function buildServer() {
     return { status: 'ok', districtId, count: verifications.length, verifications };
   });
 
+  // Phase G118: Offline Teacher Intervention Action Dispatch
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS teacher_intervention_dispatches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dispatch_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      target_node_id TEXT NOT NULL,
+      district_avg_score_pct REAL NOT NULL,
+      fluency_tier TEXT NOT NULL,
+      action_mode TEXT NOT NULL,
+      worksheet_pack_id TEXT NOT NULL,
+      intervention_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/teacher-intervention-dispatch', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    const targetNodeId = String(body.targetNodeId || '').trim().toUpperCase();
+    const fluencyTier = String(body.fluencyTier || '').trim().toUpperCase();
+    const districtAvgScorePct = Number(body.districtAvgScorePct);
+    if (
+      !districtId || !targetNodeId ||
+      !['DISTRICT_FLUENCY_GREEN', 'DISTRICT_FLUENCY_WATCH'].includes(fluencyTier) ||
+      !Number.isFinite(districtAvgScorePct) || districtAvgScorePct < 0 || districtAvgScorePct > 100
+    ) {
+      return reply.code(400).send({ error: 'INVALID_INTERVENTION_DISPATCH_INPUT' });
+    }
+    const avg = Number(districtAvgScorePct.toFixed(1));
+    const actionMode = (fluencyTier === 'DISTRICT_FLUENCY_WATCH' || avg < 80)
+      ? 'ACTION_REQUIRED_REMEDIATION_WORKSHEET'
+      : 'NO_INTERVENTION_MONITOR';
+    const worksheetPackId = `REM-${districtId}-${targetNodeId}`;
+    const dispatchId = `INTV-${districtId}-${targetNodeId}`;
+    const createdAt = new Date().toISOString();
+    const interventionSha256 = crypto.createHash('sha256')
+      .update(`${dispatchId}|${districtId}|${targetNodeId}|${avg}|${fluencyTier}|${actionMode}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO teacher_intervention_dispatches
+        (dispatch_id, district_id, target_node_id, district_avg_score_pct, fluency_tier, action_mode, worksheet_pack_id, intervention_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(dispatchId, districtId, targetNodeId, avg, fluencyTier, actionMode, worksheetPackId, interventionSha256, createdAt);
+    return {
+      status: 'ok',
+      dispatchId,
+      districtId,
+      targetNodeId,
+      districtAvgScorePct: avg,
+      fluencyTier,
+      actionMode,
+      worksheetPackId,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      intervention_sha256: interventionSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/teacher-interventions', async (request) => {
+    const districtId = String(request.params.districtId || '').trim().toUpperCase();
+    const dispatches = db.prepare(`
+      SELECT dispatch_id AS dispatchId, district_id AS districtId, target_node_id AS targetNodeId,
+             district_avg_score_pct AS districtAvgScorePct, fluency_tier AS fluencyTier,
+             action_mode AS actionMode, worksheet_pack_id AS worksheetPackId,
+             intervention_sha256 AS interventionSha256, created_at AS createdAt
+      FROM teacher_intervention_dispatches WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: dispatches.length, dispatches };
+  });
+
   return app;
 
 

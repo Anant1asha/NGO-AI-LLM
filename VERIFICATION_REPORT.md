@@ -205,3 +205,8 @@
 - Python Unit Tests: `514/514` passed across `119` suites (`test_g117_sms_digest_decoder.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g117_sms_digest_decoder_http.mjs` PASS (`400` malformed SMS guard + `200` decode/verify + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G118 Verification (EXEC-16STAGE-G118)
+- Python Unit Tests: `516/516` passed across `120` suites (`test_g118_teacher_intervention_dispatch.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g118_teacher_intervention_http.mjs` PASS (`400` tier guard + `200` dispatch + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

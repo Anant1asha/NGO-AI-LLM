@@ -187,6 +187,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderVoiceE2EAuditCard(cohortSummary)}
       ${renderSolarVoiceDigestCard(cohortSummary)}
       ${renderSmsDigestDecoderCard(cohortSummary)}
+      ${renderTeacherInterventionDispatchCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -5984,6 +5985,118 @@ export function attachSmsDecoderHandlers(rootDoc = globalThis.document, fetchImp
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSmsDecoderQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} SMS verifications (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G118: Interactive Offline Teacher Intervention Action Dispatch
+const TEACHER_INTERVENTION_QUEUE_KEY = "aasha_teacher_intervention_queue";
+
+export function buildTeacherInterventionSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "UP-GBN-01").trim().toUpperCase();
+  const targetNodeId = String(stateOrSummary.targetNodeId || "G6_CH07_N4_LIKE_UNLIKE_ADD").trim().toUpperCase();
+  const districtAvgScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.districtAvgScorePct ?? 72.5)));
+  const fluencyTier = String(
+    stateOrSummary.fluencyTier || (districtAvgScorePct >= 80 ? "DISTRICT_FLUENCY_GREEN" : "DISTRICT_FLUENCY_WATCH")
+  ).trim().toUpperCase();
+  const actionMode = (fluencyTier === "DISTRICT_FLUENCY_WATCH" || districtAvgScorePct < 80)
+    ? "ACTION_REQUIRED_REMEDIATION_WORKSHEET"
+    : "NO_INTERVENTION_MONITOR";
+  return {
+    ok: true,
+    districtId,
+    targetNodeId,
+    districtAvgScorePct: Number(districtAvgScorePct.toFixed(1)),
+    fluencyTier,
+    actionMode,
+    worksheetPackId: `REM-${districtId}-${targetNodeId}`,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderTeacherInterventionDispatchCard(stateOrSummary = {}) {
+  const t = buildTeacherInterventionSummary(stateOrSummary);
+  return `
+    <section id="teacher-intervention-dispatch-card" aria-label="Teacher Intervention Action Dispatch"
+             style="padding:14px;border-radius:14px;background:#fff1f2;border:1px solid #fb7185;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#881337;">🚨 शिक्षक हस्तक्षेप कार्य डिस्पैच / Teacher Intervention Dispatch (G118)</h3>
+      </header>
+      <form id="teacher-intervention-dispatch-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${t.districtId}" aria-label="District ID" required />
+        <input name="targetNodeId" value="${t.targetNodeId}" aria-label="Target Node ID" required />
+        <input name="districtAvgScorePct" type="number" min="0" max="100" step="0.1" value="${t.districtAvgScorePct}" aria-label="District Avg %" required />
+        <input name="fluencyTier" value="${t.fluencyTier}" aria-label="Fluency Tier" required />
+        <button type="submit">Dispatch Teacher Intervention</button>
+        <button id="teacher-intervention-sync-btn" type="button">Sync Offline Interventions</button>
+      </form>
+      <p id="teacher-intervention-status" style="margin:8px 0 0;font-size:0.86rem;color:#9f1239;">
+        Action: <strong>${t.actionMode}</strong> • Pack: <code>${t.worksheetPackId}</code>
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineTeacherInterventionQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(TEACHER_INTERVENTION_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(TEACHER_INTERVENTION_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachTeacherInterventionHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("teacher-intervention-dispatch-form");
+  const statusEl = rootDoc.getElementById("teacher-intervention-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        districtId: form.elements.districtId.value,
+        targetNodeId: form.elements.targetNodeId.value,
+        districtAvgScorePct: Number(form.elements.districtAvgScorePct.value),
+        fluencyTier: form.elements.fluencyTier.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/teacher-intervention-dispatch`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Dispatched: ${data.actionMode} (${data.worksheetPackId})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(TEACHER_INTERVENTION_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/teacher-intervention-dispatch", payload });
+          storageImpl.setItem(TEACHER_INTERVENTION_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Intervention dispatch queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("teacher-intervention-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineTeacherInterventionQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} interventions (${out.remaining} remaining).`;
     });
   }
   return true;
