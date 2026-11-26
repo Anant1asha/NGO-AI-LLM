@@ -220,3 +220,8 @@
 - Python Unit Tests: `520/520` passed across `122` suites (`test_g120_district_voice_e2e_certifier.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g120_district_e2e_http.mjs` PASS (`400` guard + cross-table `200` certify + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G121 Verification (EXEC-16STAGE-G121)
+- Python Unit Tests: `522/522` passed across `123` suites (`test_g121_peer_voice_challenge.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g121_peer_voice_http.mjs` PASS (`400` guard + `200` Elo battle + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

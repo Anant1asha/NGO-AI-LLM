@@ -190,6 +190,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherInterventionDispatchCard(cohortSummary)}
       ${renderDistrictClosureAuditCard(cohortSummary)}
       ${renderDistrictE2ECertCard(cohortSummary)}
+      ${renderPeerVoiceChallengeCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6306,6 +6307,117 @@ export function attachDistrictE2EHandlers(rootDoc = globalThis.document, fetchIm
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineDistrictE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} district certs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G121: Interactive Offline Student Peer Voice Challenge Pack
+const PEER_VOICE_QUEUE_KEY = "aasha_peer_voice_queue";
+
+export function buildPeerVoiceChallengeSummary(stateOrSummary = {}) {
+  const challengerId = String(stateOrSummary.challengerId || "STU-G121-A").trim().toUpperCase();
+  const defenderId = String(stateOrSummary.defenderId || "STU-G121-B").trim().toUpperCase();
+  const quizId = String(stateOrSummary.quizId || "VQZ-CH07-N4").trim().toUpperCase();
+  const challengerScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.challengerScorePct ?? 92)));
+  const defenderScorePct = Math.max(0, Math.min(100, Number(stateOrSummary.defenderScorePct ?? 81)));
+  const winnerId = challengerScorePct > defenderScorePct ? challengerId : (defenderScorePct > challengerScorePct ? defenderId : "DRAW");
+  return {
+    ok: true,
+    challengerId,
+    defenderId,
+    quizId,
+    challengerScorePct: Number(challengerScorePct.toFixed(1)),
+    defenderScorePct: Number(defenderScorePct.toFixed(1)),
+    winnerId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderPeerVoiceChallengeCard(stateOrSummary = {}) {
+  const b = buildPeerVoiceChallengeSummary(stateOrSummary);
+  return `
+    <section id="peer-voice-challenge-card" aria-label="Student Peer Voice Challenge"
+             style="padding:14px;border-radius:14px;background:#fff7ed;border:1px solid #fb923c;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#7c2d12;">⚔️ सहपाठी स्वर चुनौती / Peer Voice Challenge (G121)</h3>
+      </header>
+      <form id="peer-voice-challenge-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="challengerId" value="${b.challengerId}" aria-label="Challenger ID" required />
+        <input name="defenderId" value="${b.defenderId}" aria-label="Defender ID" required />
+        <input name="quizId" value="${b.quizId}" aria-label="Quiz ID" required />
+        <input name="challengerScorePct" type="number" min="0" max="100" value="${b.challengerScorePct}" aria-label="Challenger Score %" required />
+        <input name="defenderScorePct" type="number" min="0" max="100" value="${b.defenderScorePct}" aria-label="Defender Score %" required />
+        <button type="submit">Submit Peer Voice Battle</button>
+        <button id="peer-voice-sync-btn" type="button">Sync Offline Voice Battles</button>
+      </form>
+      <p id="peer-voice-challenge-status" style="margin:8px 0 0;font-size:0.86rem;color:#9a3412;">
+        Winner: <strong>${b.winnerId}</strong> • Quiz: <code>${b.quizId}</code> • Offline Elo Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflinePeerVoiceQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PEER_VOICE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PEER_VOICE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachPeerVoiceHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("peer-voice-challenge-form");
+  const statusEl = rootDoc.getElementById("peer-voice-challenge-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        challengerId: form.elements.challengerId.value,
+        defenderId: form.elements.defenderId.value,
+        quizId: form.elements.quizId.value,
+        challengerScorePct: Number(form.elements.challengerScorePct.value),
+        defenderScorePct: Number(form.elements.defenderScorePct.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/peer-voice-challenge`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Winner: ${data.winnerId} (Elo +${data.eloDelta})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PEER_VOICE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/peer-voice-challenge", payload });
+          storageImpl.setItem(PEER_VOICE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Peer voice battle queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("peer-voice-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflinePeerVoiceQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} peer voice battles (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -671,3 +671,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `district_voice_e2e_certifications` SQLite table and `/api/district/voice-e2e-certify` + `/api/district/:districtId/voice-e2e-certifications` Fastify endpoints with `400` validation.
 - Added interactive `renderDistrictE2ECertCard` + `attachDistrictE2EHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `520/520` Python tests across `122` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G120 HTTP/DOM tests.
+
+## G121 — Offline Student Peer Voice Challenge Pack (EXEC-16STAGE-G121)
+- Added `src/aasha/orchestrator/g121_peer_voice_challenge.py` resolving peer pronunciation battles with K=32 Elo updates and SHA-256 verification.
+- Added `peer_voice_challenges` SQLite table and `/api/student/peer-voice-challenge` + `/api/student/:studentId/peer-voice-challenges` Fastify endpoints with `400` validation.
+- Added interactive `renderPeerVoiceChallengeCard` + `attachPeerVoiceHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `522/522` Python tests across `123` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G121 HTTP/DOM tests.

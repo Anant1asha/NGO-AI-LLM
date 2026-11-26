@@ -4620,6 +4620,84 @@ export function buildServer() {
     return { status: 'ok', districtId, count: certifications.length, certifications };
   });
 
+  // Phase G121: Offline Student Peer Voice Challenge Pack
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS peer_voice_challenges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      challenge_id TEXT NOT NULL UNIQUE,
+      challenger_id TEXT NOT NULL,
+      defender_id TEXT NOT NULL,
+      quiz_id TEXT NOT NULL,
+      challenger_score_pct REAL NOT NULL,
+      defender_score_pct REAL NOT NULL,
+      winner_id TEXT NOT NULL,
+      elo_delta INTEGER NOT NULL,
+      peer_voice_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/peer-voice-challenge', async (request, reply) => {
+    const body = request.body || {};
+    const challengerId = String(body.challengerId || '').trim().toUpperCase();
+    const defenderId = String(body.defenderId || '').trim().toUpperCase();
+    const quizId = String(body.quizId || '').trim().toUpperCase();
+    const challengerScorePct = Number(body.challengerScorePct);
+    const defenderScorePct = Number(body.defenderScorePct);
+    const challengerElo = Number(body.challengerElo ?? 1200);
+    const defenderElo = Number(body.defenderElo ?? 1200);
+    if (
+      !challengerId || !defenderId || !quizId || challengerId === defenderId ||
+      !Number.isFinite(challengerScorePct) || challengerScorePct < 0 || challengerScorePct > 100 ||
+      !Number.isFinite(defenderScorePct) || defenderScorePct < 0 || defenderScorePct > 100
+    ) {
+      return reply.code(400).send({ error: 'INVALID_PEER_VOICE_CHALLENGE_INPUT' });
+    }
+    const cScore = Number(challengerScorePct.toFixed(1));
+    const dScore = Number(defenderScorePct.toFixed(1));
+    const expectedC = 1 / (1 + Math.pow(10, (defenderElo - challengerElo) / 400));
+    const actualC = cScore > dScore ? 1 : (cScore === dScore ? 0.5 : 0);
+    const eloDelta = Math.round(32 * (actualC - expectedC));
+    const winnerId = cScore > dScore ? challengerId : (dScore > cScore ? defenderId : 'DRAW');
+    const challengeId = `PVB-${challengerId}-${defenderId}-${quizId}`;
+    const createdAt = new Date().toISOString();
+    const peerVoiceSha256 = crypto.createHash('sha256')
+      .update(`${challengeId}|${challengerId}|${defenderId}|${quizId}|${cScore}|${dScore}|${winnerId}|${eloDelta}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO peer_voice_challenges
+        (challenge_id, challenger_id, defender_id, quiz_id, challenger_score_pct, defender_score_pct, winner_id, elo_delta, peer_voice_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(challengeId, challengerId, defenderId, quizId, cScore, dScore, winnerId, eloDelta, peerVoiceSha256, createdAt);
+    return {
+      status: 'ok',
+      challengeId,
+      challengerId,
+      defenderId,
+      quizId,
+      challengerScorePct: cScore,
+      defenderScorePct: dScore,
+      winnerId,
+      eloDelta,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      peer_voice_sha256: peerVoiceSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/peer-voice-challenges', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const battles = db.prepare(`
+      SELECT challenge_id AS challengeId, challenger_id AS challengerId, defender_id AS defenderId,
+             quiz_id AS quizId, challenger_score_pct AS challengerScorePct,
+             defender_score_pct AS defenderScorePct, winner_id AS winnerId,
+             elo_delta AS eloDelta, peer_voice_sha256 AS peerVoiceSha256, created_at AS createdAt
+      FROM peer_voice_challenges WHERE challenger_id = ? OR defender_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId, studentId);
+    return { status: 'ok', studentId, count: battles.length, battles };
+  });
+
   return app;
 
 
