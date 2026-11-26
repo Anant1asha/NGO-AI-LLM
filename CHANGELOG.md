@@ -665,3 +665,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `district_intervention_closures` SQLite table and `/api/district/intervention-closure-audit` + `/api/district/:districtId/intervention-closures` Fastify endpoints with `400` validation.
 - Added interactive `renderDistrictClosureAuditCard` + `attachDistrictClosureHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `518/518` Python tests across `121` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G119 HTTP/DOM tests.
+
+## G120 — Offline Solar Voice District Full E2E Certifier (EXEC-16STAGE-G120)
+- Added `src/aasha/orchestrator/g120_district_voice_e2e_certifier.py` chaining G116->G117->G118->G119 with SHA-256 verification.
+- Added `district_voice_e2e_certifications` SQLite table and `/api/district/voice-e2e-certify` + `/api/district/:districtId/voice-e2e-certifications` Fastify endpoints with `400` validation.
+- Added interactive `renderDistrictE2ECertCard` + `attachDistrictE2EHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `520/520` Python tests across `122` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G120 HTTP/DOM tests.

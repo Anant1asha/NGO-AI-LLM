@@ -4549,6 +4549,77 @@ export function buildServer() {
     return { status: 'ok', districtId, count: closures.length, closures };
   });
 
+  // Phase G120: Offline Solar Voice District Full E2E Certifier (G116->G117->G118->G119)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS district_voice_e2e_certifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cert_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      target_node_id TEXT NOT NULL,
+      digest_count INTEGER NOT NULL,
+      decoded_count INTEGER NOT NULL,
+      dispatch_count INTEGER NOT NULL,
+      closure_count INTEGER NOT NULL,
+      e2e_status TEXT NOT NULL,
+      district_e2e_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/voice-e2e-certify', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    const targetNodeId = String(body.targetNodeId || '').trim().toUpperCase();
+    if (!districtId || !targetNodeId) {
+      return reply.code(400).send({ error: 'DISTRICT_AND_NODE_REQUIRED' });
+    }
+    const digestCount = db.prepare('SELECT COUNT(*) AS c FROM solar_centre_voice_digests WHERE district_id = ?').get(districtId)?.c || 0;
+    const decodedCount = db.prepare('SELECT COUNT(*) AS c FROM decoded_solar_sms_verifications WHERE district_id = ?').get(districtId)?.c || 0;
+    const dispatchCount = db.prepare('SELECT COUNT(*) AS c FROM teacher_intervention_dispatches WHERE district_id = ?').get(districtId)?.c || 0;
+    const closureCount = db.prepare('SELECT COUNT(*) AS c FROM district_intervention_closures WHERE district_id = ?').get(districtId)?.c || 0;
+    const e2eStatus = (digestCount + decodedCount + dispatchCount + closureCount) > 0
+      ? 'DISTRICT_VOICE_LOOP_CERTIFIED'
+      : 'DISTRICT_VOICE_LOOP_BOOTSTRAPPED';
+    const certId = `DE2E-${districtId}-${targetNodeId}`;
+    const createdAt = new Date().toISOString();
+    const districtE2ESha256 = crypto.createHash('sha256')
+      .update(`${certId}|${districtId}|${targetNodeId}|${digestCount}|${decodedCount}|${dispatchCount}|${closureCount}|${e2eStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO district_voice_e2e_certifications
+        (cert_id, district_id, target_node_id, digest_count, decoded_count, dispatch_count, closure_count, e2e_status, district_e2e_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(certId, districtId, targetNodeId, digestCount, decodedCount, dispatchCount, closureCount, e2eStatus, districtE2ESha256, createdAt);
+    return {
+      status: 'ok',
+      certId,
+      districtId,
+      targetNodeId,
+      digestCount,
+      decodedCount,
+      dispatchCount,
+      closureCount,
+      e2eStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      district_e2e_sha256: districtE2ESha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/voice-e2e-certifications', async (request) => {
+    const districtId = String(request.params.districtId || '').trim().toUpperCase();
+    const certifications = db.prepare(`
+      SELECT cert_id AS certId, district_id AS districtId, target_node_id AS targetNodeId,
+             digest_count AS digestCount, decoded_count AS decodedCount,
+             dispatch_count AS dispatchCount, closure_count AS closureCount,
+             e2e_status AS e2eStatus, district_e2e_sha256 AS districtE2ESha256,
+             created_at AS createdAt
+      FROM district_voice_e2e_certifications WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: certifications.length, certifications };
+  });
+
   return app;
 
 

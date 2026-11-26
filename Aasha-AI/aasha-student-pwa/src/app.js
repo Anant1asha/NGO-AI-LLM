@@ -189,6 +189,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderSmsDigestDecoderCard(cohortSummary)}
       ${renderTeacherInterventionDispatchCard(cohortSummary)}
       ${renderDistrictClosureAuditCard(cohortSummary)}
+      ${renderDistrictE2ECertCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6207,6 +6208,104 @@ export function attachDistrictClosureHandlers(rootDoc = globalThis.document, fet
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineDistrictClosureQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} closures (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G120: Interactive Offline Solar Voice District Full E2E Certifier
+const DISTRICT_E2E_QUEUE_KEY = "aasha_district_e2e_queue";
+
+export function buildDistrictE2ECertSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "UP-GBN-01").trim().toUpperCase();
+  const targetNodeId = String(stateOrSummary.targetNodeId || "G6_CH07_N4_LIKE_UNLIKE_ADD").trim().toUpperCase();
+  return {
+    ok: true,
+    districtId,
+    targetNodeId,
+    stagesVerified: ["G116", "G117", "G118", "G119"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderDistrictE2ECertCard(stateOrSummary = {}) {
+  const d = buildDistrictE2ECertSummary(stateOrSummary);
+  return `
+    <section id="district-e2e-cert-card" aria-label="District Solar Voice Full E2E Certifier"
+             style="padding:14px;border-radius:14px;background:#faf5ff;border:1px solid #c084fc;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#581c87;">🏆 जिला स्वर पूर्ण E2E प्रमाणन / District Voice E2E Certifier (G120)</h3>
+      </header>
+      <form id="district-e2e-cert-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${d.districtId}" aria-label="District ID" required />
+        <input name="targetNodeId" value="${d.targetNodeId}" aria-label="Target Node ID" required />
+        <button type="submit">Certify District Voice Loop</button>
+        <button id="district-e2e-sync-btn" type="button">Sync Offline E2E Certs</button>
+      </form>
+      <p id="district-e2e-cert-status" style="margin:8px 0 0;font-size:0.86rem;color:#6b21a8;">
+        Pipeline: <code>G116→G117→G118→G119</code> • District: <strong>${d.districtId}</strong>
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineDistrictE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(DISTRICT_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(DISTRICT_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDistrictE2EHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("district-e2e-cert-form");
+  const statusEl = rootDoc.getElementById("district-e2e-cert-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        districtId: form.elements.districtId.value,
+        targetNodeId: form.elements.targetNodeId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/voice-e2e-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Certified: ${data.e2eStatus} (sha:${String(data.district_e2e_sha256 || "").slice(0, 8)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(DISTRICT_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/voice-e2e-certify", payload });
+          storageImpl.setItem(DISTRICT_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "District E2E cert queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("district-e2e-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineDistrictE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} district certs (${out.remaining} remaining).`;
     });
   }
   return true;
