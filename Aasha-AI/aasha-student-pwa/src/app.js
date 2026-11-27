@@ -192,6 +192,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderDistrictE2ECertCard(cohortSummary)}
       ${renderPeerVoiceChallengeCard(cohortSummary)}
       ${renderVoiceEloLeaderboardCard(cohortSummary)}
+      ${renderParentVoiceQrBadgeCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6526,6 +6527,116 @@ export function attachVoiceLeaderboardHandlers(rootDoc = globalThis.document, fe
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineVoiceLeaderboardQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} leaderboards (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G123: Interactive Offline Parent Voice Celebration QR Badge
+const PARENT_VOICE_QR_QUEUE_KEY = "aasha_parent_voice_qr_queue";
+
+export function buildParentVoiceQrSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G121-A").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const weekId = String(stateOrSummary.weekId || "2026-W48").trim().toUpperCase();
+  const eloScore = Math.max(400, Math.min(3000, Number(stateOrSummary.eloScore ?? 1232)));
+  const rank = Math.max(1, Number(stateOrSummary.rank ?? 1));
+  return {
+    ok: true,
+    studentId,
+    centerId,
+    weekId,
+    eloScore,
+    rank,
+    badgeId: `VQR-${centerId}-${weekId}-${studentId}`,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderParentVoiceQrBadgeCard(stateOrSummary = {}) {
+  const q = buildParentVoiceQrSummary(stateOrSummary);
+  return `
+    <section id="parent-voice-qr-card" aria-label="Parent Voice Celebration QR Badge"
+             style="padding:14px;border-radius:14px;background:#fdf2f8;border:1px solid #f472b6;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#831843;">🎖️ अभिभावक स्वर QR सम्मान बैज / Parent Voice QR Badge (G123)</h3>
+      </header>
+      <form id="parent-voice-qr-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${q.studentId}" aria-label="Student ID" required />
+        <input name="centerId" value="${q.centerId}" aria-label="Center ID" required />
+        <input name="weekId" value="${q.weekId}" aria-label="Week ID" required />
+        <input name="eloScore" type="number" min="400" max="3000" value="${q.eloScore}" aria-label="Elo Score" required />
+        <input name="rank" type="number" min="1" value="${q.rank}" aria-label="Rank" required />
+        <button type="submit">Issue Parent QR Badge</button>
+        <button id="parent-voice-qr-sync-btn" type="button">Sync Offline QR Badges</button>
+      </form>
+      <p id="parent-voice-qr-status" style="margin:8px 0 0;font-size:0.86rem;color:#9d174d;">
+        Badge: <code>${q.badgeId}</code> • Rank #${q.rank} (Elo ${q.eloScore}) • Offline QR Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineParentVoiceQrQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PARENT_VOICE_QR_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PARENT_VOICE_QR_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachParentVoiceQrHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("parent-voice-qr-form");
+  const statusEl = rootDoc.getElementById("parent-voice-qr-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        centerId: form.elements.centerId.value,
+        weekId: form.elements.weekId.value,
+        eloScore: Number(form.elements.eloScore.value),
+        rank: Number(form.elements.rank.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/parent/voice-qr-badge`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Issued QR: ${data.badgeId} (Rank #${data.rank})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PARENT_VOICE_QR_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/parent/voice-qr-badge", payload });
+          storageImpl.setItem(PARENT_VOICE_QR_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Parent QR badge queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("parent-voice-qr-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineParentVoiceQrQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} QR badges (${out.remaining} remaining).`;
     });
   }
   return true;

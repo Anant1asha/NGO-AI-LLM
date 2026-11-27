@@ -4770,6 +4770,74 @@ export function buildServer() {
     return { status: 'ok', centerId, count: leaderboards.length, leaderboards };
   });
 
+  // Phase G123: Offline Parent Voice Celebration QR Badge
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS parent_voice_qr_badges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      badge_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      week_id TEXT NOT NULL,
+      elo_score INTEGER NOT NULL,
+      rank INTEGER NOT NULL,
+      qr_payload TEXT NOT NULL,
+      badge_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/parent/voice-qr-badge', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const weekId = String(body.weekId || '').trim().toUpperCase();
+    const eloScore = Number(body.eloScore);
+    const rank = Number(body.rank ?? 1);
+    if (
+      !studentId || !centerId || !weekId ||
+      !Number.isInteger(eloScore) || eloScore < 400 || eloScore > 3000 ||
+      !Number.isInteger(rank) || rank <= 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_VOICE_QR_BADGE_INPUT' });
+    }
+    const badgeId = `VQR-${centerId}-${weekId}-${studentId}`;
+    const createdAt = new Date().toISOString();
+    const badgeSha256 = crypto.createHash('sha256')
+      .update(`${badgeId}|${studentId}|${centerId}|${weekId}|${eloScore}|${rank}`, 'utf-8')
+      .digest('hex');
+    const qrPayload = `AASHA-VQR|${badgeId}|${studentId}|${centerId}|${eloScore}|${badgeSha256.slice(0, 12)}`;
+    db.prepare(`
+      INSERT OR REPLACE INTO parent_voice_qr_badges
+        (badge_id, student_id, center_id, week_id, elo_score, rank, qr_payload, badge_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(badgeId, studentId, centerId, weekId, eloScore, rank, qrPayload, badgeSha256, createdAt);
+    return {
+      status: 'ok',
+      badgeId,
+      studentId,
+      centerId,
+      weekId,
+      eloScore,
+      rank,
+      qrPayload,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      badge_sha256: badgeSha256,
+    };
+  });
+
+  app.get('/api/parent/:studentId/voice-qr-badges', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const badges = db.prepare(`
+      SELECT badge_id AS badgeId, student_id AS studentId, center_id AS centerId,
+             week_id AS weekId, elo_score AS eloScore, rank, qr_payload AS qrPayload,
+             badge_sha256 AS badgeSha256, created_at AS createdAt
+      FROM parent_voice_qr_badges WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: badges.length, badges };
+  });
+
   return app;
 
 

@@ -230,3 +230,8 @@
 - Python Unit Tests: `524/524` passed across `124` suites (`test_g122_centre_voice_leaderboard.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g122_centre_voice_leaderboard_http.mjs` PASS (`400` guard + `200` leaderboard export + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G123 Verification (EXEC-16STAGE-G123)
+- Python Unit Tests: `526/526` passed across `125` suites (`test_g123_parent_voice_qr_badge.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g123_parent_voice_qr_http.mjs` PASS (`400` guard + `200` QR badge + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

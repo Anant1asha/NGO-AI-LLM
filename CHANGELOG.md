@@ -683,3 +683,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `centre_voice_elo_leaderboards` SQLite table and `/api/teacher/voice-elo-leaderboard` + `/api/teacher/:centerId/voice-elo-leaderboards` Fastify endpoints with `400` validation.
 - Added interactive `renderVoiceEloLeaderboardCard` + `attachVoiceLeaderboardHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `524/524` Python tests across `124` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G122 HTTP/DOM tests.
+
+## G123 — Offline Parent Voice Celebration QR Badge (EXEC-16STAGE-G123)
+- Added `src/aasha/orchestrator/g123_parent_voice_qr_badge.py` issuing bilingual QR celebration badges (`AASHA-VQR|...`) with SHA-256 tamper verification.
+- Added `parent_voice_qr_badges` SQLite table and `/api/parent/voice-qr-badge` + `/api/parent/:studentId/voice-qr-badges` Fastify endpoints with `400` validation.
+- Added interactive `renderParentVoiceQrBadgeCard` + `attachParentVoiceQrHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `526/526` Python tests across `125` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G123 HTTP/DOM tests.
