@@ -4982,6 +4982,68 @@ export function buildServer() {
     return { status: 'ok', centerId, count: audits.length, audits };
   });
 
+  // Phase G126: Offline Teacher Weekly SW Precache Manifest Signer
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS weekly_sw_precache_manifests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      manifest_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      week_id TEXT NOT NULL,
+      asset_count INTEGER NOT NULL,
+      total_bytes INTEGER NOT NULL,
+      manifest_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/sign-weekly-sw-manifest', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const weekId = String(body.weekId || '').trim().toUpperCase();
+    const assetCount = Number(body.assetCount);
+    const totalBytes = Number(body.totalBytes);
+    if (
+      !centerId || !weekId ||
+      !Number.isInteger(assetCount) || assetCount <= 0 ||
+      !Number.isInteger(totalBytes) || totalBytes <= 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_WEEKLY_SW_MANIFEST_INPUT' });
+    }
+    const manifestId = `SWMF-${centerId}-${weekId}`;
+    const createdAt = new Date().toISOString();
+    const manifestSha256 = crypto.createHash('sha256')
+      .update(`${manifestId}|${centerId}|${weekId}|${assetCount}|${totalBytes}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO weekly_sw_precache_manifests
+        (manifest_id, center_id, week_id, asset_count, total_bytes, manifest_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(manifestId, centerId, weekId, assetCount, totalBytes, manifestSha256, createdAt);
+    return {
+      status: 'ok',
+      manifestId,
+      centerId,
+      weekId,
+      assetCount,
+      totalBytes,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      manifest_sha256: manifestSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/weekly-sw-manifests', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const manifests = db.prepare(`
+      SELECT manifest_id AS manifestId, center_id AS centerId, week_id AS weekId,
+             asset_count AS assetCount, total_bytes AS totalBytes,
+             manifest_sha256 AS manifestSha256, created_at AS createdAt
+      FROM weekly_sw_precache_manifests WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: manifests.length, manifests };
+  });
+
   return app;
 
 

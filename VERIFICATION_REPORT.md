@@ -245,3 +245,8 @@
 - Python Unit Tests: `530/530` passed across `127` suites (`test_g125_peer_voice_e2e_audit.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g125_peer_voice_e2e_http.mjs` PASS (`400` guard + cross-table `200` audit + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G126 Verification (EXEC-16STAGE-G126)
+- Python Unit Tests: `532/532` passed across `128` suites (`test_g126_weekly_sw_manifest_signer.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g126_weekly_sw_manifest_http.mjs` PASS (`400` guard + `200` manifest sign + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

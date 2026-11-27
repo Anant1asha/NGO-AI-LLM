@@ -701,3 +701,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `peer_voice_e2e_audits` SQLite table and `/api/student/peer-voice-e2e-audit` + `/api/student/:centerId/peer-voice-e2e-audits` Fastify endpoints with `400` validation.
 - Added interactive `renderPeerVoiceE2EAuditCard` + `attachPeerVoiceE2EHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `530/530` Python tests across `127` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G125 HTTP/DOM tests.
+
+## G126 — Offline Teacher Weekly SW Precache Manifest Signer (EXEC-16STAGE-G126)
+- Added `src/aasha/orchestrator/g126_weekly_sw_manifest_signer.py` enforcing `<= 20 MiB` per child asset and `0` external URLs with SHA-256 verification.
+- Added `weekly_sw_precache_manifests` SQLite table and `/api/teacher/sign-weekly-sw-manifest` + `/api/teacher/:centerId/weekly-sw-manifests` Fastify endpoints with `400` validation.
+- Added interactive `renderWeeklySwManifestCard` + `attachWeeklySwManifestHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `532/532` Python tests across `128` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G126 HTTP/DOM tests.

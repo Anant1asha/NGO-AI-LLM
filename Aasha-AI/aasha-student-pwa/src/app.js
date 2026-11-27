@@ -195,6 +195,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderParentVoiceQrBadgeCard(cohortSummary)}
       ${renderParentQrVerifierCard(cohortSummary)}
       ${renderPeerVoiceE2EAuditCard(cohortSummary)}
+      ${renderWeeklySwManifestCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6846,6 +6847,112 @@ export function attachPeerVoiceE2EHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflinePeerVoiceE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} peer audits (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G126: Interactive Offline Weekly SW Precache Manifest Signer
+const WEEKLY_SW_MANIFEST_QUEUE_KEY = "aasha_weekly_sw_manifest_queue";
+
+export function buildWeeklySwManifestSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const weekId = String(stateOrSummary.weekId || "2026-W48").trim().toUpperCase();
+  const assetCount = Math.max(1, Number(stateOrSummary.assetCount ?? 2));
+  const totalBytes = Math.max(1, Number(stateOrSummary.totalBytes ?? 2810779));
+  return {
+    ok: true,
+    centerId,
+    weekId,
+    assetCount,
+    totalBytes,
+    manifestId: `SWMF-${centerId}-${weekId}`,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderWeeklySwManifestCard(stateOrSummary = {}) {
+  const m = buildWeeklySwManifestSummary(stateOrSummary);
+  return `
+    <section id="weekly-sw-manifest-card" aria-label="Weekly SW Precache Manifest Signer"
+             style="padding:14px;border-radius:14px;background:#f8fafc;border:1px solid #94a3b8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#0f172a;">📦 साप्ताहिक SW प्रीकैश हस्ताक्षर / Weekly SW Manifest Signer (G126)</h3>
+      </header>
+      <form id="weekly-sw-manifest-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${m.centerId}" aria-label="Center ID" required />
+        <input name="weekId" value="${m.weekId}" aria-label="Week ID" required />
+        <input name="assetCount" type="number" min="1" value="${m.assetCount}" aria-label="Asset Count" required />
+        <input name="totalBytes" type="number" min="1" value="${m.totalBytes}" aria-label="Total Bytes" required />
+        <button type="submit">Sign Weekly SW Manifest</button>
+        <button id="weekly-sw-manifest-sync-btn" type="button">Sync Offline Manifests</button>
+      </form>
+      <p id="weekly-sw-manifest-status" style="margin:8px 0 0;font-size:0.86rem;color:#334155;">
+        Manifest: <code>${m.manifestId}</code> • Assets: <strong>${m.assetCount}</strong> (${m.totalBytes} B)
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineWeeklySwManifestQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(WEEKLY_SW_MANIFEST_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(WEEKLY_SW_MANIFEST_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachWeeklySwManifestHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("weekly-sw-manifest-form");
+  const statusEl = rootDoc.getElementById("weekly-sw-manifest-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        weekId: form.elements.weekId.value,
+        assetCount: Number(form.elements.assetCount.value),
+        totalBytes: Number(form.elements.totalBytes.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/sign-weekly-sw-manifest`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Signed: ${data.manifestId} (${data.assetCount} assets)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(WEEKLY_SW_MANIFEST_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/sign-weekly-sw-manifest", payload });
+          storageImpl.setItem(WEEKLY_SW_MANIFEST_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Weekly SW manifest queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("weekly-sw-manifest-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineWeeklySwManifestQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} manifests (${out.remaining} remaining).`;
     });
   }
   return true;
