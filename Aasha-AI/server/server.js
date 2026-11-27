@@ -5044,6 +5044,75 @@ export function buildServer() {
     return { status: 'ok', centerId, count: manifests.length, manifests };
   });
 
+  // Phase G127: Offline Student SW Manifest Cache Verifier
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS student_sw_cache_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      manifest_id TEXT NOT NULL,
+      expected_asset_count INTEGER NOT NULL,
+      cached_asset_count INTEGER NOT NULL,
+      cache_ready INTEGER NOT NULL,
+      cache_status TEXT NOT NULL,
+      cache_receipt_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/verify-weekly-sw-cache', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const manifestId = String(body.manifestId || '').trim().toUpperCase();
+    const expectedAssetCount = Number(body.expectedAssetCount);
+    const cachedAssetCount = Number(body.cachedAssetCount);
+    if (
+      !studentId || !manifestId ||
+      !Number.isInteger(expectedAssetCount) || expectedAssetCount <= 0 ||
+      !Number.isInteger(cachedAssetCount) || cachedAssetCount < 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_STUDENT_SW_CACHE_INPUT' });
+    }
+    const cacheReady = cachedAssetCount >= expectedAssetCount;
+    const cacheStatus = cacheReady ? 'CACHE_READY_OFFLINE' : 'CACHE_REPAIR_REQUIRED';
+    const receiptId = `SWCR-${studentId}-${manifestId}`;
+    const createdAt = new Date().toISOString();
+    const cacheReceiptSha256 = crypto.createHash('sha256')
+      .update(`${receiptId}|${studentId}|${manifestId}|${expectedAssetCount}|${cachedAssetCount}|${cacheStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO student_sw_cache_receipts
+        (receipt_id, student_id, manifest_id, expected_asset_count, cached_asset_count, cache_ready, cache_status, cache_receipt_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(receiptId, studentId, manifestId, expectedAssetCount, cachedAssetCount, cacheReady ? 1 : 0, cacheStatus, cacheReceiptSha256, createdAt);
+    return {
+      status: 'ok',
+      receiptId,
+      studentId,
+      manifestId,
+      expectedAssetCount,
+      cachedAssetCount,
+      cacheReady,
+      cacheStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      cache_receipt_sha256: cacheReceiptSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/weekly-sw-cache-receipts', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const receipts = db.prepare(`
+      SELECT receipt_id AS receiptId, student_id AS studentId, manifest_id AS manifestId,
+             expected_asset_count AS expectedAssetCount, cached_asset_count AS cachedAssetCount,
+             cache_ready AS cacheReady, cache_status AS cacheStatus,
+             cache_receipt_sha256 AS cacheReceiptSha256, created_at AS createdAt
+      FROM student_sw_cache_receipts WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: receipts.length, receipts };
+  });
+
   return app;
 
 

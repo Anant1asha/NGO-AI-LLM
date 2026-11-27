@@ -196,6 +196,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderParentQrVerifierCard(cohortSummary)}
       ${renderPeerVoiceE2EAuditCard(cohortSummary)}
       ${renderWeeklySwManifestCard(cohortSummary)}
+      ${renderStudentSwCacheVerifierCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6953,6 +6954,114 @@ export function attachWeeklySwManifestHandlers(rootDoc = globalThis.document, fe
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineWeeklySwManifestQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} manifests (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G127: Interactive Offline Student SW Manifest Cache Verifier
+const STUDENT_SW_CACHE_QUEUE_KEY = "aasha_student_sw_cache_queue";
+
+export function buildStudentSwCacheSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G127-01").trim().toUpperCase();
+  const manifestId = String(stateOrSummary.manifestId || "SWMF-CTR-03-2026-W48").trim().toUpperCase();
+  const expectedAssetCount = Math.max(1, Number(stateOrSummary.expectedAssetCount ?? 2));
+  const cachedAssetCount = Math.max(0, Number(stateOrSummary.cachedAssetCount ?? 2));
+  const cacheReady = cachedAssetCount >= expectedAssetCount;
+  return {
+    ok: true,
+    studentId,
+    manifestId,
+    expectedAssetCount,
+    cachedAssetCount,
+    cacheReady,
+    cacheStatus: cacheReady ? "CACHE_READY_OFFLINE" : "CACHE_REPAIR_REQUIRED",
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderStudentSwCacheVerifierCard(stateOrSummary = {}) {
+  const s = buildStudentSwCacheSummary(stateOrSummary);
+  return `
+    <section id="student-sw-cache-card" aria-label="Student SW Manifest Cache Verifier"
+             style="padding:14px;border-radius:14px;background:#f0f9ff;border:1px solid #38bdf8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#0c4a6e;">📲 छात्र SW कैश सत्यापन / Student SW Cache Verifier (G127)</h3>
+      </header>
+      <form id="student-sw-cache-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="manifestId" value="${s.manifestId}" aria-label="Manifest ID" required />
+        <input name="expectedAssetCount" type="number" min="1" value="${s.expectedAssetCount}" aria-label="Expected Assets" required />
+        <input name="cachedAssetCount" type="number" min="0" value="${s.cachedAssetCount}" aria-label="Cached Assets" required />
+        <button type="submit">Verify Student SW Cache</button>
+        <button id="student-sw-cache-sync-btn" type="button">Sync Offline Cache Receipts</button>
+      </form>
+      <p id="student-sw-cache-status" style="margin:8px 0 0;font-size:0.86rem;color:#0369a1;">
+        Status: <strong>${s.cacheStatus}</strong> (${s.cachedAssetCount}/${s.expectedAssetCount} assets)
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineStudentSwCacheQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(STUDENT_SW_CACHE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(STUDENT_SW_CACHE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachStudentSwCacheHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("student-sw-cache-form");
+  const statusEl = rootDoc.getElementById("student-sw-cache-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        manifestId: form.elements.manifestId.value,
+        expectedAssetCount: Number(form.elements.expectedAssetCount.value),
+        cachedAssetCount: Number(form.elements.cachedAssetCount.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/verify-weekly-sw-cache`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Cache: ${data.cacheStatus} (${data.cachedAssetCount}/${data.expectedAssetCount})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(STUDENT_SW_CACHE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/verify-weekly-sw-cache", payload });
+          storageImpl.setItem(STUDENT_SW_CACHE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Student SW cache receipt queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("student-sw-cache-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineStudentSwCacheQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} cache receipts (${out.remaining} remaining).`;
     });
   }
   return true;

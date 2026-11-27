@@ -707,3 +707,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `weekly_sw_precache_manifests` SQLite table and `/api/teacher/sign-weekly-sw-manifest` + `/api/teacher/:centerId/weekly-sw-manifests` Fastify endpoints with `400` validation.
 - Added interactive `renderWeeklySwManifestCard` + `attachWeeklySwManifestHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `532/532` Python tests across `128` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G126 HTTP/DOM tests.
+
+## G127 — Offline Student SW Manifest Cache Verifier (EXEC-16STAGE-G127)
+- Added `src/aasha/orchestrator/g127_student_sw_cache_verifier.py` verifying signed G126 SW manifests against cached student asset counts with SHA-256 receipts.
+- Added `student_sw_cache_receipts` SQLite table and `/api/student/verify-weekly-sw-cache` + `/api/student/:studentId/weekly-sw-cache-receipts` Fastify endpoints with `400` validation.
+- Added interactive `renderStudentSwCacheVerifierCard` + `attachStudentSwCacheHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `534/534` Python tests across `129` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G127 HTTP/DOM tests.
