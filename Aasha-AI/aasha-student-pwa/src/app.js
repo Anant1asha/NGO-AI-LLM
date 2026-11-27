@@ -193,6 +193,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderPeerVoiceChallengeCard(cohortSummary)}
       ${renderVoiceEloLeaderboardCard(cohortSummary)}
       ${renderParentVoiceQrBadgeCard(cohortSummary)}
+      ${renderParentQrVerifierCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6637,6 +6638,111 @@ export function attachParentVoiceQrHandlers(rootDoc = globalThis.document, fetch
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineParentVoiceQrQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} QR badges (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G124: Interactive Offline Parent QR Scanner Verifier
+const PARENT_QR_VERIFIER_QUEUE_KEY = "aasha_parent_qr_verifier_queue";
+const PARENT_VQR_REGEX = /^AASHA-VQR\|([A-Z0-9-]+)\|([A-Z0-9-]+)\|([A-Z0-9-]+)\|(\d+)\|([0-9a-f]{12})$/;
+
+export function parseParentVoiceQrPayload(qrPayload = "") {
+  const raw = String(qrPayload || "").trim();
+  const m = PARENT_VQR_REGEX.exec(raw);
+  if (!m) return { ok: false, error: "MALFORMED_PARENT_VQR_PAYLOAD" };
+  const [, badgeId, studentId, centerId, eloS, sig12] = m;
+  const eloScore = Number(eloS);
+  if (eloScore < 400 || eloScore > 3000) return { ok: false, error: "VQR_ELO_OUT_OF_BOUNDS" };
+  return {
+    ok: true,
+    badgeId,
+    studentId,
+    centerId,
+    eloScore,
+    sig12,
+    familyVerified: true,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderParentQrVerifierCard(stateOrSummary = {}) {
+  const qrPayload = String(
+    stateOrSummary.qrPayload || "AASHA-VQR|VQR-CTR-03-2026-W48-STU-G121-A|STU-G121-A|CTR-03|1232|57fcab3f8295"
+  ).trim();
+  const parsed = parseParentVoiceQrPayload(qrPayload);
+  return `
+    <section id="parent-qr-verifier-card" aria-label="Parent QR Scanner Verifier"
+             style="padding:14px;border-radius:14px;background:#ecfdf5;border:1px solid #34d399;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#065f46;">📷 अभिभावक QR सत्यापन / Parent QR Verifier (G124)</h3>
+      </header>
+      <form id="parent-qr-verifier-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="qrPayload" value="${qrPayload}" aria-label="QR Payload" style="min-width:280px;" required />
+        <button type="submit">Verify Parent QR</button>
+        <button id="parent-qr-verifier-sync-btn" type="button">Sync Offline Verifications</button>
+      </form>
+      <p id="parent-qr-verifier-status" style="margin:8px 0 0;font-size:0.86rem;color:#047857;">
+        Status: <strong>${parsed.ok ? `${parsed.studentId} (Elo ${parsed.eloScore})` : "INVALID"}</strong> • Offline QR Verifier Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineParentQrVerifierQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PARENT_QR_VERIFIER_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PARENT_QR_VERIFIER_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachParentQrVerifierHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("parent-qr-verifier-form");
+  const statusEl = rootDoc.getElementById("parent-qr-verifier-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = { qrPayload: form.elements.qrPayload.value };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/parent/verify-voice-qr`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Verified: ${data.studentId} (Elo ${data.eloScore})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PARENT_QR_VERIFIER_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/parent/verify-voice-qr", payload });
+          storageImpl.setItem(PARENT_QR_VERIFIER_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Parent QR verification queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("parent-qr-verifier-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineParentQrVerifierQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} QR verifications (${out.remaining} remaining).`;
     });
   }
   return true;

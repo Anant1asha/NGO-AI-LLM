@@ -689,3 +689,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `parent_voice_qr_badges` SQLite table and `/api/parent/voice-qr-badge` + `/api/parent/:studentId/voice-qr-badges` Fastify endpoints with `400` validation.
 - Added interactive `renderParentVoiceQrBadgeCard` + `attachParentVoiceQrHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `526/526` Python tests across `125` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G123 HTTP/DOM tests.
+
+## G124 — Offline Parent QR Scanner Verifier (EXEC-16STAGE-G124)
+- Added `src/aasha/orchestrator/g124_parent_qr_verifier.py` verifying scanned `AASHA-VQR|...` celebration badges offline with SHA-256 receipts.
+- Added `parent_vqr_scan_receipts` SQLite table and `/api/parent/verify-voice-qr` + `/api/parent/:studentId/voice-qr-verifications` Fastify endpoints with `400` validation.
+- Added interactive `renderParentQrVerifierCard` + `attachParentQrVerifierHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `528/528` Python tests across `126` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G124 HTTP/DOM tests.

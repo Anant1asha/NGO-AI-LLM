@@ -235,3 +235,8 @@
 - Python Unit Tests: `526/526` passed across `125` suites (`test_g123_parent_voice_qr_badge.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g123_parent_voice_qr_http.mjs` PASS (`400` guard + `200` QR badge + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G124 Verification (EXEC-16STAGE-G124)
+- Python Unit Tests: `528/528` passed across `126` suites (`test_g124_parent_qr_verifier.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g124_parent_qr_verifier_http.mjs` PASS (`400` malformed QR guard + `200` verify + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

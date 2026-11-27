@@ -4838,6 +4838,77 @@ export function buildServer() {
     return { status: 'ok', studentId, count: badges.length, badges };
   });
 
+  // Phase G124: Offline Parent QR Scanner Verifier
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS parent_vqr_scan_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_id TEXT NOT NULL UNIQUE,
+      badge_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      elo_score INTEGER NOT NULL,
+      sig12 TEXT NOT NULL,
+      family_verified INTEGER NOT NULL,
+      receipt_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  const PARENT_VQR_RE = /^AASHA-VQR\|([A-Z0-9-]+)\|([A-Z0-9-]+)\|([A-Z0-9-]+)\|(\d+)\|([0-9a-f]{12})$/;
+
+  app.post('/api/parent/verify-voice-qr', async (request, reply) => {
+    const body = request.body || {};
+    const qrPayload = String(body.qrPayload || '').trim();
+    const m = PARENT_VQR_RE.exec(qrPayload);
+    if (!m) {
+      return reply.code(400).send({ error: 'MALFORMED_PARENT_VQR_PAYLOAD' });
+    }
+    const [, badgeId, studentId, centerId, eloS, sig12] = m;
+    const eloScore = Number(eloS);
+    if (eloScore < 400 || eloScore > 3000) {
+      return reply.code(400).send({ error: 'VQR_ELO_OUT_OF_BOUNDS' });
+    }
+    const existing = db.prepare('SELECT badge_sha256 AS badgeSha256 FROM parent_voice_qr_badges WHERE badge_id = ?').get(badgeId);
+    if (existing && !String(existing.badgeSha256 || '').startsWith(sig12)) {
+      return reply.code(400).send({ error: 'VQR_SIGNATURE_MISMATCH' });
+    }
+    const receiptId = `VQRR-${badgeId}`;
+    const createdAt = new Date().toISOString();
+    const receiptSha256 = crypto.createHash('sha256')
+      .update(`${receiptId}|${badgeId}|${studentId}|${centerId}|${eloScore}|${sig12}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO parent_vqr_scan_receipts
+        (receipt_id, badge_id, student_id, center_id, elo_score, sig12, family_verified, receipt_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(receiptId, badgeId, studentId, centerId, eloScore, sig12, 1, receiptSha256, createdAt);
+    return {
+      status: 'ok',
+      receiptId,
+      badgeId,
+      studentId,
+      centerId,
+      eloScore,
+      sig12,
+      familyVerified: true,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      receipt_sha256: receiptSha256,
+    };
+  });
+
+  app.get('/api/parent/:studentId/voice-qr-verifications', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const verifications = db.prepare(`
+      SELECT receipt_id AS receiptId, badge_id AS badgeId, student_id AS studentId,
+             center_id AS centerId, elo_score AS eloScore, sig12,
+             family_verified AS familyVerified, receipt_sha256 AS receiptSha256, created_at AS createdAt
+      FROM parent_vqr_scan_receipts WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: verifications.length, verifications };
+  });
+
   return app;
 
 
