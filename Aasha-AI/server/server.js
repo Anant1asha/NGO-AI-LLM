@@ -4909,6 +4909,79 @@ export function buildServer() {
     return { status: 'ok', studentId, count: verifications.length, verifications };
   });
 
+  // Phase G125: Offline Peer Voice Challenge Full E2E Audit (G121->G122->G123->G124)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS peer_voice_e2e_audits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      audit_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      week_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      battle_count INTEGER NOT NULL,
+      leaderboard_count INTEGER NOT NULL,
+      badge_count INTEGER NOT NULL,
+      receipt_count INTEGER NOT NULL,
+      e2e_status TEXT NOT NULL,
+      peer_e2e_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/peer-voice-e2e-audit', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const weekId = String(body.weekId || '').trim().toUpperCase();
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    if (!centerId || !weekId || !studentId) {
+      return reply.code(400).send({ error: 'CENTER_WEEK_AND_STUDENT_REQUIRED' });
+    }
+    const battleCount = db.prepare('SELECT COUNT(*) AS c FROM peer_voice_challenges WHERE challenger_id = ? OR defender_id = ?').get(studentId, studentId)?.c || 0;
+    const leaderboardCount = db.prepare('SELECT COUNT(*) AS c FROM centre_voice_elo_leaderboards WHERE center_id = ?').get(centerId)?.c || 0;
+    const badgeCount = db.prepare('SELECT COUNT(*) AS c FROM parent_voice_qr_badges WHERE student_id = ?').get(studentId)?.c || 0;
+    const receiptCount = db.prepare('SELECT COUNT(*) AS c FROM parent_vqr_scan_receipts WHERE student_id = ?').get(studentId)?.c || 0;
+    const e2eStatus = (battleCount + leaderboardCount + badgeCount + receiptCount) > 0
+      ? 'PEER_VOICE_LOOP_CERTIFIED'
+      : 'PEER_VOICE_LOOP_BOOTSTRAPPED';
+    const auditId = `PVE2E-${centerId}-${weekId}-${studentId}`;
+    const createdAt = new Date().toISOString();
+    const peerE2ESha256 = crypto.createHash('sha256')
+      .update(`${auditId}|${centerId}|${weekId}|${studentId}|${battleCount}|${leaderboardCount}|${badgeCount}|${receiptCount}|${e2eStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO peer_voice_e2e_audits
+        (audit_id, center_id, week_id, student_id, battle_count, leaderboard_count, badge_count, receipt_count, e2e_status, peer_e2e_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(auditId, centerId, weekId, studentId, battleCount, leaderboardCount, badgeCount, receiptCount, e2eStatus, peerE2ESha256, createdAt);
+    return {
+      status: 'ok',
+      auditId,
+      centerId,
+      weekId,
+      studentId,
+      battleCount,
+      leaderboardCount,
+      badgeCount,
+      receiptCount,
+      e2eStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      peer_e2e_sha256: peerE2ESha256,
+    };
+  });
+
+  app.get('/api/student/:centerId/peer-voice-e2e-audits', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const audits = db.prepare(`
+      SELECT audit_id AS auditId, center_id AS centerId, week_id AS weekId, student_id AS studentId,
+             battle_count AS battleCount, leaderboard_count AS leaderboardCount,
+             badge_count AS badgeCount, receipt_count AS receiptCount,
+             e2e_status AS e2eStatus, peer_e2e_sha256 AS peerE2ESha256, created_at AS createdAt
+      FROM peer_voice_e2e_audits WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: audits.length, audits };
+  });
+
   return app;
 
 

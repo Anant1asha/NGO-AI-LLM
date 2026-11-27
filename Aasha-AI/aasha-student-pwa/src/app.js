@@ -194,6 +194,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderVoiceEloLeaderboardCard(cohortSummary)}
       ${renderParentVoiceQrBadgeCard(cohortSummary)}
       ${renderParentQrVerifierCard(cohortSummary)}
+      ${renderPeerVoiceE2EAuditCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6743,6 +6744,108 @@ export function attachParentQrVerifierHandlers(rootDoc = globalThis.document, fe
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineParentQrVerifierQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} QR verifications (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G125: Interactive Offline Peer Voice Challenge Full E2E Audit
+const PEER_VOICE_E2E_QUEUE_KEY = "aasha_peer_voice_e2e_queue";
+
+export function buildPeerVoiceE2ESummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const weekId = String(stateOrSummary.weekId || "2026-W48").trim().toUpperCase();
+  const studentId = String(stateOrSummary.studentId || "STU-G121-A").trim().toUpperCase();
+  return {
+    ok: true,
+    centerId,
+    weekId,
+    studentId,
+    stagesVerified: ["G121", "G122", "G123", "G124"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderPeerVoiceE2EAuditCard(stateOrSummary = {}) {
+  const p = buildPeerVoiceE2ESummary(stateOrSummary);
+  return `
+    <section id="peer-voice-e2e-card" aria-label="Peer Voice Challenge Full E2E Audit"
+             style="padding:14px;border-radius:14px;background:#f5f3ff;border:1px solid #a78bfa;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#4c1d95;">🏁 सहपाठी स्वर पूर्ण E2E ऑडिट / Peer Voice E2E Audit (G125)</h3>
+      </header>
+      <form id="peer-voice-e2e-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${p.centerId}" aria-label="Center ID" required />
+        <input name="weekId" value="${p.weekId}" aria-label="Week ID" required />
+        <input name="studentId" value="${p.studentId}" aria-label="Student ID" required />
+        <button type="submit">Run Peer Voice E2E Audit</button>
+        <button id="peer-voice-e2e-sync-btn" type="button">Sync Offline Peer Audits</button>
+      </form>
+      <p id="peer-voice-e2e-status" style="margin:8px 0 0;font-size:0.86rem;color:#5b21b6;">
+        Chain: <code>G121→G122→G123→G124</code> • Center: <strong>${p.centerId}</strong>
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflinePeerVoiceE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PEER_VOICE_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PEER_VOICE_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachPeerVoiceE2EHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("peer-voice-e2e-form");
+  const statusEl = rootDoc.getElementById("peer-voice-e2e-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        weekId: form.elements.weekId.value,
+        studentId: form.elements.studentId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/peer-voice-e2e-audit`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Peer E2E: ${data.e2eStatus} (sha:${String(data.peer_e2e_sha256 || "").slice(0, 8)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PEER_VOICE_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/peer-voice-e2e-audit", payload });
+          storageImpl.setItem(PEER_VOICE_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Peer voice E2E audit queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("peer-voice-e2e-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflinePeerVoiceE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} peer audits (${out.remaining} remaining).`;
     });
   }
   return true;

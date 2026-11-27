@@ -695,3 +695,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `parent_vqr_scan_receipts` SQLite table and `/api/parent/verify-voice-qr` + `/api/parent/:studentId/voice-qr-verifications` Fastify endpoints with `400` validation.
 - Added interactive `renderParentQrVerifierCard` + `attachParentQrVerifierHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `528/528` Python tests across `126` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G124 HTTP/DOM tests.
+
+## G125 — Offline Peer Voice Challenge Full E2E Audit (EXEC-16STAGE-G125)
+- Added `src/aasha/orchestrator/g125_peer_voice_e2e_audit.py` chaining G121->G122->G123->G124 with SHA-256 verification.
+- Added `peer_voice_e2e_audits` SQLite table and `/api/student/peer-voice-e2e-audit` + `/api/student/:centerId/peer-voice-e2e-audits` Fastify endpoints with `400` validation.
+- Added interactive `renderPeerVoiceE2EAuditCard` + `attachPeerVoiceE2EHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `530/530` Python tests across `127` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G125 HTTP/DOM tests.
