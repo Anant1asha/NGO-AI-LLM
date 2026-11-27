@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-CB4F0EEF67BA",
+  "EXECUTION_ID": "EXEC-16STAGE-01228F2724A8",
   "START_AND_END_STATE": {
-    "start_utc": "2026-11-26T23:00:21.845057+00:00",
-    "end_utc": "2026-11-26T23:00:22.139969+00:00",
+    "start_utc": "2026-11-27T03:01:23.998067+00:00",
+    "end_utc": "2026-11-27T03:01:24.244882+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -121,8 +121,8 @@
     }
   },
   "OBJECTIVE": {
-    "id": "G121_OFFLINE_STUDENT_PEER_VOICE_CHALLENGE_PACK",
-    "title": "G121: Offline Student Peer Voice Challenge Pack",
+    "id": "G122_OFFLINE_CENTRE_VOICE_ELO_LEADERBOARD_EXPORT",
+    "title": "G122: Offline Centre Voice Elo Leaderboard Export",
     "task_profile": "FULL_FEATURE"
   },
   "IMPLEMENTATION_DETAILS": {
@@ -211,7 +211,7 @@
         "max": 10,
         "total": 54
       },
-      "objective_id": "G121_OFFLINE_STUDENT_PEER_VOICE_CHALLENGE_PACK",
+      "objective_id": "G122_OFFLINE_CENTRE_VOICE_ELO_LEADERBOARD_EXPORT",
       "task_profile": "FULL_FEATURE",
       "swarm_write_locks": {
         "CHIEF_RESEARCHER": [
@@ -429,9 +429,9 @@
     "build_syntax_verification": {
       "files_syntax_checked": 5,
       "checked_list": [
-        "src/aasha/orchestrator/g121_peer_voice_challenge.py",
-        "tests/test_g121_peer_voice_challenge.py",
-        "tests/test_g121_peer_voice_http.mjs",
+        "src/aasha/orchestrator/g122_centre_voice_leaderboard.py",
+        "tests/test_g122_centre_voice_leaderboard.py",
+        "tests/test_g122_centre_voice_leaderboard_http.mjs",
         "Aasha-AI/server/server.js",
         "Aasha-AI/aasha-student-pwa/src/app.js"
       ],
@@ -447,9 +447,9 @@
     }
   },
   "FILES_CREATED": [
-    "src/aasha/orchestrator/g121_peer_voice_challenge.py",
-    "tests/test_g121_peer_voice_challenge.py",
-    "tests/test_g121_peer_voice_http.mjs"
+    "src/aasha/orchestrator/g122_centre_voice_leaderboard.py",
+    "tests/test_g122_centre_voice_leaderboard.py",
+    "tests/test_g122_centre_voice_leaderboard_http.mjs"
   ],
   "FILES_MODIFIED": [
     "Aasha-AI/server/server.js",

@@ -191,6 +191,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderDistrictClosureAuditCard(cohortSummary)}
       ${renderDistrictE2ECertCard(cohortSummary)}
       ${renderPeerVoiceChallengeCard(cohortSummary)}
+      ${renderVoiceEloLeaderboardCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -6418,6 +6419,113 @@ export function attachPeerVoiceHandlers(rootDoc = globalThis.document, fetchImpl
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflinePeerVoiceQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} peer voice battles (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G122: Interactive Offline Centre Voice Elo Leaderboard Export
+const VOICE_LEADERBOARD_QUEUE_KEY = "aasha_voice_leaderboard_queue";
+
+export function buildVoiceLeaderboardSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const weekId = String(stateOrSummary.weekId || "2026-W48").trim().toUpperCase();
+  const topStudentId = String(stateOrSummary.topStudentId || "STU-G121-A").trim().toUpperCase();
+  const topElo = Math.max(400, Math.min(3000, Number(stateOrSummary.topElo ?? 1232)));
+  return {
+    ok: true,
+    centerId,
+    weekId,
+    topStudentId,
+    topElo,
+    celebrationHi: `${centerId} सप्ताह ${weekId} स्वर लीडरबोर्ड शीर्ष: ${topStudentId} (Elo ${topElo})`,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderVoiceEloLeaderboardCard(stateOrSummary = {}) {
+  const l = buildVoiceLeaderboardSummary(stateOrSummary);
+  return `
+    <section id="voice-elo-leaderboard-card" aria-label="Centre Voice Elo Leaderboard Export"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:1px solid #eab308;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#713f12;">🥇 केंद्र स्वर Elo लीडरबोर्ड / Voice Elo Leaderboard (G122)</h3>
+      </header>
+      <p style="margin:0 0 8px;font-size:0.86rem;color:#854d0e;">${l.celebrationHi}</p>
+      <form id="voice-elo-leaderboard-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${l.centerId}" aria-label="Center ID" required />
+        <input name="weekId" value="${l.weekId}" aria-label="Week ID" required />
+        <input name="topStudentId" value="${l.topStudentId}" aria-label="Top Student ID" required />
+        <input name="topElo" type="number" min="400" max="3000" value="${l.topElo}" aria-label="Top Elo" required />
+        <button type="submit">Export Voice Leaderboard</button>
+        <button id="voice-elo-leaderboard-sync-btn" type="button">Sync Offline Leaderboards</button>
+      </form>
+      <p id="voice-elo-leaderboard-status" style="margin:8px 0 0;font-size:0.86rem;color:#854d0e;">
+        Leader: <strong>${l.topStudentId}</strong> (Elo ${l.topElo}) • Offline Export Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineVoiceLeaderboardQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(VOICE_LEADERBOARD_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(VOICE_LEADERBOARD_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachVoiceLeaderboardHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("voice-elo-leaderboard-form");
+  const statusEl = rootDoc.getElementById("voice-elo-leaderboard-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        weekId: form.elements.weekId.value,
+        topStudentId: form.elements.topStudentId.value,
+        topElo: Number(form.elements.topElo.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/voice-elo-leaderboard`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Exported: ${data.topStudentId} (Elo ${data.topElo})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(VOICE_LEADERBOARD_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/voice-elo-leaderboard", payload });
+          storageImpl.setItem(VOICE_LEADERBOARD_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Leaderboard export queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("voice-elo-leaderboard-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineVoiceLeaderboardQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} leaderboards (${out.remaining} remaining).`;
     });
   }
   return true;

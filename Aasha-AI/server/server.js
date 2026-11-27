@@ -4698,6 +4698,78 @@ export function buildServer() {
     return { status: 'ok', studentId, count: battles.length, battles };
   });
 
+  // Phase G122: Offline Centre Voice Elo Leaderboard Export
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS centre_voice_elo_leaderboards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      leaderboard_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      week_id TEXT NOT NULL,
+      top_student_id TEXT NOT NULL,
+      top_elo INTEGER NOT NULL,
+      player_count INTEGER NOT NULL,
+      celebration_hi TEXT NOT NULL,
+      celebration_en TEXT NOT NULL,
+      leaderboard_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/voice-elo-leaderboard', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const weekId = String(body.weekId || '').trim().toUpperCase();
+    const topStudentId = String(body.topStudentId || '').trim().toUpperCase();
+    const topElo = Number(body.topElo);
+    const playerCount = Number(body.playerCount ?? 1);
+    if (
+      !centerId || !weekId || !topStudentId ||
+      !Number.isInteger(topElo) || topElo < 400 || topElo > 3000 ||
+      !Number.isInteger(playerCount) || playerCount <= 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_VOICE_LEADERBOARD_INPUT' });
+    }
+    const leaderboardId = `VELB-${centerId}-${weekId}`;
+    const celebrationHi = `${centerId} सप्ताह ${weekId} स्वर लीडरबोर्ड शीर्ष: ${topStudentId} (Elo ${topElo})`;
+    const celebrationEn = `${centerId} Week ${weekId} Voice Elo Leader: ${topStudentId} (Elo ${topElo})`;
+    const createdAt = new Date().toISOString();
+    const leaderboardSha256 = crypto.createHash('sha256')
+      .update(`${leaderboardId}|${centerId}|${weekId}|${topStudentId}|${topElo}|${playerCount}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO centre_voice_elo_leaderboards
+        (leaderboard_id, center_id, week_id, top_student_id, top_elo, player_count, celebration_hi, celebration_en, leaderboard_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(leaderboardId, centerId, weekId, topStudentId, topElo, playerCount, celebrationHi, celebrationEn, leaderboardSha256, createdAt);
+    return {
+      status: 'ok',
+      leaderboardId,
+      centerId,
+      weekId,
+      topStudentId,
+      topElo,
+      playerCount,
+      celebrationHi,
+      celebrationEn,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      leaderboard_sha256: leaderboardSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/voice-elo-leaderboards', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const leaderboards = db.prepare(`
+      SELECT leaderboard_id AS leaderboardId, center_id AS centerId, week_id AS weekId,
+             top_student_id AS topStudentId, top_elo AS topElo, player_count AS playerCount,
+             celebration_hi AS celebrationHi, celebration_en AS celebrationEn,
+             leaderboard_sha256 AS leaderboardSha256, created_at AS createdAt
+      FROM centre_voice_elo_leaderboards WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: leaderboards.length, leaderboards };
+  });
+
   return app;
 
 

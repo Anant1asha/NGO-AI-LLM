@@ -677,3 +677,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `peer_voice_challenges` SQLite table and `/api/student/peer-voice-challenge` + `/api/student/:studentId/peer-voice-challenges` Fastify endpoints with `400` validation.
 - Added interactive `renderPeerVoiceChallengeCard` + `attachPeerVoiceHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `522/522` Python tests across `123` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G121 HTTP/DOM tests.
+
+## G122 — Offline Centre Voice Elo Leaderboard Export (EXEC-16STAGE-G122)
+- Added `src/aasha/orchestrator/g122_centre_voice_leaderboard.py` ranking peer voice Elo scores with bilingual celebration messages and SHA-256 verification.
+- Added `centre_voice_elo_leaderboards` SQLite table and `/api/teacher/voice-elo-leaderboard` + `/api/teacher/:centerId/voice-elo-leaderboards` Fastify endpoints with `400` validation.
+- Added interactive `renderVoiceEloLeaderboardCard` + `attachVoiceLeaderboardHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `524/524` Python tests across `124` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G122 HTTP/DOM tests.
