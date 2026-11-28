@@ -719,3 +719,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `centre_cache_repair_dispatches` SQLite table and `/api/teacher/cache-repair-delta` + `/api/teacher/:centerId/cache-repair-deltas` Fastify endpoints with `400` validation.
 - Added interactive `renderCacheRepairDeltaCard` + `attachCacheRepairDeltaHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `536/536` Python tests across `130` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G128 HTTP/DOM tests.
+
+## G129 — Offline Student Cache Repair Confirmation (EXEC-16STAGE-G129)
+- Added `src/aasha/orchestrator/g129_student_cache_repair_confirm.py` confirming OTA delta cache repair completion (`CACHE_REPAIRED_VERIFIED`) with SHA-256 verification.
+- Added `student_cache_repair_confirmations` SQLite table and `/api/student/confirm-cache-repair` + `/api/student/:studentId/cache-repair-confirmations` Fastify endpoints with `400` validation.
+- Added interactive `renderCacheRepairConfirmCard` + `attachCacheRepairConfirmHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `538/538` Python tests across `131` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G129 HTTP/DOM tests.

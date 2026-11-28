@@ -5186,6 +5186,75 @@ export function buildServer() {
     return { status: 'ok', centerId, count: dispatches.length, dispatches };
   });
 
+  // Phase G129: Offline Student Cache Repair Confirmation
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS student_cache_repair_confirmations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      confirmation_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      dispatch_id TEXT NOT NULL,
+      expected_asset_count INTEGER NOT NULL,
+      repaired_asset_count INTEGER NOT NULL,
+      repair_verified INTEGER NOT NULL,
+      repair_status TEXT NOT NULL,
+      repair_confirm_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/confirm-cache-repair', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const dispatchId = String(body.dispatchId || '').trim().toUpperCase();
+    const expectedAssetCount = Number(body.expectedAssetCount);
+    const repairedAssetCount = Number(body.repairedAssetCount);
+    if (
+      !studentId || !dispatchId ||
+      !Number.isInteger(expectedAssetCount) || expectedAssetCount <= 0 ||
+      !Number.isInteger(repairedAssetCount) || repairedAssetCount < 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_CACHE_REPAIR_CONFIRM_INPUT' });
+    }
+    const repairVerified = repairedAssetCount >= expectedAssetCount;
+    const repairStatus = repairVerified ? 'CACHE_REPAIRED_VERIFIED' : 'CACHE_REPAIR_INCOMPLETE';
+    const confirmationId = `CRCF-${studentId}-${dispatchId}`;
+    const createdAt = new Date().toISOString();
+    const repairConfirmSha256 = crypto.createHash('sha256')
+      .update(`${confirmationId}|${studentId}|${dispatchId}|${expectedAssetCount}|${repairedAssetCount}|${repairStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO student_cache_repair_confirmations
+        (confirmation_id, student_id, dispatch_id, expected_asset_count, repaired_asset_count, repair_verified, repair_status, repair_confirm_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(confirmationId, studentId, dispatchId, expectedAssetCount, repairedAssetCount, repairVerified ? 1 : 0, repairStatus, repairConfirmSha256, createdAt);
+    return {
+      status: 'ok',
+      confirmationId,
+      studentId,
+      dispatchId,
+      expectedAssetCount,
+      repairedAssetCount,
+      repairVerified,
+      repairStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      repair_confirm_sha256: repairConfirmSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/cache-repair-confirmations', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const confirmations = db.prepare(`
+      SELECT confirmation_id AS confirmationId, student_id AS studentId, dispatch_id AS dispatchId,
+             expected_asset_count AS expectedAssetCount, repaired_asset_count AS repairedAssetCount,
+             repair_verified AS repairVerified, repair_status AS repairStatus,
+             repair_confirm_sha256 AS repairConfirmSha256, created_at AS createdAt
+      FROM student_cache_repair_confirmations WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: confirmations.length, confirmations };
+  });
+
   return app;
 
 
