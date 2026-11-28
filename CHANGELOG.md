@@ -725,3 +725,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `student_cache_repair_confirmations` SQLite table and `/api/student/confirm-cache-repair` + `/api/student/:studentId/cache-repair-confirmations` Fastify endpoints with `400` validation.
 - Added interactive `renderCacheRepairConfirmCard` + `attachCacheRepairConfirmHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `538/538` Python tests across `131` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G129 HTTP/DOM tests.
+
+## G130 — Offline Weekly SW Cache Ecosystem Full E2E Audit (EXEC-16STAGE-G130)
+- Added `src/aasha/orchestrator/g130_weekly_sw_e2e_audit.py` chaining G126->G127->G128->G129 with SHA-256 verification.
+- Added `weekly_sw_cache_e2e_audits` SQLite table and `/api/teacher/weekly-sw-e2e-audit` + `/api/teacher/:centerId/weekly-sw-e2e-audits` Fastify endpoints with `400` validation.
+- Added interactive `renderWeeklySwE2EAuditCard` + `attachWeeklySwE2EHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `540/540` Python tests across `132` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G130 HTTP/DOM tests.

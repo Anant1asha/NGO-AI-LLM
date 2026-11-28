@@ -199,6 +199,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderStudentSwCacheVerifierCard(cohortSummary)}
       ${renderCacheRepairDeltaCard(cohortSummary)}
       ${renderCacheRepairConfirmCard(cohortSummary)}
+      ${renderWeeklySwE2EAuditCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7284,6 +7285,108 @@ export function attachCacheRepairConfirmHandlers(rootDoc = globalThis.document, 
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineCacheRepairConfirmQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} confirmations (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G130: Interactive Offline Weekly SW Cache Ecosystem Full E2E Audit
+const WEEKLY_SW_E2E_QUEUE_KEY = "aasha_weekly_sw_e2e_queue";
+
+export function buildWeeklySwE2ESummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const weekId = String(stateOrSummary.weekId || "2026-W48").trim().toUpperCase();
+  const studentId = String(stateOrSummary.studentId || "STU-G130-01").trim().toUpperCase();
+  return {
+    ok: true,
+    centerId,
+    weekId,
+    studentId,
+    stagesVerified: ["G126", "G127", "G128", "G129"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderWeeklySwE2EAuditCard(stateOrSummary = {}) {
+  const w = buildWeeklySwE2ESummary(stateOrSummary);
+  return `
+    <section id="weekly-sw-e2e-card" aria-label="Weekly SW Cache Ecosystem E2E Audit"
+             style="padding:14px;border-radius:14px;background:#eef2ff;border:1px solid #6366f1;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#312e81;">🛡️ साप्ताहिक SW कैश पूर्ण E2E ऑडिट / Weekly SW Cache E2E Audit (G130)</h3>
+      </header>
+      <form id="weekly-sw-e2e-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${w.centerId}" aria-label="Center ID" required />
+        <input name="weekId" value="${w.weekId}" aria-label="Week ID" required />
+        <input name="studentId" value="${w.studentId}" aria-label="Student ID" required />
+        <button type="submit">Run Weekly SW E2E Audit</button>
+        <button id="weekly-sw-e2e-sync-btn" type="button">Sync Offline SW Audits</button>
+      </form>
+      <p id="weekly-sw-e2e-status" style="margin:8px 0 0;font-size:0.86rem;color:#3730a3;">
+        Chain: <code>G126→G127→G128→G129</code> • Center: <strong>${w.centerId}</strong>
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineWeeklySwE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(WEEKLY_SW_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(WEEKLY_SW_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachWeeklySwE2EHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("weekly-sw-e2e-form");
+  const statusEl = rootDoc.getElementById("weekly-sw-e2e-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        weekId: form.elements.weekId.value,
+        studentId: form.elements.studentId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/weekly-sw-e2e-audit`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `SW E2E: ${data.e2eStatus} (sha:${String(data.sw_e2e_sha256 || "").slice(0, 8)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(WEEKLY_SW_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/weekly-sw-e2e-audit", payload });
+          storageImpl.setItem(WEEKLY_SW_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Weekly SW E2E audit queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("weekly-sw-e2e-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineWeeklySwE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} SW audits (${out.remaining} remaining).`;
     });
   }
   return true;

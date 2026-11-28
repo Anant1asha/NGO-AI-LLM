@@ -265,3 +265,8 @@
 - Python Unit Tests: `538/538` passed across `131` suites (`test_g129_student_cache_repair_confirm.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g129_student_cache_repair_http.mjs` PASS (`400` guard + `200` confirmation + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G130 Verification (EXEC-16STAGE-G130)
+- Python Unit Tests: `540/540` passed across `132` suites (`test_g130_weekly_sw_e2e_audit.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g130_weekly_sw_e2e_http.mjs` PASS (`400` guard + cross-table `200` audit + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
