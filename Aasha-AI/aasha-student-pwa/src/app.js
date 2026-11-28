@@ -201,6 +201,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderCacheRepairConfirmCard(cohortSummary)}
       ${renderWeeklySwE2EAuditCard(cohortSummary)}
       ${renderAttendanceQrCheckinCard(cohortSummary)}
+      ${renderAttendanceStreakSevaCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7493,6 +7494,110 @@ export function attachAttendanceCheckinHandlers(rootDoc = globalThis.document, f
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineAttendanceCheckinQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} attendance check-ins (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G132: Interactive Offline Student Attendance Streak Seva XP
+const ATTENDANCE_STREAK_QUEUE_KEY = "aasha_attendance_streak_queue";
+
+export function buildAttendanceStreakSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const studentId = String(stateOrSummary.studentId || "STU-G132-01").trim().toUpperCase();
+  const streakDays = Math.max(1, Math.min(365, Number(stateOrSummary.streakDays ?? 7)));
+  const sevaXpAwarded = Math.min(150, streakDays * 15);
+  return {
+    ok: true,
+    centerId,
+    studentId,
+    streakDays,
+    sevaXpAwarded,
+    streakTier: streakDays >= 7 ? "ATTENDANCE_STREAK_GOLD" : "ATTENDANCE_STREAK_ACTIVE",
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderAttendanceStreakSevaCard(stateOrSummary = {}) {
+  const s = buildAttendanceStreakSummary(stateOrSummary);
+  return `
+    <section id="attendance-streak-seva-card" aria-label="Attendance Streak Seva XP"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:1px solid #facc15;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#713f12;">🔥 उपस्थिति स्ट्रीक सेवा XP / Attendance Streak Seva XP (G132)</h3>
+      </header>
+      <form id="attendance-streak-seva-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="streakDays" type="number" min="1" max="365" value="${s.streakDays}" aria-label="Streak Days" required />
+        <button type="submit">Award Streak Seva XP</button>
+        <button id="attendance-streak-sync-btn" type="button">Sync Offline Streak XP</button>
+      </form>
+      <p id="attendance-streak-status" style="margin:8px 0 0;font-size:0.86rem;color:#854d0e;">
+        Tier: <strong>${s.streakTier}</strong> • Bonus: <strong>+${s.sevaXpAwarded} XP</strong> (${s.streakDays} days)
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineAttendanceStreakQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(ATTENDANCE_STREAK_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(ATTENDANCE_STREAK_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachAttendanceStreakHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("attendance-streak-seva-form");
+  const statusEl = rootDoc.getElementById("attendance-streak-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        studentId: form.elements.studentId.value,
+        streakDays: Number(form.elements.streakDays.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/attendance-streak-seva-xp`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Awarded: +${data.sevaXpAwarded} XP (${data.streakTier})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(ATTENDANCE_STREAK_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/attendance-streak-seva-xp", payload });
+          storageImpl.setItem(ATTENDANCE_STREAK_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Streak Seva XP award queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("attendance-streak-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineAttendanceStreakQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} streak awards (${out.remaining} remaining).`;
     });
   }
   return true;

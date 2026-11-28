@@ -5389,6 +5389,68 @@ export function buildServer() {
     return { status: 'ok', centerId, count: checkins.length, checkins };
   });
 
+  // Phase G132: Offline Student Attendance Streak Seva XP
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS attendance_streak_seva_awards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      award_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      streak_days INTEGER NOT NULL,
+      seva_xp_awarded INTEGER NOT NULL,
+      streak_tier TEXT NOT NULL,
+      streak_award_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/attendance-streak-seva-xp', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const streakDays = Number(body.streakDays);
+    if (!centerId || !studentId || !Number.isInteger(streakDays) || streakDays <= 0 || streakDays > 365) {
+      return reply.code(400).send({ error: 'INVALID_ATTENDANCE_STREAK_INPUT' });
+    }
+    const sevaXpAwarded = Math.min(150, streakDays * 15);
+    const streakTier = streakDays >= 7 ? 'ATTENDANCE_STREAK_GOLD' : 'ATTENDANCE_STREAK_ACTIVE';
+    const awardId = `AXP-${centerId}-${studentId}-${streakDays}D`;
+    const createdAt = new Date().toISOString();
+    const streakAwardSha256 = crypto.createHash('sha256')
+      .update(`${awardId}|${centerId}|${studentId}|${streakDays}|${sevaXpAwarded}|${streakTier}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO attendance_streak_seva_awards
+        (award_id, center_id, student_id, streak_days, seva_xp_awarded, streak_tier, streak_award_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(awardId, centerId, studentId, streakDays, sevaXpAwarded, streakTier, streakAwardSha256, createdAt);
+    return {
+      status: 'ok',
+      awardId,
+      centerId,
+      studentId,
+      streakDays,
+      sevaXpAwarded,
+      streakTier,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      streak_award_sha256: streakAwardSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/attendance-streak-seva-xp', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const awards = db.prepare(`
+      SELECT award_id AS awardId, center_id AS centerId, student_id AS studentId,
+             streak_days AS streakDays, seva_xp_awarded AS sevaXpAwarded,
+             streak_tier AS streakTier, streak_award_sha256 AS streakAwardSha256,
+             created_at AS createdAt
+      FROM attendance_streak_seva_awards WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: awards.length, awards };
+  });
+
   return app;
 
 

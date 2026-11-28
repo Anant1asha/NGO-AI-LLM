@@ -737,3 +737,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `daily_attendance_qr_checkins` SQLite table and `/api/teacher/attendance-qr-checkin` + `/api/teacher/:centerId/attendance-qr-checkins` Fastify endpoints with `400` validation.
 - Added interactive `renderAttendanceQrCheckinCard` + `attachAttendanceCheckinHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `542/542` Python tests across `133` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G131 HTTP/DOM tests.
+
+## G132 — Offline Student Attendance Streak Seva XP (EXEC-16STAGE-G132)
+- Added `src/aasha/orchestrator/g132_attendance_streak_seva_xp.py` awarding offline Seva XP streak bonuses (`15 XP * days`, cap `150 XP`) with SHA-256 verification.
+- Added `attendance_streak_seva_awards` SQLite table and `/api/student/attendance-streak-seva-xp` + `/api/student/:studentId/attendance-streak-seva-xp` Fastify endpoints with `400` validation.
+- Added interactive `renderAttendanceStreakSevaCard` + `attachAttendanceStreakHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `546/546` Python tests across `135` suites (including Hachi `.og` bridge), `97/97` Visual Contract, `14/14` Live HTTP, and G132 HTTP/DOM tests.
