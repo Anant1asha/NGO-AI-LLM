@@ -743,3 +743,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `attendance_streak_seva_awards` SQLite table and `/api/student/attendance-streak-seva-xp` + `/api/student/:studentId/attendance-streak-seva-xp` Fastify endpoints with `400` validation.
 - Added interactive `renderAttendanceStreakSevaCard` + `attachAttendanceStreakHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `546/546` Python tests across `135` suites (including Hachi `.og` bridge), `97/97` Visual Contract, `14/14` Live HTTP, and G132 HTTP/DOM tests.
+
+## [G133] - 2026-11-28 — Offline Parent Attendance Streak Digest Card
+- Added `src/aasha/orchestrator/g133_parent_attendance_digest.py` (`build_parent_attendance_streak_digest`, `verify_parent_attendance_digest`) with SHA-256 verification and bilingual Hindi+English digest formatting.
+- Added `parent_attendance_streak_digests` SQLite table and `POST /api/parent/attendance-streak-digest` (with `400` validation) + `GET /api/parent/:studentId/attendance-streak-digests` in `Aasha-AI/server/server.js`.
+- Added interactive `renderParentAttendanceDigestCard`, `flushOfflineParentAttendanceQueue` (`aasha_parent_attendance_queue`), and `attachParentAttendanceHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `548/548` Python unit tests across `136` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G133_PARENT_ATTENDANCE_HTTP_PASS`.
