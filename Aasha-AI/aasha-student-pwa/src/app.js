@@ -197,6 +197,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderPeerVoiceE2EAuditCard(cohortSummary)}
       ${renderWeeklySwManifestCard(cohortSummary)}
       ${renderStudentSwCacheVerifierCard(cohortSummary)}
+      ${renderCacheRepairDeltaCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7062,6 +7063,118 @@ export function attachStudentSwCacheHandlers(rootDoc = globalThis.document, fetc
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineStudentSwCacheQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} cache receipts (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G128: Interactive Offline Centre Cache Repair Delta Dispatch
+const CACHE_REPAIR_DELTA_QUEUE_KEY = "aasha_cache_repair_delta_queue";
+
+export function buildCacheRepairDeltaSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const studentId = String(stateOrSummary.studentId || "STU-G128-01").trim().toUpperCase();
+  const manifestId = String(stateOrSummary.manifestId || "SWMF-CTR-03-2026-W48").trim().toUpperCase();
+  const expectedAssetCount = Math.max(1, Number(stateOrSummary.expectedAssetCount ?? 5));
+  const cachedAssetCount = Math.max(0, Number(stateOrSummary.cachedAssetCount ?? 3));
+  const missingAssetCount = Math.max(0, expectedAssetCount - cachedAssetCount);
+  return {
+    ok: true,
+    centerId,
+    studentId,
+    manifestId,
+    expectedAssetCount,
+    cachedAssetCount,
+    missingAssetCount,
+    repairMode: missingAssetCount > 0 ? "OTA_DELTA_REPAIR_DISPATCHED" : "NO_REPAIR_NEEDED",
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderCacheRepairDeltaCard(stateOrSummary = {}) {
+  const r = buildCacheRepairDeltaSummary(stateOrSummary);
+  return `
+    <section id="cache-repair-delta-card" aria-label="Centre Cache Repair Delta Dispatch"
+             style="padding:14px;border-radius:14px;background:#fef2f2;border:1px solid #f87171;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#7f1d1d;">🔧 केंद्र कैश मरम्मत डेल्टा / Cache Repair Delta Dispatch (G128)</h3>
+      </header>
+      <form id="cache-repair-delta-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${r.centerId}" aria-label="Center ID" required />
+        <input name="studentId" value="${r.studentId}" aria-label="Student ID" required />
+        <input name="manifestId" value="${r.manifestId}" aria-label="Manifest ID" required />
+        <input name="expectedAssetCount" type="number" min="1" value="${r.expectedAssetCount}" aria-label="Expected Assets" required />
+        <input name="cachedAssetCount" type="number" min="0" value="${r.cachedAssetCount}" aria-label="Cached Assets" required />
+        <button type="submit">Dispatch Cache Repair Delta</button>
+        <button id="cache-repair-delta-sync-btn" type="button">Sync Offline Repair Deltas</button>
+      </form>
+      <p id="cache-repair-delta-status" style="margin:8px 0 0;font-size:0.86rem;color:#991b1b;">
+        Mode: <strong>${r.repairMode}</strong> • Missing: <strong>${r.missingAssetCount}</strong> assets
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineCacheRepairDeltaQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(CACHE_REPAIR_DELTA_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(CACHE_REPAIR_DELTA_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachCacheRepairDeltaHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("cache-repair-delta-form");
+  const statusEl = rootDoc.getElementById("cache-repair-delta-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        studentId: form.elements.studentId.value,
+        manifestId: form.elements.manifestId.value,
+        expectedAssetCount: Number(form.elements.expectedAssetCount.value),
+        cachedAssetCount: Number(form.elements.cachedAssetCount.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/cache-repair-delta`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Repair: ${data.repairMode} (${data.missingAssetCount} missing)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(CACHE_REPAIR_DELTA_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/cache-repair-delta", payload });
+          storageImpl.setItem(CACHE_REPAIR_DELTA_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Cache repair delta queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("cache-repair-delta-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineCacheRepairDeltaQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} repair deltas (${out.remaining} remaining).`;
     });
   }
   return true;

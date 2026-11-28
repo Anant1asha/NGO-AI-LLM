@@ -255,3 +255,8 @@
 - Python Unit Tests: `534/534` passed across `129` suites (`test_g127_student_sw_cache_verifier.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g127_student_sw_cache_http.mjs` PASS (`400` guard + `200` cache receipt + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G128 Verification (EXEC-16STAGE-G128)
+- Python Unit Tests: `536/536` passed across `130` suites (`test_g128_cache_repair_delta_dispatch.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g128_cache_repair_delta_http.mjs` PASS (`400` guard + `200` delta dispatch + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

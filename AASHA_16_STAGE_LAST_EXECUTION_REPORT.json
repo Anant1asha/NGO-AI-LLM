@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-133C0BF5B270",
+  "EXECUTION_ID": "EXEC-16STAGE-0D66B0D1AA95",
   "START_AND_END_STATE": {
-    "start_utc": "2026-11-27T22:34:48.857370+00:00",
-    "end_utc": "2026-11-27T22:34:49.165851+00:00",
+    "start_utc": "2026-11-28T02:50:56.183092+00:00",
+    "end_utc": "2026-11-28T02:50:56.514683+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -121,8 +121,8 @@
     }
   },
   "OBJECTIVE": {
-    "id": "G127_OFFLINE_STUDENT_SW_MANIFEST_CACHE_VERIFIER",
-    "title": "G127: Offline Student SW Manifest Cache Verifier",
+    "id": "G128_OFFLINE_CENTRE_CACHE_REPAIR_DELTA_DISPATCH",
+    "title": "G128: Offline Centre Cache Repair Delta Dispatch",
     "task_profile": "FULL_FEATURE"
   },
   "IMPLEMENTATION_DETAILS": {
@@ -211,7 +211,7 @@
         "max": 10,
         "total": 54
       },
-      "objective_id": "G127_OFFLINE_STUDENT_SW_MANIFEST_CACHE_VERIFIER",
+      "objective_id": "G128_OFFLINE_CENTRE_CACHE_REPAIR_DELTA_DISPATCH",
       "task_profile": "FULL_FEATURE",
       "swarm_write_locks": {
         "CHIEF_RESEARCHER": [
@@ -429,9 +429,9 @@
     "build_syntax_verification": {
       "files_syntax_checked": 5,
       "checked_list": [
-        "src/aasha/orchestrator/g127_student_sw_cache_verifier.py",
-        "tests/test_g127_student_sw_cache_verifier.py",
-        "tests/test_g127_student_sw_cache_http.mjs",
+        "src/aasha/orchestrator/g128_cache_repair_delta_dispatch.py",
+        "tests/test_g128_cache_repair_delta_dispatch.py",
+        "tests/test_g128_cache_repair_delta_http.mjs",
         "Aasha-AI/server/server.js",
         "Aasha-AI/aasha-student-pwa/src/app.js"
       ],
@@ -447,9 +447,9 @@
     }
   },
   "FILES_CREATED": [
-    "src/aasha/orchestrator/g127_student_sw_cache_verifier.py",
-    "tests/test_g127_student_sw_cache_verifier.py",
-    "tests/test_g127_student_sw_cache_http.mjs"
+    "src/aasha/orchestrator/g128_cache_repair_delta_dispatch.py",
+    "tests/test_g128_cache_repair_delta_dispatch.py",
+    "tests/test_g128_cache_repair_delta_http.mjs"
   ],
   "FILES_MODIFIED": [
     "Aasha-AI/server/server.js",

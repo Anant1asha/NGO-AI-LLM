@@ -713,3 +713,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `student_sw_cache_receipts` SQLite table and `/api/student/verify-weekly-sw-cache` + `/api/student/:studentId/weekly-sw-cache-receipts` Fastify endpoints with `400` validation.
 - Added interactive `renderStudentSwCacheVerifierCard` + `attachStudentSwCacheHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `534/534` Python tests across `129` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G127 HTTP/DOM tests.
+
+## G128 — Offline Centre Cache Repair Delta Dispatch (EXEC-16STAGE-G128)
+- Added `src/aasha/orchestrator/g128_cache_repair_delta_dispatch.py` dispatching compressed offline OTA delta repair manifests when student PWA cache verifications report missing assets.
+- Added `centre_cache_repair_dispatches` SQLite table and `/api/teacher/cache-repair-delta` + `/api/teacher/:centerId/cache-repair-deltas` Fastify endpoints with `400` validation.
+- Added interactive `renderCacheRepairDeltaCard` + `attachCacheRepairDeltaHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `536/536` Python tests across `130` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G128 HTTP/DOM tests.

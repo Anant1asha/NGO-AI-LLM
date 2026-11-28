@@ -5113,6 +5113,79 @@ export function buildServer() {
     return { status: 'ok', studentId, count: receipts.length, receipts };
   });
 
+  // Phase G128: Offline Centre Cache Repair Delta Dispatch
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS centre_cache_repair_dispatches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dispatch_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      manifest_id TEXT NOT NULL,
+      expected_asset_count INTEGER NOT NULL,
+      cached_asset_count INTEGER NOT NULL,
+      missing_asset_count INTEGER NOT NULL,
+      repair_mode TEXT NOT NULL,
+      delta_dispatch_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/teacher/cache-repair-delta', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const manifestId = String(body.manifestId || '').trim().toUpperCase();
+    const expectedAssetCount = Number(body.expectedAssetCount);
+    const cachedAssetCount = Number(body.cachedAssetCount);
+    if (
+      !centerId || !studentId || !manifestId ||
+      !Number.isInteger(expectedAssetCount) || expectedAssetCount <= 0 ||
+      !Number.isInteger(cachedAssetCount) || cachedAssetCount < 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_CACHE_REPAIR_DELTA_INPUT' });
+    }
+    const missingAssetCount = Math.max(0, expectedAssetCount - cachedAssetCount);
+    const repairMode = missingAssetCount > 0 ? 'OTA_DELTA_REPAIR_DISPATCHED' : 'NO_REPAIR_NEEDED';
+    const dispatchId = `CRDL-${centerId}-${studentId}-${manifestId}`;
+    const createdAt = new Date().toISOString();
+    const deltaDispatchSha256 = crypto.createHash('sha256')
+      .update(`${dispatchId}|${centerId}|${studentId}|${manifestId}|${expectedAssetCount}|${cachedAssetCount}|${missingAssetCount}|${repairMode}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO centre_cache_repair_dispatches
+        (dispatch_id, center_id, student_id, manifest_id, expected_asset_count, cached_asset_count, missing_asset_count, repair_mode, delta_dispatch_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(dispatchId, centerId, studentId, manifestId, expectedAssetCount, cachedAssetCount, missingAssetCount, repairMode, deltaDispatchSha256, createdAt);
+    return {
+      status: 'ok',
+      dispatchId,
+      centerId,
+      studentId,
+      manifestId,
+      expectedAssetCount,
+      cachedAssetCount,
+      missingAssetCount,
+      repairMode,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      delta_dispatch_sha256: deltaDispatchSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/cache-repair-deltas', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const dispatches = db.prepare(`
+      SELECT dispatch_id AS dispatchId, center_id AS centerId, student_id AS studentId,
+             manifest_id AS manifestId, expected_asset_count AS expectedAssetCount,
+             cached_asset_count AS cachedAssetCount, missing_asset_count AS missingAssetCount,
+             repair_mode AS repairMode, delta_dispatch_sha256 AS deltaDispatchSha256,
+             created_at AS createdAt
+      FROM centre_cache_repair_dispatches WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: dispatches.length, dispatches };
+  });
+
   return app;
 
 
