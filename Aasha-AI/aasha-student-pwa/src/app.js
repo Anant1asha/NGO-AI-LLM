@@ -200,6 +200,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderCacheRepairDeltaCard(cohortSummary)}
       ${renderCacheRepairConfirmCard(cohortSummary)}
       ${renderWeeklySwE2EAuditCard(cohortSummary)}
+      ${renderAttendanceQrCheckinCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7387,6 +7388,111 @@ export function attachWeeklySwE2EHandlers(rootDoc = globalThis.document, fetchIm
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineWeeklySwE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} SW audits (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+// Phase G131: Interactive Offline Teacher Daily Attendance QR Check-In
+const ATTENDANCE_QR_QUEUE_KEY = "aasha_attendance_qr_queue";
+
+export function buildAttendanceCheckinSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const studentId = String(stateOrSummary.studentId || "STU-G131-01").trim().toUpperCase();
+  const sessionDate = String(stateOrSummary.sessionDate || "2026-11-28").trim();
+  const attendanceStatus = String(stateOrSummary.attendanceStatus || "PRESENT").trim().toUpperCase();
+  return {
+    ok: true,
+    centerId,
+    studentId,
+    sessionDate,
+    attendanceStatus,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderAttendanceQrCheckinCard(stateOrSummary = {}) {
+  const a = buildAttendanceCheckinSummary(stateOrSummary);
+  return `
+    <section id="attendance-qr-checkin-card" aria-label="Teacher Daily Attendance QR Check-In"
+             style="padding:14px;border-radius:14px;background:#ecfeff;border:1px solid #22d3ee;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#164e63;">📋 दैनिक QR उपस्थिति / Daily Attendance QR Check-In (G131)</h3>
+      </header>
+      <form id="attendance-qr-checkin-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${a.centerId}" aria-label="Center ID" required />
+        <input name="studentId" value="${a.studentId}" aria-label="Student ID" required />
+        <input name="sessionDate" value="${a.sessionDate}" aria-label="Session Date" required />
+        <input name="attendanceStatus" value="${a.attendanceStatus}" aria-label="Attendance Status" required />
+        <button type="submit">Record QR Attendance</button>
+        <button id="attendance-qr-checkin-sync-btn" type="button">Sync Offline Attendance</button>
+      </form>
+      <p id="attendance-qr-checkin-status" style="margin:8px 0 0;font-size:0.86rem;color:#155e75;">
+        Student: <code>${a.studentId}</code> • Status: <strong>${a.attendanceStatus}</strong> (${a.sessionDate})
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineAttendanceCheckinQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(ATTENDANCE_QR_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(ATTENDANCE_QR_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachAttendanceCheckinHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("attendance-qr-checkin-form");
+  const statusEl = rootDoc.getElementById("attendance-qr-checkin-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        studentId: form.elements.studentId.value,
+        sessionDate: form.elements.sessionDate.value,
+        attendanceStatus: form.elements.attendanceStatus.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/teacher/attendance-qr-checkin`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Attendance: ${data.studentId} (${data.attendanceStatus})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(ATTENDANCE_QR_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/teacher/attendance-qr-checkin", payload });
+          storageImpl.setItem(ATTENDANCE_QR_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Attendance check-in queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("attendance-qr-checkin-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineAttendanceCheckinQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} attendance check-ins (${out.remaining} remaining).`;
     });
   }
   return true;

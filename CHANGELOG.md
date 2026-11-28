@@ -731,3 +731,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `weekly_sw_cache_e2e_audits` SQLite table and `/api/teacher/weekly-sw-e2e-audit` + `/api/teacher/:centerId/weekly-sw-e2e-audits` Fastify endpoints with `400` validation.
 - Added interactive `renderWeeklySwE2EAuditCard` + `attachWeeklySwE2EHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `540/540` Python tests across `132` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G130 HTTP/DOM tests.
+
+## G131 — Offline Teacher Daily Attendance QR Check-In (EXEC-16STAGE-G131)
+- Added `src/aasha/orchestrator/g131_daily_attendance_checkin.py` recording offline QR student attendance check-ins with SHA-256 verification.
+- Added `daily_attendance_qr_checkins` SQLite table and `/api/teacher/attendance-qr-checkin` + `/api/teacher/:centerId/attendance-qr-checkins` Fastify endpoints with `400` validation.
+- Added interactive `renderAttendanceQrCheckinCard` + `attachAttendanceCheckinHandlers` + `localStorage` offline queue & sync flush in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `542/542` Python tests across `133` suites, `97/97` Visual Contract, `14/14` Live HTTP, and G131 HTTP/DOM tests.

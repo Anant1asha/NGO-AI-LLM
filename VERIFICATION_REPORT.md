@@ -270,3 +270,8 @@
 - Python Unit Tests: `540/540` passed across `132` suites (`test_g130_weekly_sw_e2e_audit.py` `2/2` OK)
 - Node HTTP + DOM Offline Queue Test: `tests/test_g130_weekly_sw_e2e_http.mjs` PASS (`400` guard + cross-table `200` audit + GET + offline queue flush)
 - Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`
+
+### G131 Verification (EXEC-16STAGE-G131)
+- Python Unit Tests: `542/542` passed across `133` suites (`test_g131_daily_attendance_checkin.py` `2/2` OK)
+- Node HTTP + DOM Offline Queue Test: `tests/test_g131_daily_attendance_http.mjs` PASS (`400` guard + `200` check-in + GET + offline queue flush)
+- Visual Contract: `97/97` PASS | Live HTTP Integration: `14/14` PASS | Max HTML5 size: `6737167` bytes (`<= 20 MiB`) | Secrets: `0`

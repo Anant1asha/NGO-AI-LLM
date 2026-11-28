@@ -5328,6 +5328,67 @@ export function buildServer() {
     return { status: 'ok', centerId, count: audits.length, audits };
   });
 
+  // Phase G131: Offline Teacher Daily Attendance QR Check-In
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_attendance_qr_checkins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      checkin_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      session_date TEXT NOT NULL,
+      attendance_status TEXT NOT NULL,
+      checkin_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  const ATT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const ATT_STATUSES = new Set(['PRESENT', 'LATE', 'EXCUSED']);
+
+  app.post('/api/teacher/attendance-qr-checkin', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const sessionDate = String(body.sessionDate || '').trim();
+    const attendanceStatus = String(body.attendanceStatus || 'PRESENT').trim().toUpperCase();
+    if (!centerId || !studentId || !ATT_DATE_RE.test(sessionDate) || !ATT_STATUSES.has(attendanceStatus)) {
+      return reply.code(400).send({ error: 'INVALID_ATTENDANCE_QR_CHECKIN_INPUT' });
+    }
+    const checkinId = `ATTQR-${centerId}-${sessionDate}-${studentId}`;
+    const createdAt = new Date().toISOString();
+    const checkinSha256 = crypto.createHash('sha256')
+      .update(`${checkinId}|${centerId}|${studentId}|${sessionDate}|${attendanceStatus}`, 'utf-8')
+      .digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO daily_attendance_qr_checkins
+        (checkin_id, center_id, student_id, session_date, attendance_status, checkin_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(checkinId, centerId, studentId, sessionDate, attendanceStatus, checkinSha256, createdAt);
+    return {
+      status: 'ok',
+      checkinId,
+      centerId,
+      studentId,
+      sessionDate,
+      attendanceStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      checkin_sha256: checkinSha256,
+    };
+  });
+
+  app.get('/api/teacher/:centerId/attendance-qr-checkins', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const checkins = db.prepare(`
+      SELECT checkin_id AS checkinId, center_id AS centerId, student_id AS studentId,
+             session_date AS sessionDate, attendance_status AS attendanceStatus,
+             checkin_sha256 AS checkinSha256, created_at AS createdAt
+      FROM daily_attendance_qr_checkins WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: checkins.length, checkins };
+  });
+
   return app;
 
 
