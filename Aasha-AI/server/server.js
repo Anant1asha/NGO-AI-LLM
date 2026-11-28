@@ -5451,6 +5451,89 @@ export function buildServer() {
     return { status: 'ok', studentId, count: awards.length, awards };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS parent_attendance_streak_digests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      digest_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      streak_days INTEGER NOT NULL,
+      seva_xp_awarded INTEGER NOT NULL,
+      message_hi TEXT NOT NULL,
+      message_en TEXT NOT NULL,
+      attendance_digest_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/parent/attendance-streak-digest', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const streakDays = Number(body.streakDays);
+    const sevaXpAwarded = Number(body.sevaXpAwarded);
+    if (
+      !studentId ||
+      !centerId ||
+      !Number.isInteger(streakDays) ||
+      streakDays <= 0 ||
+      !Number.isInteger(sevaXpAwarded) ||
+      sevaXpAwarded < 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_PARENT_ATTENDANCE_DIGEST_INPUT' });
+    }
+    const digestId = `PATD-${centerId}-${studentId}-${streakDays}D`;
+    const messageHi = `शाबाश! ${studentId} ने ${centerId} में लगातार ${streakDays} दिन उपस्थिति दर्ज की और ${sevaXpAwarded} सेवा XP अर्जित किए।`;
+    const messageEn = `Well done! ${studentId} achieved a ${streakDays}-day attendance streak at ${centerId} (+${sevaXpAwarded} Seva XP).`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      digest_id: digestId,
+      message_en: messageEn,
+      message_hi: messageHi,
+      offline_only: true,
+      schema_version: 'aasha.parent.attendance.digest.v1',
+      seva_xp_awarded: sevaXpAwarded,
+      streak_days: streakDays,
+      student_id: studentId,
+      zero_external_urls: true,
+    });
+    const attendanceDigestSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+    db.prepare(`
+      INSERT OR REPLACE INTO parent_attendance_streak_digests
+        (digest_id, student_id, center_id, streak_days, seva_xp_awarded, message_hi, message_en, attendance_digest_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(digestId, studentId, centerId, streakDays, sevaXpAwarded, messageHi, messageEn, attendanceDigestSha256, createdAt);
+    return {
+      status: 'ok',
+      digestId,
+      studentId,
+      centerId,
+      streakDays,
+      sevaXpAwarded,
+      messageHi,
+      messageEn,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      attendance_digest_sha256: attendanceDigestSha256,
+    };
+  });
+
+  app.get('/api/parent/:studentId/attendance-streak-digests', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const digests = db.prepare(`
+      SELECT digest_id AS digestId, student_id AS studentId, center_id AS centerId,
+             streak_days AS streakDays, seva_xp_awarded AS sevaXpAwarded,
+             message_hi AS messageHi, message_en AS messageEn,
+             attendance_digest_sha256 AS attendanceDigestSha256,
+             created_at AS createdAt
+      FROM parent_attendance_streak_digests WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: digests.length, digests };
+  });
+
   return app;
 
 

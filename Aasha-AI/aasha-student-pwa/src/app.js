@@ -202,6 +202,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderWeeklySwE2EAuditCard(cohortSummary)}
       ${renderAttendanceQrCheckinCard(cohortSummary)}
       ${renderAttendanceStreakSevaCard(cohortSummary)}
+      ${renderParentAttendanceDigestCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7598,6 +7599,113 @@ export function attachAttendanceStreakHandlers(rootDoc = globalThis.document, fe
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineAttendanceStreakQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} streak awards (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const PARENT_ATTENDANCE_QUEUE_KEY = "aasha_parent_attendance_queue";
+
+export function buildParentAttendanceDigestSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G133-01").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-03").trim().toUpperCase();
+  const streakDays = Math.max(1, Number(stateOrSummary.streakDays || 7));
+  const sevaXpAwarded = Math.max(0, Number(stateOrSummary.sevaXpAwarded ?? Math.min(150, streakDays * 15)));
+  return {
+    ok: true,
+    digestId: `PATD-${centerId}-${studentId}-${streakDays}D`,
+    studentId,
+    centerId,
+    streakDays,
+    sevaXpAwarded,
+    messageHi: `शाबाश! ${studentId} ने ${centerId} में लगातार ${streakDays} दिन उपस्थिति दर्ज की और ${sevaXpAwarded} सेवा XP अर्जित किए।`,
+    messageEn: `Well done! ${studentId} achieved a ${streakDays}-day attendance streak at ${centerId} (+${sevaXpAwarded} Seva XP).`,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderParentAttendanceDigestCard(stateOrSummary = {}) {
+  const s = buildParentAttendanceDigestSummary(stateOrSummary);
+  return `
+    <section id="parent-attendance-digest-card" aria-label="Parent Attendance Streak Digest"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #4ade80;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#14532d;">👪 अभिभावक उपस्थिति स्ट्रीक कार्ड / Parent Attendance Streak Digest (G133)</h3>
+      </header>
+      <form id="parent-attendance-digest-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="streakDays" type="number" min="1" max="365" value="${s.streakDays}" aria-label="Streak Days" required />
+        <input name="sevaXpAwarded" type="number" min="0" max="150" value="${s.sevaXpAwarded}" aria-label="Seva XP Awarded" required />
+        <button type="submit">Generate Parent Digest</button>
+        <button id="parent-attendance-digest-sync-btn" type="button">Sync Offline Digests</button>
+      </form>
+      <p id="parent-attendance-digest-status" style="margin:8px 0 0;font-size:0.86rem;color:#166534;">
+        ${s.messageHi} • ${s.messageEn}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineParentAttendanceQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PARENT_ATTENDANCE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PARENT_ATTENDANCE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachParentAttendanceHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("parent-attendance-digest-form");
+  const statusEl = rootDoc.getElementById("parent-attendance-digest-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        centerId: form.elements.centerId.value,
+        streakDays: Number(form.elements.streakDays.value),
+        sevaXpAwarded: Number(form.elements.sevaXpAwarded.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/parent/attendance-streak-digest`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Digest Saved: ${data.digestId} (${data.streakDays}d / +${data.sevaXpAwarded} XP)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PARENT_ATTENDANCE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/parent/attendance-streak-digest", payload });
+          storageImpl.setItem(PARENT_ATTENDANCE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Parent attendance digest queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("parent-attendance-digest-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineParentAttendanceQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} parent digests (${out.remaining} remaining).`;
     });
   }
   return true;
