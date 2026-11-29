@@ -207,6 +207,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderCentreAttendanceExportCard(cohortSummary)}
       ${renderDignityBoardBriefCard(cohortSummary)}
       ${renderDistrictDignityRollupCard(cohortSummary)}
+      ${renderAttendanceToBoardCertCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8096,6 +8097,108 @@ export function attachDistrictRollupHandlers(rootDoc = globalThis.document, fetc
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineDistrictRollupQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} district rollups (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const FULL_CHAIN_CERT_QUEUE_KEY = "aasha_full_chain_cert_queue";
+
+export function buildAttendanceToBoardCertSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "DIST-GBN-08").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-08").trim().toUpperCase();
+  const studentId = String(stateOrSummary.studentId || "STU-G138-01").trim().toUpperCase();
+  return {
+    ok: true,
+    fullCertId: `ATOB-${districtId}-${centerId}-${studentId}`,
+    districtId,
+    centerId,
+    studentId,
+    chainedStages: ["G131", "G132", "G133", "G134", "G135", "G136", "G137", "G138"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderAttendanceToBoardCertCard(stateOrSummary = {}) {
+  const s = buildAttendanceToBoardCertSummary(stateOrSummary);
+  return `
+    <section id="attendance-to-board-cert-card" aria-label="Attendance-to-Board Full-Chain Certifier"
+             style="padding:14px;border-radius:14px;background:#f0fdfa;border:1px solid #2dd4bf;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#115e59;">🏛️ उपस्थिति-से-बोर्ड पूर्ण श्रृंखला प्रमाणन / Attendance-to-Board Full-Chain Cert (G138)</h3>
+      </header>
+      <form id="attendance-to-board-cert-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${s.districtId}" aria-label="District ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <button type="submit">Certify Full G131-G138 Chain</button>
+        <button id="attendance-to-board-cert-sync-btn" type="button">Sync Offline Full Certs</button>
+      </form>
+      <p id="attendance-to-board-cert-status" style="margin:8px 0 0;font-size:0.86rem;color:#0f766e;">
+        Chain: ${s.chainedStages.join(" → ")} • ${s.fullCertId}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineFullChainCertQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(FULL_CHAIN_CERT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(FULL_CHAIN_CERT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachFullChainCertHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("attendance-to-board-cert-form");
+  const statusEl = rootDoc.getElementById("attendance-to-board-cert-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        districtId: form.elements.districtId.value,
+        centerId: form.elements.centerId.value,
+        studentId: form.elements.studentId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/attendance-to-board-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Full Chain Certified: ${data.fullCertId} (${(data.full_chain_cert_sha256 || "").slice(0, 12)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(FULL_CHAIN_CERT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/attendance-to-board-certify", payload });
+          storageImpl.setItem(FULL_CHAIN_CERT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Full-chain attendance-to-board cert queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("attendance-to-board-cert-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineFullChainCertQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} full-chain certs (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -773,3 +773,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `district_dignity_equity_rollups` SQLite table and `POST /api/district/dignity-equity-rollup` (`400`/`404` guards) + `GET /api/district/:districtId/dignity-equity-rollups` in `Aasha-AI/server/server.js`.
 - Added interactive `renderDistrictDignityRollupCard`, `flushOfflineDistrictRollupQueue` (`aasha_district_rollup_queue`), and `attachDistrictRollupHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `556/556` Python unit tests across `140` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G137_DISTRICT_ROLLUP_HTTP_PASS`.
+
+## [G138] - 2026-11-30 — Offline Attendance-to-Board Full-Chain E2E Certifier
+- Added `src/aasha/orchestrator/g138_attendance_to_board_e2e_certifier.py` (`certify_attendance_to_board_full_chain`, `verify_attendance_to_board_full_chain`) sealing the complete 8-stage chain (G131–G138).
+- Added `attendance_to_board_full_chain_certs` SQLite table and `POST /api/district/attendance-to-board-certify` (`400`/`404` guards across G134–G137 upstream tables) + `GET /api/district/:districtId/attendance-to-board-certs` in `Aasha-AI/server/server.js`.
+- Added interactive `renderAttendanceToBoardCertCard`, `flushOfflineFullChainCertQueue` (`aasha_full_chain_cert_queue`), and `attachFullChainCertHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `558/558` Python unit tests across `141` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G138_FULL_CHAIN_HTTP_PASS`.

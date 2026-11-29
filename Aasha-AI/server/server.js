@@ -5979,6 +5979,113 @@ export function buildServer() {
     return { status: 'ok', districtId, count: rollups.length, rollups };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS attendance_to_board_full_chain_certs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      full_cert_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      e2e_attendance_audit_sha256 TEXT NOT NULL,
+      export_sha256 TEXT NOT NULL,
+      brief_sha256 TEXT NOT NULL,
+      rollup_sha256 TEXT NOT NULL,
+      full_chain_cert_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/attendance-to-board-certify', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    if (!districtId || !centerId || !studentId) {
+      return reply.code(400).send({ error: 'INVALID_FULL_CHAIN_CERT_INPUT' });
+    }
+
+    const r134 = db.prepare(`
+      SELECT e2e_attendance_audit_sha256 AS sha FROM attendance_seva_parent_e2e_audits
+      WHERE student_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(studentId, centerId);
+    const r135 = db.prepare(`
+      SELECT export_sha256 AS sha FROM centre_attendance_cohort_exports
+      WHERE center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+    const r136 = db.prepare(`
+      SELECT brief_sha256 AS sha FROM teacher_to_board_dignity_briefs
+      WHERE center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+    const r137 = db.prepare(`
+      SELECT rollup_sha256 AS sha FROM district_dignity_equity_rollups
+      WHERE district_id = ? ORDER BY id DESC LIMIT 1
+    `).get(districtId);
+
+    if (!r134 || !r135 || !r136 || !r137) {
+      return reply.code(404).send({
+        error: 'MISSING_UPSTREAM_BOARD_CHAIN',
+        missing: { g134: !r134, g135: !r135, g136: !r136, g137: !r137 },
+      });
+    }
+
+    const fullCertId = `ATOB-${districtId}-${centerId}-${studentId}`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      brief_sha256: r136.sha,
+      center_id: centerId,
+      chained_stages: ['G131', 'G132', 'G133', 'G134', 'G135', 'G136', 'G137', 'G138'],
+      district_id: districtId,
+      e2e_attendance_audit_sha256: r134.sha,
+      export_sha256: r135.sha,
+      full_cert_id: fullCertId,
+      offline_only: true,
+      rollup_sha256: r137.sha,
+      schema_version: 'aasha.attendance.to.board.e2e.v1',
+      student_id: studentId,
+      zero_external_urls: true,
+    });
+    const fullChainCertSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO attendance_to_board_full_chain_certs
+        (full_cert_id, district_id, center_id, student_id, e2e_attendance_audit_sha256, export_sha256, brief_sha256, rollup_sha256, full_chain_cert_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(fullCertId, districtId, centerId, studentId, r134.sha, r135.sha, r136.sha, r137.sha, fullChainCertSha256, createdAt);
+
+    return {
+      status: 'ok',
+      fullCertId,
+      districtId,
+      centerId,
+      studentId,
+      chainedStages: ['G131', 'G132', 'G133', 'G134', 'G135', 'G136', 'G137', 'G138'],
+      e2eAttendanceAuditSha256: r134.sha,
+      exportSha256: r135.sha,
+      briefSha256: r136.sha,
+      rollupSha256: r137.sha,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      full_chain_cert_sha256: fullChainCertSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/attendance-to-board-certs', async (request) => {
+    const districtId = String(request.params.districtId || '').trim().toUpperCase();
+    const certs = db.prepare(`
+      SELECT full_cert_id AS fullCertId, district_id AS districtId,
+             center_id AS centerId, student_id AS studentId,
+             e2e_attendance_audit_sha256 AS e2eAttendanceAuditSha256,
+             export_sha256 AS exportSha256, brief_sha256 AS briefSha256,
+             rollup_sha256 AS rollupSha256,
+             full_chain_cert_sha256 AS fullChainCertSha256,
+             created_at AS createdAt
+      FROM attendance_to_board_full_chain_certs WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: certs.length, certs };
+  });
+
   return app;
 
 
