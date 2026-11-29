@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-060038159B66",
+  "EXECUTION_ID": "EXEC-16STAGE-2BDAE837CCD0",
   "START_AND_END_STATE": {
-    "start_utc": "2026-11-29T11:07:37.376419+00:00",
-    "end_utc": "2026-11-29T11:07:37.677610+00:00",
+    "start_utc": "2026-11-29T15:27:50.903105+00:00",
+    "end_utc": "2026-11-29T15:27:51.225033+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -121,8 +121,8 @@
     }
   },
   "OBJECTIVE": {
-    "id": "EXEC-16STAGE-G136",
-    "title": "G136 Offline Teacher-to-Board Dignity Impact Brief Generator",
+    "id": "EXEC-16STAGE-G137",
+    "title": "G137 Multi-Centre District Dignity Rollup & Peer Equity Benchmark",
     "task_profile": "FULL_FEATURE"
   },
   "IMPLEMENTATION_DETAILS": {
@@ -211,7 +211,7 @@
         "max": 10,
         "total": 54
       },
-      "objective_id": "EXEC-16STAGE-G136",
+      "objective_id": "EXEC-16STAGE-G137",
       "task_profile": "FULL_FEATURE",
       "swarm_write_locks": {
         "CHIEF_RESEARCHER": [
@@ -429,9 +429,9 @@
     "build_syntax_verification": {
       "files_syntax_checked": 5,
       "checked_list": [
-        "src/aasha/orchestrator/g136_dignity_impact_brief.py",
-        "tests/test_g136_dignity_impact_brief.py",
-        "tests/test_g136_dignity_impact_brief_http.mjs",
+        "src/aasha/orchestrator/g137_district_dignity_rollup.py",
+        "tests/test_g137_district_dignity_rollup.py",
+        "tests/test_g137_district_dignity_rollup_http.mjs",
         "Aasha-AI/server/server.js",
         "Aasha-AI/aasha-student-pwa/src/app.js"
       ],
@@ -447,9 +447,9 @@
     }
   },
   "FILES_CREATED": [
-    "src/aasha/orchestrator/g136_dignity_impact_brief.py",
-    "tests/test_g136_dignity_impact_brief.py",
-    "tests/test_g136_dignity_impact_brief_http.mjs"
+    "src/aasha/orchestrator/g137_district_dignity_rollup.py",
+    "tests/test_g137_district_dignity_rollup.py",
+    "tests/test_g137_district_dignity_rollup_http.mjs"
   ],
   "FILES_MODIFIED": [
     "Aasha-AI/server/server.js",

@@ -300,3 +300,8 @@
 - Python unit tests: `554/554` passed across `139` suites (`test_g136_dignity_impact_brief.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G136_DIGNITY_BRIEF_HTTP_PASS` (`400`/`404` guards, G131->G136 bilingual board brief, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G137 Verification (`EXEC-16STAGE-G137`)
+- Python unit tests: `556/556` passed across `140` suites (`test_g137_district_dignity_rollup.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G137_DISTRICT_ROLLUP_HTTP_PASS` (`400`/`404` guards, 2-centre G131->G137 rollup, parity `0.75`, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).

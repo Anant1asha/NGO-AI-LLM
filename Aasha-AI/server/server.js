@@ -5849,6 +5849,136 @@ export function buildServer() {
     return { status: 'ok', centerId, count: briefs.length, briefs };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS district_dignity_equity_rollups (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rollup_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      centre_count INTEGER NOT NULL,
+      total_learners INTEGER NOT NULL,
+      total_seva_xp INTEGER NOT NULL,
+      mean_streak_days REAL NOT NULL,
+      equity_parity_score REAL NOT NULL,
+      summary_hi TEXT NOT NULL,
+      summary_en TEXT NOT NULL,
+      rollup_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/dignity-equity-rollup', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    if (!districtId) {
+      return reply.code(400).send({ error: 'INVALID_DISTRICT_ROLLUP_INPUT' });
+    }
+    const rawCenters = Array.isArray(body.centerIds)
+      ? body.centerIds.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+      : [];
+
+    let briefRows;
+    if (rawCenters.length > 0) {
+      const placeholders = rawCenters.map(() => '?').join(', ');
+      briefRows = db.prepare(`
+        SELECT center_id AS centerId, record_count AS recordCount,
+               total_seva_xp AS totalSevaXp, avg_streak_days AS avgStreakDays
+        FROM teacher_to_board_dignity_briefs
+        WHERE center_id IN (${placeholders})
+        ORDER BY id DESC
+      `).all(...rawCenters);
+    } else {
+      briefRows = db.prepare(`
+        SELECT center_id AS centerId, record_count AS recordCount,
+               total_seva_xp AS totalSevaXp, avg_streak_days AS avgStreakDays
+        FROM teacher_to_board_dignity_briefs
+        ORDER BY id DESC LIMIT 100
+      `).all();
+    }
+
+    // Deduplicate latest brief per centre
+    const byCentre = new Map();
+    for (const r of briefRows) {
+      if (!byCentre.has(r.centerId)) byCentre.set(r.centerId, r);
+    }
+    const uniqueBriefs = Array.from(byCentre.values());
+    if (uniqueBriefs.length === 0) {
+      return reply.code(404).send({ error: 'NO_CENTRE_BRIEFS_FOUND_FOR_DISTRICT', districtId });
+    }
+
+    let totalLearners = 0;
+    let totalSevaXp = 0;
+    const streaks = [];
+    for (const b of uniqueBriefs) {
+      totalLearners += Number(b.recordCount);
+      totalSevaXp += Number(b.totalSevaXp);
+      streaks.push(Number(b.avgStreakDays));
+    }
+    const centreCount = uniqueBriefs.length;
+    const meanStreakDays = Math.round((streaks.reduce((a, b) => a + b, 0) / centreCount) * 100) / 100;
+    const minS = Math.min(...streaks);
+    const maxS = Math.max(...streaks);
+    const equityParityScore = maxS > 0 ? Math.round((minS / maxS) * 10000) / 10000 : 0;
+
+    const rollupId = `DDRP-${districtId}-${centreCount}C`;
+    const summaryHi = `जिला गरिमा समता रिपोर्ट (${districtId}): ${centreCount} केंद्रों के ${totalLearners} विद्यार्थियों ने औसतन ${meanStreakDays} दिन उपस्थिति के साथ ${totalSevaXp} सेवा XP अर्जित किए (समता सूचकांक: ${equityParityScore})।`;
+    const summaryEn = `District Dignity Equity Rollup (${districtId}): ${totalLearners} learners across ${centreCount} centres earned ${totalSevaXp} Seva XP (mean streak ${meanStreakDays}d, parity index ${equityParityScore}).`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      centre_count: centreCount,
+      district_id: districtId,
+      equity_parity_score: equityParityScore,
+      mean_streak_days: meanStreakDays,
+      offline_only: true,
+      rollup_id: rollupId,
+      schema_version: 'aasha.district.dignity.rollup.v1',
+      summary_en: summaryEn,
+      summary_hi: summaryHi,
+      total_learners: totalLearners,
+      total_seva_xp: totalSevaXp,
+      zero_external_urls: true,
+    });
+    const rollupSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO district_dignity_equity_rollups
+        (rollup_id, district_id, centre_count, total_learners, total_seva_xp, mean_streak_days, equity_parity_score, summary_hi, summary_en, rollup_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(rollupId, districtId, centreCount, totalLearners, totalSevaXp, meanStreakDays, equityParityScore, summaryHi, summaryEn, rollupSha256, createdAt);
+
+    return {
+      status: 'ok',
+      rollupId,
+      districtId,
+      centreCount,
+      totalLearners,
+      totalSevaXp,
+      meanStreakDays,
+      equityParityScore,
+      summaryHi,
+      summaryEn,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      rollup_sha256: rollupSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/dignity-equity-rollups', async (request) => {
+    const districtId = String(request.params.districtId || '').trim().toUpperCase();
+    const rollups = db.prepare(`
+      SELECT rollup_id AS rollupId, district_id AS districtId,
+             centre_count AS centreCount, total_learners AS totalLearners,
+             total_seva_xp AS totalSevaXp, mean_streak_days AS meanStreakDays,
+             equity_parity_score AS equityParityScore,
+             summary_hi AS summaryHi, summary_en AS summaryEn,
+             rollup_sha256 AS rollupSha256, created_at AS createdAt
+      FROM district_dignity_equity_rollups WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: rollups.length, rollups };
+  });
+
   return app;
 
 

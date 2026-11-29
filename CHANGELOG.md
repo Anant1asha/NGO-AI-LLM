@@ -767,3 +767,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `teacher_to_board_dignity_briefs` SQLite table and `POST /api/center/dignity-board-brief` (`400`/`404` guards) + `GET /api/center/:centerId/dignity-board-briefs` in `Aasha-AI/server/server.js`.
 - Added interactive `renderDignityBoardBriefCard`, `flushOfflineDignityBriefQueue` (`aasha_dignity_brief_queue`), and `attachDignityBriefHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `554/554` Python unit tests across `139` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G136_DIGNITY_BRIEF_HTTP_PASS`.
+
+## [G137] - 2026-11-29 — Multi-Centre District Dignity Rollup & Peer Equity Benchmark
+- Added `src/aasha/orchestrator/g137_district_dignity_rollup.py` (`build_district_dignity_equity_rollup`, `verify_district_dignity_rollup`) computing cross-centre parity index (`min_avg_streak / max_avg_streak`) and bilingual equity summaries.
+- Added `district_dignity_equity_rollups` SQLite table and `POST /api/district/dignity-equity-rollup` (`400`/`404` guards) + `GET /api/district/:districtId/dignity-equity-rollups` in `Aasha-AI/server/server.js`.
+- Added interactive `renderDistrictDignityRollupCard`, `flushOfflineDistrictRollupQueue` (`aasha_district_rollup_queue`), and `attachDistrictRollupHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `556/556` Python unit tests across `140` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G137_DISTRICT_ROLLUP_HTTP_PASS`.

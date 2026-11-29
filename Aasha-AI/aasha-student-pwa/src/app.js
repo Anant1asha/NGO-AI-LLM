@@ -206,6 +206,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderAttendanceE2ECertCard(cohortSummary)}
       ${renderCentreAttendanceExportCard(cohortSummary)}
       ${renderDignityBoardBriefCard(cohortSummary)}
+      ${renderDistrictDignityRollupCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7995,6 +7996,106 @@ export function attachDignityBriefHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineDignityBriefQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} board briefs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const DISTRICT_ROLLUP_QUEUE_KEY = "aasha_district_rollup_queue";
+
+export function buildDistrictDignityRollupSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "DIST-GBN-01").trim().toUpperCase();
+  const centerIds = String(stateOrSummary.centerIds || "CTR-07A,CTR-07B").trim().toUpperCase();
+  return {
+    ok: true,
+    districtId,
+    centerIds,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderDistrictDignityRollupCard(stateOrSummary = {}) {
+  const s = buildDistrictDignityRollupSummary(stateOrSummary);
+  return `
+    <section id="district-dignity-rollup-card" aria-label="District Dignity Equity Rollup"
+             style="padding:14px;border-radius:14px;background:#ecfeff;border:1px solid #22d3ee;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#155e75;">🗺️ जिला गरिमा समता रोलअप / District Dignity Equity Rollup (G137)</h3>
+      </header>
+      <form id="district-dignity-rollup-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${s.districtId}" aria-label="District ID" required />
+        <input name="centerIds" value="${s.centerIds}" aria-label="Center IDs" />
+        <button type="submit">Compute District Equity Rollup</button>
+        <button id="district-dignity-rollup-sync-btn" type="button">Sync Offline Rollups</button>
+      </form>
+      <p id="district-dignity-rollup-status" style="margin:8px 0 0;font-size:0.86rem;color:#0e7490;">
+        District: <strong>${s.districtId}</strong> • Peer Equity Parity Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineDistrictRollupQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(DISTRICT_ROLLUP_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(DISTRICT_ROLLUP_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDistrictRollupHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("district-dignity-rollup-form");
+  const statusEl = rootDoc.getElementById("district-dignity-rollup-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawCenters = String(form.elements.centerIds?.value || "")
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      const payload = {
+        districtId: form.elements.districtId.value,
+        centerIds: rawCenters,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/dignity-equity-rollup`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Rollup Ready: ${data.rollupId} (${data.centreCount} centres, parity ${data.equityParityScore})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(DISTRICT_ROLLUP_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/dignity-equity-rollup", payload });
+          storageImpl.setItem(DISTRICT_ROLLUP_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "District dignity rollup queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("district-dignity-rollup-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineDistrictRollupQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} district rollups (${out.remaining} remaining).`;
     });
   }
   return true;
