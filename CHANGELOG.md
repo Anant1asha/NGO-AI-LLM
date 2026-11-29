@@ -761,3 +761,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `centre_attendance_cohort_exports` SQLite table and `POST /api/center/attendance-cohort-export` (`400`/`404` guards) + `GET /api/center/:centerId/attendance-cohort-exports` in `Aasha-AI/server/server.js`.
 - Added interactive `renderCentreAttendanceExportCard`, `flushOfflineCentreExportQueue` (`aasha_centre_export_queue`), and `attachCentreExportHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `552/552` Python unit tests across `138` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G135_CENTRE_EXPORT_HTTP_PASS`.
+
+## [G136] - 2026-11-29 — Offline Teacher-to-Board Dignity Impact Brief Generator
+- Added `src/aasha/orchestrator/g136_dignity_impact_brief.py` (`build_dignity_impact_board_brief`, `verify_dignity_impact_board_brief`) synthesizing G135 exports into bilingual Hindi+English dignity-first board briefs.
+- Added `teacher_to_board_dignity_briefs` SQLite table and `POST /api/center/dignity-board-brief` (`400`/`404` guards) + `GET /api/center/:centerId/dignity-board-briefs` in `Aasha-AI/server/server.js`.
+- Added interactive `renderDignityBoardBriefCard`, `flushOfflineDignityBriefQueue` (`aasha_dignity_brief_queue`), and `attachDignityBriefHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `554/554` Python unit tests across `139` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G136_DIGNITY_BRIEF_HTTP_PASS`.

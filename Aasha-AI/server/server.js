@@ -5753,6 +5753,102 @@ export function buildServer() {
     return { status: 'ok', centerId, count: exportsList.length, exports: exportsList };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS teacher_to_board_dignity_briefs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      brief_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      record_count INTEGER NOT NULL,
+      total_seva_xp INTEGER NOT NULL,
+      avg_streak_days REAL NOT NULL,
+      export_sha256 TEXT NOT NULL,
+      story_hi TEXT NOT NULL,
+      story_en TEXT NOT NULL,
+      brief_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/dignity-board-brief', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    if (!centerId) {
+      return reply.code(400).send({ error: 'INVALID_DIGNITY_BRIEF_INPUT' });
+    }
+
+    const expRow = db.prepare(`
+      SELECT record_count AS recordCount, total_seva_xp AS totalSevaXp,
+             avg_streak_days AS avgStreakDays, export_sha256 AS exportSha256
+      FROM centre_attendance_cohort_exports
+      WHERE center_id = ?
+      ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+
+    if (!expRow) {
+      return reply.code(404).send({ error: 'NO_CENTRE_EXPORT_FOUND', centerId });
+    }
+
+    const recordCount = Number(expRow.recordCount);
+    const totalSevaXp = Number(expRow.totalSevaXp);
+    const avgStreakDays = Math.round(Number(expRow.avgStreakDays) * 100) / 100;
+    const exportSha256 = String(expRow.exportSha256);
+    const briefId = `DBRF-${centerId}-${recordCount}R`;
+    const storyHi = `गरिमा के साथ सीखना (${centerId}): ${recordCount} विद्यार्थियों ने औसतन ${avgStreakDays} दिन की नियमित उपस्थिति निभाकर ${totalSevaXp} सेवा XP अर्जित किए — यह सहायता नहीं, आत्मनिर्भर प्रगति का प्रमाण है।`;
+    const storyEn = `Learning with Dignity (${centerId}): ${recordCount} learners sustained an average ${avgStreakDays}-day streak and earned ${totalSevaXp} Seva XP through active mastery — measurable agency, not charity.`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      avg_streak_days: avgStreakDays,
+      brief_id: briefId,
+      center_id: centerId,
+      export_sha256: exportSha256,
+      offline_only: true,
+      record_count: recordCount,
+      schema_version: 'aasha.dignity.board.brief.v1',
+      story_en: storyEn,
+      story_hi: storyHi,
+      total_seva_xp: totalSevaXp,
+      zero_external_urls: true,
+    });
+    const briefSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO teacher_to_board_dignity_briefs
+        (brief_id, center_id, record_count, total_seva_xp, avg_streak_days, export_sha256, story_hi, story_en, brief_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(briefId, centerId, recordCount, totalSevaXp, avgStreakDays, exportSha256, storyHi, storyEn, briefSha256, createdAt);
+
+    return {
+      status: 'ok',
+      briefId,
+      centerId,
+      recordCount,
+      totalSevaXp,
+      avgStreakDays,
+      exportSha256,
+      storyHi,
+      storyEn,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      brief_sha256: briefSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/dignity-board-briefs', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const briefs = db.prepare(`
+      SELECT brief_id AS briefId, center_id AS centerId,
+             record_count AS recordCount, total_seva_xp AS totalSevaXp,
+             avg_streak_days AS avgStreakDays, export_sha256 AS exportSha256,
+             story_hi AS storyHi, story_en AS storyEn,
+             brief_sha256 AS briefSha256, created_at AS createdAt
+      FROM teacher_to_board_dignity_briefs WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: briefs.length, briefs };
+  });
+
   return app;
 
 

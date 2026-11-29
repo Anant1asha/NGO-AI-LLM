@@ -205,6 +205,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderParentAttendanceDigestCard(cohortSummary)}
       ${renderAttendanceE2ECertCard(cohortSummary)}
       ${renderCentreAttendanceExportCard(cohortSummary)}
+      ${renderDignityBoardBriefCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7904,6 +7905,96 @@ export function attachCentreExportHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineCentreExportQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} cohort exports (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const DIGNITY_BRIEF_QUEUE_KEY = "aasha_dignity_brief_queue";
+
+export function buildDignityBoardBriefSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-06").trim().toUpperCase();
+  return {
+    ok: true,
+    centerId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderDignityBoardBriefCard(stateOrSummary = {}) {
+  const s = buildDignityBoardBriefSummary(stateOrSummary);
+  return `
+    <section id="dignity-board-brief-card" aria-label="Dignity Impact Board Brief"
+             style="padding:14px;border-radius:14px;background:#faf5ff;border:1px solid #c084fc;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#581c87;">🌟 गरिमा प्रभाव बोर्ड संक्षिप्त / Dignity Impact Board Brief (G136)</h3>
+      </header>
+      <form id="dignity-board-brief-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <button type="submit">Generate Dignity Board Brief</button>
+        <button id="dignity-board-brief-sync-btn" type="button">Sync Offline Briefs</button>
+      </form>
+      <p id="dignity-board-brief-status" style="margin:8px 0 0;font-size:0.86rem;color:#6b21a8;">
+        Centre: <strong>${s.centerId}</strong> • Dignity vs. Charity Story Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineDignityBriefQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(DIGNITY_BRIEF_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(DIGNITY_BRIEF_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDignityBriefHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("dignity-board-brief-form");
+  const statusEl = rootDoc.getElementById("dignity-board-brief-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = { centerId: form.elements.centerId.value };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/dignity-board-brief`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Brief Ready: ${data.briefId} (${data.recordCount} learners, ${data.totalSevaXp} XP)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(DIGNITY_BRIEF_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/dignity-board-brief", payload });
+          storageImpl.setItem(DIGNITY_BRIEF_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Dignity board brief queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("dignity-board-brief-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineDignityBriefQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} board briefs (${out.remaining} remaining).`;
     });
   }
   return true;
