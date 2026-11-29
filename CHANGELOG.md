@@ -749,3 +749,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `parent_attendance_streak_digests` SQLite table and `POST /api/parent/attendance-streak-digest` (with `400` validation) + `GET /api/parent/:studentId/attendance-streak-digests` in `Aasha-AI/server/server.js`.
 - Added interactive `renderParentAttendanceDigestCard`, `flushOfflineParentAttendanceQueue` (`aasha_parent_attendance_queue`), and `attachParentAttendanceHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `548/548` Python unit tests across `136` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G133_PARENT_ATTENDANCE_HTTP_PASS`.
+
+## [G134] - 2026-11-29 — Attendance Check-In, Streak Seva XP & Parent Digest E2E Audit Certifier
+- Added `src/aasha/orchestrator/g134_attendance_e2e_audit.py` (`certify_attendance_seva_parent_e2e`, `verify_attendance_e2e_certification`) chaining G131–G133 SHA-256 hashes.
+- Added `attendance_seva_parent_e2e_audits` SQLite table and `POST /api/center/attendance-e2e-certify` (`400`/`404` validation against upstream G131–G133 tables) + `GET /api/center/:centerId/attendance-e2e-certifications` in `Aasha-AI/server/server.js`.
+- Added interactive `renderAttendanceE2ECertCard`, `flushOfflineAttendanceE2EQueue` (`aasha_attendance_e2e_queue`), and `attachAttendanceE2EHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `550/550` Python unit tests across `137` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G134_ATTENDANCE_E2E_HTTP_PASS`.

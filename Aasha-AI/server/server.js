@@ -5534,6 +5534,131 @@ export function buildServer() {
     return { status: 'ok', studentId, count: digests.length, digests };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS attendance_seva_parent_e2e_audits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cert_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      checkin_sha256 TEXT NOT NULL,
+      streak_award_sha256 TEXT NOT NULL,
+      attendance_digest_sha256 TEXT NOT NULL,
+      streak_days INTEGER NOT NULL,
+      seva_xp_awarded INTEGER NOT NULL,
+      e2e_attendance_audit_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/attendance-e2e-certify', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const streakDays = Number(body.streakDays);
+    const sevaXpAwarded = Number(body.sevaXpAwarded);
+    if (
+      !studentId ||
+      !centerId ||
+      !Number.isInteger(streakDays) ||
+      streakDays <= 0 ||
+      !Number.isInteger(sevaXpAwarded) ||
+      sevaXpAwarded < 0
+    ) {
+      return reply.code(400).send({ error: 'INVALID_ATTENDANCE_E2E_INPUT' });
+    }
+
+    const checkinRow = db.prepare(`
+      SELECT checkin_sha256 AS checkinSha256 FROM daily_attendance_qr_checkins
+      WHERE student_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(studentId, centerId);
+    const streakRow = db.prepare(`
+      SELECT streak_award_sha256 AS streakAwardSha256 FROM attendance_streak_seva_awards
+      WHERE student_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(studentId, centerId);
+    const digestRow = db.prepare(`
+      SELECT attendance_digest_sha256 AS attendanceDigestSha256 FROM parent_attendance_streak_digests
+      WHERE student_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(studentId, centerId);
+
+    if (!checkinRow || !streakRow || !digestRow) {
+      return reply.code(404).send({
+        error: 'MISSING_UPSTREAM_ATTENDANCE_CHAIN',
+        missing: {
+          checkin: !checkinRow,
+          streakAward: !streakRow,
+          parentDigest: !digestRow,
+        },
+      });
+    }
+
+    const certId = `AE2E-${centerId}-${studentId}-${streakDays}D`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      attendance_digest_sha256: digestRow.attendanceDigestSha256,
+      center_id: centerId,
+      cert_id: certId,
+      chained_stages: ['G131', 'G132', 'G133', 'G134'],
+      checkin_sha256: checkinRow.checkinSha256,
+      offline_only: true,
+      schema_version: 'aasha.attendance.e2e.cert.v1',
+      seva_xp_awarded: sevaXpAwarded,
+      streak_award_sha256: streakRow.streakAwardSha256,
+      streak_days: streakDays,
+      student_id: studentId,
+      zero_external_urls: true,
+    });
+    const e2eAttendanceAuditSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO attendance_seva_parent_e2e_audits
+        (cert_id, student_id, center_id, checkin_sha256, streak_award_sha256, attendance_digest_sha256, streak_days, seva_xp_awarded, e2e_attendance_audit_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      certId,
+      studentId,
+      centerId,
+      checkinRow.checkinSha256,
+      streakRow.streakAwardSha256,
+      digestRow.attendanceDigestSha256,
+      streakDays,
+      sevaXpAwarded,
+      e2eAttendanceAuditSha256,
+      createdAt,
+    );
+
+    return {
+      status: 'ok',
+      certId,
+      studentId,
+      centerId,
+      streakDays,
+      sevaXpAwarded,
+      chainedStages: ['G131', 'G132', 'G133', 'G134'],
+      checkinSha256: checkinRow.checkinSha256,
+      streakAwardSha256: streakRow.streakAwardSha256,
+      attendanceDigestSha256: digestRow.attendanceDigestSha256,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      e2e_attendance_audit_sha256: e2eAttendanceAuditSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/attendance-e2e-certifications', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const certifications = db.prepare(`
+      SELECT cert_id AS certId, student_id AS studentId, center_id AS centerId,
+             checkin_sha256 AS checkinSha256, streak_award_sha256 AS streakAwardSha256,
+             attendance_digest_sha256 AS attendanceDigestSha256,
+             streak_days AS streakDays, seva_xp_awarded AS sevaXpAwarded,
+             e2e_attendance_audit_sha256 AS e2eAttendanceAuditSha256,
+             created_at AS createdAt
+      FROM attendance_seva_parent_e2e_audits WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: certifications.length, certifications };
+  });
+
   return app;
 
 

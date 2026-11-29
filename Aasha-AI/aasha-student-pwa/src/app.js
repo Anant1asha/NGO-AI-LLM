@@ -203,6 +203,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderAttendanceQrCheckinCard(cohortSummary)}
       ${renderAttendanceStreakSevaCard(cohortSummary)}
       ${renderParentAttendanceDigestCard(cohortSummary)}
+      ${renderAttendanceE2ECertCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7706,6 +7707,112 @@ export function attachParentAttendanceHandlers(rootDoc = globalThis.document, fe
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineParentAttendanceQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} parent digests (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const ATTENDANCE_E2E_QUEUE_KEY = "aasha_attendance_e2e_queue";
+
+export function buildAttendanceE2ECertSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G134-01").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-04").trim().toUpperCase();
+  const streakDays = Math.max(1, Number(stateOrSummary.streakDays || 7));
+  const sevaXpAwarded = Math.max(0, Number(stateOrSummary.sevaXpAwarded ?? Math.min(150, streakDays * 15)));
+  return {
+    ok: true,
+    certId: `AE2E-${centerId}-${studentId}-${streakDays}D`,
+    studentId,
+    centerId,
+    streakDays,
+    sevaXpAwarded,
+    chainedStages: ["G131", "G132", "G133", "G134"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderAttendanceE2ECertCard(stateOrSummary = {}) {
+  const s = buildAttendanceE2ECertSummary(stateOrSummary);
+  return `
+    <section id="attendance-e2e-cert-card" aria-label="Attendance E2E Audit Certification"
+             style="padding:14px;border-radius:14px;background:#eff6ff;border:1px solid #60a5fa;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#1e3a8a;">🛡️ उपस्थिति-सेवा-अभिभावक E2E प्रमाणन / Attendance E2E Audit (G134)</h3>
+      </header>
+      <form id="attendance-e2e-cert-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="streakDays" type="number" min="1" max="365" value="${s.streakDays}" aria-label="Streak Days" required />
+        <input name="sevaXpAwarded" type="number" min="0" max="150" value="${s.sevaXpAwarded}" aria-label="Seva XP Awarded" required />
+        <button type="submit">Certify E2E Chain</button>
+        <button id="attendance-e2e-cert-sync-btn" type="button">Sync Offline E2E Audits</button>
+      </form>
+      <p id="attendance-e2e-cert-status" style="margin:8px 0 0;font-size:0.86rem;color:#1e40af;">
+        Chain: ${s.chainedStages.join(" → ")} • ${s.certId}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineAttendanceE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(ATTENDANCE_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(ATTENDANCE_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachAttendanceE2EHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("attendance-e2e-cert-form");
+  const statusEl = rootDoc.getElementById("attendance-e2e-cert-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        centerId: form.elements.centerId.value,
+        streakDays: Number(form.elements.streakDays.value),
+        sevaXpAwarded: Number(form.elements.sevaXpAwarded.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/attendance-e2e-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Certified: ${data.certId} (${(data.e2e_attendance_audit_sha256 || "").slice(0, 12)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(ATTENDANCE_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/attendance-e2e-certify", payload });
+          storageImpl.setItem(ATTENDANCE_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Attendance E2E audit queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("attendance-e2e-cert-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineAttendanceE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} E2E audits (${out.remaining} remaining).`;
     });
   }
   return true;
