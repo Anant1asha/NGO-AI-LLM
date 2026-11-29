@@ -310,3 +310,8 @@
 - Python unit tests: `558/558` passed across `141` suites (`test_g138_attendance_to_board_e2e_certifier.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G138_FULL_CHAIN_HTTP_PASS` (`400`/`404` guards, full G131->G138 chain, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G139 Verification (`EXEC-16STAGE-G139`)
+- Python unit tests: `560/560` passed across `142` suites (`test_g139_hachi_skill_tree_indexer.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G139_HACHI_OG_HTTP_PASS` (`400` guard, SQLite save, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).

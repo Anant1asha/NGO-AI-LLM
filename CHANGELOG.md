@@ -779,3 +779,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `attendance_to_board_full_chain_certs` SQLite table and `POST /api/district/attendance-to-board-certify` (`400`/`404` guards across G134–G137 upstream tables) + `GET /api/district/:districtId/attendance-to-board-certs` in `Aasha-AI/server/server.js`.
 - Added interactive `renderAttendanceToBoardCertCard`, `flushOfflineFullChainCertQueue` (`aasha_full_chain_cert_queue`), and `attachFullChainCertHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `558/558` Python unit tests across `141` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G138_FULL_CHAIN_HTTP_PASS`.
+
+## [G139] - 2026-11-30 — Offline Hachi ObjectGraph (.og) Curriculum Skill-Tree Indexer
+- Added `src/aasha/orchestrator/g139_hachi_skill_tree_indexer.py` (`build_hachi_skill_tree_index`, `verify_hachi_skill_tree_index`) indexing Apache-2.0 Hachi `.og` ObjectGraph skill trees via `hachi_og_bridge.py`.
+- Added `hachi_og_skill_tree_indexes` SQLite table and `POST /api/curriculum/hachi-og-index` (`400` validation) + `GET /api/curriculum/:centerId/hachi-og-indexes` in `Aasha-AI/server/server.js`.
+- Added interactive `renderHachiSkillTreeCard`, `flushOfflineHachiSkillTreeQueue` (`aasha_hachi_og_queue`), and `attachHachiSkillTreeHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `560/560` Python unit tests across `142` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G139_HACHI_OG_HTTP_PASS`.

@@ -6086,6 +6086,82 @@ export function buildServer() {
     return { status: 'ok', districtId, count: certs.length, certs };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS hachi_og_skill_tree_indexes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      index_id TEXT NOT NULL UNIQUE,
+      graph_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      node_count INTEGER NOT NULL,
+      node_ids_json TEXT NOT NULL,
+      index_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/curriculum/hachi-og-index', async (request, reply) => {
+    const body = request.body || {};
+    const graphId = String(body.graphId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const nodeIds = Array.isArray(body.nodeIds)
+      ? body.nodeIds.map((n) => String(n || '').trim()).filter(Boolean)
+      : [];
+
+    if (!graphId || !centerId || nodeIds.length === 0) {
+      return reply.code(400).send({ error: 'INVALID_HACHI_OG_INDEX_INPUT' });
+    }
+
+    const nodeCount = nodeIds.length;
+    const indexId = `HOGI-${graphId}-${nodeCount}N`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      graph_id: graphId,
+      index_id: indexId,
+      node_count: nodeCount,
+      node_ids: nodeIds,
+      offline_only: true,
+      schema_version: 'aasha.hachi.og.skill.index.v1',
+      zero_external_urls: true,
+    });
+    const indexSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO hachi_og_skill_tree_indexes
+        (index_id, graph_id, center_id, node_count, node_ids_json, index_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(indexId, graphId, centerId, nodeCount, JSON.stringify(nodeIds), indexSha256, createdAt);
+
+    return {
+      status: 'ok',
+      indexId,
+      graphId,
+      centerId,
+      nodeCount,
+      nodeIds,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      index_sha256: indexSha256,
+    };
+  });
+
+  app.get('/api/curriculum/:centerId/hachi-og-indexes', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const rows = db.prepare(`
+      SELECT index_id AS indexId, graph_id AS graphId, center_id AS centerId,
+             node_count AS nodeCount, node_ids_json AS nodeIdsJson,
+             index_sha256 AS indexSha256, created_at AS createdAt
+      FROM hachi_og_skill_tree_indexes WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    const indexes = rows.map((r) => ({
+      ...r,
+      nodeIds: JSON.parse(r.nodeIdsJson || '[]'),
+    }));
+    return { status: 'ok', centerId, count: indexes.length, indexes };
+  });
+
   return app;
 
 

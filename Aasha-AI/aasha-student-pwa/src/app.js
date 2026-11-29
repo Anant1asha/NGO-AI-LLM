@@ -208,6 +208,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderDignityBoardBriefCard(cohortSummary)}
       ${renderDistrictDignityRollupCard(cohortSummary)}
       ${renderAttendanceToBoardCertCard(cohortSummary)}
+      ${renderHachiSkillTreeCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8199,6 +8200,113 @@ export function attachFullChainCertHandlers(rootDoc = globalThis.document, fetch
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineFullChainCertQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} full-chain certs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const HACHI_OG_QUEUE_KEY = "aasha_hachi_og_queue";
+
+export function buildHachiSkillTreeSummary(stateOrSummary = {}) {
+  const graphId = String(stateOrSummary.graphId || "OG-FRACTIONS-01").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-09").trim().toUpperCase();
+  const nodeIds = Array.isArray(stateOrSummary.nodeIds)
+    ? stateOrSummary.nodeIds.map((n) => String(n).trim()).filter(Boolean)
+    : ["N1_PARTS", "N2_EQUIV", "N3_ADD"];
+  return {
+    ok: true,
+    graphId,
+    centerId,
+    nodeIds,
+    nodeCount: nodeIds.length,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderHachiSkillTreeCard(stateOrSummary = {}) {
+  const s = buildHachiSkillTreeSummary(stateOrSummary);
+  return `
+    <section id="hachi-og-skill-card" aria-label="Hachi ObjectGraph Skill Tree Explorer"
+             style="padding:14px;border-radius:14px;background:#fef2f2;border:1px solid #f87171;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#7f1d1d;">🌳 हाची कौशल वृक्ष अन्वेषक / Hachi .og Skill-Tree Indexer (G139)</h3>
+      </header>
+      <form id="hachi-og-skill-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="graphId" value="${s.graphId}" aria-label="Graph ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="nodeIds" value="${s.nodeIds.join(",")}" aria-label="Node IDs" required />
+        <button type="submit">Index .og Skill Tree</button>
+        <button id="hachi-og-skill-sync-btn" type="button">Sync Offline Skill Trees</button>
+      </form>
+      <p id="hachi-og-skill-status" style="margin:8px 0 0;font-size:0.86rem;color:#991b1b;">
+        Graph: <strong>${s.graphId}</strong> • ${s.nodeCount} ObjectGraph nodes ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineHachiSkillTreeQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(HACHI_OG_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(HACHI_OG_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachHachiSkillTreeHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("hachi-og-skill-form");
+  const statusEl = rootDoc.getElementById("hachi-og-skill-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nodeIds = String(form.elements.nodeIds?.value || "")
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean);
+      const payload = {
+        graphId: form.elements.graphId.value,
+        centerId: form.elements.centerId.value,
+        nodeIds,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/curriculum/hachi-og-index`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Indexed: ${data.indexId} (${data.nodeCount} nodes)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(HACHI_OG_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/curriculum/hachi-og-index", payload });
+          storageImpl.setItem(HACHI_OG_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Hachi .og skill tree queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("hachi-og-skill-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineHachiSkillTreeQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} skill trees (${out.remaining} remaining).`;
     });
   }
   return true;
