@@ -204,6 +204,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderAttendanceStreakSevaCard(cohortSummary)}
       ${renderParentAttendanceDigestCard(cohortSummary)}
       ${renderAttendanceE2ECertCard(cohortSummary)}
+      ${renderCentreAttendanceExportCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -7813,6 +7814,96 @@ export function attachAttendanceE2EHandlers(rootDoc = globalThis.document, fetch
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineAttendanceE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} E2E audits (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const CENTRE_EXPORT_QUEUE_KEY = "aasha_centre_export_queue";
+
+export function buildCentreAttendanceExportSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-05").trim().toUpperCase();
+  return {
+    ok: true,
+    centerId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderCentreAttendanceExportCard(stateOrSummary = {}) {
+  const s = buildCentreAttendanceExportSummary(stateOrSummary);
+  return `
+    <section id="centre-attendance-export-card" aria-label="Centre Attendance Cohort Export"
+             style="padding:14px;border-radius:14px;background:#f8fafc;border:1px solid #94a3b8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#0f172a;">📦 केंद्र उपस्थिति-सेवा निर्यात / Centre Cohort Export (G135)</h3>
+      </header>
+      <form id="centre-attendance-export-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <button type="submit">Export Certified Cohort CSV</button>
+        <button id="centre-attendance-export-sync-btn" type="button">Sync Offline Exports</button>
+      </form>
+      <p id="centre-attendance-export-status" style="margin:8px 0 0;font-size:0.86rem;color:#334155;">
+        Centre: <strong>${s.centerId}</strong> • Offline CSV/JSON Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineCentreExportQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(CENTRE_EXPORT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(CENTRE_EXPORT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachCentreExportHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("centre-attendance-export-form");
+  const statusEl = rootDoc.getElementById("centre-attendance-export-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = { centerId: form.elements.centerId.value };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/attendance-cohort-export`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Exported: ${data.exportId} (${data.recordCount} records, ${data.totalSevaXp} XP)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(CENTRE_EXPORT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/attendance-cohort-export", payload });
+          storageImpl.setItem(CENTRE_EXPORT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Centre cohort export queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("centre-attendance-export-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineCentreExportQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} cohort exports (${out.remaining} remaining).`;
     });
   }
   return true;

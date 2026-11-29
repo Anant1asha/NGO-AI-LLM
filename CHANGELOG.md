@@ -755,3 +755,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `attendance_seva_parent_e2e_audits` SQLite table and `POST /api/center/attendance-e2e-certify` (`400`/`404` validation against upstream G131–G133 tables) + `GET /api/center/:centerId/attendance-e2e-certifications` in `Aasha-AI/server/server.js`.
 - Added interactive `renderAttendanceE2ECertCard`, `flushOfflineAttendanceE2EQueue` (`aasha_attendance_e2e_queue`), and `attachAttendanceE2EHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `550/550` Python unit tests across `137` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G134_ATTENDANCE_E2E_HTTP_PASS`.
+
+## [G135] - 2026-11-29 — Offline Centre Attendance & Seva Cohort CSV/JSON Export
+- Added `src/aasha/orchestrator/g135_centre_attendance_export.py` (`build_centre_attendance_cohort_export`, `verify_centre_attendance_export`) aggregating certified G131–G134 records into SHA-256–sealed CSV/JSON exports.
+- Added `centre_attendance_cohort_exports` SQLite table and `POST /api/center/attendance-cohort-export` (`400`/`404` guards) + `GET /api/center/:centerId/attendance-cohort-exports` in `Aasha-AI/server/server.js`.
+- Added interactive `renderCentreAttendanceExportCard`, `flushOfflineCentreExportQueue` (`aasha_centre_export_queue`), and `attachCentreExportHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `552/552` Python unit tests across `138` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G135_CENTRE_EXPORT_HTTP_PASS`.

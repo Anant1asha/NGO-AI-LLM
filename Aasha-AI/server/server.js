@@ -5659,6 +5659,100 @@ export function buildServer() {
     return { status: 'ok', centerId, count: certifications.length, certifications };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS centre_attendance_cohort_exports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      export_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      record_count INTEGER NOT NULL,
+      total_seva_xp INTEGER NOT NULL,
+      avg_streak_days REAL NOT NULL,
+      csv_payload TEXT NOT NULL,
+      export_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/attendance-cohort-export', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    if (!centerId) {
+      return reply.code(400).send({ error: 'INVALID_CENTRE_EXPORT_INPUT' });
+    }
+
+    const rows = db.prepare(`
+      SELECT cert_id AS certId, student_id AS studentId, center_id AS centerId,
+             streak_days AS streakDays, seva_xp_awarded AS sevaXpAwarded,
+             e2e_attendance_audit_sha256 AS e2eAttendanceAuditSha256
+      FROM attendance_seva_parent_e2e_audits
+      WHERE center_id = ?
+      ORDER BY id DESC LIMIT 500
+    `).all(centerId);
+
+    if (!rows || rows.length === 0) {
+      return reply.code(404).send({ error: 'NO_CERTIFIED_ATTENDANCE_RECORDS_FOR_CENTRE', centerId });
+    }
+
+    let totalSevaXp = 0;
+    let totalStreakDays = 0;
+    const csvLines = ['cert_id,student_id,center_id,streak_days,seva_xp_awarded,e2e_attendance_audit_sha256'];
+    for (const r of rows) {
+      totalSevaXp += Number(r.sevaXpAwarded);
+      totalStreakDays += Number(r.streakDays);
+      csvLines.push(`${r.certId},${r.studentId},${r.centerId},${r.streakDays},${r.sevaXpAwarded},${r.e2eAttendanceAuditSha256}`);
+    }
+    const recordCount = rows.length;
+    const avgStreakDays = Math.round((totalStreakDays / recordCount) * 100) / 100;
+    const csvPayload = csvLines.join('\n') + '\n';
+    const exportId = `CEXP-${centerId}-${recordCount}R`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      avg_streak_days: avgStreakDays,
+      center_id: centerId,
+      csv_payload: csvPayload,
+      export_id: exportId,
+      offline_only: true,
+      record_count: recordCount,
+      schema_version: 'aasha.centre.attendance.export.v1',
+      total_seva_xp: totalSevaXp,
+      zero_external_urls: true,
+    });
+    const exportSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO centre_attendance_cohort_exports
+        (export_id, center_id, record_count, total_seva_xp, avg_streak_days, csv_payload, export_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(exportId, centerId, recordCount, totalSevaXp, avgStreakDays, csvPayload, exportSha256, createdAt);
+
+    return {
+      status: 'ok',
+      exportId,
+      centerId,
+      recordCount,
+      totalSevaXp,
+      avgStreakDays,
+      csvPayload,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      export_sha256: exportSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/attendance-cohort-exports', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const exportsList = db.prepare(`
+      SELECT export_id AS exportId, center_id AS centerId,
+             record_count AS recordCount, total_seva_xp AS totalSevaXp,
+             avg_streak_days AS avgStreakDays, csv_payload AS csvPayload,
+             export_sha256 AS exportSha256, created_at AS createdAt
+      FROM centre_attendance_cohort_exports WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: exportsList.length, exports: exportsList };
+  });
+
   return app;
 
 
