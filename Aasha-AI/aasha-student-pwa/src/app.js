@@ -211,6 +211,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderHachiSkillTreeCard(cohortSummary)}
       ${renderHachiMasteryTraceCard(cohortSummary)}
       ${renderOgRemediationWorksheetCard(cohortSummary)}
+      ${renderOgCurriculumE2ECard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8519,6 +8520,108 @@ export function attachOgWorksheetHandlers(rootDoc = globalThis.document, fetchIm
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineOgWorksheetQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} worksheets (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const OG_E2E_QUEUE_KEY = "aasha_og_e2e_queue";
+
+export function buildOgCurriculumE2ESummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G142-01").trim().toUpperCase();
+  const graphId = String(stateOrSummary.graphId || "OG-FRACTIONS-12").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-12").trim().toUpperCase();
+  return {
+    ok: true,
+    auditId: `OGE2E-${centerId}-${graphId}-${studentId}`,
+    studentId,
+    graphId,
+    centerId,
+    chainedStages: ["G139", "G140", "G141", "G142"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderOgCurriculumE2ECard(stateOrSummary = {}) {
+  const s = buildOgCurriculumE2ESummary(stateOrSummary);
+  return `
+    <section id="og-curriculum-e2e-card" aria-label="Hachi .og Curriculum-to-Remediation E2E Audit"
+             style="padding:14px;border-radius:14px;background:#eef2ff;border:1px solid #818cf8;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#312e81;">🔐 हाची पाठ्यक्रम-से-उपचार E2E प्रमाणन / .og Curriculum-to-Remediation E2E Audit (G142)</h3>
+      </header>
+      <form id="og-curriculum-e2e-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="graphId" value="${s.graphId}" aria-label="Graph ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <button type="submit">Certify .og E2E Chain</button>
+        <button id="og-curriculum-e2e-sync-btn" type="button">Sync Offline .og Audits</button>
+      </form>
+      <p id="og-curriculum-e2e-status" style="margin:8px 0 0;font-size:0.86rem;color:#3730a3;">
+        Chain: ${s.chainedStages.join(" → ")} • ${s.auditId}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineOgE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(OG_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(OG_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachOgE2EHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("og-curriculum-e2e-form");
+  const statusEl = rootDoc.getElementById("og-curriculum-e2e-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        graphId: form.elements.graphId.value,
+        centerId: form.elements.centerId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/og-curriculum-e2e-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Certified: ${data.auditId} (${(data.og_e2e_audit_sha256 || "").slice(0, 12)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(OG_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/og-curriculum-e2e-certify", payload });
+          storageImpl.setItem(OG_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = ".og curriculum E2E audit queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("og-curriculum-e2e-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineOgE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} .og E2E audits (${out.remaining} remaining).`;
     });
   }
   return true;

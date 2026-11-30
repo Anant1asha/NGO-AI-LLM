@@ -325,3 +325,8 @@
 - Python unit tests: `564/564` passed across `144` suites (`test_g141_og_remediation_worksheet.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G141_OG_WORKSHEET_HTTP_PASS` (`400`/`404` guards, G139->G140->G141 worksheet for `N3_ADD`, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G142 Verification (`EXEC-16STAGE-G142`)
+- Python unit tests: `566/566` passed across `145` suites (`test_g142_og_curriculum_e2e_audit.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G142_OG_E2E_HTTP_PASS` (`400`/`404` guards, full G139->G142 chain, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).

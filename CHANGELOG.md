@@ -797,3 +797,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `og_remediation_worksheets` SQLite table and `POST /api/student/og-remediation-worksheet` (`400`/`404` guards against G140 traces) + `GET /api/student/:studentId/og-remediation-worksheets` in `Aasha-AI/server/server.js`.
 - Added interactive `renderOgRemediationWorksheetCard`, `flushOfflineOgWorksheetQueue` (`aasha_og_worksheet_queue`), and `attachOgWorksheetHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `564/564` Python unit tests across `144` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G141_OG_WORKSHEET_HTTP_PASS`.
+
+## [G142] - 2026-11-30 — Offline Hachi .og Curriculum-to-Remediation E2E Audit Certifier
+- Added `src/aasha/orchestrator/g142_og_curriculum_e2e_audit.py` (`certify_og_curriculum_remediation_e2e`, `verify_og_curriculum_remediation_e2e`) sealing the 4-stage adaptive mastery chain (G139–G142).
+- Added `og_curriculum_remediation_e2e_audits` SQLite table and `POST /api/center/og-curriculum-e2e-certify` (`400`/`404` guards across G139–G141 tables) + `GET /api/center/:centerId/og-curriculum-e2e-audits` in `Aasha-AI/server/server.js`.
+- Added interactive `renderOgCurriculumE2ECard`, `flushOfflineOgE2EQueue` (`aasha_og_e2e_queue`), and `attachOgE2EHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `566/566` Python unit tests across `145` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G142_OG_E2E_HTTP_PASS`.

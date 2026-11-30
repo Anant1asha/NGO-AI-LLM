@@ -6364,6 +6364,113 @@ export function buildServer() {
     return { status: 'ok', studentId, count: worksheets.length, worksheets };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS og_curriculum_remediation_e2e_audits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      audit_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      graph_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      index_sha256 TEXT NOT NULL,
+      trace_sha256 TEXT NOT NULL,
+      worksheet_sha256 TEXT NOT NULL,
+      mastery_pct REAL NOT NULL,
+      target_node TEXT NOT NULL,
+      og_e2e_audit_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/og-curriculum-e2e-certify', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const graphId = String(body.graphId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    if (!studentId || !graphId || !centerId) {
+      return reply.code(400).send({ error: 'INVALID_OG_E2E_AUDIT_INPUT' });
+    }
+
+    const r139 = db.prepare(`
+      SELECT index_sha256 AS sha FROM hachi_og_skill_tree_indexes
+      WHERE graph_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(graphId, centerId);
+    const r140 = db.prepare(`
+      SELECT trace_sha256 AS sha, mastery_pct AS masteryPct FROM hachi_og_mastery_traces
+      WHERE student_id = ? AND graph_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(studentId, graphId, centerId);
+    const r141 = db.prepare(`
+      SELECT worksheet_sha256 AS sha, target_node AS targetNode FROM og_remediation_worksheets
+      WHERE student_id = ? AND graph_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(studentId, graphId, centerId);
+
+    if (!r139 || !r140 || !r141) {
+      return reply.code(404).send({
+        error: 'MISSING_UPSTREAM_OG_CHAIN',
+        missing: { g139: !r139, g140: !r140, g141: !r141 },
+      });
+    }
+
+    const masteryPct = Math.round(Number(r140.masteryPct) * 100) / 100;
+    const targetNode = String(r141.targetNode);
+    const auditId = `OGE2E-${centerId}-${graphId}-${studentId}`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      audit_id: auditId,
+      center_id: centerId,
+      chained_stages: ['G139', 'G140', 'G141', 'G142'],
+      graph_id: graphId,
+      index_sha256: r139.sha,
+      mastery_pct: masteryPct,
+      offline_only: true,
+      schema_version: 'aasha.og.curriculum.e2e.v1',
+      student_id: studentId,
+      target_node: targetNode,
+      trace_sha256: r140.sha,
+      worksheet_sha256: r141.sha,
+      zero_external_urls: true,
+    });
+    const ogE2EAuditSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO og_curriculum_remediation_e2e_audits
+        (audit_id, student_id, graph_id, center_id, index_sha256, trace_sha256, worksheet_sha256, mastery_pct, target_node, og_e2e_audit_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(auditId, studentId, graphId, centerId, r139.sha, r140.sha, r141.sha, masteryPct, targetNode, ogE2EAuditSha256, createdAt);
+
+    return {
+      status: 'ok',
+      auditId,
+      studentId,
+      graphId,
+      centerId,
+      masteryPct,
+      targetNode,
+      chainedStages: ['G139', 'G140', 'G141', 'G142'],
+      indexSha256: r139.sha,
+      traceSha256: r140.sha,
+      worksheetSha256: r141.sha,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      og_e2e_audit_sha256: ogE2EAuditSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/og-curriculum-e2e-audits', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const audits = db.prepare(`
+      SELECT audit_id AS auditId, student_id AS studentId, graph_id AS graphId,
+             center_id AS centerId, index_sha256 AS indexSha256,
+             trace_sha256 AS traceSha256, worksheet_sha256 AS worksheetSha256,
+             mastery_pct AS masteryPct, target_node AS targetNode,
+             og_e2e_audit_sha256 AS ogE2EAuditSha256, created_at AS createdAt
+      FROM og_curriculum_remediation_e2e_audits WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: audits.length, audits };
+  });
+
   return app;
 
 
