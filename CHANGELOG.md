@@ -791,3 +791,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `hachi_og_mastery_traces` SQLite table and `POST /api/student/hachi-og-mastery-trace` (`400`/`404` guards against indexed `.og` graphs) + `GET /api/student/:studentId/hachi-og-mastery-traces` in `Aasha-AI/server/server.js`.
 - Added interactive `renderHachiMasteryTraceCard`, `flushOfflineHachiMasteryQueue` (`aasha_hachi_mastery_queue`), and `attachHachiMasteryHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `562/562` Python unit tests across `143` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G140_HACHI_MASTERY_HTTP_PASS`.
+
+## [G141] - 2026-11-30 — Adaptive .og Remediation Worksheet & Micro-Quiz Dispatcher
+- Added `src/aasha/orchestrator/g141_og_remediation_worksheet.py` (`build_og_remediation_worksheet`, `verify_og_remediation_worksheet`) generating bilingual 3-step remediation worksheets from G140 `next_remediation_node`.
+- Added `og_remediation_worksheets` SQLite table and `POST /api/student/og-remediation-worksheet` (`400`/`404` guards against G140 traces) + `GET /api/student/:studentId/og-remediation-worksheets` in `Aasha-AI/server/server.js`.
+- Added interactive `renderOgRemediationWorksheetCard`, `flushOfflineOgWorksheetQueue` (`aasha_og_worksheet_queue`), and `attachOgWorksheetHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `564/564` Python unit tests across `144` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G141_OG_WORKSHEET_HTTP_PASS`.

@@ -6262,6 +6262,108 @@ export function buildServer() {
     return { status: 'ok', studentId, count: traces.length, traces };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS og_remediation_worksheets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      worksheet_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      graph_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      target_node TEXT NOT NULL,
+      mastery_pct REAL NOT NULL,
+      prompt_hi TEXT NOT NULL,
+      prompt_en TEXT NOT NULL,
+      worksheet_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/og-remediation-worksheet', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const graphId = String(body.graphId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+
+    if (!studentId || !graphId || !centerId) {
+      return reply.code(400).send({ error: 'INVALID_OG_WORKSHEET_INPUT' });
+    }
+
+    const traceRow = db.prepare(`
+      SELECT next_node AS targetNode, mastery_pct AS masteryPct
+      FROM hachi_og_mastery_traces
+      WHERE student_id = ? AND graph_id = ? AND center_id = ?
+      ORDER BY id DESC LIMIT 1
+    `).get(studentId, graphId, centerId);
+
+    if (!traceRow) {
+      return reply.code(404).send({ error: 'HACHI_MASTERY_TRACE_NOT_FOUND', studentId, graphId, centerId });
+    }
+
+    const targetNode = String(traceRow.targetNode);
+    const masteryPct = Math.round(Number(traceRow.masteryPct) * 100) / 100;
+    const worksheetId = `OGWS-${graphId}-${studentId}-${targetNode}`;
+    const promptHi = `अभ्यास पत्रक (${targetNode}): ${studentId} के लिए ${graphId} में ${masteryPct}% दक्षता के बाद अगला कदम पूरा करें।`;
+    const promptEn = `Remediation Worksheet (${targetNode}): Next guided practice step for ${studentId} in ${graphId} (current mastery ${masteryPct}%).`;
+    const items = [
+      { step: '1', type: 'CONCEPT_RECALL', target_node: targetNode },
+      { step: '2', type: 'GUIDED_EXAMPLE', target_node: targetNode },
+      { step: '3', type: 'MASTERY_CHECK', target_node: targetNode },
+    ];
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      graph_id: graphId,
+      items,
+      mastery_pct: masteryPct,
+      offline_only: true,
+      prompt_en: promptEn,
+      prompt_hi: promptHi,
+      schema_version: 'aasha.og.remediation.worksheet.v1',
+      student_id: studentId,
+      target_node: targetNode,
+      worksheet_id: worksheetId,
+      zero_external_urls: true,
+    });
+    const worksheetSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO og_remediation_worksheets
+        (worksheet_id, student_id, graph_id, center_id, target_node, mastery_pct, prompt_hi, prompt_en, worksheet_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(worksheetId, studentId, graphId, centerId, targetNode, masteryPct, promptHi, promptEn, worksheetSha256, createdAt);
+
+    return {
+      status: 'ok',
+      worksheetId,
+      studentId,
+      graphId,
+      centerId,
+      targetNode,
+      masteryPct,
+      promptHi,
+      promptEn,
+      items,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      worksheet_sha256: worksheetSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/og-remediation-worksheets', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const worksheets = db.prepare(`
+      SELECT worksheet_id AS worksheetId, student_id AS studentId,
+             graph_id AS graphId, center_id AS centerId,
+             target_node AS targetNode, mastery_pct AS masteryPct,
+             prompt_hi AS promptHi, prompt_en AS promptEn,
+             worksheet_sha256 AS worksheetSha256, created_at AS createdAt
+      FROM og_remediation_worksheets WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: worksheets.length, worksheets };
+  });
+
   return app;
 
 

@@ -210,6 +210,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderAttendanceToBoardCertCard(cohortSummary)}
       ${renderHachiSkillTreeCard(cohortSummary)}
       ${renderHachiMasteryTraceCard(cohortSummary)}
+      ${renderOgRemediationWorksheetCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8418,6 +8419,106 @@ export function attachHachiMasteryHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineHachiMasteryQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} mastery traces (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const OG_WORKSHEET_QUEUE_KEY = "aasha_og_worksheet_queue";
+
+export function buildOgRemediationWorksheetSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G141-01").trim().toUpperCase();
+  const graphId = String(stateOrSummary.graphId || "OG-FRACTIONS-11").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-11").trim().toUpperCase();
+  return {
+    ok: true,
+    studentId,
+    graphId,
+    centerId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderOgRemediationWorksheetCard(stateOrSummary = {}) {
+  const s = buildOgRemediationWorksheetSummary(stateOrSummary);
+  return `
+    <section id="og-remediation-worksheet-card" aria-label="Adaptive .og Remediation Worksheet"
+             style="padding:14px;border-radius:14px;background:#f5f3ff;border:1px solid #a78bfa;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#4c1d95;">📝 अनुकूली अभ्यास पत्रक / Adaptive .og Remediation Worksheet (G141)</h3>
+      </header>
+      <form id="og-remediation-worksheet-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="graphId" value="${s.graphId}" aria-label="Graph ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <button type="submit">Generate Remediation Worksheet</button>
+        <button id="og-remediation-worksheet-sync-btn" type="button">Sync Offline Worksheets</button>
+      </form>
+      <p id="og-remediation-worksheet-status" style="margin:8px 0 0;font-size:0.86rem;color:#5b21b6;">
+        Student: <strong>${s.studentId}</strong> • Graph: ${s.graphId}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineOgWorksheetQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(OG_WORKSHEET_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(OG_WORKSHEET_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachOgWorksheetHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("og-remediation-worksheet-form");
+  const statusEl = rootDoc.getElementById("og-remediation-worksheet-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        studentId: form.elements.studentId.value,
+        graphId: form.elements.graphId.value,
+        centerId: form.elements.centerId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/og-remediation-worksheet`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Worksheet Ready: ${data.worksheetId} (target ${data.targetNode})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(OG_WORKSHEET_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/og-remediation-worksheet", payload });
+          storageImpl.setItem(OG_WORKSHEET_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Remediation worksheet queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("og-remediation-worksheet-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineOgWorksheetQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} worksheets (${out.remaining} remaining).`;
     });
   }
   return true;
