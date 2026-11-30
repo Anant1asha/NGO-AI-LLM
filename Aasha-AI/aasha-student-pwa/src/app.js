@@ -214,6 +214,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderOgCurriculumE2ECard(cohortSummary)}
       ${renderSolarOgDeltaCard(cohortSummary)}
       ${renderSolarOgDeltaReceiptCard(cohortSummary)}
+      ${renderSolarP2PSyncE2ECard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8814,6 +8815,104 @@ export function attachSolarOgReceiveHandlers(rootDoc = globalThis.document, fetc
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSolarOgReceiveQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} delta imports (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const SOLAR_P2P_E2E_QUEUE_KEY = "aasha_solar_p2p_e2e_queue";
+
+export function buildSolarP2PSyncE2ESummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-15").trim().toUpperCase();
+  const receiverNodeId = String(stateOrSummary.receiverNodeId || "DIST-NODE-15").trim().toUpperCase();
+  return {
+    ok: true,
+    syncCertId: `SP2P-${receiverNodeId}-${centerId}`,
+    centerId,
+    receiverNodeId,
+    chainedStages: ["G143", "G144", "G145"],
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderSolarP2PSyncE2ECard(stateOrSummary = {}) {
+  const s = buildSolarP2PSyncE2ESummary(stateOrSummary);
+  return `
+    <section id="solar-p2p-sync-e2e-card" aria-label="Solar P2P Sync Round-Trip E2E Certifier"
+             style="padding:14px;border-radius:14px;background:#ecfdf5;border:1px solid #10b981;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#064e3b;">🔄 सौर पी2पी सिंक E2E प्रमाणन / Solar P2P Sync E2E Certifier (G145)</h3>
+      </header>
+      <form id="solar-p2p-sync-e2e-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="receiverNodeId" value="${s.receiverNodeId}" aria-label="Receiver Node ID" required />
+        <button type="submit">Certify P2P Sync Round-Trip</button>
+        <button id="solar-p2p-sync-e2e-sync-btn" type="button">Sync Offline P2P Certs</button>
+      </form>
+      <p id="solar-p2p-sync-e2e-status" style="margin:8px 0 0;font-size:0.86rem;color:#065f46;">
+        Chain: ${s.chainedStages.join(" → ")} • ${s.syncCertId}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSolarP2PSyncE2EQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SOLAR_P2P_E2E_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SOLAR_P2P_E2E_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachSolarP2PSyncE2EHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("solar-p2p-sync-e2e-form");
+  const statusEl = rootDoc.getElementById("solar-p2p-sync-e2e-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        receiverNodeId: form.elements.receiverNodeId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/solar-p2p-sync-e2e-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Sync Certified: ${data.syncCertId} (${(data.sync_e2e_cert_sha256 || "").slice(0, 12)})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SOLAR_P2P_E2E_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/solar-p2p-sync-e2e-certify", payload });
+          storageImpl.setItem(SOLAR_P2P_E2E_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Solar P2P sync E2E cert queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("solar-p2p-sync-e2e-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSolarP2PSyncE2EQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} P2P E2E certs (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -6653,6 +6653,101 @@ export function buildServer() {
     return { status: 'ok', receiverNodeId, count: receipts.length, receipts };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS solar_p2p_sync_e2e_certs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sync_cert_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      receiver_node_id TEXT NOT NULL,
+      delta_packet_sha256 TEXT NOT NULL,
+      receipt_sha256 TEXT NOT NULL,
+      imported_audit_count INTEGER NOT NULL,
+      sync_e2e_cert_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/solar-p2p-sync-e2e-certify', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const receiverNodeId = String(body.receiverNodeId || '').trim().toUpperCase();
+    if (!centerId || !receiverNodeId) {
+      return reply.code(400).send({ error: 'INVALID_SOLAR_SYNC_E2E_INPUT' });
+    }
+
+    const r143 = db.prepare(`
+      SELECT delta_packet_sha256 AS sha FROM solar_og_delta_packets
+      WHERE center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+    const r144 = db.prepare(`
+      SELECT receipt_sha256 AS sha, expected_delta_sha256 AS expectedDeltaSha256,
+             imported_audit_count AS importedAuditCount
+      FROM solar_og_delta_receipts
+      WHERE receiver_node_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(receiverNodeId, centerId);
+
+    if (!r143 || !r144) {
+      return reply.code(404).send({
+        error: 'MISSING_UPSTREAM_SOLAR_SYNC_CHAIN',
+        missing: { g143: !r143, g144: !r144 },
+      });
+    }
+    if (r144.expectedDeltaSha256 !== r143.sha) {
+      return reply.code(409).send({ error: 'SOLAR_SYNC_CHAIN_HASH_MISMATCH' });
+    }
+
+    const importedAuditCount = Number(r144.importedAuditCount);
+    const syncCertId = `SP2P-${receiverNodeId}-${centerId}-${importedAuditCount}A`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      chained_stages: ['G143', 'G144', 'G145'],
+      delta_packet_sha256: r143.sha,
+      imported_audit_count: importedAuditCount,
+      offline_only: true,
+      receipt_sha256: r144.sha,
+      receiver_node_id: receiverNodeId,
+      schema_version: 'aasha.solar.p2p.sync.e2e.v1',
+      sync_cert_id: syncCertId,
+      zero_external_urls: true,
+    });
+    const syncE2ECertSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO solar_p2p_sync_e2e_certs
+        (sync_cert_id, center_id, receiver_node_id, delta_packet_sha256, receipt_sha256, imported_audit_count, sync_e2e_cert_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(syncCertId, centerId, receiverNodeId, r143.sha, r144.sha, importedAuditCount, syncE2ECertSha256, createdAt);
+
+    return {
+      status: 'ok',
+      syncCertId,
+      centerId,
+      receiverNodeId,
+      importedAuditCount,
+      deltaPacketSha256: r143.sha,
+      receiptSha256: r144.sha,
+      chainedStages: ['G143', 'G144', 'G145'],
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      sync_e2e_cert_sha256: syncE2ECertSha256,
+    };
+  });
+
+  app.get('/api/district/:receiverNodeId/solar-p2p-sync-e2e-certs', async (request) => {
+    const receiverNodeId = String(request.params.receiverNodeId || '').trim().toUpperCase();
+    const certs = db.prepare(`
+      SELECT sync_cert_id AS syncCertId, center_id AS centerId,
+             receiver_node_id AS receiverNodeId, delta_packet_sha256 AS deltaPacketSha256,
+             receipt_sha256 AS receiptSha256, imported_audit_count AS importedAuditCount,
+             sync_e2e_cert_sha256 AS syncE2ECertSha256, created_at AS createdAt
+      FROM solar_p2p_sync_e2e_certs WHERE receiver_node_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(receiverNodeId);
+    return { status: 'ok', receiverNodeId, count: certs.length, certs };
+  });
+
   return app;
 
 

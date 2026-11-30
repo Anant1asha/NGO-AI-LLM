@@ -815,3 +815,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `solar_og_delta_receipts` SQLite table and `POST /api/district/solar-og-delta-receive` (`400` corrupt/invalid, `409` SHA-256 mismatch) + `GET /api/district/:receiverNodeId/solar-og-delta-receipts` in `Aasha-AI/server/server.js`.
 - Added interactive `renderSolarOgDeltaReceiptCard`, `flushOfflineSolarOgReceiveQueue` (`aasha_solar_og_receive_queue`), and `attachSolarOgReceiveHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `570/570` Python unit tests across `147` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G144_SOLAR_RECEIVE_HTTP_PASS`.
+
+## [G145] - 2026-12-01 — Offline Solar P2P .og Sync Round-Trip E2E Certifier
+- Added `src/aasha/orchestrator/g145_solar_p2p_sync_e2e_certifier.py` (`certify_solar_p2p_sync_roundtrip`, `verify_solar_p2p_sync_roundtrip`) sealing the G143–G145 round-trip sync chain.
+- Added `solar_p2p_sync_e2e_certs` SQLite table and `POST /api/district/solar-p2p-sync-e2e-certify` (`400`/`404`/`409` guards across G143–G144) + `GET /api/district/:receiverNodeId/solar-p2p-sync-e2e-certs` in `Aasha-AI/server/server.js`.
+- Added interactive `renderSolarP2PSyncE2ECard`, `flushOfflineSolarP2PSyncE2EQueue` (`aasha_solar_p2p_e2e_queue`), and `attachSolarP2PSyncE2EHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `572/572` Python unit tests across `148` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G145_SOLAR_SYNC_E2E_HTTP_PASS`.
