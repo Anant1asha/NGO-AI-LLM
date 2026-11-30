@@ -803,3 +803,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `og_curriculum_remediation_e2e_audits` SQLite table and `POST /api/center/og-curriculum-e2e-certify` (`400`/`404` guards across G139–G141 tables) + `GET /api/center/:centerId/og-curriculum-e2e-audits` in `Aasha-AI/server/server.js`.
 - Added interactive `renderOgCurriculumE2ECard`, `flushOfflineOgE2EQueue` (`aasha_og_e2e_queue`), and `attachOgE2EHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `566/566` Python unit tests across `145` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G142_OG_E2E_HTTP_PASS`.
+
+## [G143] - 2026-11-30 — Offline Solar-Sync Peer-to-Peer .og Delta Packet Bundler
+- Added `src/aasha/orchestrator/g143_solar_og_delta_bundler.py` (`build_solar_og_delta_packet`, `verify_solar_og_delta_packet`) compressing certified G139–G142 audits into gzip+base64 delta sync packets.
+- Added `solar_og_delta_packets` SQLite table and `POST /api/center/solar-og-delta-packet` (`400`/`404` guards) + `GET /api/center/:centerId/solar-og-delta-packets` in `Aasha-AI/server/server.js` (with `node:zlib` import).
+- Added interactive `renderSolarOgDeltaCard`, `flushOfflineSolarOgDeltaQueue` (`aasha_solar_og_delta_queue`), and `attachSolarOgDeltaHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `568/568` Python unit tests across `146` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G143_SOLAR_DELTA_HTTP_PASS`.

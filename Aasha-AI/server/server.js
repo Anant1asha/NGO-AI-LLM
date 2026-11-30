@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import Database from 'better-sqlite3';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6469,6 +6470,93 @@ export function buildServer() {
       ORDER BY id DESC LIMIT 25
     `).all(centerId);
     return { status: 'ok', centerId, count: audits.length, audits };
+  });
+
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS solar_og_delta_packets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      packet_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      audit_count INTEGER NOT NULL,
+      raw_bytes INTEGER NOT NULL,
+      compressed_bytes INTEGER NOT NULL,
+      payload_gzip_b64 TEXT NOT NULL,
+      delta_packet_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/solar-og-delta-packet', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    if (!centerId) {
+      return reply.code(400).send({ error: 'INVALID_SOLAR_DELTA_INPUT' });
+    }
+
+    const audits = db.prepare(`
+      SELECT audit_id AS auditId, student_id AS studentId, graph_id AS graphId,
+             center_id AS centerId, mastery_pct AS masteryPct, target_node AS targetNode,
+             og_e2e_audit_sha256 AS ogE2EAuditSha256
+      FROM og_curriculum_remediation_e2e_audits
+      WHERE center_id = ?
+      ORDER BY id DESC LIMIT 500
+    `).all(centerId);
+
+    if (!audits || audits.length === 0) {
+      return reply.code(404).send({ error: 'NO_OG_E2E_AUDITS_FOR_CENTRE', centerId });
+    }
+
+    const rawBuf = Buffer.from(JSON.stringify(audits), 'utf-8');
+    const compressedBuf = zlib.gzipSync(rawBuf);
+    const payloadGzipB64 = compressedBuf.toString('base64');
+    const packetId = `OGDLT-${centerId}-${audits.length}A`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      audit_count: audits.length,
+      center_id: centerId,
+      compressed_bytes: compressedBuf.length,
+      offline_only: true,
+      packet_id: packetId,
+      payload_gzip_b64: payloadGzipB64,
+      raw_bytes: rawBuf.length,
+      schema_version: 'aasha.solar.og.delta.v1',
+      zero_external_urls: true,
+    });
+    const deltaPacketSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO solar_og_delta_packets
+        (packet_id, center_id, audit_count, raw_bytes, compressed_bytes, payload_gzip_b64, delta_packet_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(packetId, centerId, audits.length, rawBuf.length, compressedBuf.length, payloadGzipB64, deltaPacketSha256, createdAt);
+
+    return {
+      status: 'ok',
+      packetId,
+      centerId,
+      auditCount: audits.length,
+      rawBytes: rawBuf.length,
+      compressedBytes: compressedBuf.length,
+      payloadGzipB64,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      delta_packet_sha256: deltaPacketSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/solar-og-delta-packets', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const packets = db.prepare(`
+      SELECT packet_id AS packetId, center_id AS centerId,
+             audit_count AS auditCount, raw_bytes AS rawBytes,
+             compressed_bytes AS compressedBytes, payload_gzip_b64 AS payloadGzipB64,
+             delta_packet_sha256 AS deltaPacketSha256, created_at AS createdAt
+      FROM solar_og_delta_packets WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: packets.length, packets };
   });
 
   return app;

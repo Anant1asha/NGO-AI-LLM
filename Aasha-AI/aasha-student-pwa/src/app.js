@@ -212,6 +212,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderHachiMasteryTraceCard(cohortSummary)}
       ${renderOgRemediationWorksheetCard(cohortSummary)}
       ${renderOgCurriculumE2ECard(cohortSummary)}
+      ${renderSolarOgDeltaCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8622,6 +8623,96 @@ export function attachOgE2EHandlers(rootDoc = globalThis.document, fetchImpl = g
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineOgE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} .og E2E audits (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const SOLAR_OG_DELTA_QUEUE_KEY = "aasha_solar_og_delta_queue";
+
+export function buildSolarOgDeltaSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-13").trim().toUpperCase();
+  return {
+    ok: true,
+    centerId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderSolarOgDeltaCard(stateOrSummary = {}) {
+  const s = buildSolarOgDeltaSummary(stateOrSummary);
+  return `
+    <section id="solar-og-delta-card" aria-label="Solar P2P .og Delta Bundler"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:1px solid #eab308;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#713f12;">☀️ सौर पी2पी .og डेल्टा पैकेट / Solar P2P .og Delta Bundler (G143)</h3>
+      </header>
+      <form id="solar-og-delta-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <button type="submit">Bundle Gzip .og Delta Packet</button>
+        <button id="solar-og-delta-sync-btn" type="button">Sync Offline Delta Packets</button>
+      </form>
+      <p id="solar-og-delta-status" style="margin:8px 0 0;font-size:0.86rem;color:#854d0e;">
+        Centre: <strong>${s.centerId}</strong> • Offline Solar Gzip Bundle Ready
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSolarOgDeltaQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SOLAR_OG_DELTA_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SOLAR_OG_DELTA_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachSolarOgDeltaHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("solar-og-delta-form");
+  const statusEl = rootDoc.getElementById("solar-og-delta-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = { centerId: form.elements.centerId.value };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/solar-og-delta-packet`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Bundled: ${data.packetId} (${data.compressedBytes}B gzip)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SOLAR_OG_DELTA_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/solar-og-delta-packet", payload });
+          storageImpl.setItem(SOLAR_OG_DELTA_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Solar .og delta packet queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("solar-og-delta-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSolarOgDeltaQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} delta packets (${out.remaining} remaining).`;
     });
   }
   return true;
