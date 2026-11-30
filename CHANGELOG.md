@@ -785,3 +785,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `hachi_og_skill_tree_indexes` SQLite table and `POST /api/curriculum/hachi-og-index` (`400` validation) + `GET /api/curriculum/:centerId/hachi-og-indexes` in `Aasha-AI/server/server.js`.
 - Added interactive `renderHachiSkillTreeCard`, `flushOfflineHachiSkillTreeQueue` (`aasha_hachi_og_queue`), and `attachHachiSkillTreeHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `560/560` Python unit tests across `142` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G139_HACHI_OG_HTTP_PASS`.
+
+## [G140] - 2026-11-30 — Offline Hachi ObjectGraph (.og) Node Assertion & Mastery Tracer
+- Added `src/aasha/orchestrator/g140_hachi_mastery_tracer.py` (`trace_hachi_og_node_mastery`, `verify_hachi_og_mastery_trace`) mapping learner completions onto G139 `.og` nodes.
+- Added `hachi_og_mastery_traces` SQLite table and `POST /api/student/hachi-og-mastery-trace` (`400`/`404` guards against indexed `.og` graphs) + `GET /api/student/:studentId/hachi-og-mastery-traces` in `Aasha-AI/server/server.js`.
+- Added interactive `renderHachiMasteryTraceCard`, `flushOfflineHachiMasteryQueue` (`aasha_hachi_mastery_queue`), and `attachHachiMasteryHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `562/562` Python unit tests across `143` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G140_HACHI_MASTERY_HTTP_PASS`.

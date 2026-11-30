@@ -6162,6 +6162,106 @@ export function buildServer() {
     return { status: 'ok', centerId, count: indexes.length, indexes };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS hachi_og_mastery_traces (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      trace_id TEXT NOT NULL UNIQUE,
+      student_id TEXT NOT NULL,
+      graph_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      mastered_count INTEGER NOT NULL,
+      total_nodes INTEGER NOT NULL,
+      mastery_pct REAL NOT NULL,
+      next_node TEXT NOT NULL,
+      trace_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/student/hachi-og-mastery-trace', async (request, reply) => {
+    const body = request.body || {};
+    const studentId = String(body.studentId || '').trim().toUpperCase();
+    const graphId = String(body.graphId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const masteredNodes = Array.isArray(body.masteredNodes)
+      ? body.masteredNodes.map((n) => String(n || '').trim()).filter(Boolean)
+      : [];
+
+    if (!studentId || !graphId || !centerId) {
+      return reply.code(400).send({ error: 'INVALID_HACHI_MASTERY_INPUT' });
+    }
+
+    const idxRow = db.prepare(`
+      SELECT node_ids_json AS nodeIdsJson FROM hachi_og_skill_tree_indexes
+      WHERE graph_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(graphId, centerId);
+
+    if (!idxRow) {
+      return reply.code(404).send({ error: 'HACHI_OG_GRAPH_NOT_INDEXED', graphId, centerId });
+    }
+
+    const allNodes = JSON.parse(idxRow.nodeIdsJson || '[]');
+    const masteredSet = new Set(masteredNodes);
+    const masteredInGraph = allNodes.filter((n) => masteredSet.has(n));
+    const remaining = allNodes.filter((n) => !masteredSet.has(n));
+    const masteryPct = allNodes.length > 0 ? Math.round((masteredInGraph.length / allNodes.length) * 10000) / 100 : 0;
+    const nextNode = remaining.length > 0 ? remaining[0] : 'COMPLETED';
+    const traceId = `HOGM-${graphId}-${studentId}-${masteredInGraph.length}OF${allNodes.length}`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      graph_id: graphId,
+      mastered_count: masteredInGraph.length,
+      mastery_pct: masteryPct,
+      next_remediation_node: nextNode,
+      offline_only: true,
+      remaining_nodes: remaining,
+      schema_version: 'aasha.hachi.og.mastery.trace.v1',
+      student_id: studentId,
+      total_nodes: allNodes.length,
+      trace_id: traceId,
+      zero_external_urls: true,
+    });
+    const traceSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO hachi_og_mastery_traces
+        (trace_id, student_id, graph_id, center_id, mastered_count, total_nodes, mastery_pct, next_node, trace_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(traceId, studentId, graphId, centerId, masteredInGraph.length, allNodes.length, masteryPct, nextNode, traceSha256, createdAt);
+
+    return {
+      status: 'ok',
+      traceId,
+      studentId,
+      graphId,
+      centerId,
+      masteredCount: masteredInGraph.length,
+      totalNodes: allNodes.length,
+      masteryPct,
+      nextNode,
+      remainingNodes: remaining,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      trace_sha256: traceSha256,
+    };
+  });
+
+  app.get('/api/student/:studentId/hachi-og-mastery-traces', async (request) => {
+    const studentId = String(request.params.studentId || '').trim().toUpperCase();
+    const traces = db.prepare(`
+      SELECT trace_id AS traceId, student_id AS studentId, graph_id AS graphId,
+             center_id AS centerId, mastered_count AS masteredCount,
+             total_nodes AS totalNodes, mastery_pct AS masteryPct,
+             next_node AS nextNode, trace_sha256 AS traceSha256,
+             created_at AS createdAt
+      FROM hachi_og_mastery_traces WHERE student_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(studentId);
+    return { status: 'ok', studentId, count: traces.length, traces };
+  });
+
   return app;
 
 

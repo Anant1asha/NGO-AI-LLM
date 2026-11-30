@@ -209,6 +209,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderDistrictDignityRollupCard(cohortSummary)}
       ${renderAttendanceToBoardCertCard(cohortSummary)}
       ${renderHachiSkillTreeCard(cohortSummary)}
+      ${renderHachiMasteryTraceCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8307,6 +8308,116 @@ export function attachHachiSkillTreeHandlers(rootDoc = globalThis.document, fetc
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineHachiSkillTreeQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} skill trees (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const HACHI_MASTERY_QUEUE_KEY = "aasha_hachi_mastery_queue";
+
+export function buildHachiMasteryTraceSummary(stateOrSummary = {}) {
+  const studentId = String(stateOrSummary.studentId || "STU-G140-01").trim().toUpperCase();
+  const graphId = String(stateOrSummary.graphId || "OG-FRACTIONS-10").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-10").trim().toUpperCase();
+  const masteredNodes = Array.isArray(stateOrSummary.masteredNodes)
+    ? stateOrSummary.masteredNodes.map((n) => String(n).trim()).filter(Boolean)
+    : ["N1_PARTS"];
+  return {
+    ok: true,
+    studentId,
+    graphId,
+    centerId,
+    masteredNodes,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderHachiMasteryTraceCard(stateOrSummary = {}) {
+  const s = buildHachiMasteryTraceSummary(stateOrSummary);
+  return `
+    <section id="hachi-og-mastery-card" aria-label="Hachi ObjectGraph Mastery Tracer"
+             style="padding:14px;border-radius:14px;background:#fff7ed;border:1px solid #fb923c;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#7c2d12;">🧭 हाची दक्षता अनुरेखक / Hachi .og Mastery Tracer (G140)</h3>
+      </header>
+      <form id="hachi-og-mastery-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="studentId" value="${s.studentId}" aria-label="Student ID" required />
+        <input name="graphId" value="${s.graphId}" aria-label="Graph ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="masteredNodes" value="${s.masteredNodes.join(",")}" aria-label="Mastered Nodes" />
+        <button type="submit">Trace .og Mastery</button>
+        <button id="hachi-og-mastery-sync-btn" type="button">Sync Offline Mastery Traces</button>
+      </form>
+      <p id="hachi-og-mastery-status" style="margin:8px 0 0;font-size:0.86rem;color:#9a3412;">
+        Student: <strong>${s.studentId}</strong> • Graph: ${s.graphId}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineHachiMasteryQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(HACHI_MASTERY_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(HACHI_MASTERY_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachHachiMasteryHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("hachi-og-mastery-form");
+  const statusEl = rootDoc.getElementById("hachi-og-mastery-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const masteredNodes = String(form.elements.masteredNodes?.value || "")
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean);
+      const payload = {
+        studentId: form.elements.studentId.value,
+        graphId: form.elements.graphId.value,
+        centerId: form.elements.centerId.value,
+        masteredNodes,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/student/hachi-og-mastery-trace`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Traced: ${data.masteryPct}% (next: ${data.nextNode})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(HACHI_MASTERY_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/student/hachi-og-mastery-trace", payload });
+          storageImpl.setItem(HACHI_MASTERY_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Hachi .og mastery trace queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("hachi-og-mastery-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineHachiMasteryQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} mastery traces (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -315,3 +315,8 @@
 - Python unit tests: `560/560` passed across `142` suites (`test_g139_hachi_skill_tree_indexer.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G139_HACHI_OG_HTTP_PASS` (`400` guard, SQLite save, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G140 Verification (`EXEC-16STAGE-G140`)
+- Python unit tests: `562/562` passed across `143` suites (`test_g140_hachi_mastery_tracer.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G140_HACHI_MASTERY_HTTP_PASS` (`400`/`404` guards, G139->G140 50% mastery & next-node trace, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
