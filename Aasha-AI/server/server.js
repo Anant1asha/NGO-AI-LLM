@@ -6559,6 +6559,100 @@ export function buildServer() {
     return { status: 'ok', centerId, count: packets.length, packets };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS solar_og_delta_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_id TEXT NOT NULL UNIQUE,
+      receiver_node_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      imported_audit_count INTEGER NOT NULL,
+      expected_delta_sha256 TEXT NOT NULL,
+      receipt_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/solar-og-delta-receive', async (request, reply) => {
+    const body = request.body || {};
+    const receiverNodeId = String(body.receiverNodeId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const payloadGzipB64 = String(body.payloadGzipB64 || '').trim();
+    const expectedDeltaSha256 = String(body.expectedDeltaSha256 || '').trim().toLowerCase();
+
+    if (!receiverNodeId || !centerId || !payloadGzipB64 || expectedDeltaSha256.length !== 64) {
+      return reply.code(400).send({ error: 'INVALID_SOLAR_DELTA_RECEIPT_INPUT' });
+    }
+
+    let audits;
+    try {
+      const rawBuf = zlib.gunzipSync(Buffer.from(payloadGzipB64, 'base64'));
+      audits = JSON.parse(rawBuf.toString('utf-8'));
+      if (!Array.isArray(audits) || audits.length === 0) {
+        return reply.code(400).send({ error: 'EMPTY_SOLAR_DELTA_PAYLOAD' });
+      }
+    } catch {
+      return reply.code(400).send({ error: 'CORRUPT_SOLAR_DELTA_PAYLOAD' });
+    }
+
+    const storedPkt = db.prepare(`
+      SELECT delta_packet_sha256 AS sha FROM solar_og_delta_packets
+      WHERE center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+    if (storedPkt && storedPkt.sha !== expectedDeltaSha256) {
+      return reply.code(409).send({
+        error: 'SOLAR_DELTA_SHA256_MISMATCH',
+        expected: expectedDeltaSha256,
+        actual: storedPkt.sha,
+      });
+    }
+
+    const receiptId = `OGRCV-${receiverNodeId}-${centerId}-${audits.length}A`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      expected_delta_sha256: expectedDeltaSha256,
+      imported_audit_count: audits.length,
+      offline_only: true,
+      receipt_id: receiptId,
+      receiver_node_id: receiverNodeId,
+      schema_version: 'aasha.solar.og.delta.receipt.v1',
+      zero_external_urls: true,
+    });
+    const receiptSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO solar_og_delta_receipts
+        (receipt_id, receiver_node_id, center_id, imported_audit_count, expected_delta_sha256, receipt_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(receiptId, receiverNodeId, centerId, audits.length, expectedDeltaSha256, receiptSha256, createdAt);
+
+    return {
+      status: 'ok',
+      receiptId,
+      receiverNodeId,
+      centerId,
+      importedAuditCount: audits.length,
+      expectedDeltaSha256,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      receipt_sha256: receiptSha256,
+    };
+  });
+
+  app.get('/api/district/:receiverNodeId/solar-og-delta-receipts', async (request) => {
+    const receiverNodeId = String(request.params.receiverNodeId || '').trim().toUpperCase();
+    const receipts = db.prepare(`
+      SELECT receipt_id AS receiptId, receiver_node_id AS receiverNodeId,
+             center_id AS centerId, imported_audit_count AS importedAuditCount,
+             expected_delta_sha256 AS expectedDeltaSha256,
+             receipt_sha256 AS receiptSha256, created_at AS createdAt
+      FROM solar_og_delta_receipts WHERE receiver_node_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(receiverNodeId);
+    return { status: 'ok', receiverNodeId, count: receipts.length, receipts };
+  });
+
   return app;
 
 

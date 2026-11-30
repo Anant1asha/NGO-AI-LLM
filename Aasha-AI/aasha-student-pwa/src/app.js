@@ -213,6 +213,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderOgRemediationWorksheetCard(cohortSummary)}
       ${renderOgCurriculumE2ECard(cohortSummary)}
       ${renderSolarOgDeltaCard(cohortSummary)}
+      ${renderSolarOgDeltaReceiptCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8713,6 +8714,106 @@ export function attachSolarOgDeltaHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSolarOgDeltaQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} delta packets (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const SOLAR_OG_RECEIVE_QUEUE_KEY = "aasha_solar_og_receive_queue";
+
+export function buildSolarOgDeltaReceiptSummary(stateOrSummary = {}) {
+  const receiverNodeId = String(stateOrSummary.receiverNodeId || "DIST-NODE-14").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-14").trim().toUpperCase();
+  return {
+    ok: true,
+    receiverNodeId,
+    centerId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderSolarOgDeltaReceiptCard(stateOrSummary = {}) {
+  const s = buildSolarOgDeltaReceiptSummary(stateOrSummary);
+  return `
+    <section id="solar-og-receive-card" aria-label="Solar P2P .og Delta Receiver"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #22c55e;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#14532d;">📥 सौर पी2पी .og डेल्टा प्राप्तकर्ता / Solar P2P .og Delta Receiver (G144)</h3>
+      </header>
+      <form id="solar-og-receive-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="receiverNodeId" value="${s.receiverNodeId}" aria-label="Receiver Node ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="payloadGzipB64" value="" aria-label="Payload Gzip Base64" required />
+        <input name="expectedDeltaSha256" value="" aria-label="Expected Delta SHA256" required />
+        <button type="submit">Verify &amp; Import .og Delta</button>
+        <button id="solar-og-receive-sync-btn" type="button">Sync Offline Delta Imports</button>
+      </form>
+      <p id="solar-og-receive-status" style="margin:8px 0 0;font-size:0.86rem;color:#166534;">
+        Node: <strong>${s.receiverNodeId}</strong> • Ready for Peer Delta Verification
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineSolarOgReceiveQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(SOLAR_OG_RECEIVE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(SOLAR_OG_RECEIVE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachSolarOgReceiveHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("solar-og-receive-form");
+  const statusEl = rootDoc.getElementById("solar-og-receive-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        receiverNodeId: form.elements.receiverNodeId.value,
+        centerId: form.elements.centerId.value,
+        payloadGzipB64: form.elements.payloadGzipB64.value,
+        expectedDeltaSha256: form.elements.expectedDeltaSha256.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/solar-og-delta-receive`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Imported: ${data.receiptId} (${data.importedAuditCount} audits)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(SOLAR_OG_RECEIVE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/solar-og-delta-receive", payload });
+          storageImpl.setItem(SOLAR_OG_RECEIVE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Solar .og delta import queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("solar-og-receive-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineSolarOgReceiveQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} delta imports (${out.remaining} remaining).`;
     });
   }
   return true;

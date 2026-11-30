@@ -809,3 +809,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `solar_og_delta_packets` SQLite table and `POST /api/center/solar-og-delta-packet` (`400`/`404` guards) + `GET /api/center/:centerId/solar-og-delta-packets` in `Aasha-AI/server/server.js` (with `node:zlib` import).
 - Added interactive `renderSolarOgDeltaCard`, `flushOfflineSolarOgDeltaQueue` (`aasha_solar_og_delta_queue`), and `attachSolarOgDeltaHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `568/568` Python unit tests across `146` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G143_SOLAR_DELTA_HTTP_PASS`.
+
+## [G144] - 2026-12-01 — Offline Solar-Sync Peer-to-Peer .og Delta Receiver & Integrity Verifier
+- Added `src/aasha/orchestrator/g144_solar_og_delta_receiver.py` (`receive_solar_og_delta_packet`, `verify_solar_og_delta_receipt`) decoding, gunzipping, and SHA-256 verifying G143 delta packets.
+- Added `solar_og_delta_receipts` SQLite table and `POST /api/district/solar-og-delta-receive` (`400` corrupt/invalid, `409` SHA-256 mismatch) + `GET /api/district/:receiverNodeId/solar-og-delta-receipts` in `Aasha-AI/server/server.js`.
+- Added interactive `renderSolarOgDeltaReceiptCard`, `flushOfflineSolarOgReceiveQueue` (`aasha_solar_og_receive_queue`), and `attachSolarOgReceiveHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `570/570` Python unit tests across `147` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G144_SOLAR_RECEIVE_HTTP_PASS`.

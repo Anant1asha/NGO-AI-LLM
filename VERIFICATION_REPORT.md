@@ -335,3 +335,8 @@
 - Python unit tests: `568/568` passed across `146` suites (`test_g143_solar_og_delta_bundler.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G143_SOLAR_DELTA_HTTP_PASS` (`400`/`404` guards, G139->G143 gzip delta packet, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G144 Verification (`EXEC-16STAGE-G144`)
+- Python unit tests: `570/570` passed across `147` suites (`test_g144_solar_og_delta_receiver.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G144_SOLAR_RECEIVE_HTTP_PASS` (`400`/`409` guards, G139->G144 receive & import, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
