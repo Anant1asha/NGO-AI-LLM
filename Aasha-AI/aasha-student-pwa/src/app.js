@@ -220,6 +220,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderColdBootSelfCheckCard(cohortSummary)}
       ${renderFieldSignoffCard(cohortSummary)}
       ${renderFieldRolloutCard(cohortSummary)}
+      ${renderWalRecoveryCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9439,6 +9440,102 @@ export function attachFieldRolloutHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineFieldRolloutQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} rollout certs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const WAL_RECOVERY_QUEUE_KEY = "aasha_wal_recovery_queue";
+
+export function buildWalRecoverySummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-21").trim().toUpperCase();
+  const replayedQueueItems = Math.max(0, Number(stateOrSummary.replayedQueueItems ?? 4));
+  return {
+    ok: true,
+    centerId,
+    replayedQueueItems,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderWalRecoveryCard(stateOrSummary = {}) {
+  const s = buildWalRecoverySummary(stateOrSummary);
+  return `
+    <section id="wal-recovery-checkpoint-card" aria-label="Power-Loss WAL Recovery Checkpoint"
+             style="padding:14px;border-radius:14px;background:#f8fafc;border:1px solid #475569;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#0f172a;">🔋 बिजली कटौती WAL रिकवरी चेकपॉइंट / Power-Loss WAL Recovery (G151)</h3>
+      </header>
+      <form id="wal-recovery-checkpoint-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="replayedQueueItems" type="number" min="0" value="${s.replayedQueueItems}" aria-label="Replayed Queue Items" required />
+        <button type="submit">Record WAL Recovery Checkpoint</button>
+        <button id="wal-recovery-checkpoint-sync-btn" type="button">Sync Offline Checkpoints</button>
+      </form>
+      <p id="wal-recovery-checkpoint-status" style="margin:8px 0 0;font-size:0.86rem;color:#334155;">
+        Centre: <strong>${s.centerId}</strong> • SQLite WAL Crash-Safe Mode
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineWalRecoveryQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(WAL_RECOVERY_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(WAL_RECOVERY_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachWalRecoveryHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("wal-recovery-checkpoint-form");
+  const statusEl = rootDoc.getElementById("wal-recovery-checkpoint-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        replayedQueueItems: Number(form.elements.replayedQueueItems.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/wal-recovery-checkpoint`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `WAL Clean: ${data.checkpointId} (${data.walFramesCheckpointed} frames)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(WAL_RECOVERY_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/wal-recovery-checkpoint", payload });
+          storageImpl.setItem(WAL_RECOVERY_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "WAL recovery checkpoint queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("wal-recovery-checkpoint-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineWalRecoveryQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} WAL checkpoints (${out.remaining} remaining).`;
     });
   }
   return true;

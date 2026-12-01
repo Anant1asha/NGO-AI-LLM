@@ -851,3 +851,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `district_field_rollout_certs` SQLite table and `POST /api/district/field-rollout-certify` (`400`/`404` guards against G149 sign-offs) + `GET /api/district/:districtId/field-rollout-certs` in `Aasha-AI/server/server.js`.
 - Added interactive `renderFieldRolloutCard`, `flushOfflineFieldRolloutQueue` (`aasha_field_rollout_queue`), and `attachFieldRolloutHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `582/582` Python unit tests across `153` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G150_FIELD_ROLLOUT_HTTP_PASS`.
+
+## [G151] - 2026-12-02 — Offline Rural Centre Power-Loss & Crash-Recovery Checkpoint Ledger
+- Added `src/aasha/orchestrator/g151_wal_recovery_checkpoint.py` (`record_wal_recovery_checkpoint`, `verify_wal_recovery_checkpoint`) sealing atomic SQLite WAL recovery checkpoints.
+- Added `wal_recovery_checkpoints` SQLite table and `POST /api/center/wal-recovery-checkpoint` (running `PRAGMA wal_checkpoint(PASSIVE)` with `400` validation) + `GET /api/center/:centerId/wal-recovery-checkpoints` in `Aasha-AI/server/server.js`.
+- Added interactive `renderWalRecoveryCard`, `flushOfflineWalRecoveryQueue` (`aasha_wal_recovery_queue`), and `attachWalRecoveryHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `584/584` Python unit tests across `154` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G151_WAL_RECOVERY_HTTP_PASS`.

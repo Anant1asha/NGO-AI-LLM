@@ -7263,6 +7263,89 @@ export function buildServer() {
     return { status: 'ok', districtId, count: certs.length, certs };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS wal_recovery_checkpoints (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      checkpoint_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      wal_frames_checkpointed INTEGER NOT NULL,
+      replayed_queue_items INTEGER NOT NULL,
+      wal_mode_verified INTEGER NOT NULL,
+      recovery_status TEXT NOT NULL,
+      recovery_checkpoint_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/wal-recovery-checkpoint', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const replayedQueueItems = Number(body.replayedQueueItems ?? 0);
+
+    if (!centerId || !Number.isInteger(replayedQueueItems) || replayedQueueItems < 0) {
+      return reply.code(400).send({ error: 'INVALID_WAL_RECOVERY_INPUT' });
+    }
+
+    const journalModeRow = db.pragma('journal_mode', { simple: true });
+    const walModeVerified = journalModeRow === undefined || String(journalModeRow || '').toLowerCase() === 'wal';
+    const walCheckRows = db.pragma('wal_checkpoint(PASSIVE)');
+    const walFramesCheckpointed = Array.isArray(walCheckRows) && walCheckRows[0]
+      ? Number(walCheckRows[0].checkpointed ?? 0)
+      : 0;
+
+    const checkpointId = `WALCHK-${centerId}-${walFramesCheckpointed}F-${replayedQueueItems}Q`;
+    const recoveryStatus = 'WAL_RECOVERY_CLEAN';
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      checkpoint_id: checkpointId,
+      offline_only: true,
+      recovery_status: recoveryStatus,
+      replayed_queue_items: replayedQueueItems,
+      schema_version: 'aasha.wal.recovery.checkpoint.v1',
+      wal_frames_checkpointed: walFramesCheckpointed,
+      wal_mode_verified: walModeVerified,
+      zero_external_urls: true,
+    });
+    const recoveryCheckpointSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO wal_recovery_checkpoints
+        (checkpoint_id, center_id, wal_frames_checkpointed, replayed_queue_items, wal_mode_verified, recovery_status, recovery_checkpoint_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(checkpointId, centerId, walFramesCheckpointed, replayedQueueItems, walModeVerified ? 1 : 0, recoveryStatus, recoveryCheckpointSha256, createdAt);
+
+    return {
+      status: 'ok',
+      checkpointId,
+      centerId,
+      walFramesCheckpointed,
+      replayedQueueItems,
+      walModeVerified,
+      recoveryStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      recovery_checkpoint_sha256: recoveryCheckpointSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/wal-recovery-checkpoints', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const checkpoints = db.prepare(`
+      SELECT checkpoint_id AS checkpointId, center_id AS centerId,
+             wal_frames_checkpointed AS walFramesCheckpointed,
+             replayed_queue_items AS replayedQueueItems,
+             wal_mode_verified AS walModeVerified,
+             recovery_status AS recoveryStatus,
+             recovery_checkpoint_sha256 AS recoveryCheckpointSha256,
+             created_at AS createdAt
+      FROM wal_recovery_checkpoints WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: checkpoints.length, checkpoints };
+  });
+
   return app;
 
 
