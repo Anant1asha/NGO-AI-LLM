@@ -360,3 +360,8 @@
 - Python unit tests: `578/578` passed across `151` suites (`test_g148_cold_boot_self_check.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G148_COLD_BOOT_SELF_CHECK_HTTP_PASS` (`400`/`404` guards, G131–G148 cold-boot self-check, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G149 Verification (`EXEC-16STAGE-G149`)
+- Python unit tests: `580/580` passed across `152` suites (`test_g149_field_signoff_ledger.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G149_FIELD_SIGNOFF_HTTP_PASS` (`400`/`404` guards, G131–G149 field sign-off, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).

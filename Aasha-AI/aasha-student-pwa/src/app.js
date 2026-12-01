@@ -218,6 +218,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderMvpReleaseGateCard(cohortSummary)}
       ${renderColdBootKitCard(cohortSummary)}
       ${renderColdBootSelfCheckCard(cohortSummary)}
+      ${renderFieldSignoffCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9230,6 +9231,107 @@ export function attachColdBootSelfCheckHandlers(rootDoc = globalThis.document, f
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineColdBootSelfCheckQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} self-checks (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const FIELD_SIGNOFF_QUEUE_KEY = "aasha_field_signoff_queue";
+
+export function buildFieldSignoffSummary(stateOrSummary = {}) {
+  const facilitatorId = String(stateOrSummary.facilitatorId || "FAC-19").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-19").trim().toUpperCase();
+  const kitId = String(stateOrSummary.kitId || "USB-KIT-19").trim().toUpperCase();
+  return {
+    ok: true,
+    signoffId: `FSO-${centerId}-${kitId}-${facilitatorId}`,
+    facilitatorId,
+    centerId,
+    kitId,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderFieldSignoffCard(stateOrSummary = {}) {
+  const s = buildFieldSignoffSummary(stateOrSummary);
+  return `
+    <section id="field-signoff-ledger-card" aria-label="Field-Deployment Readiness Sign-Off"
+             style="padding:14px;border-radius:14px;background:#fef2f2;border:1px solid #ef4444;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#7f1d1d;">✍️ फील्ड तैनाती हस्ताक्षर बही / Field-Deployment Sign-Off Ledger (G149)</h3>
+      </header>
+      <form id="field-signoff-ledger-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="facilitatorId" value="${s.facilitatorId}" aria-label="Facilitator ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="kitId" value="${s.kitId}" aria-label="Kit ID" required />
+        <button type="submit">Sign Off Field Deployment</button>
+        <button id="field-signoff-ledger-sync-btn" type="button">Sync Offline Sign-Offs</button>
+      </form>
+      <p id="field-signoff-ledger-status" style="margin:8px 0 0;font-size:0.86rem;color:#991b1b;">
+        Sign-Off: <strong>${s.signoffId}</strong> • Chain: G146 → G147 → G148 → G149
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineFieldSignoffQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(FIELD_SIGNOFF_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(FIELD_SIGNOFF_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachFieldSignoffHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("field-signoff-ledger-form");
+  const statusEl = rootDoc.getElementById("field-signoff-ledger-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        facilitatorId: form.elements.facilitatorId.value,
+        centerId: form.elements.centerId.value,
+        kitId: form.elements.kitId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/field-deployment-signoff`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Signed Off: ${data.signoffId} (${data.deploymentStatus})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(FIELD_SIGNOFF_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/field-deployment-signoff", payload });
+          storageImpl.setItem(FIELD_SIGNOFF_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Field deployment sign-off queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("field-signoff-ledger-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineFieldSignoffQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} sign-offs (${out.remaining} remaining).`;
     });
   }
   return true;

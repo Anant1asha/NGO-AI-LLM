@@ -7051,6 +7051,108 @@ export function buildServer() {
     return { status: 'ok', centerId, count: checks.length, checks };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS field_deployment_signoff_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      signoff_id TEXT NOT NULL UNIQUE,
+      facilitator_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      kit_id TEXT NOT NULL,
+      release_gate_sha256 TEXT NOT NULL,
+      cold_boot_manifest_sha256 TEXT NOT NULL,
+      self_check_sha256 TEXT NOT NULL,
+      deployment_status TEXT NOT NULL,
+      signoff_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/field-deployment-signoff', async (request, reply) => {
+    const body = request.body || {};
+    const facilitatorId = String(body.facilitatorId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const kitId = String(body.kitId || '').trim().toUpperCase();
+
+    if (!facilitatorId || !centerId || !kitId) {
+      return reply.code(400).send({ error: 'INVALID_FIELD_SIGNOFF_INPUT' });
+    }
+
+    const r146 = db.prepare(`
+      SELECT release_gate_sha256 AS sha FROM dec2026_mvp_release_gates
+      WHERE center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+    const r147 = db.prepare(`
+      SELECT cold_boot_manifest_sha256 AS sha FROM facilitator_cold_boot_manifests
+      WHERE kit_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(kitId, centerId);
+    const r148 = db.prepare(`
+      SELECT self_check_sha256 AS sha FROM cold_boot_device_self_checks
+      WHERE kit_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(kitId, centerId);
+
+    if (!r146 || !r147 || !r148) {
+      return reply.code(404).send({
+        error: 'MISSING_FIELD_DEPLOYMENT_CHAIN',
+        missing: { g146: !r146, g147: !r147, g148: !r148 },
+      });
+    }
+
+    const signoffId = `FSO-${centerId}-${kitId}-${facilitatorId}`;
+    const deploymentStatus = 'FIELD_READY_SIGNED_OFF';
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      chained_stages: ['G146', 'G147', 'G148', 'G149'],
+      cold_boot_manifest_sha256: r147.sha,
+      deployment_status: deploymentStatus,
+      facilitator_id: facilitatorId,
+      kit_id: kitId,
+      offline_only: true,
+      release_gate_sha256: r146.sha,
+      schema_version: 'aasha.field.deployment.signoff.v1',
+      self_check_sha256: r148.sha,
+      signoff_id: signoffId,
+      zero_external_urls: true,
+    });
+    const signoffSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO field_deployment_signoff_ledger
+        (signoff_id, facilitator_id, center_id, kit_id, release_gate_sha256, cold_boot_manifest_sha256, self_check_sha256, deployment_status, signoff_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(signoffId, facilitatorId, centerId, kitId, r146.sha, r147.sha, r148.sha, deploymentStatus, signoffSha256, createdAt);
+
+    return {
+      status: 'ok',
+      signoffId,
+      facilitatorId,
+      centerId,
+      kitId,
+      releaseGateSha256: r146.sha,
+      coldBootManifestSha256: r147.sha,
+      selfCheckSha256: r148.sha,
+      chainedStages: ['G146', 'G147', 'G148', 'G149'],
+      deploymentStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      signoff_sha256: signoffSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/field-deployment-signoffs', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const signoffs = db.prepare(`
+      SELECT signoff_id AS signoffId, facilitator_id AS facilitatorId,
+             center_id AS centerId, kit_id AS kitId,
+             deployment_status AS deploymentStatus,
+             signoff_sha256 AS signoffSha256, created_at AS createdAt
+      FROM field_deployment_signoff_ledger WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: signoffs.length, signoffs };
+  });
+
   return app;
 
 

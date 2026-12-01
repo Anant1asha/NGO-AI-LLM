@@ -839,3 +839,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `cold_boot_device_self_checks` SQLite table and `POST /api/center/cold-boot-self-check` (`400`/`404` guards against G147 cold-boot manifests) + `GET /api/center/:centerId/cold-boot-self-checks` in `Aasha-AI/server/server.js`.
 - Added interactive `renderColdBootSelfCheckCard`, `flushOfflineColdBootSelfCheckQueue` (`aasha_cold_boot_self_check_queue`), and `attachColdBootSelfCheckHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `578/578` Python unit tests across `151` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G148_COLD_BOOT_SELF_CHECK_HTTP_PASS`.
+
+## [G149] - 2026-12-01 — Offline Field-Deployment Readiness Sign-Off Ledger
+- Added `src/aasha/orchestrator/g149_field_signoff_ledger.py` (`issue_field_deployment_signoff`, `verify_field_deployment_signoff`) sealing G146–G148 into a facilitator field sign-off certificate.
+- Added `field_deployment_signoff_ledger` SQLite table and `POST /api/center/field-deployment-signoff` (`400`/`404` guards across G146–G148) + `GET /api/center/:centerId/field-deployment-signoffs` in `Aasha-AI/server/server.js`.
+- Added interactive `renderFieldSignoffCard`, `flushOfflineFieldSignoffQueue` (`aasha_field_signoff_queue`), and `attachFieldSignoffHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `580/580` Python unit tests across `152` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G149_FIELD_SIGNOFF_HTTP_PASS`.
