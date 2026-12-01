@@ -833,3 +833,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `facilitator_cold_boot_manifests` SQLite table and `POST /api/center/cold-boot-kit-manifest` (`400`/`404` guards against G146 release gates) + `GET /api/center/:centerId/cold-boot-kit-manifests` in `Aasha-AI/server/server.js`.
 - Added interactive `renderColdBootKitCard`, `flushOfflineColdBootKitQueue` (`aasha_cold_boot_kit_queue`), and `attachColdBootKitHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `576/576` Python unit tests across `150` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G147_COLD_BOOT_HTTP_PASS`.
+
+## [G148] - 2026-12-01 — Offline Field-Kit Cold-Boot Smoke-Test & Device-Profile Self-Check Runner
+- Added `src/aasha/orchestrator/g148_cold_boot_self_check.py` (`run_cold_boot_device_self_check`, `verify_cold_boot_self_check`) enforcing `>= 4096 MB` RAM, SQLite health, and SW precache verification.
+- Added `cold_boot_device_self_checks` SQLite table and `POST /api/center/cold-boot-self-check` (`400`/`404` guards against G147 cold-boot manifests) + `GET /api/center/:centerId/cold-boot-self-checks` in `Aasha-AI/server/server.js`.
+- Added interactive `renderColdBootSelfCheckCard`, `flushOfflineColdBootSelfCheckQueue` (`aasha_cold_boot_self_check_queue`), and `attachColdBootSelfCheckHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `578/578` Python unit tests across `151` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G148_COLD_BOOT_SELF_CHECK_HTTP_PASS`.

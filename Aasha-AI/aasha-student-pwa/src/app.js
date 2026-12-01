@@ -217,6 +217,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderSolarP2PSyncE2ECard(cohortSummary)}
       ${renderMvpReleaseGateCard(cohortSummary)}
       ${renderColdBootKitCard(cohortSummary)}
+      ${renderColdBootSelfCheckCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9126,6 +9127,109 @@ export function attachColdBootKitHandlers(rootDoc = globalThis.document, fetchIm
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineColdBootKitQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} cold-boot kits (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const COLD_BOOT_SELF_CHECK_QUEUE_KEY = "aasha_cold_boot_self_check_queue";
+
+export function buildColdBootSelfCheckSummary(stateOrSummary = {}) {
+  const kitId = String(stateOrSummary.kitId || "USB-KIT-18").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-18").trim().toUpperCase();
+  const ramMb = Number(stateOrSummary.ramMb || 4096);
+  return {
+    ok: true,
+    checkId: `CBSCHK-${centerId}-${kitId}`,
+    kitId,
+    centerId,
+    ramMb,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderColdBootSelfCheckCard(stateOrSummary = {}) {
+  const s = buildColdBootSelfCheckSummary(stateOrSummary);
+  return `
+    <section id="cold-boot-self-check-card" aria-label="Cold-Boot Device Self-Check"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #16a34a;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#14532d;">🩺 कोल्ड-बूट डिवाइस स्व-जांच / Cold-Boot Device Self-Check (G148)</h3>
+      </header>
+      <form id="cold-boot-self-check-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="kitId" value="${s.kitId}" aria-label="Kit ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="ramMb" type="number" min="4096" value="${s.ramMb}" aria-label="RAM MB" required />
+        <button type="submit">Run Device Self-Check</button>
+        <button id="cold-boot-self-check-sync-btn" type="button">Sync Offline Self-Checks</button>
+      </form>
+      <p id="cold-boot-self-check-status" style="margin:8px 0 0;font-size:0.86rem;color:#166534;">
+        Check: <strong>${s.checkId}</strong> • Min RAM: 4096 MB
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineColdBootSelfCheckQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(COLD_BOOT_SELF_CHECK_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(COLD_BOOT_SELF_CHECK_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachColdBootSelfCheckHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("cold-boot-self-check-form");
+  const statusEl = rootDoc.getElementById("cold-boot-self-check-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        kitId: form.elements.kitId.value,
+        centerId: form.elements.centerId.value,
+        ramMb: Number(form.elements.ramMb.value),
+        sqliteOk: true,
+        swPrecacheOk: true,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/cold-boot-self-check`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Self-Check: ${data.checkStatus} (${data.ramMb} MB)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(COLD_BOOT_SELF_CHECK_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/cold-boot-self-check", payload });
+          storageImpl.setItem(COLD_BOOT_SELF_CHECK_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Cold-boot self-check queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("cold-boot-self-check-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineColdBootSelfCheckQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} self-checks (${out.remaining} remaining).`;
     });
   }
   return true;

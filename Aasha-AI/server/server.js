@@ -6957,6 +6957,100 @@ export function buildServer() {
     return { status: 'ok', centerId, count: manifests.length, manifests };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS cold_boot_device_self_checks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      check_id TEXT NOT NULL UNIQUE,
+      kit_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      cold_boot_manifest_sha256 TEXT NOT NULL,
+      ram_mb INTEGER NOT NULL,
+      sqlite_ok INTEGER NOT NULL,
+      sw_precache_ok INTEGER NOT NULL,
+      check_status TEXT NOT NULL,
+      self_check_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/cold-boot-self-check', async (request, reply) => {
+    const body = request.body || {};
+    const kitId = String(body.kitId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const ramMb = Number(body.ramMb);
+    const sqliteOk = body.sqliteOk === true;
+    const swPrecacheOk = body.swPrecacheOk === true;
+
+    if (!kitId || !centerId || !Number.isInteger(ramMb)) {
+      return reply.code(400).send({ error: 'INVALID_COLD_BOOT_SELF_CHECK_INPUT' });
+    }
+    if (ramMb < 4096 || !sqliteOk || !swPrecacheOk) {
+      return reply.code(400).send({ error: 'DEVICE_SELF_CHECK_FAILED' });
+    }
+
+    const r147 = db.prepare(`
+      SELECT cold_boot_manifest_sha256 AS sha FROM facilitator_cold_boot_manifests
+      WHERE kit_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(kitId, centerId);
+
+    if (!r147) {
+      return reply.code(404).send({ error: 'COLD_BOOT_MANIFEST_NOT_FOUND', kitId, centerId });
+    }
+
+    const checkId = `CBSCHK-${centerId}-${kitId}`;
+    const checkStatus = 'COLD_BOOT_HEALTHY';
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      check_id: checkId,
+      check_status: checkStatus,
+      cold_boot_manifest_sha256: r147.sha,
+      kit_id: kitId,
+      offline_only: true,
+      ram_mb: ramMb,
+      schema_version: 'aasha.cold.boot.self.check.v1',
+      sqlite_ok: true,
+      sw_precache_ok: true,
+      zero_external_urls: true,
+    });
+    const selfCheckSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO cold_boot_device_self_checks
+        (check_id, kit_id, center_id, cold_boot_manifest_sha256, ram_mb, sqlite_ok, sw_precache_ok, check_status, self_check_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(checkId, kitId, centerId, r147.sha, ramMb, 1, 1, checkStatus, selfCheckSha256, createdAt);
+
+    return {
+      status: 'ok',
+      checkId,
+      kitId,
+      centerId,
+      ramMb,
+      sqliteOk: true,
+      swPrecacheOk: true,
+      checkStatus,
+      coldBootManifestSha256: r147.sha,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      self_check_sha256: selfCheckSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/cold-boot-self-checks', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const checks = db.prepare(`
+      SELECT check_id AS checkId, kit_id AS kitId, center_id AS centerId,
+             ram_mb AS ramMb, sqlite_ok AS sqliteOk, sw_precache_ok AS swPrecacheOk,
+             check_status AS checkStatus, self_check_sha256 AS selfCheckSha256,
+             created_at AS createdAt
+      FROM cold_boot_device_self_checks WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: checks.length, checks };
+  });
+
   return app;
 
 
