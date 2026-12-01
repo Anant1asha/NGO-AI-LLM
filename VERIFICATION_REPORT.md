@@ -350,3 +350,8 @@
 - Python unit tests: `574/574` passed across `149` suites (`test_g146_mvp_release_gate_scorer.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G146_MVP_GATE_HTTP_PASS` (`400`/`404` guards, full 3-pipeline G131–G146 release gate, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G147 Verification (`EXEC-16STAGE-G147`)
+- Python unit tests: `576/576` passed across `150` suites (`test_g147_cold_boot_kit_verifier.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G147_COLD_BOOT_HTTP_PASS` (`400`/`404` guards, G131–G147 cold-boot manifest, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).

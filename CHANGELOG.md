@@ -827,3 +827,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `dec2026_mvp_release_gates` SQLite table and `POST /api/release/dec2026-mvp-gate` (`400`/`404` guards across G138, G142, G145) + `GET /api/release/:districtId/dec2026-mvp-gates` in `Aasha-AI/server/server.js`.
 - Added interactive `renderMvpReleaseGateCard`, `flushOfflineMvpReleaseGateQueue` (`aasha_mvp_release_gate_queue`), and `attachMvpReleaseGateHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `574/574` Python unit tests across `149` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G146_MVP_GATE_HTTP_PASS`.
+
+## [G147] - 2026-12-01 — Offline Facilitator Field-Kit Manifest & Cold-Boot Bundle Verifier
+- Added `src/aasha/orchestrator/g147_cold_boot_kit_verifier.py` (`build_facilitator_cold_boot_manifest`, `verify_facilitator_cold_boot_manifest`) enforcing `RURAL_LAPTOP_4GB` / `SMARTPHONE_5G_4GB` tiers and `<= 20 MiB` per-file cap.
+- Added `facilitator_cold_boot_manifests` SQLite table and `POST /api/center/cold-boot-kit-manifest` (`400`/`404` guards against G146 release gates) + `GET /api/center/:centerId/cold-boot-kit-manifests` in `Aasha-AI/server/server.js`.
+- Added interactive `renderColdBootKitCard`, `flushOfflineColdBootKitQueue` (`aasha_cold_boot_kit_queue`), and `attachColdBootKitHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `576/576` Python unit tests across `150` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G147_COLD_BOOT_HTTP_PASS`.

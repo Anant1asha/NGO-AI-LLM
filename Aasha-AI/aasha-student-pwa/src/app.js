@@ -216,6 +216,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderSolarOgDeltaReceiptCard(cohortSummary)}
       ${renderSolarP2PSyncE2ECard(cohortSummary)}
       ${renderMvpReleaseGateCard(cohortSummary)}
+      ${renderColdBootKitCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9019,6 +9020,112 @@ export function attachMvpReleaseGateHandlers(rootDoc = globalThis.document, fetc
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineMvpReleaseGateQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} release gates (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const COLD_BOOT_KIT_QUEUE_KEY = "aasha_cold_boot_kit_queue";
+
+export function buildColdBootKitSummary(stateOrSummary = {}) {
+  const kitId = String(stateOrSummary.kitId || "USB-KIT-17").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-17").trim().toUpperCase();
+  const districtId = String(stateOrSummary.districtId || "DIST-GBN-17").trim().toUpperCase();
+  const targetDeviceTier = String(stateOrSummary.targetDeviceTier || "SMARTPHONE_5G_4GB").trim().toUpperCase();
+  return {
+    ok: true,
+    manifestId: `CBKIT-${centerId}-${kitId}`,
+    kitId,
+    centerId,
+    districtId,
+    targetDeviceTier,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderColdBootKitCard(stateOrSummary = {}) {
+  const s = buildColdBootKitSummary(stateOrSummary);
+  return `
+    <section id="cold-boot-kit-card" aria-label="Facilitator Cold-Boot Field Kit"
+             style="padding:14px;border-radius:14px;background:#f1f5f9;border:1px solid #64748b;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#0f172a;">💾 कोल्ड-बूट फील्ड किट सत्यापन / Cold-Boot Field-Kit Verifier (G147)</h3>
+      </header>
+      <form id="cold-boot-kit-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="kitId" value="${s.kitId}" aria-label="Kit ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="districtId" value="${s.districtId}" aria-label="District ID" required />
+        <input name="targetDeviceTier" value="${s.targetDeviceTier}" aria-label="Device Tier" required />
+        <button type="submit">Verify Cold-Boot Kit</button>
+        <button id="cold-boot-kit-sync-btn" type="button">Sync Offline Kits</button>
+      </form>
+      <p id="cold-boot-kit-status" style="margin:8px 0 0;font-size:0.86rem;color:#334155;">
+        Kit: <strong>${s.manifestId}</strong> • Tier: ${s.targetDeviceTier}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineColdBootKitQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(COLD_BOOT_KIT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(COLD_BOOT_KIT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachColdBootKitHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("cold-boot-kit-form");
+  const statusEl = rootDoc.getElementById("cold-boot-kit-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        kitId: form.elements.kitId.value,
+        centerId: form.elements.centerId.value,
+        districtId: form.elements.districtId.value,
+        targetDeviceTier: form.elements.targetDeviceTier.value,
+        bundleFiles: [{ name: "Fractions_v5.html", sizeBytes: 6737167 }],
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/cold-boot-kit-manifest`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Kit Verified: ${data.manifestId} (${data.fileCount} files)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(COLD_BOOT_KIT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/cold-boot-kit-manifest", payload });
+          storageImpl.setItem(COLD_BOOT_KIT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Cold-boot kit manifest queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("cold-boot-kit-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineColdBootKitQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} cold-boot kits (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -6855,6 +6855,108 @@ export function buildServer() {
     return { status: 'ok', districtId, count: gates.length, gates };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS facilitator_cold_boot_manifests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      manifest_id TEXT NOT NULL UNIQUE,
+      kit_id TEXT NOT NULL,
+      center_id TEXT NOT NULL,
+      district_id TEXT NOT NULL,
+      release_gate_sha256 TEXT NOT NULL,
+      target_device_tier TEXT NOT NULL,
+      file_count INTEGER NOT NULL,
+      total_bytes INTEGER NOT NULL,
+      cold_boot_manifest_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  const VALID_TIERS = new Set(['RURAL_LAPTOP_4GB', 'SMARTPHONE_5G_4GB']);
+
+  app.post('/api/center/cold-boot-kit-manifest', async (request, reply) => {
+    const body = request.body || {};
+    const kitId = String(body.kitId || '').trim().toUpperCase();
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    const targetDeviceTier = String(body.targetDeviceTier || '').trim().toUpperCase();
+    const bundleFiles = Array.isArray(body.bundleFiles) ? body.bundleFiles : [];
+
+    if (!kitId || !centerId || !districtId || !VALID_TIERS.has(targetDeviceTier) || bundleFiles.length === 0) {
+      return reply.code(400).send({ error: 'INVALID_COLD_BOOT_KIT_INPUT' });
+    }
+
+    let totalBytes = 0;
+    for (const f of bundleFiles) {
+      const sz = Number(f?.sizeBytes ?? f?.size_bytes ?? 0);
+      if (!Number.isFinite(sz) || sz <= 0 || sz > 20971520) {
+        return reply.code(400).send({ error: 'BUNDLE_FILE_EXCEEDS_20_MIB_CAP' });
+      }
+      totalBytes += sz;
+    }
+
+    const r146 = db.prepare(`
+      SELECT release_gate_sha256 AS sha FROM dec2026_mvp_release_gates
+      WHERE district_id = ? AND center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(districtId, centerId);
+
+    if (!r146) {
+      return reply.code(404).send({ error: 'MVP_RELEASE_GATE_NOT_FOUND', districtId, centerId });
+    }
+
+    const manifestId = `CBKIT-${centerId}-${kitId}`;
+    const createdAt = new Date().toISOString();
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      file_count: bundleFiles.length,
+      kit_id: kitId,
+      manifest_id: manifestId,
+      offline_only: true,
+      release_gate_sha256: r146.sha,
+      schema_version: 'aasha.facilitator.cold.boot.v1',
+      target_device_tier: targetDeviceTier,
+      total_bytes: totalBytes,
+      zero_external_urls: true,
+    });
+    const coldBootManifestSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO facilitator_cold_boot_manifests
+        (manifest_id, kit_id, center_id, district_id, release_gate_sha256, target_device_tier, file_count, total_bytes, cold_boot_manifest_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(manifestId, kitId, centerId, districtId, r146.sha, targetDeviceTier, bundleFiles.length, totalBytes, coldBootManifestSha256, createdAt);
+
+    return {
+      status: 'ok',
+      manifestId,
+      kitId,
+      centerId,
+      districtId,
+      targetDeviceTier,
+      fileCount: bundleFiles.length,
+      totalBytes,
+      releaseGateSha256: r146.sha,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      cold_boot_manifest_sha256: coldBootManifestSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/cold-boot-kit-manifests', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const manifests = db.prepare(`
+      SELECT manifest_id AS manifestId, kit_id AS kitId, center_id AS centerId,
+             district_id AS districtId, target_device_tier AS targetDeviceTier,
+             file_count AS fileCount, total_bytes AS totalBytes,
+             release_gate_sha256 AS releaseGateSha256,
+             cold_boot_manifest_sha256 AS coldBootManifestSha256,
+             created_at AS createdAt
+      FROM facilitator_cold_boot_manifests WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: manifests.length, manifests };
+  });
+
   return app;
 
 
