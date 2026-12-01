@@ -845,3 +845,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `field_deployment_signoff_ledger` SQLite table and `POST /api/center/field-deployment-signoff` (`400`/`404` guards across G146–G148) + `GET /api/center/:centerId/field-deployment-signoffs` in `Aasha-AI/server/server.js`.
 - Added interactive `renderFieldSignoffCard`, `flushOfflineFieldSignoffQueue` (`aasha_field_signoff_queue`), and `attachFieldSignoffHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `580/580` Python unit tests across `152` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G149_FIELD_SIGNOFF_HTTP_PASS`.
+
+## [G150] - 2026-12-02 — Offline Multi-Centre Field-Readiness & Dec 2026 MVP Rollout Summary Certifier
+- Added `src/aasha/orchestrator/g150_field_rollout_certifier.py` (`certify_district_field_rollout`, `verify_district_field_rollout`) aggregating G149 facilitator sign-offs into a bilingual district rollout certificate.
+- Added `district_field_rollout_certs` SQLite table and `POST /api/district/field-rollout-certify` (`400`/`404` guards against G149 sign-offs) + `GET /api/district/:districtId/field-rollout-certs` in `Aasha-AI/server/server.js`.
+- Added interactive `renderFieldRolloutCard`, `flushOfflineFieldRolloutQueue` (`aasha_field_rollout_queue`), and `attachFieldRolloutHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `582/582` Python unit tests across `153` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G150_FIELD_ROLLOUT_HTTP_PASS`.

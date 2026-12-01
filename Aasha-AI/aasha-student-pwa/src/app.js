@@ -219,6 +219,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderColdBootKitCard(cohortSummary)}
       ${renderColdBootSelfCheckCard(cohortSummary)}
       ${renderFieldSignoffCard(cohortSummary)}
+      ${renderFieldRolloutCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9332,6 +9333,112 @@ export function attachFieldSignoffHandlers(rootDoc = globalThis.document, fetchI
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineFieldSignoffQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} sign-offs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const FIELD_ROLLOUT_QUEUE_KEY = "aasha_field_rollout_queue";
+
+export function buildFieldRolloutSummary(stateOrSummary = {}) {
+  const districtId = String(stateOrSummary.districtId || "DIST-GBN-20").trim().toUpperCase();
+  const releaseTag = String(stateOrSummary.releaseTag || "MVP-2026-12-31-RC1").trim().toUpperCase();
+  const centerIds = Array.isArray(stateOrSummary.centerIds)
+    ? stateOrSummary.centerIds.map((c) => String(c).trim().toUpperCase()).filter(Boolean)
+    : ["CTR-20"];
+  return {
+    ok: true,
+    districtId,
+    releaseTag,
+    centerIds,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderFieldRolloutCard(stateOrSummary = {}) {
+  const s = buildFieldRolloutSummary(stateOrSummary);
+  return `
+    <section id="field-rollout-cert-card" aria-label="Multi-Centre Field Rollout Certifier"
+             style="padding:14px;border-radius:14px;background:#fffbeb;border:2px solid #d97706;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#78350f;">🚀 बहु-केंद्र फील्ड रोलआउट प्रमाणन / Multi-Centre Field Rollout Cert (G150)</h3>
+      </header>
+      <form id="field-rollout-cert-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="districtId" value="${s.districtId}" aria-label="District ID" required />
+        <input name="releaseTag" value="${s.releaseTag}" aria-label="Release Tag" required />
+        <input name="centerIds" value="${s.centerIds.join(",")}" aria-label="Center IDs" />
+        <button type="submit">Certify District Rollout</button>
+        <button id="field-rollout-cert-sync-btn" type="button">Sync Offline Rollout Certs</button>
+      </form>
+      <p id="field-rollout-cert-status" style="margin:8px 0 0;font-size:0.86rem;color:#92400e;">
+        District: <strong>${s.districtId}</strong> • Release: ${s.releaseTag}
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineFieldRolloutQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(FIELD_ROLLOUT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(FIELD_ROLLOUT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachFieldRolloutHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("field-rollout-cert-form");
+  const statusEl = rootDoc.getElementById("field-rollout-cert-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const centerIds = String(form.elements.centerIds?.value || "")
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      const payload = {
+        districtId: form.elements.districtId.value,
+        releaseTag: form.elements.releaseTag.value,
+        centerIds,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/district/field-rollout-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Rollout Certified: ${data.rolloutId} (${data.centreCount} centres)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(FIELD_ROLLOUT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/district/field-rollout-certify", payload });
+          storageImpl.setItem(FIELD_ROLLOUT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "District field rollout cert queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("field-rollout-cert-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineFieldRolloutQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} rollout certs (${out.remaining} remaining).`;
     });
   }
   return true;

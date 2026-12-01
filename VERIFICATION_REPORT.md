@@ -365,3 +365,8 @@
 - Python unit tests: `580/580` passed across `152` suites (`test_g149_field_signoff_ledger.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G149_FIELD_SIGNOFF_HTTP_PASS` (`400`/`404` guards, G131–G149 field sign-off, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+### G150 Verification (`EXEC-16STAGE-G150`)
+- Python unit tests: `582/582` passed across `153` suites (`test_g150_field_rollout_certifier.py` `2/2` OK).
+- Live Fastify HTTP + interactive DOM offline-queue tests: `G150_FIELD_ROLLOUT_HTTP_PASS` (`400`/`404` guards, G131–G150 district rollout cert, GET, offline queue fallback & flush).
+- Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).

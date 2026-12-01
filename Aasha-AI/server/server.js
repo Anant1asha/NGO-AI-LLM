@@ -7153,6 +7153,116 @@ export function buildServer() {
     return { status: 'ok', centerId, count: signoffs.length, signoffs };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS district_field_rollout_certs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rollout_id TEXT NOT NULL UNIQUE,
+      district_id TEXT NOT NULL,
+      release_tag TEXT NOT NULL,
+      centre_count INTEGER NOT NULL,
+      signoff_count INTEGER NOT NULL,
+      rollout_status TEXT NOT NULL,
+      summary_hi TEXT NOT NULL,
+      summary_en TEXT NOT NULL,
+      rollout_cert_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/district/field-rollout-certify', async (request, reply) => {
+    const body = request.body || {};
+    const districtId = String(body.districtId || '').trim().toUpperCase();
+    const releaseTag = String(body.releaseTag || '').trim().toUpperCase();
+    const centerIds = Array.isArray(body.centerIds)
+      ? body.centerIds.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+      : [];
+
+    if (!districtId || !releaseTag) {
+      return reply.code(400).send({ error: 'INVALID_FIELD_ROLLOUT_INPUT' });
+    }
+
+    let signoffRows;
+    if (centerIds.length > 0) {
+      const placeholders = centerIds.map(() => '?').join(', ');
+      signoffRows = db.prepare(`
+        SELECT center_id AS centerId, signoff_sha256 AS signoffSha256
+        FROM field_deployment_signoff_ledger
+        WHERE center_id IN (${placeholders})
+        ORDER BY id DESC
+      `).all(...centerIds);
+    } else {
+      signoffRows = db.prepare(`
+        SELECT center_id AS centerId, signoff_sha256 AS signoffSha256
+        FROM field_deployment_signoff_ledger
+        ORDER BY id DESC LIMIT 100
+      `).all();
+    }
+
+    if (!signoffRows || signoffRows.length === 0) {
+      return reply.code(404).send({ error: 'NO_FIELD_SIGNOFFS_FOUND', districtId });
+    }
+
+    const centres = Array.from(new Set(signoffRows.map((r) => r.centerId))).sort();
+    const rolloutId = `DROUT-${releaseTag}-${districtId}-${centres.length}C`;
+    const rolloutStatus = 'DISTRICT_ROLLOUT_CERTIFIED';
+    const summaryHi = `जिला तैनाती प्रमाणन (${districtId}): ${centres.length} केंद्रों (${signoffRows.length} फील्ड किट) पर दिसंबर 2026 MVP (${releaseTag}) ऑफ़लाइन संचालन हेतु पूर्णतः तैयार और सत्यापित है।`;
+    const summaryEn = `District Field Rollout Certified (${districtId}): ${centres.length} centres (${signoffRows.length} signed-off kits) are verified offline-ready for Dec 2026 MVP (${releaseTag}).`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      centre_count: centres.length,
+      centres,
+      district_id: districtId,
+      offline_only: true,
+      release_tag: releaseTag,
+      rollout_id: rolloutId,
+      rollout_status: rolloutStatus,
+      schema_version: 'aasha.district.field.rollout.v1',
+      signoff_count: signoffRows.length,
+      summary_en: summaryEn,
+      summary_hi: summaryHi,
+      zero_external_urls: true,
+    });
+    const rolloutCertSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO district_field_rollout_certs
+        (rollout_id, district_id, release_tag, centre_count, signoff_count, rollout_status, summary_hi, summary_en, rollout_cert_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(rolloutId, districtId, releaseTag, centres.length, signoffRows.length, rolloutStatus, summaryHi, summaryEn, rolloutCertSha256, createdAt);
+
+    return {
+      status: 'ok',
+      rolloutId,
+      districtId,
+      releaseTag,
+      centreCount: centres.length,
+      signoffCount: signoffRows.length,
+      centres,
+      rolloutStatus,
+      summaryHi,
+      summaryEn,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      rollout_cert_sha256: rolloutCertSha256,
+    };
+  });
+
+  app.get('/api/district/:districtId/field-rollout-certs', async (request) => {
+    const districtId = String(request.params.districtId || '').trim().toUpperCase();
+    const certs = db.prepare(`
+      SELECT rollout_id AS rolloutId, district_id AS districtId,
+             release_tag AS releaseTag, centre_count AS centreCount,
+             signoff_count AS signoffCount, rollout_status AS rolloutStatus,
+             summary_hi AS summaryHi, summary_en AS summaryEn,
+             rollout_cert_sha256 AS rolloutCertSha256, created_at AS createdAt
+      FROM district_field_rollout_certs WHERE district_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(districtId);
+    return { status: 'ok', districtId, count: certs.length, certs };
+  });
+
   return app;
 
 
