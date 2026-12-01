@@ -215,6 +215,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderSolarOgDeltaCard(cohortSummary)}
       ${renderSolarOgDeltaReceiptCard(cohortSummary)}
       ${renderSolarP2PSyncE2ECard(cohortSummary)}
+      ${renderMvpReleaseGateCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -8913,6 +8914,111 @@ export function attachSolarP2PSyncE2EHandlers(rootDoc = globalThis.document, fet
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineSolarP2PSyncE2EQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} P2P E2E certs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const MVP_RELEASE_GATE_QUEUE_KEY = "aasha_mvp_release_gate_queue";
+
+export function buildMvpReleaseGateSummary(stateOrSummary = {}) {
+  const releaseTag = String(stateOrSummary.releaseTag || "MVP-2026-12-31-RC1").trim().toUpperCase();
+  const districtId = String(stateOrSummary.districtId || "DIST-GBN-16").trim().toUpperCase();
+  const centerId = String(stateOrSummary.centerId || "CTR-16").trim().toUpperCase();
+  const maxHtmlBytes = Number(stateOrSummary.maxHtmlBytes || 6737167);
+  return {
+    ok: true,
+    gateId: `MVPG-${releaseTag}-${districtId}`,
+    releaseTag,
+    districtId,
+    centerId,
+    maxHtmlBytes,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderMvpReleaseGateCard(stateOrSummary = {}) {
+  const s = buildMvpReleaseGateSummary(stateOrSummary);
+  return `
+    <section id="mvp-release-gate-card" aria-label="December 2026 MVP Release Gate"
+             style="padding:14px;border-radius:14px;background:#fefce8;border:2px solid #ca8a04;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#713f12;">🏆 दिसंबर 2026 MVP रिलीज़ गेट / Dec 2026 MVP Multi-Pipeline Gate (G146)</h3>
+      </header>
+      <form id="mvp-release-gate-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="releaseTag" value="${s.releaseTag}" aria-label="Release Tag" required />
+        <input name="districtId" value="${s.districtId}" aria-label="District ID" required />
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="maxHtmlBytes" type="number" min="1" max="20971520" value="${s.maxHtmlBytes}" aria-label="Max HTML Bytes" required />
+        <button type="submit">Certify Dec 2026 MVP Gate</button>
+        <button id="mvp-release-gate-sync-btn" type="button">Sync Offline Release Gates</button>
+      </form>
+      <p id="mvp-release-gate-status" style="margin:8px 0 0;font-size:0.86rem;color:#854d0e;">
+        Gate: <strong>${s.gateId}</strong> • 3 Pipelines (G131-G145)
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineMvpReleaseGateQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(MVP_RELEASE_GATE_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(MVP_RELEASE_GATE_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachMvpReleaseGateHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("mvp-release-gate-form");
+  const statusEl = rootDoc.getElementById("mvp-release-gate-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        releaseTag: form.elements.releaseTag.value,
+        districtId: form.elements.districtId.value,
+        centerId: form.elements.centerId.value,
+        maxHtmlBytes: Number(form.elements.maxHtmlBytes.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/release/dec2026-mvp-gate`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `MVP Gate: ${data.gateStatus} (${data.readinessScore}%)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(MVP_RELEASE_GATE_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/release/dec2026-mvp-gate", payload });
+          storageImpl.setItem(MVP_RELEASE_GATE_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "MVP release gate queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("mvp-release-gate-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineMvpReleaseGateQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} release gates (${out.remaining} remaining).`;
     });
   }
   return true;

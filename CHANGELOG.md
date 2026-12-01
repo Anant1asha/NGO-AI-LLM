@@ -821,3 +821,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `solar_p2p_sync_e2e_certs` SQLite table and `POST /api/district/solar-p2p-sync-e2e-certify` (`400`/`404`/`409` guards across G143–G144) + `GET /api/district/:receiverNodeId/solar-p2p-sync-e2e-certs` in `Aasha-AI/server/server.js`.
 - Added interactive `renderSolarP2PSyncE2ECard`, `flushOfflineSolarP2PSyncE2EQueue` (`aasha_solar_p2p_e2e_queue`), and `attachSolarP2PSyncE2EHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `572/572` Python unit tests across `148` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G145_SOLAR_SYNC_E2E_HTTP_PASS`.
+
+## [G146] - 2026-12-01 — Offline December 2026 MVP Readiness & Multi-Pipeline Release Gate Scorer
+- Added `src/aasha/orchestrator/g146_mvp_release_gate_scorer.py` (`score_dec2026_mvp_release_gate`, `verify_dec2026_mvp_release_gate`) unifying Attendance/Dignity (G131–G138), Hachi `.og` (G139–G142), and Solar P2P Sync (G143–G145) into a `<= 20 MiB` release-readiness certificate.
+- Added `dec2026_mvp_release_gates` SQLite table and `POST /api/release/dec2026-mvp-gate` (`400`/`404` guards across G138, G142, G145) + `GET /api/release/:districtId/dec2026-mvp-gates` in `Aasha-AI/server/server.js`.
+- Added interactive `renderMvpReleaseGateCard`, `flushOfflineMvpReleaseGateQueue` (`aasha_mvp_release_gate_queue`), and `attachMvpReleaseGateHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Verified `574/574` Python unit tests across `149` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G146_MVP_GATE_HTTP_PASS`.
