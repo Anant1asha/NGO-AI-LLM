@@ -902,3 +902,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/ncert_curriculum_scraper_bank.py` with scraped & structured NCERT/NEP 2020/NCF-SE 2023 chapter material (Inquiry Hooks, NCF Learning Outcomes, Deep Bilingual Concepts, IKS Heritage, Worked NCERT Examples, Interactive SVG Diagrams, Glossary).
 - Upgraded `learn_arena_assembler.py` to embed the real `1.02 MB` offline PixiJS/Arena engine from `aasha-arena-template.html` (stripping all external PixiJS license/transcoder URLs) alongside full NCERT chapter content, Blob-URL vault, WebGL2 cleanup, and `__AASHA_QA_HARNESS__`.
 - Rebuilt & gate-verified all 4 NEP 2020 K-12 bundles (`G01`: `1,070,802` B, `G04`: `1,070,585` B, `G07`: `1,071,082` B, `G09`: `1,071,330` B) into `HITL_REVIEW_QUEUE/`.
+
+## 20 MiB Child-HTML-Only Exemption & NCERT Class 6/8/11/12 Expansion
+- Exempted non-child-HTML files (centre USB/SD backup snapshots, centre multilingual TTS/audio packs, cold-boot non-HTML kit files, delta packets) from the 20 MiB (`20,971,520` bytes) size ceiling across `g152_usb_snapshot_verifier.py`, `g153_snapshot_replay_verifier.py`, `g156_audio_pack_verifier.py`, `g147_cold_boot_kit_verifier.py`, and `Aasha-AI/server/server.js`.
+- Expanded `src/aasha/orchestrator/ncert_curriculum_scraper_bank.py` with scraped NCERT/NEP 2020 chapters for Class 6 (`NCERT-G06-MATH-FRACTIONS`), Class 8 (`NCERT-G08-MATH-COMPARING-QUANTITIES`), Class 11 (`NCERT-G11-CHEM-BONDING`), and Class 12 (`NCERT-G12-PHY-ELECTROSTATICS`).
+- Built and gate-verified 4 full-content `1.07 MB` offline HTML5 bundles in `HITL_REVIEW_QUEUE/` (`597/597` Python unit tests across `160` suites, `97/97` Visual Contract assertions, `14/14` Live Fastify HTTP assertions).

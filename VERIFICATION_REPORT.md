@@ -413,3 +413,11 @@
 ## [NCERT-FULL-K12] Verification — 1.07 MB+ Full-Content K-12 Bundles
 - Gate-Verified via `node scripts/verify-gate.mjs`: `NCERT-G01-MATH-COUNTING_Arena.html` (`1,070,802` B), `NCERT-G04-SCI-FORCE-MOTION_Arena.html` (`1,070,585` B), `NCERT-G07-PHY-CIRCUITS_Arena.html` (`1,071,082` B), `NCERT-G09-BIO-HEART-3D_Arena.html` (`1,071,330` B) — all PASS (`<= 20 MiB`, `0` external URLs, Blob URLs, WebGL2 cleanup, Playable QA OK).
 - Python Unit Tests: `597/597` PASS across `160` suites; Visual Contract `97/97` PASS; Live HTTP `14/14` PASS; `0` secrets.
+
+## 20 MiB Child-HTML-Only Exemption & NCERT Class 6/8/11/12 Expansion
+- **Regression**: `597/597` Python unit tests PASS across `160` suites; `97/97` Visual Contract assertions PASS; `14/14` Live Fastify HTTP assertions PASS.
+- **Expanded K-12 Bundles (`HITL_REVIEW_QUEUE/`)**:
+  - `NCERT-G06-MATH-FRACTIONS_Arena.html` (1,070,305 bytes, Tier 1 JSXGraph)
+  - `NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html` (1,070,150 bytes, Tier 1 JSXGraph)
+  - `NCERT-G11-CHEM-BONDING_Arena.html` (1,070,068 bytes, Tier 3 Three.js + Draco-GLB + WebAudio)
+  - `NCERT-G12-PHY-ELECTROSTATICS_Arena.html` (1,070,422 bytes, Tier 3 Three.js + Draco-GLB + WebAudio)

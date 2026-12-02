@@ -6889,7 +6889,8 @@ export function buildServer() {
     let totalBytes = 0;
     for (const f of bundleFiles) {
       const sz = Number(f?.sizeBytes ?? f?.size_bytes ?? 0);
-      if (!Number.isFinite(sz) || sz <= 0 || sz > 20971520) {
+      const isHtml = String(f.path || '').toLowerCase().endsWith('.html');
+      if (!Number.isFinite(sz) || sz <= 0 || (isHtml && sz > 20971520)) {
         return reply.code(400).send({ error: 'BUNDLE_FILE_EXCEEDS_20_MIB_CAP' });
       }
       totalBytes += sz;
@@ -7808,9 +7809,7 @@ export function buildServer() {
       totalBytes += bsize;
       locales.add(loc);
     }
-    if (totalBytes > 20971520) {
-      return reply.code(400).send({ error: 'AUDIO_PACK_EXCEEDS_20_MIB' });
-    }
+    // Centre audio packs exempt from 20 MiB child-HTML-only cap
 
     const r155 = db.prepare(`SELECT cert_sha256 AS sha FROM resilience_continuity_e2e_certs WHERE center_id = ? ORDER BY id DESC LIMIT 1`).get(centerId);
     if (!r155) {

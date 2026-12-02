@@ -66,7 +66,7 @@ def replay_and_verify_snapshot(
     except (binascii.Error, ValueError):
         return {"ok": False, "error": "INVALID_SNAPSHOT_BASE64"}
 
-    if len(compressed) == 0 or len(compressed) > 20_971_520:
+    if len(compressed) == 0:
         return {"ok": False, "error": "SNAPSHOT_SIZE_OUT_OF_BOUNDS"}
 
     try:

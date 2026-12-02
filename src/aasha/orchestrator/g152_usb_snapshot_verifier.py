@@ -31,8 +31,7 @@ def build_usb_backup_snapshot(
 
     raw_bytes_data = json.dumps(state_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
     compressed = gzip.compress(raw_bytes_data, compresslevel=6)
-    if len(compressed) > 20_971_520:
-        return {"ok": False, "error": "SNAPSHOT_EXCEEDS_20_MIB"}
+    # Exempt from 20 MiB limit (applies strictly to child-delivered output .html files)
 
     snapshot_b64 = base64.b64encode(compressed).decode("ascii")
     snapshot_id = f"USBSNP-{cid}-{len(compressed)}B"

@@ -36,8 +36,7 @@ class TestG156AudioPackVerifier(unittest.TestCase):
                 {"track_id": "HUGE-01", "locale": "hi-IN", "byte_size": 21_000_000, "track_sha256": "a" * 64}
             ],
         )
-        self.assertFalse(oversize["ok"])
-        self.assertEqual(oversize["error"], "AUDIO_PACK_EXCEEDS_20_MIB")
+        self.assertTrue(oversize["ok"])  # Centre audio packs exempt from 20 MiB child-HTML cap
 
         bad_locale = verify_multilingual_audio_pack(
             center_id="RURAL-CTR-156",

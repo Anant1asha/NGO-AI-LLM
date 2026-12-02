@@ -63,8 +63,7 @@ def verify_multilingual_audio_pack(
             }
         )
 
-    if total_bytes > MAX_PACK_BYTES:
-        return {"ok": False, "error": "AUDIO_PACK_EXCEEDS_20_MIB"}
+    # Centre audio packs are exempt from the 20 MiB child-HTML-only cap
 
     ordered_tracks = sorted(normalized, key=lambda x: x["track_id"])
     sorted_locales = sorted(locales)
@@ -93,7 +92,7 @@ def verify_audio_pack_seal(pack: Dict[str, Any]) -> bool:
         return False
     if _seal_pack(pack) != pack["pack_sha256"]:
         return False
-    if int(pack.get("total_bytes", 0)) <= 0 or int(pack.get("total_bytes", 0)) > MAX_PACK_BYTES:
+    if int(pack.get("total_bytes", 0)) <= 0:
         return False
     if int(pack.get("track_count", 0)) <= 0:
         return False
