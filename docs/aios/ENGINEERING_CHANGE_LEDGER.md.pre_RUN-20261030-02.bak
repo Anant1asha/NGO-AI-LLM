@@ -1,0 +1,81 @@
+# AASHA AIOS + Aasha Studio — Persistent Change & Contribution Ledger
+
+**Project:** Annanth Aasha Foundation — AI-Powered Gamified Learning & AIOS
+
+**Target MVP Deadline:** December 31, 2026
+
+**Governing Protocol:** Recurring Source-Aware Engineering & Product Execution (`OBSERVE → RECONCILE → AUDIT → PRIORITIZE → PLAN → REUSE → IMPLEMENT → TEST → DEBUG → VERIFY → RECORD → REPEAT`)
+
+## Ledger Entry: RUN-20261028-01
+
+| Field | Recorded Value | 
+| ----- | ----- | 
+| **Run ID** | `RUN-20261028-01` | 
+| **Timestamp** | `2026-10-28T23:39:00+05:30` | 
+| **Operating Mode** | **Mode C** (Google Drive synchronized workspace accessible; GitHub remote & live Windows PC offline/inaccessible from cloud container) | 
+| **Repository A (`NGO-AI-LLM`)** | Branch: `master` | Baseline Commit SHA: `43760f8a9937a282eaff169ea5bb1a9a80854d74` (`2026-09-26T14:01:37+05:30`) | 
+| **Repository B (`Aasha-AI`)** | Branch: `aios/v2-bootstrap` | Baseline Commit SHA: `3a5d943a36a5b618cf051120cea8129787bdb746` (`2026-09-26T11:47:30+05:30`) | 
+| **Repository C (`aasha-studio`)** | Branch: `main` | Baseline Commit SHA: `1500a724b5b976b0dc893a6c6efb993d1a274631` (`2026-09-22T22:54:00+05:30`) | 
+| **Drive Snapshot Inspected** | `NGO AI LLM` (Folder ID: `162SLC6V9YyHLg_alPoPRNU7N7xoB0YKo`, synced `2026-10-01T22:18:35Z`); specified folder `1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD` returned `Not Found`; `PC_ANTIGRAVITY_STATE.json` absent across Drive | 
+
+### Change Records
+
+#### 1. `CHG-20261028-001` — Fix Silent False-Pass Parser Bug in `qa_ltruth_benchmark.js`
+
+* **Status:** `VERIFIED` (Local Sandbox Artifact Ready for Sync)
+
+* **Target File:** `Aasha-AI/benchmarks/qa_ltruth_benchmark.js`
+
+* **Issue Addressed:** `extractJsonVar()` relied on a non-greedy regex (`var\s+${varName}\s*=\s*([\[\{][\s\S]*?);\s*(?:var|function|App|$)`) that failed whenever a comment (such as `// ── App ──`) appeared between `];` and `var App`, and evaluated `NODES` via `new Function()` without `WE` or `SOLVE` in scope (`ReferenceError: WE is not defined` / `ReferenceError: SOLVE is not defined`). Because `catch (e3) { return null; }` swallowed the exception, `qa_ltruth_benchmark.js` extracted `0` questions on `ComparingQuantities`, `Perimeter_Area`, `Polynomials`, and `Fractions` and falsely reported `100/100 [PASSED]`.
+
+* **Implementation:** Replaced regex boundary matching in `extractJsonVar(varName, ctx)` with a deterministic balanced bracket/brace scanner (`[...]` / `{...}`) that respects string literals, escape sequences, and single/multi-line comments, injects `Proxy` fallbacks for `WE` and `SOLVE`, and deduplicates shared `check` object references via a `Set`.
+
+* **Verification Evidence:** Executed `node qa_ltruth_benchmark.js` across all 9 HTML chapters. The 4 `BUG-003` chapters now properly surface their actual question counts and spoiler counts (`ComparingQuantities`: 47 questions / 41 spoilers; `Perimeter_Area`: 48 questions / 37 spoilers; `Polynomials`: 45 questions / 33 spoilers; `Fractions`: 62 questions / 29 spoilers) instead of falsely passing with 0 questions tested.
+
+#### 2. `CHG-20261028-002` — Remediate Rule #1 Spoiler Violations in `SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html`
+
+* **Status:** `VERIFIED` (Local Sandbox Artifact Ready for Sync)
+
+* **Target File:** `Aasha-AI/chapters/SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html`
+
+* **Issue Addressed:** Although `TEST_READY.md` (`2026-09-25`) and `tests/e2e_square_cube_suite.js` contained updated zero-spoiler distractor explanations, the compiled chapter HTML (`2026-09-18`) had not been updated and failed `qa_ltruth_benchmark.js` (`76/100 [ACTION REQUIRED]`) with 2 spoiler leaks (`wu_02_it07` Option 2 leaking `'1'` and `dd_14_fio24` Option 4 leaking `'32'`).
+
+* **Implementation:** Synchronized the 2 DOM `data-m` and `onclick` distractor explanation strings in `SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html` with the verified ground-truth strings in `tests/e2e_square_cube_suite.js`.
+
+* **Artifact Size:** `269,676 bytes` (`0.26 MiB` — well within both the `20 MiB` (`20,971,520 bytes`) and `40 MiB` (`41,943,040 bytes`) ceilings).
+
+* **Verification Evidence:**
+
+  * `node qa_ltruth_benchmark.js SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html`: **`100/100 [PASSED]`** (13/13 checks passed, 49 questions, 147 misconceptions, 0 spoilers, 0 math-rt collisions).
+
+  * `node e2e_square_cube_suite.js`: **`34/34 assertions PASSED (100.0%)`**.
+
+#### 3. `CHG-20261028-003` — Remediate Missing Misconception Explanation in `test_kingsmath_chapter.html`
+
+* **Status:** `VERIFIED` (Local Sandbox Artifact Ready for Sync)
+
+* **Target File:** `test_kingsmath_chapter.html`
+
+* **Issue Addressed:** V6 Canonical IR assessment item `ast:q1` (`"How many tens are in 24?"`) Option 2 (`opt_b`, value `"4"`, `misconception_id: "misc:digit_reversal"`) lacked a `distractor_explanation` (`m` field), causing `qa_ltruth_benchmark.js` to flag a Rule #1 violation (`Score: 92/100`).
+
+* **Implementation:** Added zero-spoiler diagnostic explanation (`"Reads the ones-place digit on the right rather than counting the completed ten-frame bundles in the tens place."`) and normalized `text` / `prompt` fields on `ast:q1`.
+
+* **Artifact Size:** `48,303 bytes` (`0.05 MiB` — compliant with both `20 MiB` and `40 MiB` ceilings).
+
+* **Verification Evidence:** `node qa_ltruth_benchmark.js test_kingsmath_chapter.html`: **`100/100 [PASSED]`** (12/12 checks passed, 1 question, 1 misconception, 0 spoilers).
+
+### Recorded Contract & Security Conflicts Requiring Human Decision
+
+1. **Contract Conflict `CONF-001` (Child-Facing HTML5 Bundle Size Ceiling — `20 MiB` vs `40 MiB`)**:
+
+   * *Source A (`20 MiB`)*: `Aasha-AI/packages/canonical-ir/canonical_ir_schema.ts:175,287` enforces `max_bundle_size_mb <= 20`, matching `GEMINI.md` ("Smart Dual Inlining & File Limit Invariant (20 MB)") and `TEST_READY.md` ("< 20MB ceiling").
+
+   * *Source B (`40 MiB`)*: `docs/specs/01_PRD.md`, `docs/specs/02_TRD.md`, `Aasha-AI/packages/v6-engine/v6_compiler.ts:598`, `multi-agent-tui/src/pedagogical_auditor.ts:263`, and `Aasha-AI/benchmarks/qa_ltruth_benchmark.js:324` enforce `41,943,040 bytes` (`40 MiB`).
+
+   * *Action Taken*: Per Section 11 of the Recurring Engineering Task Policy, **neither gate was weakened**. All active chapters currently measure between `48,074 bytes` (`0.05 MiB`) and `6,781,761 bytes` (`6.47 MiB`), satisfying the stricter `20 MiB` (`20,971,520 bytes`) limit. Human decision required to standardize `canonical_ir_schema.ts` to either `20` or `40`.
+
+2. **Security Finding `SEC-001` (Plaintext GitHub PAT in Synced `.git/config`)**:
+
+   * *Source*: `NGO AI LLM/.git/config` (Drive File ID: `1bzVb_3y7tdsdaGEpm0qr28Yo8P0ZbESI`) contains a plaintext `github_pat_...` token embedded in `[remote "origin"] url`.
+
+   * *Action Required*: User should revoke the token in GitHub Settings and reset the remote URL to `https://github.com/Anant1asha/NGO-AI-LLM.git`.

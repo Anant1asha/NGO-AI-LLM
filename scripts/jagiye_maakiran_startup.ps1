@@ -1,7 +1,7 @@
 # Jagiye Maa Kiran - Autonomous Windows Startup Priming Script
 # Executed automatically at Windows logon or PC startup
 
-$ProjectDir = "C:\Users\admin\Downloads\NGO AI LLM"
+$ProjectDir = if ($PSScriptRoot) { (Resolve-Path (Join-Path $PSScriptRoot "..")).Path } else { (Get-Location).Path }
 $LogDir = Join-Path $ProjectDir ".serena\logs"
 if (-not (Test-Path $LogDir)) {
     New-Item -ItemType Directory -Path $LogDir -Force | Out-Null

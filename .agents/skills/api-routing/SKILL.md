@@ -326,3 +326,23 @@ node packages/llm-router/openrouter_client.ts --test
 node -e "import('./packages/llm-router/gemini_guard.ts').then(m => m.assertGeminiAuthorized('chat')).catch(e => console.log(e.message))"
 # Expected: [ANTI-BLEED GUARD] ❌ Gemini API BLOCKED for: "chat"
 ```
+
+---
+
+## Local Multi-Agent Router (`9router` + `laya`)
+
+For concurrent multi-agent / multi-model routing on a local HIL workstation:
+
+1. **9Router (OpenAI-Compatible Local Gateway)**:
+   - Install: `npm install -g 9router`
+   - Start daemon (loopback-only): `9router -t -n --host 127.0.0.1 --port 20128`
+   - Dashboard: `http://127.0.0.1:20128` (configure upstream provider keys/accounts)
+   - Connect Claude Code CLI: `9router connect http://127.0.0.1:20128 --tools claude`
+   - Verify: `9router show claude` and `http://127.0.0.1:20128/v1/models`
+
+2. **Laya (Zero-Token System-1 Decision Router)**:
+   - Install: `uv tool install "laya[serve]"` (provides `laya`, `laya-serve`, `laya-mcp-server`)
+
+3. **Antigravity MCP Registration (`%USERPROFILE%\.gemini\antigravity\mcp_config.json`)**:
+   - Register `serena`, `laya` (`laya-mcp-server.exe`), and `graphify` (`graphify-mcp.exe`).
+   - Restart Antigravity after editing `mcp_config.json` to load the new MCP servers.

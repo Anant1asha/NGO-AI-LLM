@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0.0",
+  "last_updated": "2026-10-30T22:53:00+05:30",
+  "run_id": "RUN-20261030-02",
+  "operating_mode": "MODE_C_DRIVE_AND_CLOUD_SANDBOX",
+  "workspace_root": "C:\\Users\\admin\\Downloads\\NGO AI LLM",
+  "drive_root_folder_id": "162SLC6V9YyHLg_alPoPRNU7N7xoB0YKo",
+  "repositories": {
+    "NGO-AI-LLM": {
+      "branch": "master",
+      "head_sha": "43760f8a9937a282eaff169ea5bb1a9a80854d74",
+      "status": "SYNCED_TO_DRIVE"
+    },
+    "Aasha-AI": {
+      "branch": "aios/v2-bootstrap",
+      "head_sha": "3a5d943a36a5b618cf051120cea8129787bdb746",
+      "status": "PATCHED_IN_DRIVE_RUN_02"
+    },
+    "aasha-studio": {
+      "branch": "main",
+      "head_sha": "1500a724b5b976b0dc893a6c6efb993d1a274631",
+      "status": "SYNCED_TO_DRIVE"
+    }
+  },
+  "resolved_bugs": [
+    {
+      "id": "BUG-001",
+      "status": "VERIFIED_RESOLVED",
+      "resolution": "Replaced 6.58 MB raw GPL-v3 PhET Base64 blob in Fractions chapter with 100% offline MIT-clean Interactive SVG Fraction Bar Equality & Comparison Lab. File size reduced from 6,781,761 bytes (6.78 MB) to 199,289 bytes (194.62 KB)."
+    },
+    {
+      "id": "BUG-003",
+      "status": "VERIFIED_RESOLVED",
+      "resolution": "Remediated all 140 Rule #1 zero-spoiler violations and all 15 Know-stage pedagogy gaps across ComparingQuantities (47 Qs), Perimeter_Area (48 Qs), Polynomials (45 Qs), and Fractions (62 Qs). All 9 standalone chapters now pass qa_ltruth_benchmark.js at 100/100 with 0 spoilers."
+    }
+  ],
+  "verified_artifacts": [
+    {
+      "filename": "ComparingQuantities_Percentage_Class8_Gamified_v5_(1)_Enhanced_v6.html",
+      "size_bytes": 216713,
+      "size_kb": 211.63,
+      "sha256": "f5afbf73ed2757c649ed32799bbeca3e2f0f2908a51c8d305276c73e79112ead",
+      "ltruth_score": 100,
+      "spoilers": 0,
+      "status": "VERIFIED_PASSED"
+    },
+    {
+      "filename": "Perimeter_Area_Gamified_v5_(2)_Enhanced_v6.html",
+      "size_bytes": 204296,
+      "size_kb": 199.51,
+      "sha256": "4ad7afe2bb2a9229b3ce3219a871f6b9d785fb3776c8199efe794673ac3e5da8",
+      "ltruth_score": 100,
+      "spoilers": 0,
+      "status": "VERIFIED_PASSED"
+    },
+    {
+      "filename": "Polynomials_Class10_Gamified_v5_(1)_Enhanced_v6.html",
+      "size_bytes": 221601,
+      "size_kb": 216.41,
+      "sha256": "a4630f289ff0a614a6a7b24ea617e212d00b406a2f98ca58ff20661801c220fd",
+      "ltruth_score": 100,
+      "spoilers": 0,
+      "status": "VERIFIED_PASSED"
+    },
+    {
+      "filename": "Fractions_Gamified_v5_(2)_Enhanced_v6.html",
+      "size_bytes": 199402,
+      "size_kb": 194.73,
+      "sha256": "403c303cbdb2ae804914e470584c97f30ddb2573122fab5d0086c8c0af86f333",
+      "ltruth_score": 100,
+      "spoilers": 0,
+      "status": "VERIFIED_PASSED"
+    },
+    {
+      "filename": "SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html",
+      "size_bytes": 269782,
+      "size_kb": 263.46,
+      "sha256": "575602ee1bdba03919a18c34cac21ae76427ebba75449b11d7fa59e89b1ca72e",
+      "ltruth_score": 100,
+      "spoilers": 0,
+      "status": "VERIFIED_PASSED"
+    },
+    {
+      "filename": "test_kingsmath_chapter.html",
+      "size_bytes": 48299,
+      "size_kb": 47.17,
+      "sha256": "f591babee531c811148294502c5029bba7bc44ce3d9e7c1968c21bb08cbd1be6",
+      "ltruth_score": 100,
+      "spoilers": 0,
+      "status": "VERIFIED_PASSED"
+    }
+  ],
+  "ledger_path": "docs/aios/ENGINEERING_CHANGE_LEDGER.md",
+  "colab_runner_path": "AASHA_AIOS_Colab_Pipeline_Runner.ipynb"
+}

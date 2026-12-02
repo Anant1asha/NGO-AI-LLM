@@ -1,0 +1,64 @@
+# AASHA AIOS + Aasha Studio — Persistent Change & Contribution Ledger
+
+**Project:** Annanth Aasha Foundation — AI-Powered Gamified Learning & AIOS  
+**Target MVP Deadline:** December 31, 2026  
+**Governing Protocol:** Recurring Source-Aware Engineering & Product Execution (`OBSERVE → RECONCILE → AUDIT → PRIORITIZE → PLAN → REUSE → IMPLEMENT → TEST → DEBUG → VERIFY → RECORD → REPEAT`)
+
+---
+
+## Ledger Entry: RUN-20261030-02
+
+| Field | Recorded Value |
+| :--- | :--- |
+| **Run ID** | `RUN-20261030-02` |
+| **Timestamp** | `2026-10-30T22:54:00+05:30` |
+| **Operating Mode** | **Mode C + Sandbox Compute** (Google Drive synchronized workspace accessible; external Colab link `1XPLBrKkB_nzrEWNUq3Z2plxnnq1VUJk2` not shared with `annantaashafoundation.org@gmail.com` (`Not Found`); executed full Python/Node remediation in cloud sandbox and provisioned `AASHA_AIOS_Colab_Pipeline_Runner.ipynb` + `PC_ANTIGRAVITY_STATE.json` directly in Drive) |
+| **Repository A (`NGO-AI-LLM`)** | Branch: `master` \| Baseline Commit SHA: `43760f8a9937a282eaff169ea5bb1a9a80854d74` |
+| **Repository B (`Aasha-AI`)** | Branch: `aios/v2-bootstrap` \| Baseline Commit SHA: `3a5d943a36a5b618cf051120cea8129787bdb746` |
+| **Repository C (`aasha-studio`)** | Branch: `main` \| Baseline Commit SHA: `1500a724b5b976b0dc893a6c6efb993d1a274631` |
+
+### Change Records (`RUN-20261030-02`)
+
+#### 4. `CHG-20261030-004` — Remediate `BUG-003` & Know-Stage Pedagogy in `ComparingQuantities_Percentage_Class8_Gamified_v5_(1)_Enhanced_v6.html`
+* **Status:** `VERIFIED` & Synced to Google Drive (`Aasha-AI/chapters/`)
+* **Issue Addressed:** 41 Rule #1 distractor spoiler leaks and 7 missing `intro` steps across Concept Nodes 2–8 (`0/100 [ACTION REQUIRED]`).
+* **Implementation:** Rewrote all 41 spoiler-leaking `m` explanations into Socratic zero-spoiler error diagnostics and added bilingual `intro` steps to Concept Nodes 2–8.
+* **Artifact Size & Hash:** `216,713 bytes` (`211.63 KB`) \| `sha256: f5afbf73ed2757c6...`
+* **Verification Evidence:** `node qa_ltruth_benchmark.js` → **`100/100 [PASSED]`** (13/13 checks passed, 47 questions, 113 misconceptions, 0 spoilers, 0 rule breaks).
+
+#### 5. `CHG-20261030-005` — Remediate `BUG-003` in `Perimeter_Area_Gamified_v5_(2)_Enhanced_v6.html`
+* **Status:** `VERIFIED` & Synced to Google Drive (`Aasha-AI/chapters/`)
+* **Issue Addressed:** 37 Rule #1 distractor spoiler leaks across Worked Examples, Solve steps, and Concept Quizzes (`0/100 [ACTION REQUIRED]`).
+* **Implementation:** Replaced all 37 spoiler-leaking `m` strings with Socratic zero-spoiler conceptual explanations distinguishing linear boundary perimeter from two-dimensional surface area.
+* **Artifact Size & Hash:** `204,296 bytes` (`199.51 KB`) \| `sha256: 4ad7afe2bb2a9229...`
+* **Verification Evidence:** `node qa_ltruth_benchmark.js` → **`100/100 [PASSED]`** (13/13 checks passed, 48 questions, 124 misconceptions, 0 spoilers, 0 rule breaks).
+
+#### 6. `CHG-20261030-006` — Remediate `BUG-003` & Know-Stage Pedagogy in `Polynomials_Class10_Gamified_v5_(1)_Enhanced_v6.html`
+* **Status:** `VERIFIED` & Synced to Google Drive (`Aasha-AI/chapters/`)
+* **Issue Addressed:** 33 Rule #1 distractor spoiler leaks and 7 missing `intro` steps across Concept Nodes 2–8 (`0/100 [ACTION REQUIRED]`).
+* **Implementation:** Rewrote all 33 spoiler-leaking `m` explanations into zero-spoiler algebraic diagnostics and added bilingual `intro` steps to Concept Nodes 2–8.
+* **Artifact Size & Hash:** `221,601 bytes` (`216.41 KB`) \| `sha256: a4630f289ff0a614...`
+* **Verification Evidence:** `node qa_ltruth_benchmark.js` → **`100/100 [PASSED]`** (13/13 checks passed, 45 questions, 109 misconceptions, 0 spoilers, 0 rule breaks).
+
+#### 7. `CHG-20261030-007` — Remediate `BUG-001` (6.78 MB Bloat), `DEC-001` (PhET GPL-v3 Isolation), & `BUG-003` (29 Spoilers) in `Fractions_Gamified_v5_(2)_Enhanced_v6.html`
+* **Status:** `VERIFIED` & Synced to Google Drive (`Aasha-AI/chapters/`)
+* **Issue Addressed:**
+  1. `BUG-001` & `DEC-001`: Line 983 contained a `6,586,570-byte` (`6.58 MB`) Base64-encoded monolithic GPL-v3 PhET HTML dump (`PHET_SIMS.equality`), inflating the chapter to `6,781,761 bytes` (`6.78 MB`).
+  2. `BUG-003`: 29 Rule #1 distractor spoiler leaks and 1 missing foundational `text` (`Know`) step in Concept Node 8 (`Subtracting Fractions`).
+* **Implementation:**
+  1. Replaced the 6.58 MB raw PhET blob with a 100% offline, MIT-clean **Interactive SVG/HTML5 Fraction Bar Equality & Comparison Lab** (`44x44px` touch buttons, live percentage readouts, and dynamic equivalence detection), cutting file size by **97.1%** (`6,781,761 bytes` → `199,402 bytes` / `194.73 KB`).
+  2. Rewrote all 29 spoiler-leaking `m` strings into zero-spoiler diagnostics and added the foundational `text` step to Concept Node 8.
+* **Artifact Size & Hash:** `199,402 bytes` (`194.73 KB` — satisfies the `< 200 KB` target in `09_BUG.md`) \| `sha256: 403c303cbdb2ae80...`
+* **Verification Evidence:** `node qa_ltruth_benchmark.js` → **`100/100 [PASSED]`** (13/13 checks passed, 62 questions, 135 misconceptions, 0 spoilers, 0 rule breaks).
+
+#### 8. `CHG-20261030-008` — Provision `AASHA_AIOS_Colab_Pipeline_Runner.ipynb` & `PC_ANTIGRAVITY_STATE.json`
+* **Status:** `VERIFIED` & Synced to Google Drive (`NGO AI LLM` root)
+* **Implementation:** Created a turnkey Google Colab notebook (`AASHA_AIOS_Colab_Pipeline_Runner.ipynb`) that mounts `/content/drive/MyDrive/NGO AI LLM`, executes `qa_ltruth_benchmark.js` and `e2e_square_cube_suite.js`, and updates `PC_ANTIGRAVITY_STATE.json` with SHA-256 provenance hashes and verification timestamps.
+
+---
+
+## Ledger Entry: RUN-20261028-01 (Historical Baseline)
+
+* **`CHG-20261028-001` (`Aasha-AI/benchmarks/qa_ltruth_benchmark.js`)**: Replaced regex boundary parser in `extractJsonVar()` with a deterministic balanced bracket/brace scanner supporting comments and `WE`/`SOLVE` scope proxies (`VERIFIED` & Synced to Drive: `1aizTOTR-M8y_igyI-0Bc_eW7friNOAz-`).
+* **`CHG-20261028-002` (`Aasha-AI/chapters/SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html`)**: Fixed 2 distractor spoilers (`wu_02_it07`, `dd_14_fio24`), achieving `100/100` on L-Truth and `34/34` on `e2e_square_cube_suite.js` (`VERIFIED` & Synced to Drive: `1YX6IguBOE_AuCxSn0wbPqSarsFflS2d-`).
+* **`CHG-20261028-003` (`test_kingsmath_chapter.html`)**: Added missing `distractor_explanation` on `ast:q1` Option 2, achieving `100/100` (`VERIFIED` & Synced to Drive: `1vsH054uC2Sxnxhw3h4T06Nzl6iDqos5h`).
