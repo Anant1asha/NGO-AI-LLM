@@ -881,3 +881,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `resilience_continuity_e2e_certs` SQLite table, `POST /api/center/resilience-e2e-certify` (`400`/`404` validation), and `GET /api/center/:centerId/resilience-e2e-certs` in `Aasha-AI/server/server.js`.
 - Added interactive offline-queued Resilience & Peer-Mesh Continuity Certifier card (`renderResilienceE2ECertCard`, `flushOfflineResilienceE2ECertQueue`, `attachResilienceE2ECertHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added unit (`tests/test_g155_resilience_e2e_certifier.py`) and live HTTP/DOM (`tests/test_g155_resilience_e2e_http.mjs`) tests (`592/592` Python tests across `158` suites, `97/97` Visual Contract, `14/14` Live HTTP).
+
+## [G156] Multilingual Hindi/English/Regional Audio & TTS Offline Pack Manifest Verifier
+- Added `src/aasha/orchestrator/g156_audio_pack_verifier.py` enforcing `<= 20 MiB` offline audio pack bounds, supported Indian locale checks, and SHA-256 pack seals chained to G155 resilience certs.
+- Added `multilingual_tts_audio_packs` SQLite table, `POST /api/center/audio-pack-verify` (`400`/`404` validation), and `GET /api/center/:centerId/audio-packs` in `Aasha-AI/server/server.js`.
+- Added interactive offline-queued Multilingual TTS Audio Pack Verifier card (`renderAudioPackVerifyCard`, `flushOfflineAudioPackQueue`, `attachAudioPackVerifyHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added unit (`tests/test_g156_audio_pack_verifier.py`) and live HTTP/DOM (`tests/test_g156_audio_pack_http.mjs`) tests (`594/594` Python tests across `159` suites, `97/97` Visual Contract, `14/14` Live HTTP).

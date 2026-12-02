@@ -395,3 +395,8 @@
 - Python Unit Tests: `592/592` PASS across `158` suites (`test_g155_resilience_e2e_certifier.py` `2/2` OK).
 - Live HTTP & DOM Offline Queue: `G155_RESILIENCE_E2E_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
 - Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.
+
+## [G156] Verification — Multilingual Hindi/English/Regional Audio & TTS Offline Pack Manifest Verifier
+- Python Unit Tests: `594/594` PASS across `159` suites (`test_g156_audio_pack_verifier.py` `2/2` OK).
+- Live HTTP & DOM Offline Queue: `G156_AUDIO_PACK_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
+- Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.

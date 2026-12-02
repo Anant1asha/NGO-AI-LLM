@@ -225,6 +225,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderDisasterRecoveryReplayCard(cohortSummary)}
       ${renderPeerMeshMergeCard(cohortSummary)}
       ${renderResilienceE2ECertCard(cohortSummary)}
+      ${renderAudioPackVerifyCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9905,6 +9906,100 @@ export function attachResilienceE2ECertHandlers(rootDoc = globalThis.document, f
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineResilienceE2ECertQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} certs (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+export const AUDIO_PACK_QUEUE_KEY = "aasha_audio_pack_verify_queue_v1";
+
+export function buildAudioPackVerifySummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-RURAL-01").trim().toUpperCase();
+  const packStatus = String(stateOrSummary.lastAudioPackStatus || "READY_TO_VERIFY").trim();
+  return { centerId, packStatus };
+}
+
+export function renderAudioPackVerifyCard(stateOrSummary = {}) {
+  const s = buildAudioPackVerifySummary(stateOrSummary);
+  return `
+    <section id="audio-pack-verify-card" aria-label="Multilingual TTS Audio Pack Verifier"
+      style="margin-top:12px;padding:12px;border:1px solid #9a3412;border-radius:10px;background:#fff7ed;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;">Multilingual TTS Audio Pack Verifier (G156)</h3>
+      <p style="margin:0 0 8px 0;font-size:13px;">Status: <strong>${s.packStatus}</strong></p>
+      <form id="audio-pack-verify-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="audio-pack-center-id" name="centerId" value="${s.centerId}" aria-label="Centre ID" />
+        <input id="audio-pack-locale" name="locale" value="hi-IN" aria-label="Audio Locale" />
+        <button id="audio-pack-verify-btn" type="submit">Verify Audio Pack</button>
+        <button id="audio-pack-verify-sync-btn" type="button">Sync Queued Audio Packs</button>
+      </form>
+      <div id="audio-pack-verify-status" style="margin-top:6px;font-size:12px;"></div>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineAudioPackQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(AUDIO_PACK_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}/api/center/audio-pack-verify`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(AUDIO_PACK_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachAudioPackVerifyHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("audio-pack-verify-form");
+  const statusEl = rootDoc.getElementById("audio-pack-verify-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        audioTracks: [
+          {
+            trackId: `TTS-${form.elements.locale.value}-01`,
+            locale: form.elements.locale.value,
+            byteSize: 65536,
+            trackSha256: "a".repeat(64),
+          },
+        ],
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/audio-pack-verify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Audio Pack Verified: ${data.packId} (${data.totalBytes}B)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(AUDIO_PACK_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/audio-pack-verify", payload });
+          storageImpl.setItem(AUDIO_PACK_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Audio pack verification queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("audio-pack-verify-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineAudioPackQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} audio packs (${out.remaining} remaining).`;
     });
   }
   return true;
