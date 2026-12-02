@@ -857,3 +857,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `wal_recovery_checkpoints` SQLite table and `POST /api/center/wal-recovery-checkpoint` (running `PRAGMA wal_checkpoint(PASSIVE)` with `400` validation) + `GET /api/center/:centerId/wal-recovery-checkpoints` in `Aasha-AI/server/server.js`.
 - Added interactive `renderWalRecoveryCard`, `flushOfflineWalRecoveryQueue` (`aasha_wal_recovery_queue`), and `attachWalRecoveryHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Verified `584/584` Python unit tests across `154` suites, `97/97` Visual Contract, `14/14` Live HTTP, and `G151_WAL_RECOVERY_HTTP_PASS`.
+
+## [G152] USB / SD-Card Offline Backup Snapshot & Checksum Verifier
+- Added `src/aasha/orchestrator/g152_usb_snapshot_verifier.py` chaining G151 WAL checkpoints with SHA-256 snapshot manifests and tamper/zero-byte/stale-checkpoint guards.
+- Added `usb_sd_backup_snapshots` SQLite table, `POST /api/center/usb-backup-snapshot` (`400`/`404` validation), and `GET /api/center/:centerId/usb-backup-snapshots` in `Aasha-AI/server/server.js`.
+- Added interactive offline-queued USB/SD Backup Snapshot Verifier card (`renderUsbSnapshotCard`, `flushOfflineUsbSnapshotQueue`, `attachUsbSnapshotHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added unit (`tests/test_g152_usb_snapshot_verifier.py`) and live HTTP/DOM (`tests/test_g152_usb_snapshot_http.mjs`) tests (`586/586` Python tests across `155` suites, `97/97` Visual Contract, `14/14` Live HTTP).

@@ -7346,6 +7346,99 @@ export function buildServer() {
     return { status: 'ok', centerId, count: checkpoints.length, checkpoints };
   });
 
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS usb_sd_backup_snapshots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      snapshot_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      recovery_checkpoint_sha256 TEXT NOT NULL,
+      raw_bytes INTEGER NOT NULL,
+      compressed_bytes INTEGER NOT NULL,
+      snapshot_gzip_b64 TEXT NOT NULL,
+      snapshot_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/usb-backup-snapshot', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const studentCount = Number(body.studentCount ?? 0);
+
+    if (!centerId || !Number.isInteger(studentCount) || studentCount < 0) {
+      return reply.code(400).send({ error: 'INVALID_USB_SNAPSHOT_INPUT' });
+    }
+
+    const r151 = db.prepare(`
+      SELECT recovery_checkpoint_sha256 AS sha, wal_frames_checkpointed AS frames
+      FROM wal_recovery_checkpoints
+      WHERE center_id = ? ORDER BY id DESC LIMIT 1
+    `).get(centerId);
+
+    if (!r151) {
+      return reply.code(404).send({ error: 'WAL_RECOVERY_CHECKPOINT_NOT_FOUND', centerId });
+    }
+
+    const statePayload = {
+      center_id: centerId,
+      recovery_checkpoint_sha256: r151.sha,
+      wal_frames_checkpointed: Number(r151.frames),
+      student_count: studentCount,
+    };
+    const rawBuf = Buffer.from(JSON.stringify(statePayload), 'utf-8');
+    const compressedBuf = zlib.gzipSync(rawBuf);
+    const snapshotGzipB64 = compressedBuf.toString('base64');
+    const snapshotId = `USBSNP-${centerId}-${compressedBuf.length}B`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      compressed_bytes: compressedBuf.length,
+      offline_only: true,
+      raw_bytes: rawBuf.length,
+      recovery_checkpoint_sha256: r151.sha,
+      schema_version: 'aasha.usb.backup.snapshot.v1',
+      snapshot_gzip_b64: snapshotGzipB64,
+      snapshot_id: snapshotId,
+      zero_external_urls: true,
+    });
+    const snapshotSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO usb_sd_backup_snapshots
+        (snapshot_id, center_id, recovery_checkpoint_sha256, raw_bytes, compressed_bytes, snapshot_gzip_b64, snapshot_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(snapshotId, centerId, r151.sha, rawBuf.length, compressedBuf.length, snapshotGzipB64, snapshotSha256, createdAt);
+
+    return {
+      status: 'ok',
+      snapshotId,
+      centerId,
+      recoveryCheckpointSha256: r151.sha,
+      rawBytes: rawBuf.length,
+      compressedBytes: compressedBuf.length,
+      snapshotGzipB64,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      snapshot_sha256: snapshotSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/usb-backup-snapshots', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const snapshots = db.prepare(`
+      SELECT snapshot_id AS snapshotId, center_id AS centerId,
+             recovery_checkpoint_sha256 AS recoveryCheckpointSha256,
+             raw_bytes AS rawBytes, compressed_bytes AS compressedBytes,
+             snapshot_gzip_b64 AS snapshotGzipB64,
+             snapshot_sha256 AS snapshotSha256, created_at AS createdAt
+      FROM usb_sd_backup_snapshots WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: snapshots.length, snapshots };
+  });
+
   return app;
 
 

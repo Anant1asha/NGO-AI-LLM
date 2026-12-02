@@ -375,3 +375,8 @@
 - Python unit tests: `584/584` passed across `154` suites (`test_g151_wal_recovery_checkpoint.py` `2/2` OK).
 - Live Fastify HTTP + interactive DOM offline-queue tests: `G151_WAL_RECOVERY_HTTP_PASS` (`400` guard, WAL checkpoint, GET, offline queue fallback & flush).
 - Visual Contract: `97/97` assertions passed; Live HTTP integration: `14/14` passed; Secret scan: `0` secrets; Max HTML5 bundle: `6737167` bytes (`<= 20 MiB`).
+
+## [G152] Verification — USB / SD-Card Offline Backup Snapshot Verifier
+- Python Unit Tests: `586/586` PASS across `155` suites (`test_g152_usb_snapshot_verifier.py` `2/2` OK).
+- Live HTTP & DOM Offline Queue: `G152_USB_SNAPSHOT_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
+- Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.

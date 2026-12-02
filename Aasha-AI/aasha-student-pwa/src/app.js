@@ -221,6 +221,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderFieldSignoffCard(cohortSummary)}
       ${renderFieldRolloutCard(cohortSummary)}
       ${renderWalRecoveryCard(cohortSummary)}
+      ${renderUsbSnapshotCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9536,6 +9537,102 @@ export function attachWalRecoveryHandlers(rootDoc = globalThis.document, fetchIm
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineWalRecoveryQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} WAL checkpoints (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+const USB_SNAPSHOT_QUEUE_KEY = "aasha_usb_snapshot_queue";
+
+export function buildUsbSnapshotSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-22").trim().toUpperCase();
+  const studentCount = Math.max(0, Number(stateOrSummary.studentCount ?? 42));
+  return {
+    ok: true,
+    centerId,
+    studentCount,
+    offlineOnly: true,
+    zeroExternalUrls: true,
+  };
+}
+
+export function renderUsbSnapshotCard(stateOrSummary = {}) {
+  const s = buildUsbSnapshotSummary(stateOrSummary);
+  return `
+    <section id="usb-backup-snapshot-card" aria-label="USB/SD-Card Backup Snapshot"
+             style="padding:14px;border-radius:14px;background:#eff6ff;border:1px solid #3b82f6;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#1e3a8a;">💽 USB/SD बैकअप स्नैपशॉट / USB/SD Backup Snapshot (G152)</h3>
+      </header>
+      <form id="usb-backup-snapshot-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="centerId" value="${s.centerId}" aria-label="Center ID" required />
+        <input name="studentCount" type="number" min="0" value="${s.studentCount}" aria-label="Student Count" required />
+        <button type="submit">Export Backup Snapshot</button>
+        <button id="usb-backup-snapshot-sync-btn" type="button">Sync Offline Snapshots</button>
+      </form>
+      <p id="usb-backup-snapshot-status" style="margin:8px 0 0;font-size:0.86rem;color:#1e40af;">
+        Centre: <strong>${s.centerId}</strong> • Offline Gzip Disaster-Recovery Snapshot
+      </p>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineUsbSnapshotQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(USB_SNAPSHOT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}${item.endpoint}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(USB_SNAPSHOT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachUsbSnapshotHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("usb-backup-snapshot-form");
+  const statusEl = rootDoc.getElementById("usb-backup-snapshot-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        studentCount: Number(form.elements.studentCount.value),
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/usb-backup-snapshot`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Snapshot Saved: ${data.snapshotId} (${data.compressedBytes}B)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(USB_SNAPSHOT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/usb-backup-snapshot", payload });
+          storageImpl.setItem(USB_SNAPSHOT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "USB backup snapshot queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("usb-backup-snapshot-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineUsbSnapshotQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} snapshots (${out.remaining} remaining).`;
     });
   }
   return true;
