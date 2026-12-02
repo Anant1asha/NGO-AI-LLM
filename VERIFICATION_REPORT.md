@@ -400,3 +400,8 @@
 - Python Unit Tests: `594/594` PASS across `159` suites (`test_g156_audio_pack_verifier.py` `2/2` OK).
 - Live HTTP & DOM Offline Queue: `G156_AUDIO_PACK_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
 - Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.
+
+## [CORE-BLUEPRINT] Verification — Offline Gate, Tier 1/2/3 Assembler & Playable QA
+- Core Blueprint Tests: `test_core_blueprint_ecosystem.py` `3/3` OK; total Python unit tests `597/597` PASS across `160` suites.
+- `node scripts/verify-gate.mjs HITL_REVIEW_QUEUE/NCERT-G09-BIO-HEART-3D_Arena.html`: PASS (`<= 20 MiB`, `0` external URLs, Blob-URL hydration, WebGL2 cleanup guardrails, Playable QA smoke OK).
+- Visual Contract & Live HTTP: `97/97` PASS, `14/14` PASS, `0` secrets.

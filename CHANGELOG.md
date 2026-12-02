@@ -887,3 +887,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `multilingual_tts_audio_packs` SQLite table, `POST /api/center/audio-pack-verify` (`400`/`404` validation), and `GET /api/center/:centerId/audio-packs` in `Aasha-AI/server/server.js`.
 - Added interactive offline-queued Multilingual TTS Audio Pack Verifier card (`renderAudioPackVerifyCard`, `flushOfflineAudioPackQueue`, `attachAudioPackVerifyHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added unit (`tests/test_g156_audio_pack_verifier.py`) and live HTTP/DOM (`tests/test_g156_audio_pack_http.mjs`) tests (`594/594` Python tests across `159` suites, `97/97` Visual Contract, `14/14` Live HTTP).
+
+## [CORE-BLUEPRINT] 20 MiB Offline Gate, Asset Vault Packer, Tier 1/2/3 Assembler, Playable QA & Colab Loop
+- Added `scripts/verify-gate.mjs` enforcing `<= 20,971,520` bytes, zero external HTTP/HTTPS URLs, Blob-URL hydration, WebGL2 `geometry.dispose()`/`material.dispose()`/`ImageBitmap.close()`, and embedded `__AASHA_QA_HARNESS__` smoke execution.
+- Added `AashaAssetVaultPacker`, `atomic_state_store.py`, Reuse-First Tier 1/2/3 `design_agent.py`, `learn_arena_assembler.py`, `playable_qa_agent.py` (System 1 reflex + `sequence` macro + System 2 planner), and `aasha_colab_v2_runner.py` with auto-downsampling and `HITL_REVIEW_QUEUE/` staging.
+- Sanitized all 14 existing PixiJS Arena HTML files/templates to eliminate `files.pixijs.download` external CDN references.

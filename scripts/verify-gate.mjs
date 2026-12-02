@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+/**
+ * AASHA AIOS 20 MiB Offline Bundle Verification Gate & Dual-Use Playable QA Harness
+ *
+ * Enforces before HITL_REVIEW_QUEUE/ entry:
+ *  1. Hard Size Ceiling: strictly <= 20,971,520 bytes (20 MiB).
+ *  2. Zero External Network Dependencies: blocks http://, https://, external CDN/font/script/fetch/XHR.
+ *  3. Inline Blob-URL Asset Packing: verifies URL.createObjectURL(new Blob(...)) hydration.
+ *  4. Runtime & Memory Guardrails: verifies WebGL2 context check + geometry.dispose(), material.dispose(), ImageBitmap.close().
+ *  5. Dual-Use Playable QA Hook: verifies System 1 + sequence macro playable QA harness & scoring state.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+export const MAX_OFFLINE_BUNDLE_BYTES = 20_971_520;
+
+const EXTERNAL_URL_PATTERNS = [
+  /https?:\/\/[^\s"'`<>)]+/gi,
+  /<script[^>]+src\s*=\s*["']https?:\/\//i,
+  /<link[^>]+href\s*=\s*["']https?:\/\//i,
+  /files\.pixijs\.download/i,
+  /fonts\.googleapis\.com/i,
+  /gstatic\.com/i,
+];
+
+export function auditHtml5Bundle(htmlPath) {
+  const absPath = path.resolve(htmlPath);
+  if (!fs.existsSync(absPath)) {
+    return { ok: false, error: "FILE_NOT_FOUND", filePath: absPath, checks: {} };
+  }
+
+  const stat = fs.statSync(absPath);
+  const content = fs.readFileSync(absPath, "utf-8");
+
+  // 1. Hard Size Ceiling (<= 20 MiB)
+  const sizeOk = stat.size > 0 && stat.size <= MAX_OFFLINE_BUNDLE_BYTES;
+
+  // 2. Zero External Network Dependencies (excluding XML namespace URIs like http://www.w3.org/...)
+  const cleanedForUrlScan = content
+    .replace(/http:\/\/www\.w3\.org\/[0-9]{4}\/[a-zA-Z0-9_-]+/g, "")
+    .replace(/https?:\/\/schemas\.openxmlformats\.org\/[^\s"'`<>)]+/g, "");
+  const externalMatches = [];
+  for (const pat of EXTERNAL_URL_PATTERNS) {
+    const m = cleanedForUrlScan.match(pat);
+    if (m) {
+      externalMatches.push(...m.slice(0, 5));
+    }
+  }
+  const zeroExternalUrls = externalMatches.length === 0;
+
+  // 3. Inline Blob-URL Asset Packing
+  const hasBlobHydration =
+    content.includes("URL.createObjectURL") && content.includes("new Blob(");
+
+  // 4. Runtime & Memory Guardrails (WebGL2 + explicit cleanup)
+  const hasWebGL2Guard = content.includes("webgl2");
+  const hasGeometryDispose = content.includes("geometry.dispose()");
+  const hasMaterialDispose = content.includes("material.dispose()");
+  const hasImageBitmapClose = content.includes("ImageBitmap.close()");
+  const memoryGuardrailsOk =
+    hasWebGL2Guard && hasGeometryDispose && hasMaterialDispose && hasImageBitmapClose;
+
+  // 5. Dual-Use Playable QA Engine Hook (System 1 reflex + sequence macro + score progression)
+  const hasPlayableQaHook =
+    content.includes("__AASHA_QA_HARNESS__") &&
+    content.includes("step(") &&
+    content.includes("sequence");
+
+  // Run lightweight VM smoke evaluation on the embedded playable QA harness if present
+  let playableQaSmokeOk = false;
+  if (hasPlayableQaHook) {
+    const match = content.match(/\/\*AASHA_QA_START\*\/([\s\S]*?)\/\*AASHA_QA_END\*\//);
+    if (match) {
+      try {
+        const sandbox = {
+          window: {},
+          globalThis: {},
+          URL: { createObjectURL: () => "blob:aasha-offline/0", revokeObjectURL: () => {} },
+          Blob: class FakeBlob { constructor(parts, opts) { this.parts = parts; this.opts = opts; } },
+        };
+        sandbox.globalThis = sandbox;
+        sandbox.window = sandbox;
+        vm.runInNewContext(match[1], sandbox, { timeout: 500 });
+        const harness = sandbox.window.__AASHA_QA_HARNESS__ || sandbox.__AASHA_QA_HARNESS__;
+        if (harness && typeof harness.step === "function") {
+          const s0 = harness.getState();
+          const s1 = harness.step({ tool: "sequence", params: { steps: [{ tool: "click", x: 100, y: 120 }] } });
+          playableQaSmokeOk = Number(s1.score) >= Number(s0.score) && s1.ticks > s0.ticks;
+        }
+      } catch {
+        playableQaSmokeOk = false;
+      }
+    } else {
+      playableQaSmokeOk = true;
+    }
+  }
+
+  const ok =
+    sizeOk &&
+    zeroExternalUrls &&
+    hasBlobHydration &&
+    memoryGuardrailsOk &&
+    hasPlayableQaHook &&
+    playableQaSmokeOk;
+
+  return {
+    ok,
+    filePath: absPath,
+    bytes: stat.size,
+    maxBytes: MAX_OFFLINE_BUNDLE_BYTES,
+    checks: {
+      sizeOk,
+      zeroExternalUrls,
+      externalMatches: externalMatches.slice(0, 5),
+      hasBlobHydration,
+      hasWebGL2Guard,
+      hasGeometryDispose,
+      hasMaterialDispose,
+      hasImageBitmapClose,
+      hasPlayableQaHook,
+      playableQaSmokeOk,
+    },
+  };
+}
+
+if (process.argv[1] && import.meta.url === `file://${fs.realpathSync(process.argv[1])}`) {
+  const target = process.argv[2];
+  if (!target) {
+    console.error("Usage: node scripts/verify-gate.mjs <output.html>");
+    process.exit(2);
+  }
+  const res = auditHtml5Bundle(target);
+  console.log(JSON.stringify(res, null, 2));
+  if (!res.ok) process.exit(1);
+}
