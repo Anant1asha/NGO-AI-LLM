@@ -1,10 +1,7 @@
 """
 Reuse-First Design Agent (Nursery–Class 12)
-Maps textbook chapter concepts and bilingual (Hindi/English) Q&A to the
-3-Tier Reuse-First Simulation & 3D Architecture + K-12 NEP 2020 Stage Matrix:
-  - Tier 1: Open-Source Repos (GCompris, Sugarizer, JSXGraph, CircuitJS, Matter.js)
-  - Tier 2: Standalone PhET Interactive Simulations (HTML5 single-file + AASHA hooks)
-  - Tier 3: Custom 3D / WebGL2 (Three.js + Draco GLB + WebAudio + self-hosted Draco WASM)
+Maps textbook chapter concepts, NCERT/NEP 2020 full-chapter study material,
+and bilingual (Hindi/English) competency Q&A to the 3-Tier Simulation & 3D Architecture.
 """
 from __future__ import annotations
 
@@ -15,6 +12,7 @@ from aasha.orchestrator.k12_curriculum_matrix import (
     generate_k12_bilingual_qa,
     resolve_nep_stage,
 )
+from aasha.orchestrator.ncert_curriculum_scraper_bank import get_ncert_chapter_material
 
 TIER_ENGINE_CATALOG: Dict[str, Dict[str, Any]] = {
     "TIER_1_OSS_REPO": {
@@ -82,8 +80,9 @@ def build_chapter_design_spec(
 ) -> Dict[str, Any]:
     selection = select_simulation_tier(subject, grade, topic)
     qa_items = bilingual_qa or generate_k12_bilingual_qa(subject, grade, topic)
+    ncert_material = get_ncert_chapter_material(chapter_id, subject, grade, topic)
     return {
-        "schema_version": "aasha.chapter.design.v2",
+        "schema_version": "aasha.chapter.design.v3",
         "chapter_id": str(chapter_id).strip().upper(),
         "subject": selection["subject"],
         "grade": selection["grade"],
@@ -92,6 +91,7 @@ def build_chapter_design_spec(
         "topic": str(topic).strip(),
         "tier": selection["tier"],
         "engine": selection["engine"],
+        "ncert_material": ncert_material,
         "bilingual_qa": qa_items,
         "scratchpad_enabled": True,
         "bilingual_toggle": ["en", "hi"],

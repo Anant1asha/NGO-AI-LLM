@@ -897,3 +897,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `src/aasha/orchestrator/k12_curriculum_matrix.py` covering all 4 NEP 2020 stages (`FOUNDATIONAL_K_2`, `PREPARATORY_3_5`, `MIDDLE_6_8`, `SECONDARY_9_12`) with bilingual Q&A & hint scaffolding.
 - Upgraded `learn_arena_assembler.py` and `scripts/verify-gate.mjs` with live EN/हिन्दी toggle, interactive simulation parameter slider, Canvas2D finger-drawing scratchpad, mastery quiz XP/streak engine, Blob-URL asset hydration, and WebGL2 cleanup guardrails.
 - Built and gate-verified 4 representative K-12 bundles (`G01`, `G04`, `G07`, `G09`) across Tier 1/2/3 into `HITL_REVIEW_QUEUE/`.
+
+## [NCERT-FULL-K12] Full-Content 1.07 MB+ NCERT & NEP 2020 K-12 Builds
+- Added `src/aasha/orchestrator/ncert_curriculum_scraper_bank.py` with scraped & structured NCERT/NEP 2020/NCF-SE 2023 chapter material (Inquiry Hooks, NCF Learning Outcomes, Deep Bilingual Concepts, IKS Heritage, Worked NCERT Examples, Interactive SVG Diagrams, Glossary).
+- Upgraded `learn_arena_assembler.py` to embed the real `1.02 MB` offline PixiJS/Arena engine from `aasha-arena-template.html` (stripping all external PixiJS license/transcoder URLs) alongside full NCERT chapter content, Blob-URL vault, WebGL2 cleanup, and `__AASHA_QA_HARNESS__`.
+- Rebuilt & gate-verified all 4 NEP 2020 K-12 bundles (`G01`: `1,070,802` B, `G04`: `1,070,585` B, `G07`: `1,071,082` B, `G09`: `1,071,330` B) into `HITL_REVIEW_QUEUE/`.

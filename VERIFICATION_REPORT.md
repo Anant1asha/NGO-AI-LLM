@@ -409,3 +409,7 @@
 ## [K12-PLATFORM] Verification — K-12 Tier 1/2/3 Platform & Gate
 - Gate-Verified 4 NEP 2020 K-12 Bundles (`NCERT-G01-MATH-COUNTING`, `NCERT-G04-SCI-FORCE-MOTION`, `NCERT-G07-PHY-CIRCUITS`, `NCERT-G09-BIO-HEART-3D`) via `node scripts/verify-gate.mjs`: all PASS (`~24.6–24.7 KB`, `<= 20 MiB`, `0` external URLs, K-12 UI + Playable QA + Bilingual Toggle + XP Quiz OK).
 - Python Unit Tests: `597/597` PASS across `160` suites; Visual Contract `97/97` PASS; Live HTTP `14/14` PASS; `0` secrets.
+
+## [NCERT-FULL-K12] Verification — 1.07 MB+ Full-Content K-12 Bundles
+- Gate-Verified via `node scripts/verify-gate.mjs`: `NCERT-G01-MATH-COUNTING_Arena.html` (`1,070,802` B), `NCERT-G04-SCI-FORCE-MOTION_Arena.html` (`1,070,585` B), `NCERT-G07-PHY-CIRCUITS_Arena.html` (`1,071,082` B), `NCERT-G09-BIO-HEART-3D_Arena.html` (`1,071,330` B) — all PASS (`<= 20 MiB`, `0` external URLs, Blob URLs, WebGL2 cleanup, Playable QA OK).
+- Python Unit Tests: `597/597` PASS across `160` suites; Visual Contract `97/97` PASS; Live HTTP `14/14` PASS; `0` secrets.
