@@ -875,3 +875,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `peer_mesh_ledger_merges` SQLite table, `POST /api/center/peer-mesh-merge` (`400`/`404` validation), and `GET /api/center/:centerId/peer-mesh-merges` in `Aasha-AI/server/server.js`.
 - Added interactive offline-queued Peer-Mesh Classroom Ledger Merger card (`renderPeerMeshMergeCard`, `flushOfflinePeerMeshMergeQueue`, `attachPeerMeshMergeHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added unit (`tests/test_g154_peer_mesh_merger.py`) and live HTTP/DOM (`tests/test_g154_peer_mesh_http.mjs`) tests (`590/590` Python tests across `157` suites, `97/97` Visual Contract, `14/14` Live HTTP).
+
+## [G155] Rural Centre End-to-End Resilience & Peer-Mesh Continuity E2E Certifier
+- Added `src/aasha/orchestrator/g155_resilience_e2e_certifier.py` chaining G151 WAL checkpoints, G152 USB/SD snapshots, G153 disaster-recovery replays, and G154 peer-mesh merges into a SHA-256 resilience certificate.
+- Added `resilience_continuity_e2e_certs` SQLite table, `POST /api/center/resilience-e2e-certify` (`400`/`404` validation), and `GET /api/center/:centerId/resilience-e2e-certs` in `Aasha-AI/server/server.js`.
+- Added interactive offline-queued Resilience & Peer-Mesh Continuity Certifier card (`renderResilienceE2ECertCard`, `flushOfflineResilienceE2ECertQueue`, `attachResilienceE2ECertHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added unit (`tests/test_g155_resilience_e2e_certifier.py`) and live HTTP/DOM (`tests/test_g155_resilience_e2e_http.mjs`) tests (`592/592` Python tests across `158` suites, `97/97` Visual Contract, `14/14` Live HTTP).

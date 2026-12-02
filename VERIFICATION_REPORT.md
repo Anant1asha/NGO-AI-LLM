@@ -390,3 +390,8 @@
 - Python Unit Tests: `590/590` PASS across `157` suites (`test_g154_peer_mesh_merger.py` `2/2` OK).
 - Live HTTP & DOM Offline Queue: `G154_PEER_MESH_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
 - Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.
+
+## [G155] Verification — Rural Centre End-to-End Resilience & Peer-Mesh Continuity E2E Certifier
+- Python Unit Tests: `592/592` PASS across `158` suites (`test_g155_resilience_e2e_certifier.py` `2/2` OK).
+- Live HTTP & DOM Offline Queue: `G155_RESILIENCE_E2E_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
+- Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.

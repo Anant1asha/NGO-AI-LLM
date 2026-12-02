@@ -224,6 +224,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderUsbSnapshotCard(cohortSummary)}
       ${renderDisasterRecoveryReplayCard(cohortSummary)}
       ${renderPeerMeshMergeCard(cohortSummary)}
+      ${renderResilienceE2ECertCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9821,6 +9822,89 @@ export function attachPeerMeshMergeHandlers(rootDoc = globalThis.document, fetch
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflinePeerMeshMergeQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} merges (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+export const RESILIENCE_CERT_QUEUE_KEY = "aasha_resilience_e2e_cert_queue_v1";
+
+export function buildResilienceE2ECertSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-RURAL-01").trim().toUpperCase();
+  const certStatus = String(stateOrSummary.lastResilienceCertStatus || "READY_TO_CERTIFY").trim();
+  return { centerId, certStatus };
+}
+
+export function renderResilienceE2ECertCard(stateOrSummary = {}) {
+  const s = buildResilienceE2ECertSummary(stateOrSummary);
+  return `
+    <section id="resilience-e2e-cert-card" aria-label="Resilience & Peer-Mesh Continuity Certifier"
+      style="margin-top:12px;padding:12px;border:1px solid #4c1d95;border-radius:10px;background:#f5f3ff;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;">Resilience &amp; Peer-Mesh Continuity E2E Certifier (G155)</h3>
+      <p style="margin:0 0 8px 0;font-size:13px;">Status: <strong>${s.certStatus}</strong></p>
+      <form id="resilience-e2e-cert-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="resilience-e2e-center-id" name="centerId" value="${s.centerId}" aria-label="Centre ID" />
+        <button id="resilience-e2e-cert-btn" type="submit">Certify E2E Resilience</button>
+        <button id="resilience-e2e-cert-sync-btn" type="button">Sync Queued Certs</button>
+      </form>
+      <div id="resilience-e2e-cert-status" style="margin-top:6px;font-size:12px;"></div>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineResilienceE2ECertQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(RESILIENCE_CERT_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}/api/center/resilience-e2e-certify`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(RESILIENCE_CERT_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachResilienceE2ECertHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("resilience-e2e-cert-form");
+  const statusEl = rootDoc.getElementById("resilience-e2e-cert-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = { centerId: form.elements.centerId.value };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/resilience-e2e-certify`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Certified: ${data.certId} (${data.chainContinuityScore}%)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(RESILIENCE_CERT_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/resilience-e2e-certify", payload });
+          storageImpl.setItem(RESILIENCE_CERT_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Resilience E2E certification queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("resilience-e2e-cert-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineResilienceE2ECertQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} certs (${out.remaining} remaining).`;
     });
   }
   return true;
