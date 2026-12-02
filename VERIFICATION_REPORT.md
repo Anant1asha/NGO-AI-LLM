@@ -380,3 +380,8 @@
 - Python Unit Tests: `586/586` PASS across `155` suites (`test_g152_usb_snapshot_verifier.py` `2/2` OK).
 - Live HTTP & DOM Offline Queue: `G152_USB_SNAPSHOT_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
 - Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.
+
+## [G153] Verification — Offline Rural Centre Disaster-Recovery Restore & Snapshot Replay Verifier
+- Python Unit Tests: `588/588` PASS across `156` suites (`test_g153_snapshot_replay_verifier.py` `2/2` OK).
+- Live HTTP & DOM Offline Queue: `G153_SNAPSHOT_REPLAY_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
+- Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.

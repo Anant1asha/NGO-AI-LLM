@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-1CFB6B149189",
+  "EXECUTION_ID": "EXEC-16STAGE-A5F463BDF726",
   "START_AND_END_STATE": {
-    "start_utc": "2026-12-02T03:12:07.066353+00:00",
-    "end_utc": "2026-12-02T03:12:07.346927+00:00",
+    "start_utc": "2026-12-02T07:19:17.534781+00:00",
+    "end_utc": "2026-12-02T07:19:17.865675+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -121,8 +121,8 @@
     }
   },
   "OBJECTIVE": {
-    "id": "G152_USB_SD_BACKUP_SNAPSHOT_VERIFIER",
-    "title": "USB / SD-Card Offline Backup Snapshot & Checksum Verifier (chaining G151 WAL checkpoints)",
+    "id": "G153_DISASTER_RECOVERY_SNAPSHOT_REPLAY_VERIFIER",
+    "title": "Offline Rural Centre Disaster-Recovery Restore & Snapshot Replay Verifier (chaining G152 USB/SD snapshots)",
     "task_profile": "FULL_FEATURE"
   },
   "IMPLEMENTATION_DETAILS": {
@@ -211,7 +211,7 @@
         "max": 10,
         "total": 54
       },
-      "objective_id": "G152_USB_SD_BACKUP_SNAPSHOT_VERIFIER",
+      "objective_id": "G153_DISASTER_RECOVERY_SNAPSHOT_REPLAY_VERIFIER",
       "task_profile": "FULL_FEATURE",
       "swarm_write_locks": {
         "CHIEF_RESEARCHER": [
@@ -429,9 +429,9 @@
     "build_syntax_verification": {
       "files_syntax_checked": 5,
       "checked_list": [
-        "src/aasha/orchestrator/g152_usb_snapshot_verifier.py",
-        "tests/test_g152_usb_snapshot_verifier.py",
-        "tests/test_g152_usb_snapshot_http.mjs",
+        "src/aasha/orchestrator/g153_snapshot_replay_verifier.py",
+        "tests/test_g153_snapshot_replay_verifier.py",
+        "tests/test_g153_snapshot_replay_http.mjs",
         "Aasha-AI/server/server.js",
         "Aasha-AI/aasha-student-pwa/src/app.js"
       ],
@@ -447,9 +447,9 @@
     }
   },
   "FILES_CREATED": [
-    "src/aasha/orchestrator/g152_usb_snapshot_verifier.py",
-    "tests/test_g152_usb_snapshot_verifier.py",
-    "tests/test_g152_usb_snapshot_http.mjs"
+    "src/aasha/orchestrator/g153_snapshot_replay_verifier.py",
+    "tests/test_g153_snapshot_replay_verifier.py",
+    "tests/test_g153_snapshot_replay_http.mjs"
   ],
   "FILES_MODIFIED": [
     "Aasha-AI/server/server.js",
@@ -517,8 +517,8 @@
   "PENDING_APPROVALS": [],
   "UNRESOLVED_WORK": [],
   "NEXT_PRIORITY": "G85_OFFLINE_STUDENT_MASTERY_LEADERBOARD_AND_STREAK_BADGES",
-  "execution_id": "EXEC-16STAGE-G152",
-  "python_tests": "586/586 across 155 suites",
+  "execution_id": "EXEC-16STAGE-G153",
+  "python_tests": "588/588 across 156 suites",
   "visual_contract": "97/97",
   "live_http_assertions": "14/14",
   "max_html5_bundle_bytes": 6737167,

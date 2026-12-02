@@ -222,6 +222,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderFieldRolloutCard(cohortSummary)}
       ${renderWalRecoveryCard(cohortSummary)}
       ${renderUsbSnapshotCard(cohortSummary)}
+      ${renderDisasterRecoveryReplayCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9633,6 +9634,94 @@ export function attachUsbSnapshotHandlers(rootDoc = globalThis.document, fetchIm
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineUsbSnapshotQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} snapshots (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+export const DR_REPLAY_QUEUE_KEY = "aasha_dr_replay_queue_v1";
+
+export function buildDisasterRecoveryReplaySummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-RURAL-01").trim().toUpperCase();
+  const snapshotId = String(stateOrSummary.snapshotId || "USBSNP-CTR-RURAL-01").trim();
+  const replayStatus = String(stateOrSummary.lastReplayStatus || "READY_FOR_REPLAY").trim();
+  return { centerId, snapshotId, replayStatus };
+}
+
+export function renderDisasterRecoveryReplayCard(stateOrSummary = {}) {
+  const s = buildDisasterRecoveryReplaySummary(stateOrSummary);
+  return `
+    <section id="dr-snapshot-replay-card" aria-label="Disaster-Recovery Snapshot Replay"
+      style="margin-top:12px;padding:12px;border:1px solid #1e3a8a;border-radius:10px;background:#eff6ff;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;">Disaster-Recovery Snapshot Replay (G153)</h3>
+      <p style="margin:0 0 8px 0;font-size:13px;">Status: <strong>${s.replayStatus}</strong></p>
+      <form id="dr-snapshot-replay-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="dr-replay-center-id" name="centerId" value="${s.centerId}" aria-label="Centre ID" />
+        <input id="dr-replay-snapshot-id" name="snapshotId" value="${s.snapshotId}" aria-label="Snapshot ID" />
+        <button id="dr-snapshot-replay-btn" type="submit">Verify &amp; Replay Snapshot</button>
+        <button id="dr-snapshot-replay-sync-btn" type="button">Sync Queued Replays</button>
+      </form>
+      <div id="dr-snapshot-replay-status" style="margin-top:6px;font-size:12px;"></div>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflineDisasterRecoveryReplayQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(DR_REPLAY_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}/api/center/disaster-recovery-replay`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(DR_REPLAY_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachDisasterRecoveryReplayHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("dr-snapshot-replay-form");
+  const statusEl = rootDoc.getElementById("dr-snapshot-replay-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        snapshotId: form.elements.snapshotId.value,
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/disaster-recovery-replay`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Replay Verified: ${data.replayId} (${data.replayStatus})`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(DR_REPLAY_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/disaster-recovery-replay", payload });
+          storageImpl.setItem(DR_REPLAY_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Disaster-recovery replay queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("dr-snapshot-replay-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflineDisasterRecoveryReplayQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} replays (${out.remaining} remaining).`;
     });
   }
   return true;

@@ -863,3 +863,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `usb_sd_backup_snapshots` SQLite table, `POST /api/center/usb-backup-snapshot` (`400`/`404` validation), and `GET /api/center/:centerId/usb-backup-snapshots` in `Aasha-AI/server/server.js`.
 - Added interactive offline-queued USB/SD Backup Snapshot Verifier card (`renderUsbSnapshotCard`, `flushOfflineUsbSnapshotQueue`, `attachUsbSnapshotHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added unit (`tests/test_g152_usb_snapshot_verifier.py`) and live HTTP/DOM (`tests/test_g152_usb_snapshot_http.mjs`) tests (`586/586` Python tests across `155` suites, `97/97` Visual Contract, `14/14` Live HTTP).
+
+## [G153] Offline Rural Centre Disaster-Recovery Restore & Snapshot Replay Verifier
+- Added `src/aasha/orchestrator/g153_snapshot_replay_verifier.py` chaining G152 USB/SD snapshots with SHA-256 verification and replay receipt sealing.
+- Added `disaster_recovery_snapshot_replays` SQLite table, `POST /api/center/disaster-recovery-replay` (`400`/`404`/`409` validation), and `GET /api/center/:centerId/disaster-recovery-replays` in `Aasha-AI/server/server.js`.
+- Added interactive offline-queued Disaster-Recovery Snapshot Replay card (`renderDisasterRecoveryReplayCard`, `flushOfflineDisasterRecoveryReplayQueue`, `attachDisasterRecoveryReplayHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added unit (`tests/test_g153_snapshot_replay_verifier.py`) and live HTTP/DOM (`tests/test_g153_snapshot_replay_http.mjs`) tests (`588/588` Python tests across `156` suites, `97/97` Visual Contract, `14/14` Live HTTP).

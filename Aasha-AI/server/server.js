@@ -7439,6 +7439,122 @@ export function buildServer() {
     return { status: 'ok', centerId, count: snapshots.length, snapshots };
   });
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS disaster_recovery_snapshot_replays (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      replay_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      snapshot_id TEXT NOT NULL,
+      recovery_checkpoint_sha256 TEXT NOT NULL,
+      replayed_keys_count INTEGER NOT NULL,
+      restored_raw_bytes INTEGER NOT NULL,
+      replay_status TEXT NOT NULL,
+      replay_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/disaster-recovery-replay', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const snapshotId = String(body.snapshotId || '').trim();
+
+    if (!centerId || !snapshotId) {
+      return reply.code(400).send({ error: 'INVALID_DISASTER_RECOVERY_REPLAY_INPUT' });
+    }
+
+    const snap = db.prepare(`
+      SELECT snapshot_id, center_id, recovery_checkpoint_sha256, raw_bytes, compressed_bytes, snapshot_gzip_b64, snapshot_sha256
+      FROM usb_sd_backup_snapshots
+      WHERE snapshot_id = ? AND center_id = ?
+    `).get(snapshotId, centerId);
+
+    if (!snap) {
+      return reply.code(404).send({ error: 'SNAPSHOT_NOT_FOUND', centerId, snapshotId });
+    }
+
+    const canonicalG152 = JSON.stringify({
+      center_id: snap.center_id,
+      compressed_bytes: Number(snap.compressed_bytes),
+      offline_only: true,
+      raw_bytes: Number(snap.raw_bytes),
+      recovery_checkpoint_sha256: snap.recovery_checkpoint_sha256,
+      schema_version: 'aasha.usb.backup.snapshot.v1',
+      snapshot_gzip_b64: snap.snapshot_gzip_b64,
+      snapshot_id: snap.snapshot_id,
+      zero_external_urls: true,
+    });
+    const recomputedSnapSha = crypto.createHash('sha256').update(canonicalG152, 'utf-8').digest('hex');
+    if (recomputedSnapSha !== snap.snapshot_sha256) {
+      return reply.code(409).send({ error: 'SNAPSHOT_CHECKSUM_TAMPERED', snapshotId });
+    }
+
+    let restoredState;
+    let rawBuf;
+    try {
+      const compBuf = Buffer.from(snap.snapshot_gzip_b64, 'base64');
+      rawBuf = zlib.gunzipSync(compBuf);
+      restoredState = JSON.parse(rawBuf.toString('utf-8'));
+    } catch {
+      return reply.code(409).send({ error: 'CORRUPT_SNAPSHOT_ARCHIVE', snapshotId });
+    }
+
+    const replayedKeysCount = Object.keys(restoredState || {}).length;
+    const restoredRawBytes = rawBuf.length;
+    const replayId = `DRRPL-${centerId}-${snapshotId}`;
+    const replayStatus = 'RESTORED_AND_VERIFIED';
+    const createdAt = new Date().toISOString();
+
+    const canonicalReplay = JSON.stringify({
+      center_id: centerId,
+      offline_only: true,
+      recovery_checkpoint_sha256: snap.recovery_checkpoint_sha256,
+      replay_id: replayId,
+      replay_status: replayStatus,
+      replayed_keys_count: replayedKeysCount,
+      restored_raw_bytes: restoredRawBytes,
+      schema_version: 'aasha.disaster.recovery.replay.v1',
+      snapshot_id: snapshotId,
+      zero_external_urls: true,
+    });
+    const replaySha256 = crypto.createHash('sha256').update(canonicalReplay, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO disaster_recovery_snapshot_replays
+        (replay_id, center_id, snapshot_id, recovery_checkpoint_sha256, replayed_keys_count, restored_raw_bytes, replay_status, replay_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(replayId, centerId, snapshotId, snap.recovery_checkpoint_sha256, replayedKeysCount, restoredRawBytes, replayStatus, replaySha256, createdAt);
+
+    return {
+      status: 'ok',
+      replayId,
+      centerId,
+      snapshotId,
+      recoveryCheckpointSha256: snap.recovery_checkpoint_sha256,
+      replayedKeysCount,
+      restoredRawBytes,
+      replayStatus,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      replay_sha256: replaySha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/disaster-recovery-replays', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const replays = db.prepare(`
+      SELECT replay_id AS replayId, center_id AS centerId, snapshot_id AS snapshotId,
+             recovery_checkpoint_sha256 AS recoveryCheckpointSha256,
+             replayed_keys_count AS replayedKeysCount,
+             restored_raw_bytes AS restoredRawBytes,
+             replay_status AS replayStatus,
+             replay_sha256 AS replaySha256, created_at AS createdAt
+      FROM disaster_recovery_snapshot_replays WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: replays.length, replays };
+  });
+
   return app;
 
 
