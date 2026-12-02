@@ -1,5 +1,5 @@
 """
-Reuse-First Design Agent (Nursery–Class 12)
+Reuse-First Design Agent (Nursery-Class 12)
 Maps textbook chapter concepts, NCERT/NEP 2020 full-chapter study material,
 and bilingual (Hindi/English) competency Q&A to the 3-Tier Simulation & 3D Architecture.
 """
@@ -39,7 +39,7 @@ def select_simulation_tier(subject: str, grade: int, topic: str) -> Dict[str, An
     g = int(grade)
     nep_stage = resolve_nep_stage(g)
 
-    if any(k in top for k in ("anatomy", "cell", "molecule", "molecular", "solar system", "astronomy", "3d", "heart")):
+    if any(k in top for k in ("anatomy", "cell", "molecule", "molecular", "solar system", "astronomy", "3d", "heart", "bonding", "electrostatic", "gauss")):
         tier = "TIER_3_THREEJS_DRACO"
         engine = "Three.js + Draco-GLB + WebAudio"
     elif g >= 6 and any(k in top for k in ("states of matter", "phet", "ohms", "circuit construction", "wave", "atom")):
@@ -51,7 +51,7 @@ def select_simulation_tier(subject: str, grade: int, topic: str) -> Dict[str, An
     elif any(k in top for k in ("force", "motion", "gravity", "physics", "friction", "pendulum")):
         tier = "TIER_1_OSS_REPO"
         engine = "Matter.js"
-    elif subj in ("math", "mathematics") or any(k in top for k in ("fraction", "geometry", "polynomial", "graph", "counting")):
+    elif subj in ("math", "mathematics") or any(k in top for k in ("fraction", "geometry", "polynomial", "graph", "counting", "comparing")):
         tier = "TIER_1_OSS_REPO"
         engine = "GCompris" if g <= 5 else "JSXGraph"
     else:
@@ -79,7 +79,9 @@ def build_chapter_design_spec(
     bilingual_qa: List[Dict[str, Any]] | None = None,
 ) -> Dict[str, Any]:
     selection = select_simulation_tier(subject, grade, topic)
-    qa_items = bilingual_qa or generate_k12_bilingual_qa(subject, grade, topic)
+    qa_items = bilingual_qa or generate_k12_bilingual_qa(
+        subject, grade, topic, chapter_id=chapter_id
+    )
     ncert_material = get_ncert_chapter_material(chapter_id, subject, grade, topic)
     return {
         "schema_version": "aasha.chapter.design.v3",

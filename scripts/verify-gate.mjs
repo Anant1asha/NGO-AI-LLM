@@ -3,15 +3,17 @@
  * AASHA AIOS 20 MiB Offline Bundle Verification Gate & Dual-Use Playable QA Harness
  *
  * Enforces before HITL_REVIEW_QUEUE/ entry:
- *  1. Hard Size Ceiling: strictly <= 20,971,520 bytes (20 MiB).
+ *  1. Hard Size Ceiling: strictly <= 20,971,520 bytes (20 MiB) for child-delivered .html files.
  *  2. Zero External Network Dependencies: blocks http://, https://, external CDN/font/script/fetch/XHR.
  *  3. Inline Blob-URL Asset Packing: verifies URL.createObjectURL(new Blob(...)) hydration.
  *  4. Runtime & Memory Guardrails: verifies WebGL2 context check + geometry.dispose(), material.dispose(), ImageBitmap.close().
  *  5. K-12 Interactive Platform & Dual-Use Playable QA Hook: verifies bilingual toggle, Canvas2D finger scratchpad,
- *     simulation parameter controls, and System 1 + sequence macro + mastery quiz XP progression.
+ *     chapter-specific simulation canvas, 44x44px touch targets, viewport meta, progressive H1-H4 hints,
+ *     zero leaked "Maths · Class 8 · Ch 11" template headers, and System 1 + sequence macro + mastery quiz XP progression.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 export const MAX_OFFLINE_BUNDLE_BYTES = 20_971_520;
@@ -34,8 +36,9 @@ export function auditHtml5Bundle(htmlPath) {
   const stat = fs.statSync(absPath);
   const content = fs.readFileSync(absPath, "utf-8");
 
-  // 1. Hard Size Ceiling (<= 20 MiB)
+  // 1. Hard Size Ceiling (<= 20 MiB) + Engine Substance Flag
   const sizeOk = stat.size > 0 && stat.size <= MAX_OFFLINE_BUNDLE_BYTES;
+  const hasFullArenaEngine = stat.size >= 500_000;
 
   // 2. Zero External Network Dependencies (excluding XML namespace URIs)
   const cleanedForUrlScan = content
@@ -62,11 +65,26 @@ export function auditHtml5Bundle(htmlPath) {
   const memoryGuardrailsOk =
     hasWebGL2Guard && hasGeometryDispose && hasMaterialDispose && hasImageBitmapClose;
 
-  // 5. K-12 Interactive Platform UI Checks
+  // 5. K-12 Interactive Platform UI & Template-Leakage Checks
   const hasBilingualToggle = content.includes("aasha-lang-toggle");
   const hasFingerScratchpad = content.includes("aasha-finger-scratchpad");
   const hasSimParam = content.includes("aasha-sim-param");
-  const k12PlatformUiOk = hasBilingualToggle && hasFingerScratchpad && hasSimParam;
+  const hasChapterSimCanvas = content.includes("aasha-chapter-sim-canvas");
+  const hasViewportMeta = /<meta[^>]+name=["']viewport["']/i.test(content);
+  const touchTargetsMin44Px =
+    /min-height:\s*44px/i.test(content) && /min-width:\s*44px/i.test(content);
+  const hasProgressiveHints =
+    content.includes("hints_en") && content.includes("m_en");
+  const noTemplateLeakage = !content.includes("Maths · Class 8 · Ch 11");
+  const k12PlatformUiOk =
+    hasBilingualToggle &&
+    hasFingerScratchpad &&
+    hasSimParam &&
+    hasChapterSimCanvas &&
+    hasViewportMeta &&
+    touchTargetsMin44Px &&
+    hasProgressiveHints &&
+    noTemplateLeakage;
 
   // 6. Dual-Use Playable QA Engine Hook (System 1 reflex + sequence macro + mastery quiz + bilingual toggle)
   const hasPlayableQaHook =
@@ -124,6 +142,7 @@ export function auditHtml5Bundle(htmlPath) {
     maxBytes: MAX_OFFLINE_BUNDLE_BYTES,
     checks: {
       sizeOk,
+      hasFullArenaEngine,
       zeroExternalUrls,
       externalMatches: externalMatches.slice(0, 5),
       hasBlobHydration,
@@ -131,6 +150,11 @@ export function auditHtml5Bundle(htmlPath) {
       hasGeometryDispose,
       hasMaterialDispose,
       hasImageBitmapClose,
+      hasChapterSimCanvas,
+      hasViewportMeta,
+      touchTargetsMin44Px,
+      hasProgressiveHints,
+      noTemplateLeakage,
       k12PlatformUiOk,
       hasPlayableQaHook,
       playableQaSmokeOk,
@@ -138,7 +162,7 @@ export function auditHtml5Bundle(htmlPath) {
   };
 }
 
-if (process.argv[1] && import.meta.url === `file://${fs.realpathSync(process.argv[1])}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const target = process.argv[2];
   if (!target) {
     console.error("Usage: node scripts/verify-gate.mjs <output.html>");

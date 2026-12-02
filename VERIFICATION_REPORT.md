@@ -421,3 +421,15 @@
   - `NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html` (1,070,150 bytes, Tier 1 JSXGraph)
   - `NCERT-G11-CHEM-BONDING_Arena.html` (1,070,068 bytes, Tier 3 Three.js + Draco-GLB + WebAudio)
   - `NCERT-G12-PHY-ELECTROSTATICS_Arena.html` (1,070,422 bytes, Tier 3 Three.js + Draco-GLB + WebAudio)
+
+## Split-Brain Reconciliation, Template-Leakage Fix & H1-H4 Chapter Sims
+- **Unit & Integration**: `3/3` `test_core_blueprint_ecosystem.py` PASS; `597/597` Python unit tests across `160` suites PASS; `97/97` Visual Contract assertions PASS; `14/14` Live Fastify HTTP assertions PASS.
+- **All 8 Gate-Verified K-12 Bundles**:
+  - `HITL_REVIEW_QUEUE/NCERT-G01-MATH-COUNT_Arena.html`: 1,079,690 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G04-MATH-FRACTIONS_Arena.html`: 1,081,270 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G06-MATH-FRACTIONS_Arena.html`: 1,080,930 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G07-SCI-ELECTRIC_Arena.html`: 1,083,038 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html`: 1,081,337 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G09-BIO-HEART-3D_Arena.html`: 1,083,882 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G11-CHEM-BONDING_Arena.html`: 1,083,301 bytes (PASS)
+  - `HITL_REVIEW_QUEUE/NCERT-G12-PHY-ELECTROSTATICS_Arena.html`: 1,083,037 bytes (PASS)

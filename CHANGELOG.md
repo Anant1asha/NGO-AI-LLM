@@ -907,3 +907,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Exempted non-child-HTML files (centre USB/SD backup snapshots, centre multilingual TTS/audio packs, cold-boot non-HTML kit files, delta packets) from the 20 MiB (`20,971,520` bytes) size ceiling across `g152_usb_snapshot_verifier.py`, `g153_snapshot_replay_verifier.py`, `g156_audio_pack_verifier.py`, `g147_cold_boot_kit_verifier.py`, and `Aasha-AI/server/server.js`.
 - Expanded `src/aasha/orchestrator/ncert_curriculum_scraper_bank.py` with scraped NCERT/NEP 2020 chapters for Class 6 (`NCERT-G06-MATH-FRACTIONS`), Class 8 (`NCERT-G08-MATH-COMPARING-QUANTITIES`), Class 11 (`NCERT-G11-CHEM-BONDING`), and Class 12 (`NCERT-G12-PHY-ELECTROSTATICS`).
 - Built and gate-verified 4 full-content `1.07 MB` offline HTML5 bundles in `HITL_REVIEW_QUEUE/` (`597/597` Python unit tests across `160` suites, `97/97` Visual Contract assertions, `14/14` Live Fastify HTTP assertions).
+
+## Split-Brain Reconciliation, Template-Leakage Fix & H1-H4 Chapter Sims
+- Fixed Windows CLI (`pathToFileURL`) and added `noTemplateLeakage`, `touchTargetsMin44Px`, `hasViewportMeta`, `hasChapterSimCanvas`, and `hasProgressiveHints` checks in `scripts/verify-gate.mjs`.
+- Added Windows `shutil.copytree` symlink fallback in `tests/test_core_blueprint_ecosystem.py`.
+- Upgraded `k12_curriculum_matrix.py` (`CHAPTER_QA_BANK` with 4-tier `H1->H4` progressive hints & zero-spoiler `m_en`/`m_hi`) and wired `chapter_id` in `design_agent.py`.
+- Upgraded `learn_arena_assembler.py` to replace leaked `Maths · Class 8 · Ch 11` template headers, add live `#aasha-chapter-sim-canvas` simulations, `Hint (H1->H4)` button, and `44x44px` touch targets across all 8 `~1.08 MB` K-12 bundles.

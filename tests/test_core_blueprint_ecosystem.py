@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -41,6 +42,7 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
         spec = build_chapter_design_spec("NCERT-G01-MATH-COUNT", "math", 1, "Counting")
         self.assertEqual(spec["nep_stage"], "FOUNDATIONAL_K_2")
         self.assertGreaterEqual(len(spec["bilingual_qa"]), 2)
+        self.assertEqual(len(spec["bilingual_qa"][0]["hints_en"]), 4)
 
         agent = DualUsePlayableQAAgent()
         act = agent.step({"info": {"description": "Move player", "controls": "ArrowRight Space", "width": 640, "height": 360}})
@@ -58,7 +60,10 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
-            (td_path / "scripts").symlink_to(REPO_ROOT / "scripts")
+            try:
+                (td_path / "scripts").symlink_to(REPO_ROOT / "scripts")
+            except OSError:
+                shutil.copytree(REPO_ROOT / "scripts", td_path / "scripts")
             state_path = td_path / "PC_ANTIGRAVITY_STATE.json"
             atomic_write_state(state_path, {"active_chunk_id": "K12-BUILD"})
 
@@ -76,6 +81,8 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             self.assertEqual(res["tier"], "TIER_3_THREEJS_DRACO")
             self.assertEqual(res["quality"], "medium")
             self.assertTrue(res["gate_report"]["checks"]["k12PlatformUiOk"])
+            self.assertTrue(res["gate_report"]["checks"]["noTemplateLeakage"])
+            self.assertTrue(res["gate_report"]["checks"]["touchTargetsMin44Px"])
             self.assertTrue(res["gate_report"]["checks"]["playableQaSmokeOk"])
             self.assertTrue(Path(res["hitl_bundle"]).exists())
 
