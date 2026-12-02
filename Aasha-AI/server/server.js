@@ -7555,6 +7555,125 @@ export function buildServer() {
     return { status: 'ok', centerId, count: replays.length, replays };
   });
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS peer_mesh_ledger_merges (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      merge_id TEXT NOT NULL UNIQUE,
+      center_id TEXT NOT NULL,
+      replay_id TEXT NOT NULL,
+      replay_sha256 TEXT NOT NULL,
+      merged_device_count INTEGER NOT NULL,
+      conflicts_resolved INTEGER NOT NULL,
+      max_lamport_clock INTEGER NOT NULL,
+      mean_mastery_score REAL NOT NULL,
+      merge_sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/center/peer-mesh-merge', async (request, reply) => {
+    const body = request.body || {};
+    const centerId = String(body.centerId || '').trim().toUpperCase();
+    const replayId = String(body.replayId || '').trim();
+    const peerDevices = Array.isArray(body.peerDevices) ? body.peerDevices : [];
+
+    if (!centerId || !replayId || peerDevices.length === 0) {
+      return reply.code(400).send({ error: 'INVALID_PEER_MESH_MERGE_INPUT' });
+    }
+
+    const replayRow = db.prepare(`
+      SELECT replay_id, replay_sha256 FROM disaster_recovery_snapshot_replays
+      WHERE replay_id = ? AND center_id = ?
+    `).get(replayId, centerId);
+    if (!replayRow) {
+      return reply.code(404).send({ error: 'REPLAY_RECEIPT_NOT_FOUND', centerId, replayId });
+    }
+
+    const mergedMap = new Map();
+    let conflictsResolved = 0;
+    for (const dev of peerDevices) {
+      const did = String((dev && (dev.deviceId || dev.device_id)) || '').trim().toUpperCase();
+      const clock = Number(dev && (dev.lamportClock ?? dev.lamport_clock ?? -1));
+      const modules = Number(dev && (dev.completedModules ?? dev.completed_modules ?? -1));
+      const mastery = Number(dev && (dev.masteryScore ?? dev.mastery_score ?? -1));
+      if (!did || !Number.isInteger(clock) || clock < 0 || !Number.isInteger(modules) || modules < 0 || mastery < 0 || mastery > 100) {
+        return reply.code(400).send({ error: 'INVALID_PEER_DEVICE_RECORD' });
+      }
+      const cand = { deviceId: did, lamportClock: clock, completedModules: modules, masteryScore: Math.round(mastery * 100) / 100 };
+      if (mergedMap.has(did)) {
+        conflictsResolved += 1;
+        const prev = mergedMap.get(did);
+        if (
+          cand.lamportClock > prev.lamportClock ||
+          (cand.lamportClock === prev.lamportClock && cand.completedModules > prev.completedModules) ||
+          (cand.lamportClock === prev.lamportClock && cand.completedModules === prev.completedModules && cand.masteryScore > prev.masteryScore)
+        ) {
+          mergedMap.set(did, cand);
+        }
+      } else {
+        mergedMap.set(did, cand);
+      }
+    }
+
+    const ordered = Array.from(mergedMap.values()).sort((a, b) => a.deviceId.localeCompare(b.deviceId));
+    const maxLamportClock = Math.max(...ordered.map((d) => d.lamportClock));
+    const meanMasteryScore = Math.round((ordered.reduce((s, d) => s + d.masteryScore, 0) / ordered.length) * 100) / 100;
+    const mergeId = `PMM-${centerId}-${ordered.length}D-C${maxLamportClock}`;
+    const createdAt = new Date().toISOString();
+
+    const canonical = JSON.stringify({
+      center_id: centerId,
+      conflicts_resolved: conflictsResolved,
+      max_lamport_clock: maxLamportClock,
+      mean_mastery_score: meanMasteryScore,
+      merge_id: mergeId,
+      merged_device_count: ordered.length,
+      offline_only: true,
+      replay_id: replayId,
+      replay_sha256: replayRow.replay_sha256,
+      schema_version: 'aasha.peer.mesh.merge.v1',
+      zero_external_urls: true,
+    });
+    const mergeSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+
+    db.prepare(`
+      INSERT OR REPLACE INTO peer_mesh_ledger_merges
+        (merge_id, center_id, replay_id, replay_sha256, merged_device_count, conflicts_resolved, max_lamport_clock, mean_mastery_score, merge_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(mergeId, centerId, replayId, replayRow.replay_sha256, ordered.length, conflictsResolved, maxLamportClock, meanMasteryScore, mergeSha256, createdAt);
+
+    return {
+      status: 'ok',
+      mergeId,
+      centerId,
+      replayId,
+      replaySha256: replayRow.replay_sha256,
+      mergedDeviceCount: ordered.length,
+      conflictsResolved,
+      maxLamportClock,
+      meanMasteryScore,
+      offlineOnly: true,
+      zeroExternalUrls: true,
+      merge_sha256: mergeSha256,
+    };
+  });
+
+  app.get('/api/center/:centerId/peer-mesh-merges', async (request) => {
+    const centerId = String(request.params.centerId || '').trim().toUpperCase();
+    const merges = db.prepare(`
+      SELECT merge_id AS mergeId, center_id AS centerId, replay_id AS replayId,
+             replay_sha256 AS replaySha256,
+             merged_device_count AS mergedDeviceCount,
+             conflicts_resolved AS conflictsResolved,
+             max_lamport_clock AS maxLamportClock,
+             mean_mastery_score AS meanMasteryScore,
+             merge_sha256 AS mergeSha256, created_at AS createdAt
+      FROM peer_mesh_ledger_merges WHERE center_id = ?
+      ORDER BY id DESC LIMIT 25
+    `).all(centerId);
+    return { status: 'ok', centerId, count: merges.length, merges };
+  });
+
   return app;
 
 

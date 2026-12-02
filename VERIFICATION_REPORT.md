@@ -385,3 +385,8 @@
 - Python Unit Tests: `588/588` PASS across `156` suites (`test_g153_snapshot_replay_verifier.py` `2/2` OK).
 - Live HTTP & DOM Offline Queue: `G153_SNAPSHOT_REPLAY_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
 - Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.
+
+## [G154] Verification — Multi-Device Rural Classroom Peer-Mesh Ledger Merger
+- Python Unit Tests: `590/590` PASS across `157` suites (`test_g154_peer_mesh_merger.py` `2/2` OK).
+- Live HTTP & DOM Offline Queue: `G154_PEER_MESH_HTTP_PASS`, `14/14` Live HTTP assertions PASS.
+- Visual Contract & Bundle Cap: `97/97` assertions PASS; max child HTML5 bundle `6,737,167` bytes (`<= 20,971,520` bytes); `0` external URLs; `0` secrets.

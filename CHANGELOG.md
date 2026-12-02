@@ -869,3 +869,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `disaster_recovery_snapshot_replays` SQLite table, `POST /api/center/disaster-recovery-replay` (`400`/`404`/`409` validation), and `GET /api/center/:centerId/disaster-recovery-replays` in `Aasha-AI/server/server.js`.
 - Added interactive offline-queued Disaster-Recovery Snapshot Replay card (`renderDisasterRecoveryReplayCard`, `flushOfflineDisasterRecoveryReplayQueue`, `attachDisasterRecoveryReplayHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added unit (`tests/test_g153_snapshot_replay_verifier.py`) and live HTTP/DOM (`tests/test_g153_snapshot_replay_http.mjs`) tests (`588/588` Python tests across `156` suites, `97/97` Visual Contract, `14/14` Live HTTP).
+
+## [G154] Multi-Device Rural Classroom Peer-Mesh Snapshot Sync & Conflict-Free Ledger Merger
+- Added `src/aasha/orchestrator/g154_peer_mesh_merger.py` performing deterministic monotonic LWW/max-register CRDT merges chained to G153 replay receipts.
+- Added `peer_mesh_ledger_merges` SQLite table, `POST /api/center/peer-mesh-merge` (`400`/`404` validation), and `GET /api/center/:centerId/peer-mesh-merges` in `Aasha-AI/server/server.js`.
+- Added interactive offline-queued Peer-Mesh Classroom Ledger Merger card (`renderPeerMeshMergeCard`, `flushOfflinePeerMeshMergeQueue`, `attachPeerMeshMergeHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added unit (`tests/test_g154_peer_mesh_merger.py`) and live HTTP/DOM (`tests/test_g154_peer_mesh_http.mjs`) tests (`590/590` Python tests across `157` suites, `97/97` Visual Contract, `14/14` Live HTTP).

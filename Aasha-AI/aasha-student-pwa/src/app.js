@@ -223,6 +223,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderWalRecoveryCard(cohortSummary)}
       ${renderUsbSnapshotCard(cohortSummary)}
       ${renderDisasterRecoveryReplayCard(cohortSummary)}
+      ${renderPeerMeshMergeCard(cohortSummary)}
     </section>
   `.trim();
 }
@@ -9722,6 +9723,104 @@ export function attachDisasterRecoveryReplayHandlers(rootDoc = globalThis.docume
     syncBtn.addEventListener("click", async () => {
       const out = await flushOfflineDisasterRecoveryReplayQueue(fetchImpl, storageImpl, apiBase);
       if (statusEl) statusEl.textContent = `Synced ${out.synced} replays (${out.remaining} remaining).`;
+    });
+  }
+  return true;
+}
+
+export const PEER_MESH_QUEUE_KEY = "aasha_peer_mesh_merge_queue_v1";
+
+export function buildPeerMeshMergeSummary(stateOrSummary = {}) {
+  const centerId = String(stateOrSummary.centerId || "CTR-RURAL-01").trim().toUpperCase();
+  const replayId = String(stateOrSummary.replayId || "DRRPL-CTR-RURAL-01").trim();
+  const mergeStatus = String(stateOrSummary.lastMergeStatus || "READY_TO_MERGE").trim();
+  return { centerId, replayId, mergeStatus };
+}
+
+export function renderPeerMeshMergeCard(stateOrSummary = {}) {
+  const s = buildPeerMeshMergeSummary(stateOrSummary);
+  return `
+    <section id="peer-mesh-merge-card" aria-label="Peer-Mesh Ledger Merger"
+      style="margin-top:12px;padding:12px;border:1px solid #065f46;border-radius:10px;background:#ecfdf5;">
+      <h3 style="margin:0 0 6px 0;font-size:15px;">Peer-Mesh Classroom Ledger Merger (G154)</h3>
+      <p style="margin:0 0 8px 0;font-size:13px;">Status: <strong>${s.mergeStatus}</strong></p>
+      <form id="peer-mesh-merge-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="peer-mesh-center-id" name="centerId" value="${s.centerId}" aria-label="Centre ID" />
+        <input id="peer-mesh-replay-id" name="replayId" value="${s.replayId}" aria-label="Replay ID" />
+        <input id="peer-mesh-device-id" name="deviceId" value="TAB-01" aria-label="Peer Device ID" />
+        <input id="peer-mesh-lamport-clock" name="lamportClock" type="number" value="1" aria-label="Lamport Clock" />
+        <button id="peer-mesh-merge-btn" type="submit">Merge Peer Ledger</button>
+        <button id="peer-mesh-merge-sync-btn" type="button">Sync Queued Merges</button>
+      </form>
+      <div id="peer-mesh-merge-status" style="margin-top:6px;font-size:12px;"></div>
+    </section>
+  `.trim();
+}
+
+export async function flushOfflinePeerMeshMergeQueue(fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!storageImpl || !fetchImpl) return { synced: 0, remaining: 0 };
+  const queue = JSON.parse(storageImpl.getItem(PEER_MESH_QUEUE_KEY) || "[]");
+  const remaining = [];
+  let synced = 0;
+  for (const item of queue) {
+    try {
+      const res = await fetchImpl(`${apiBase}/api/center/peer-mesh-merge`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item.payload),
+      });
+      if (res.ok) synced += 1;
+      else remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  storageImpl.setItem(PEER_MESH_QUEUE_KEY, JSON.stringify(remaining));
+  return { synced, remaining: remaining.length };
+}
+
+export function attachPeerMeshMergeHandlers(rootDoc = globalThis.document, fetchImpl = globalThis.fetch, storageImpl = globalThis.localStorage, apiBase = "") {
+  if (!rootDoc) return false;
+  const form = rootDoc.getElementById("peer-mesh-merge-form");
+  const statusEl = rootDoc.getElementById("peer-mesh-merge-status");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        centerId: form.elements.centerId.value,
+        replayId: form.elements.replayId.value,
+        peerDevices: [
+          {
+            deviceId: form.elements.deviceId.value,
+            lamportClock: Number(form.elements.lamportClock.value || 1),
+            completedModules: 1,
+            masteryScore: 80,
+          },
+        ],
+      };
+      try {
+        const res = await fetchImpl(`${apiBase}/api/center/peer-mesh-merge`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (statusEl) statusEl.textContent = `Merged: ${data.mergeId} (${data.mergedDeviceCount} devices)`;
+      } catch {
+        if (storageImpl) {
+          const q = JSON.parse(storageImpl.getItem(PEER_MESH_QUEUE_KEY) || "[]");
+          q.push({ endpoint: "/api/center/peer-mesh-merge", payload });
+          storageImpl.setItem(PEER_MESH_QUEUE_KEY, JSON.stringify(q));
+        }
+        if (statusEl) statusEl.textContent = "Peer-mesh merge queued offline.";
+      }
+    });
+  }
+  const syncBtn = rootDoc.getElementById("peer-mesh-merge-sync-btn");
+  if (syncBtn) {
+    syncBtn.addEventListener("click", async () => {
+      const out = await flushOfflinePeerMeshMergeQueue(fetchImpl, storageImpl, apiBase);
+      if (statusEl) statusEl.textContent = `Synced ${out.synced} merges (${out.remaining} remaining).`;
     });
   }
   return true;
