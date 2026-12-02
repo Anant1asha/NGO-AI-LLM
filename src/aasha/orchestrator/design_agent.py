@@ -1,7 +1,7 @@
 """
 Reuse-First Design Agent (Nursery–Class 12)
 Maps textbook chapter concepts and bilingual (Hindi/English) Q&A to the
-3-Tier Reuse-First Simulation & 3D Architecture:
+3-Tier Reuse-First Simulation & 3D Architecture + K-12 NEP 2020 Stage Matrix:
   - Tier 1: Open-Source Repos (GCompris, Sugarizer, JSXGraph, CircuitJS, Matter.js)
   - Tier 2: Standalone PhET Interactive Simulations (HTML5 single-file + AASHA hooks)
   - Tier 3: Custom 3D / WebGL2 (Three.js + Draco GLB + WebAudio + self-hosted Draco WASM)
@@ -10,6 +10,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from aasha.orchestrator.k12_curriculum_matrix import (
+    NEP_STAGE_PROFILES,
+    generate_k12_bilingual_qa,
+    resolve_nep_stage,
+)
 
 TIER_ENGINE_CATALOG: Dict[str, Dict[str, Any]] = {
     "TIER_1_OSS_REPO": {
@@ -34,8 +39,9 @@ def select_simulation_tier(subject: str, grade: int, topic: str) -> Dict[str, An
     subj = str(subject or "").strip().lower()
     top = str(topic or "").strip().lower()
     g = int(grade)
+    nep_stage = resolve_nep_stage(g)
 
-    if any(k in top for k in ("anatomy", "cell", "molecule", "solar system", "astronomy", "3d", "heart")):
+    if any(k in top for k in ("anatomy", "cell", "molecule", "molecular", "solar system", "astronomy", "3d", "heart")):
         tier = "TIER_3_THREEJS_DRACO"
         engine = "Three.js + Draco-GLB + WebAudio"
     elif g >= 6 and any(k in top for k in ("states of matter", "phet", "ohms", "circuit construction", "wave", "atom")):
@@ -47,16 +53,19 @@ def select_simulation_tier(subject: str, grade: int, topic: str) -> Dict[str, An
     elif any(k in top for k in ("force", "motion", "gravity", "physics", "friction", "pendulum")):
         tier = "TIER_1_OSS_REPO"
         engine = "Matter.js"
-    elif subj in ("math", "mathematics") or any(k in top for k in ("fraction", "geometry", "polynomial", "graph")):
+    elif subj in ("math", "mathematics") or any(k in top for k in ("fraction", "geometry", "polynomial", "graph", "counting")):
         tier = "TIER_1_OSS_REPO"
         engine = "GCompris" if g <= 5 else "JSXGraph"
     else:
-        tier = "TIER_1_OSS_REPO"
-        engine = "Sugarizer" if g <= 5 else "JSXGraph"
+        stage_profile = NEP_STAGE_PROFILES[nep_stage]
+        tier = stage_profile["preferred_tier"]
+        engine = stage_profile["default_engine"]
 
     return {
         "tier": tier,
         "engine": engine,
+        "nep_stage": nep_stage,
+        "stage_profile": NEP_STAGE_PROFILES[nep_stage],
         "tier_meta": TIER_ENGINE_CATALOG[tier],
         "subject": subj,
         "grade": g,
@@ -69,25 +78,23 @@ def build_chapter_design_spec(
     subject: str,
     grade: int,
     topic: str,
-    bilingual_qa: List[Dict[str, str]] | None = None,
+    bilingual_qa: List[Dict[str, Any]] | None = None,
 ) -> Dict[str, Any]:
     selection = select_simulation_tier(subject, grade, topic)
-    qa_items = bilingual_qa or [
-        {
-            "en": f"Interactive check: adjust the {topic} control and observe the live response.",
-            "hi": f"इंटरैक्टिव जांच: {topic} नियंत्रण बदलें और लाइव परिणाम देखें।",
-            "expected_action": "click",
-        }
-    ]
+    qa_items = bilingual_qa or generate_k12_bilingual_qa(subject, grade, topic)
     return {
-        "schema_version": "aasha.chapter.design.v1",
+        "schema_version": "aasha.chapter.design.v2",
         "chapter_id": str(chapter_id).strip().upper(),
         "subject": selection["subject"],
         "grade": selection["grade"],
+        "nep_stage": selection["nep_stage"],
+        "stage_pedagogy": selection["stage_profile"]["pedagogy"],
         "topic": str(topic).strip(),
         "tier": selection["tier"],
         "engine": selection["engine"],
         "bilingual_qa": qa_items,
+        "scratchpad_enabled": True,
+        "bilingual_toggle": ["en", "hi"],
         "offline_only": True,
         "zero_external_urls": True,
         "max_bundle_bytes": 20_971_520,

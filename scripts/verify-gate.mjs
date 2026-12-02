@@ -7,7 +7,8 @@
  *  2. Zero External Network Dependencies: blocks http://, https://, external CDN/font/script/fetch/XHR.
  *  3. Inline Blob-URL Asset Packing: verifies URL.createObjectURL(new Blob(...)) hydration.
  *  4. Runtime & Memory Guardrails: verifies WebGL2 context check + geometry.dispose(), material.dispose(), ImageBitmap.close().
- *  5. Dual-Use Playable QA Hook: verifies System 1 + sequence macro playable QA harness & scoring state.
+ *  5. K-12 Interactive Platform & Dual-Use Playable QA Hook: verifies bilingual toggle, Canvas2D finger scratchpad,
+ *     simulation parameter controls, and System 1 + sequence macro + mastery quiz XP progression.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -36,7 +37,7 @@ export function auditHtml5Bundle(htmlPath) {
   // 1. Hard Size Ceiling (<= 20 MiB)
   const sizeOk = stat.size > 0 && stat.size <= MAX_OFFLINE_BUNDLE_BYTES;
 
-  // 2. Zero External Network Dependencies (excluding XML namespace URIs like http://www.w3.org/...)
+  // 2. Zero External Network Dependencies (excluding XML namespace URIs)
   const cleanedForUrlScan = content
     .replace(/http:\/\/www\.w3\.org\/[0-9]{4}\/[a-zA-Z0-9_-]+/g, "")
     .replace(/https?:\/\/schemas\.openxmlformats\.org\/[^\s"'`<>)]+/g, "");
@@ -61,13 +62,18 @@ export function auditHtml5Bundle(htmlPath) {
   const memoryGuardrailsOk =
     hasWebGL2Guard && hasGeometryDispose && hasMaterialDispose && hasImageBitmapClose;
 
-  // 5. Dual-Use Playable QA Engine Hook (System 1 reflex + sequence macro + score progression)
+  // 5. K-12 Interactive Platform UI Checks
+  const hasBilingualToggle = content.includes("aasha-lang-toggle");
+  const hasFingerScratchpad = content.includes("aasha-finger-scratchpad");
+  const hasSimParam = content.includes("aasha-sim-param");
+  const k12PlatformUiOk = hasBilingualToggle && hasFingerScratchpad && hasSimParam;
+
+  // 6. Dual-Use Playable QA Engine Hook (System 1 reflex + sequence macro + mastery quiz + bilingual toggle)
   const hasPlayableQaHook =
     content.includes("__AASHA_QA_HARNESS__") &&
     content.includes("step(") &&
     content.includes("sequence");
 
-  // Run lightweight VM smoke evaluation on the embedded playable QA harness if present
   let playableQaSmokeOk = false;
   if (hasPlayableQaHook) {
     const match = content.match(/\/\*AASHA_QA_START\*\/([\s\S]*?)\/\*AASHA_QA_END\*\//);
@@ -86,7 +92,13 @@ export function auditHtml5Bundle(htmlPath) {
         if (harness && typeof harness.step === "function") {
           const s0 = harness.getState();
           const s1 = harness.step({ tool: "sequence", params: { steps: [{ tool: "click", x: 100, y: 120 }] } });
-          playableQaSmokeOk = Number(s1.score) >= Number(s0.score) && s1.ticks > s0.ticks;
+          const s2 = typeof harness.answerQuestion === "function" ? harness.answerQuestion(0, 0) : s1;
+          const s3 = typeof harness.toggleLanguage === "function" ? harness.toggleLanguage() : s2;
+          playableQaSmokeOk =
+            Number(s1.score) >= Number(s0.score) &&
+            s1.ticks > s0.ticks &&
+            Number(s2.xp || 0) >= Number(s1.xp || 0) &&
+            s3.lang === "hi";
         }
       } catch {
         playableQaSmokeOk = false;
@@ -101,6 +113,7 @@ export function auditHtml5Bundle(htmlPath) {
     zeroExternalUrls &&
     hasBlobHydration &&
     memoryGuardrailsOk &&
+    k12PlatformUiOk &&
     hasPlayableQaHook &&
     playableQaSmokeOk;
 
@@ -118,6 +131,7 @@ export function auditHtml5Bundle(htmlPath) {
       hasGeometryDispose,
       hasMaterialDispose,
       hasImageBitmapClose,
+      k12PlatformUiOk,
       hasPlayableQaHook,
       playableQaSmokeOk,
     },

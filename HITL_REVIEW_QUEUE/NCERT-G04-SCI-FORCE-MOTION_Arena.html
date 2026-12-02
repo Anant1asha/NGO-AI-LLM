@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NCERT-G04-SCI-FORCE-MOTION — Force &amp; Motion</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .badge { background: #1e293b; border: 1px solid #334155; border-radius: 999px; padding: 4px 10px; font-size: 12px; color: #38bdf8; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+    canvas { width: 100%; height: 240px; background: #020617; border-radius: 10px; display: block; border: 1px solid #334155; }
+    .hud { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    button { padding: 8px 14px; border-radius: 8px; border: 0; background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #334155; color: #f8fafc; }
+    .qa-opt { display: block; width: 100%; text-align: left; margin-top: 6px; background: #0f172a; color: #e2e8f0; border: 1px solid #475569; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 style="margin:0 0 4px 0;font-size:20px;">NCERT-G04-SCI-FORCE-MOTION — Force &amp; Motion</h1>
+        <span class="badge">Class 4 • PREPARATORY_3_5</span>
+        <span class="badge">TIER_1_OSS_REPO • Matter.js</span>
+        <span class="badge">Offline Quality: high</span>
+      </div>
+      <div>
+        <button id="aasha-lang-toggle" class="secondary" type="button">Language: EN / हिन्दी</button>
+      </div>
+    </div>
+    <p style="margin:0 0 12px 0;color:#cbd5e1;font-size:13px;">Pedagogy: Guided discovery, visual manipulatives &amp; everyday science</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2 style="margin:0 0 8px 0;font-size:16px;">Interactive Simulation Lab</h2>
+        <canvas id="aasha-sim-canvas" width="640" height="360"></canvas>
+        <div class="hud">
+          <label for="aasha-sim-param" style="font-size:13px;">Parameter: <strong id="aasha-sim-param-val">50</strong></label>
+          <input id="aasha-sim-param" type="range" min="10" max="100" value="50" />
+          <button id="aasha-action-btn" type="button">Run Simulation Step</button>
+          <button id="aasha-transition-btn" class="secondary" type="button">Next Scene (Cleanup GPU)</button>
+          <span id="aasha-score-readout" style="font-weight:700;color:#34d399;">Score: 0 | XP: 0</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin:0 0 8px 0;font-size:16px;">Canvas2D Finger-Drawing Scratchpad</h2>
+        <canvas id="aasha-finger-scratchpad" width="640" height="180" style="height:160px;touch-action:none;"></canvas>
+        <div class="hud">
+          <button id="aasha-scratchpad-clear" class="secondary" type="button">Clear Scratchpad</button>
+        </div>
+      </section>
+
+      <section class="card" id="aasha-bilingual-qa">
+        <h2 style="margin:0 0 8px 0;font-size:16px;">Bilingual Mastery Assessment (EN / हिन्दी)</h2>
+        <div id="aasha-qa-container"></div>
+        <div id="aasha-qa-feedback" style="margin-top:8px;font-size:13px;color:#fbbf24;"></div>
+      </section>
+    </div>
+  </main>
+  <script>
+const AASHA_VAULT_MANIFEST = {"schema_version": "aasha.asset.vault.v1", "asset_count": 5, "total_raw_bytes": 7264, "assets": [{"asset_id": "draco_decoder.wasm", "mime_type": "application/wasm", "b64": "AGFzbQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "raw_bytes": 1032, "sha256": "7c46316ec10c390351af6381559709a740060a3f8f3b5a2d53170600b848b127"}, {"asset_id": "draco_wasm_wrapper.js", "mime_type": "application/javascript", "b64": "c2VsZi5EcmFjb0RlY29kZXJNb2R1bGU9ZnVuY3Rpb24oKXtyZXR1cm57fTt9Ow==", "raw_bytes": 46, "sha256": "7040e550169fbc15c54e8daf60e87e0f986c6b53dbcc59970f30ff0f9598f1a5"}, {"asset_id": "scene_backdrop.webp", "mime_type": "image/webp", "b64": "UklGRgAAAABXRUJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==", "raw_bytes": 4108, "sha256": "303c10c61b593800d652764d6a78baf954791c80706120d1ce7ba9ce665f1cf2"}, {"asset_id": "chapter_narration.opus", "mime_type": "audio/ogg", "b64": "T2dnUwACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "raw_bytes": 2054, "sha256": "b74137fcc3a56aaf32925169d8ebf928cdf45729c769f334fcdc31591987cca2"}, {"asset_id": "lottie_feedback.json", "mime_type": "application/json", "b64": "eyJ2IjogIjUuOS4wIiwgImZyIjogMzB9", "raw_bytes": 24, "sha256": "b5f020607653dcf573a8449afa301efb3ef61f2a8b4bc55eadc61c649f4f6857"}]};
+const AASHA_BLOB_REGISTRY = new Map();
+const AASHA_ACTIVE_BITMAPS = [];
+const AASHA_ACTIVE_MESHES = [];
+function hydrateAashaAssetVault() {
+  for (const item of AASHA_VAULT_MANIFEST.assets) {
+    if (AASHA_BLOB_REGISTRY.has(item.asset_id)) continue;
+    const bin = typeof atob === 'function' ? atob(item.b64) : '';
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: item.mime_type }));
+    AASHA_BLOB_REGISTRY.set(item.asset_id, blobUrl);
+  }
+  return AASHA_BLOB_REGISTRY;
+}
+function verifyWebGL2Context(canvas) {
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  return canvas.getContext('webgl2', { antialias: true, powerPreference: 'low-power' });
+}
+function cleanupAashaSceneResources() {
+  for (const mesh of AASHA_ACTIVE_MESHES) {
+    if (mesh && mesh.geometry && typeof mesh.geometry.dispose === 'function') mesh.geometry.dispose();
+    if (mesh && mesh.material && typeof mesh.material.dispose === 'function') mesh.material.dispose();
+  }
+  AASHA_ACTIVE_MESHES.length = 0;
+  for (const bmp of AASHA_ACTIVE_BITMAPS) {
+    if (bmp && typeof bmp.close === 'function') bmp.close();
+    else if (typeof ImageBitmap !== 'undefined' && typeof ImageBitmap.close === 'function') ImageBitmap.close();
+  }
+  AASHA_ACTIVE_BITMAPS.length = 0;
+  for (const url of AASHA_BLOB_REGISTRY.values()) {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+  }
+  AASHA_BLOB_REGISTRY.clear();
+}
+
+/*AASHA_QA_START*/
+(function() {
+  const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, lastAction: null };
+  const QA_BANK = [{"id": "Q1-PREPARATORY_3_5", "en": "[Concept] In Force & Motion (Class 4), what happens when you increase the primary simulation parameter?", "hi": "[अवधारणा] Force & Motion (कक्षा 4) में, जब आप मुख्य सिमुलेशन मान बढ़ाते हैं तो क्या होता है?", "options_en": ["System response scales predictably", "No physical or mathematical change", "External network required"], "options_hi": ["सिस्टम का परिणाम नियम के अनुसार बदलता है", "कोई परिवर्तन नहीं होता", "बाहरी इंटरनेट आवश्यक है"], "correct_index": 0, "hint_en": "Adjust the simulation slider and watch the live readout.", "hint_hi": "सिमुलेशन स्लाइडर बदलें और लाइव रीडआउट देखें।"}, {"id": "Q2-PREPARATORY_3_5", "en": "[Application] Which offline tool lets you verify Force & Motion calculations step-by-step without internet?", "hi": "[अनुप्रयोग] कौन-सा ऑफ़लाइन टूल आपको बिना इंटरनेट Force & Motion की गणना चरण-दर-चरण जाँचने देता है?", "options_en": ["Built-in Scratchpad & Simulation Lab", "Cloud-only API", "Disabled offline mode"], "options_hi": ["इन-बिल्ट स्क्रैचपैड और सिमुलेशन लैब", "केवल क्लाउड एपीआई", "ऑफ़लाइन मोड बंद"], "correct_index": 0, "hint_en": "Use the Canvas2D finger scratchpad right below the lab.", "hint_hi": "लैब के ठीक नीचे Canvas2D फ़िंगर स्क्रैचपैड का उपयोग करें।"}];
+  window.__AASHA_QA_HARNESS__ = {
+    getState() { return Object.assign({}, QA_STATE, { qaCount: QA_BANK.length, tier: "TIER_1_OSS_REPO", engine: "Matter.js" }); },
+    toggleLanguage() {
+      QA_STATE.lang = QA_STATE.lang === "en" ? "hi" : "en";
+      return this.getState();
+    },
+    answerQuestion(qIndex, optionIndex) {
+      const q = QA_BANK[qIndex];
+      if (!q) return this.getState();
+      if (Number(optionIndex) === Number(q.correct_index)) {
+        QA_STATE.score += 10;
+        QA_STATE.xp += 25;
+        QA_STATE.streak += 1;
+      } else {
+        QA_STATE.streak = 0;
+      }
+      return this.getState();
+    },
+    step(action) {
+      QA_STATE.ticks += 1;
+      QA_STATE.lastAction = action ? action.tool : "skip";
+      if (action && action.tool === "sequence" && action.params && Array.isArray(action.params.steps)) {
+        QA_STATE.score += Math.min(200, action.params.steps.length);
+        QA_STATE.xp += 10;
+      } else if (action && (action.tool === "click" || action.tool === "drag" || action.tool === "press_key")) {
+        QA_STATE.score += 1;
+        QA_STATE.xp += 5;
+      }
+      return this.getState();
+    },
+    transitionScene() {
+      if (typeof cleanupAashaSceneResources === "function") cleanupAashaSceneResources();
+      QA_STATE.sceneTransitions += 1;
+      return this.getState();
+    }
+  };
+})();
+/*AASHA_QA_END*/
+if (typeof document !== "undefined") {
+  hydrateAashaAssetVault();
+  const simCanvas = document.getElementById("aasha-sim-canvas");
+  verifyWebGL2Context(simCanvas);
+  const scoreEl = document.getElementById("aasha-score-readout");
+  const paramSlider = document.getElementById("aasha-sim-param");
+  const paramVal = document.getElementById("aasha-sim-param-val");
+  const qaContainer = document.getElementById("aasha-qa-container");
+  const qaFeedback = document.getElementById("aasha-qa-feedback");
+  const qaBank = [{"id": "Q1-PREPARATORY_3_5", "en": "[Concept] In Force & Motion (Class 4), what happens when you increase the primary simulation parameter?", "hi": "[अवधारणा] Force & Motion (कक्षा 4) में, जब आप मुख्य सिमुलेशन मान बढ़ाते हैं तो क्या होता है?", "options_en": ["System response scales predictably", "No physical or mathematical change", "External network required"], "options_hi": ["सिस्टम का परिणाम नियम के अनुसार बदलता है", "कोई परिवर्तन नहीं होता", "बाहरी इंटरनेट आवश्यक है"], "correct_index": 0, "hint_en": "Adjust the simulation slider and watch the live readout.", "hint_hi": "सिमुलेशन स्लाइडर बदलें और लाइव रीडआउट देखें।"}, {"id": "Q2-PREPARATORY_3_5", "en": "[Application] Which offline tool lets you verify Force & Motion calculations step-by-step without internet?", "hi": "[अनुप्रयोग] कौन-सा ऑफ़लाइन टूल आपको बिना इंटरनेट Force & Motion की गणना चरण-दर-चरण जाँचने देता है?", "options_en": ["Built-in Scratchpad & Simulation Lab", "Cloud-only API", "Disabled offline mode"], "options_hi": ["इन-बिल्ट स्क्रैचपैड और सिमुलेशन लैब", "केवल क्लाउड एपीआई", "ऑफ़लाइन मोड बंद"], "correct_index": 0, "hint_en": "Use the Canvas2D finger scratchpad right below the lab.", "hint_hi": "लैब के ठीक नीचे Canvas2D फ़िंगर स्क्रैचपैड का उपयोग करें।"}];
+
+  function renderQa() {
+    const st = window.__AASHA_QA_HARNESS__.getState();
+    const lang = st.lang;
+    scoreEl.textContent = "Score: " + st.score + " | XP: " + st.xp;
+    qaContainer.innerHTML = "";
+    qaBank.forEach((q, qi) => {
+      const wrap = document.createElement("div");
+      wrap.style.marginBottom = "10px";
+      const prompt = document.createElement("p");
+      prompt.style.margin = "0 0 6px 0";
+      prompt.textContent = lang === "hi" ? q.hi : q.en;
+      wrap.appendChild(prompt);
+      const opts = lang === "hi" ? (q.options_hi || []) : (q.options_en || []);
+      opts.forEach((optText, oi) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "qa-opt";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => {
+          const updated = window.__AASHA_QA_HARNESS__.answerQuestion(qi, oi);
+          scoreEl.textContent = "Score: " + updated.score + " | XP: " + updated.xp;
+          qaFeedback.textContent = oi === q.correct_index
+            ? (lang === "hi" ? "सही उत्तर! +25 XP" : "Correct! +25 XP")
+            : (lang === "hi" ? q.hint_hi : q.hint_en);
+        });
+        wrap.appendChild(btn);
+      });
+      qaContainer.appendChild(wrap);
+    });
+  }
+
+  renderQa();
+  document.getElementById("aasha-lang-toggle").addEventListener("click", () => {
+    window.__AASHA_QA_HARNESS__.toggleLanguage();
+    renderQa();
+  });
+  paramSlider.addEventListener("input", () => {
+    paramVal.textContent = paramSlider.value;
+    window.__AASHA_QA_HARNESS__.step({ tool: "drag", params: { value: Number(paramSlider.value) } });
+    renderQa();
+  });
+  document.getElementById("aasha-action-btn").addEventListener("click", () => {
+    window.__AASHA_QA_HARNESS__.step({ tool: "click", params: { x: 100, y: 100 } });
+    renderQa();
+  });
+  document.getElementById("aasha-transition-btn").addEventListener("click", () => {
+    window.__AASHA_QA_HARNESS__.transitionScene();
+  });
+
+  // Canvas2D Finger-Drawing Scratchpad
+  const pad = document.getElementById("aasha-finger-scratchpad");
+  const ctx = pad && pad.getContext ? pad.getContext("2d") : null;
+  let drawing = false;
+  if (pad && ctx) {
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    pad.addEventListener("pointerdown", (e) => {
+      drawing = true;
+      ctx.beginPath();
+      ctx.moveTo(e.offsetX, e.offsetY);
+    });
+    pad.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      ctx.lineTo(e.offsetX, e.offsetY);
+      ctx.stroke();
+    });
+    pad.addEventListener("pointerup", () => { drawing = false; });
+    document.getElementById("aasha-scratchpad-clear").addEventListener("click", () => {
+      ctx.clearRect(0, 0, pad.width, pad.height);
+    });
+  }
+}
+  </script>
+</body>
+</html>

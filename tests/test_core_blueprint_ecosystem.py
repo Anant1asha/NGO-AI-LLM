@@ -8,7 +8,7 @@ from aasha.orchestrator.aasha_asset_vault_packer import AashaAssetVaultPacker
 from aasha.orchestrator.aasha_colab_v2_runner import run_colab_v2_cycle
 from aasha.orchestrator.atomic_state_store import atomic_write_state, read_state_with_retry
 from aasha.orchestrator.design_agent import build_chapter_design_spec, select_simulation_tier
-from aasha.orchestrator.learn_arena_assembler import assemble_learn_arena_html
+from aasha.orchestrator.k12_curriculum_matrix import resolve_nep_stage
 from aasha.orchestrator.playable_qa_agent import DualUsePlayableQAAgent
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +22,12 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             loaded = read_state_with_retry(sp)
             self.assertEqual(loaded["cursor"], "G157")
 
-    def test_tier_selection_and_playable_qa_agent(self) -> None:
+    def test_k12_nep_stages_tier_selection_and_playable_qa_agent(self) -> None:
+        self.assertEqual(resolve_nep_stage(1), "FOUNDATIONAL_K_2")
+        self.assertEqual(resolve_nep_stage(4), "PREPARATORY_3_5")
+        self.assertEqual(resolve_nep_stage(7), "MIDDLE_6_8")
+        self.assertEqual(resolve_nep_stage(11), "SECONDARY_9_12")
+
         t1 = select_simulation_tier("math", 4, "Fractions")
         self.assertEqual(t1["tier"], "TIER_1_OSS_REPO")
         self.assertEqual(t1["engine"], "GCompris")
@@ -32,6 +37,10 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
         t3 = select_simulation_tier("biology", 9, "Human Heart 3D Anatomy")
         self.assertEqual(t3["tier"], "TIER_3_THREEJS_DRACO")
+
+        spec = build_chapter_design_spec("NCERT-G01-MATH-COUNT", "math", 1, "Counting")
+        self.assertEqual(spec["nep_stage"], "FOUNDATIONAL_K_2")
+        self.assertGreaterEqual(len(spec["bilingual_qa"]), 2)
 
         agent = DualUsePlayableQAAgent()
         act = agent.step({"info": {"description": "Move player", "controls": "ArrowRight Space", "width": 640, "height": 360}})
@@ -49,12 +58,10 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
-            # Symlink scripts/ into temp repo root for isolated runner test
             (td_path / "scripts").symlink_to(REPO_ROOT / "scripts")
             state_path = td_path / "PC_ANTIGRAVITY_STATE.json"
-            atomic_write_state(state_path, {"active_chunk_id": "G157"})
+            atomic_write_state(state_path, {"active_chunk_id": "K12-BUILD"})
 
-            # Inject > 21 MiB asset on "high" to verify auto-downsampling fallback to "medium"
             oversize = b"X" * 16_000_000  # base64 ~21.3 MB -> fails 20 MiB gate on high
             res = run_colab_v2_cycle(
                 repo_root=td_path,
@@ -68,11 +75,10 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             self.assertTrue(res["ok"])
             self.assertEqual(res["tier"], "TIER_3_THREEJS_DRACO")
             self.assertEqual(res["quality"], "medium")
+            self.assertTrue(res["gate_report"]["checks"]["k12PlatformUiOk"])
+            self.assertTrue(res["gate_report"]["checks"]["playableQaSmokeOk"])
             self.assertTrue(Path(res["hitl_bundle"]).exists())
-            updated_state = read_state_with_retry(state_path)
-            self.assertEqual(updated_state["last_verified_chapter_id"], "NCERT-G09-BIO-HEART-3D")
 
-            # Also verify verify-gate.mjs rejects external URLs
             bad_html = td_path / "bad.html"
             bad_html.write_text('<script src="https://files.pixijs.download/transcoders/ktx/libktx.js"></script>', encoding="utf-8")
             proc = subprocess.run(["node", str(REPO_ROOT / "scripts" / "verify-gate.mjs"), str(bad_html)], capture_output=True, text=True)

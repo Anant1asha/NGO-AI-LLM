@@ -405,3 +405,7 @@
 - Core Blueprint Tests: `test_core_blueprint_ecosystem.py` `3/3` OK; total Python unit tests `597/597` PASS across `160` suites.
 - `node scripts/verify-gate.mjs HITL_REVIEW_QUEUE/NCERT-G09-BIO-HEART-3D_Arena.html`: PASS (`<= 20 MiB`, `0` external URLs, Blob-URL hydration, WebGL2 cleanup guardrails, Playable QA smoke OK).
 - Visual Contract & Live HTTP: `97/97` PASS, `14/14` PASS, `0` secrets.
+
+## [K12-PLATFORM] Verification — K-12 Tier 1/2/3 Platform & Gate
+- Gate-Verified 4 NEP 2020 K-12 Bundles (`NCERT-G01-MATH-COUNTING`, `NCERT-G04-SCI-FORCE-MOTION`, `NCERT-G07-PHY-CIRCUITS`, `NCERT-G09-BIO-HEART-3D`) via `node scripts/verify-gate.mjs`: all PASS (`~24.6–24.7 KB`, `<= 20 MiB`, `0` external URLs, K-12 UI + Playable QA + Bilingual Toggle + XP Quiz OK).
+- Python Unit Tests: `597/597` PASS across `160` suites; Visual Contract `97/97` PASS; Live HTTP `14/14` PASS; `0` secrets.

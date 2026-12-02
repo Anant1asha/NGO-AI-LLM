@@ -892,3 +892,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `scripts/verify-gate.mjs` enforcing `<= 20,971,520` bytes, zero external HTTP/HTTPS URLs, Blob-URL hydration, WebGL2 `geometry.dispose()`/`material.dispose()`/`ImageBitmap.close()`, and embedded `__AASHA_QA_HARNESS__` smoke execution.
 - Added `AashaAssetVaultPacker`, `atomic_state_store.py`, Reuse-First Tier 1/2/3 `design_agent.py`, `learn_arena_assembler.py`, `playable_qa_agent.py` (System 1 reflex + `sequence` macro + System 2 planner), and `aasha_colab_v2_runner.py` with auto-downsampling and `HITL_REVIEW_QUEUE/` staging.
 - Sanitized all 14 existing PixiJS Arena HTML files/templates to eliminate `files.pixijs.download` external CDN references.
+
+## [K12-PLATFORM] K-12 NEP 2020 Matrix, Interactive Platform Assembler & Gate Upgrade
+- Added `src/aasha/orchestrator/k12_curriculum_matrix.py` covering all 4 NEP 2020 stages (`FOUNDATIONAL_K_2`, `PREPARATORY_3_5`, `MIDDLE_6_8`, `SECONDARY_9_12`) with bilingual Q&A & hint scaffolding.
+- Upgraded `learn_arena_assembler.py` and `scripts/verify-gate.mjs` with live EN/हिन्दी toggle, interactive simulation parameter slider, Canvas2D finger-drawing scratchpad, mastery quiz XP/streak engine, Blob-URL asset hydration, and WebGL2 cleanup guardrails.
+- Built and gate-verified 4 representative K-12 bundles (`G01`, `G04`, `G07`, `G09`) across Tier 1/2/3 into `HITL_REVIEW_QUEUE/`.
