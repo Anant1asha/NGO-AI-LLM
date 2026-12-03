@@ -18,22 +18,18 @@ tools_required:
 
 # AASHA Multi-API Routing Runbook
 
-## Quick Reference: What Goes Where
+## Quick Reference: What Goes Where (4-Tier Zero-Bleed Cascade)
+
+> **Strict Cascade**: `Tier 0 (Offline Deep Vectorizer / Cache)` $\rightarrow$ `Tier 1 (OpenRouter Free Pool)` $\rightarrow$ `Tier 2 (Claude Code)` $\rightarrow$ `Tier 3 (Paid Gemini — high_level_coding ONLY, zero automatic fallback)`
 
 | Task Type | Tier | API / Tool |
 |---|---|---|
-| Chat reply, clarification | 1 | OpenRouter free (`llama-3.1-8b:free`) |
-| File read, grep, dir list | 1 | OpenRouter free |
-| Registry queries, graphify | 1 | OpenRouter free (`nemotron:free`) |
-| Simple code edit <200 lines | 1 | OpenRouter free |
-| Scanned textbook vision ingest (0 cost) | 1 | 9Router (`ag/gemini-3.8-flash`) / OpenRouter Free Pool |
-| Multi-file refactor / chapter HTML | 2 | Claude Code (sonnet) |
-| TypeScript synthesis, benchmarks | 2 | Claude Code (sonnet/haiku) |
-| MCP / VS Code plugin dev | 2 | Claude Code (sonnet) |
-| CDP automation scripts | 2 | Claude Code (sonnet) |
-| High-res archival vision ingestion (>100K context) | 3 | Gemini 2.0 Flash (authorized reserve) |
-| Final QA certification (L-Truth + CDP) | 3 | Gemini 1.5 Pro (authorized) |
-| `/boost` session | 3 | Gemini Pro (user-authorized) |
+| Deterministic PDF text/SVG extraction, local cache | 0 | Offline Deep Vectorizer / SQLite / Mem0 |
+| Chat reply, clarification, file read, grep, dir list | 1 | OpenRouter free (`llama-3.1-8b:free`) |
+| Registry queries, graphify, simple code edit <200 lines | 1 | OpenRouter free (`nemotron:free`) |
+| Scanned textbook vision ingest (0 cost) | 1 | 9Router (`ag/gemini-3.8-flash`) / OpenRouter Free Vision Pool |
+| Multi-file refactor / chapter HTML / TypeScript / CDP | 2 | Claude Code (sonnet/haiku) / OpenRouter free coding pool |
+| High-level coding & complex architecture synthesis (`high_level_coding`) | 3 | Paid Gemini (strictly whitelisted, `ALLOW_PAID_GEMINI_FALLBACK=false`) |
 
 ---
 

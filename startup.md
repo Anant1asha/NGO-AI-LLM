@@ -101,10 +101,10 @@ Based on the founder's guided inputs, the **AASHA Autonomous Learning & Gamified
 ## 6. Companion Specifications & Bundle Authority
 
 This startup brief is formally supported by the following companion architecture and planning specifications:
-- **Principal Autonomous Build Agent Specification**: [`agent-startup-spec.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/agent-startup-spec.md)
-- **Unified MVP Plan & Authority Register**: [`output/UNIFIED_MVP_PLAN.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/output/UNIFIED_MVP_PLAN.md)
-- **Agent Registry & Boundary Governance**: [`output/AGENT_REGISTRY_AND_BOUNDARIES.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/output/AGENT_REGISTRY_AND_BOUNDARIES.md)
-- **Antigravity Workspace Subagent Definitions**: [`.agents/agents/`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/.agents/agents/)
-- **Installation & Verification Runbook**: [`INSTALLATION.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/INSTALLATION.md)
+- **Principal Autonomous Build Agent Specification**: [`agent-startup-spec.md`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/agent-startup-spec.md)
+- **Unified MVP Plan & Authority Register**: [`output/UNIFIED_MVP_PLAN.md`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/output/UNIFIED_MVP_PLAN.md)
+- **Agent Registry & Boundary Governance**: [`Aasha-AI/agents.json`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/Aasha-AI/agents.json)
+- **Antigravity Workspace Subagent Definitions**: [`.agents/agents/`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/.agents/agents/)
+- **Canonical Contract Register**: [`CANONICAL_CONTRACT_REGISTER.md`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/CANONICAL_CONTRACT_REGISTER.md)
 
 

@@ -143,9 +143,9 @@ Five workspace-level specialist subagents are registered in `.agents/agents/` to
 ## 6. Current MVP Planning Authority Register
 
 Product and engineering scope are anchored in the living constitutional planning artifacts:
-- **Companion Startup Specification**: [`agent-startup-spec.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/agent-startup-spec.md)
-- **Unified MVP Plan Index**: [`output/UNIFIED_MVP_PLAN.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/output/UNIFIED_MVP_PLAN.md)
-- **Agent Registry & Responsibility Boundaries**: [`output/AGENT_REGISTRY_AND_BOUNDARIES.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/output/AGENT_REGISTRY_AND_BOUNDARIES.md)
-- **Package Manifest & Integrity Hashes**: [`BUNDLE_MANIFEST.json`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/BUNDLE_MANIFEST.json)
-- **Installation & Boundary Guide**: [`INSTALLATION.md`](file:///c:/Users/admin/Downloads/NGO%20AI%20LLM/INSTALLATION.md)
+- **Companion Startup Specification**: [`agent-startup-spec.md`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/agent-startup-spec.md)
+- **Unified MVP Plan Index**: [`output/UNIFIED_MVP_PLAN.md`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/output/UNIFIED_MVP_PLAN.md)
+- **Agent Registry & Responsibility Boundaries**: [`Aasha-AI/agents.json`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/Aasha-AI/agents.json)
+- **Package Manifest & Integrity Hashes**: [`assets/prestack_manifest.json`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/assets/prestack_manifest.json)
+- **Root Package Manifest**: [`package.json`](file:///c:/Users/Ritik/My%20Drive/NGO%20AI%20LLM/package.json)
 

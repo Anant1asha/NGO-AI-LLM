@@ -70,6 +70,30 @@ const VENDOR_LIBRARIES = [
     url: 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
     license: 'MIT',
     purpose: 'Offline 3D physics and spatial visual rendering'
+  },
+  {
+    name: 'matter.min.js',
+    url: 'https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js',
+    license: 'MIT',
+    purpose: 'Offline 2D rigid-body physics engine for mechanics simulations'
+  },
+  {
+    name: 'jsxgraphcore.js',
+    url: 'https://cdn.jsdelivr.net/npm/jsxgraph@1.8.0/distrib/jsxgraphcore.js',
+    license: 'LGPL-3.0 / MIT',
+    purpose: 'Offline interactive geometry, coordinate plotting, and calculus'
+  },
+  {
+    name: 'jsxgraph.css',
+    url: 'https://cdn.jsdelivr.net/npm/jsxgraph@1.8.0/distrib/jsxgraph.css',
+    license: 'LGPL-3.0 / MIT',
+    purpose: 'JSXGraph offline stylesheet'
+  },
+  {
+    name: 'p5.min.js',
+    url: 'https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js',
+    license: 'LGPL-2.1',
+    purpose: 'Offline creative canvas and visual math/science simulations'
   }
 ];
 
