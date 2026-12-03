@@ -65,9 +65,9 @@
   },
   "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
   "human_approval_required": false,
-  "lamport_epoch": 156,
+  "lamport_epoch": 157,
   "vector_clock": {
-    "plane_1_drive": 156,
+    "plane_1_drive": 157,
     "plane_2_colab": 1,
     "plane_3_local_ide": 1
   },
@@ -77,5 +77,8 @@
     "head_sha": "f5ba5b2b146ba5160778dace9dfb2d3b98193598",
     "dirty_count": 0,
     "dirty_files_sample": []
-  }
+  },
+  "last_updated_utc": "2026-12-03T19:32:04Z",
+  "k12_chapters_count": 20,
+  "sw_merkle_root_sha256": "2a89df7cb6e81be0076a011a01df0947f84725ccfdcd8e9b5788c50ba7ca287e"
 }

@@ -1,13 +1,25 @@
-import { loadK12CurriculumIntoPwa, renderK12ArenaLauncherCard } from "../Aasha-AI/aasha-student-pwa/src/app.js";
+import {
+  K12_GRADE_BANDS,
+  filterK12ChaptersByBand,
+  loadK12CurriculumIntoPwa,
+  renderK12ArenaLauncherCard
+} from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildServer } from "../Aasha-AI/server/server.js";
-import { PRECACHE_ASSETS } from "../Aasha-AI/aasha-student-pwa/sw.js";
+import { K12_HITL_ARENA_ROUTES, PRECACHE_ASSETS } from "../Aasha-AI/aasha-student-pwa/sw.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
+
+const NEW_G11_G12_ROUTES = [
+  "/hitl-arena/NCERT-G11-PHY-KINEMATICS",
+  "/hitl-arena/NCERT-G11-MATH-TRIGONOMETRY",
+  "/hitl-arena/NCERT-G12-MATH-CALCULUS",
+  "/hitl-arena/NCERT-G12-CS-ALGORITHMS"
+];
 
 const app = buildServer();
 const base = await app.listen({ port: 0, host: "127.0.0.1" });
@@ -39,26 +51,59 @@ try {
   const bad404 = await fetch(`${base}/hitl-arena/NCERT-G99-MISSING`);
   assert.equal(bad404.status, 404);
 
-  // 4. Student PWA E2E: loadK12CurriculumIntoPwa -> launch G10 bundle
+  // 4. Student PWA E2E: loadK12CurriculumIntoPwa -> launch G10 bundle & verify grade-band filter UI
   const pwaRes = await loadK12CurriculumIntoPwa(fetch, base);
   assert.equal(pwaRes.ok, true);
   assert.equal(pwaRes.chapters.length, 16);
   assert.ok(pwaRes.html.includes('id="k12-arena-launcher-card"'));
   assert.ok(pwaRes.html.includes('/hitl-arena/NCERT-G10-SCI-ELECTRICITY'));
+  assert.ok(pwaRes.html.includes('id="k12-chapter-count-badge"'));
+  assert.ok(pwaRes.html.includes('id="k12-perseus-badge"'));
+  for (const band of K12_GRADE_BANDS) {
+    assert.ok(pwaRes.html.includes(`data-band="${band.id}"`), `Missing filter pill for ${band.id}`);
+    assert.ok(pwaRes.html.includes(band.label), `Missing filter pill label ${band.label}`);
+  }
+
+  // Verify zero external URLs when apiBase is empty
+  const offlineHtml = renderK12ArenaLauncherCard(pwaRes.chapters, "");
+  assert.ok(!offlineHtml.includes("http://") && !offlineHtml.includes("https://"), "Launcher card must have zero external URLs");
+
+  // Verify grade-band filtering logic across all 4 bands + new G11-G12 chapters
+  const extendedChapters = [
+    ...pwaRes.chapters,
+    { chapter_id: "NCERT-G11-PHY-KINEMATICS", grade: 11, topic: "Kinematics", tier: "TIER_3", engine: "Perseus" },
+    { chapter_id: "NCERT-G11-MATH-TRIGONOMETRY", grade: 11, topic: "Trigonometry", tier: "TIER_1", engine: "Perseus" },
+    { chapter_id: "NCERT-G12-MATH-CALCULUS", grade: 12, topic: "Calculus", tier: "TIER_1", engine: "Perseus" },
+    { chapter_id: "NCERT-G12-CS-ALGORITHMS", grade: 12, topic: "Algorithms", tier: "TIER_1", engine: "Perseus" }
+  ];
+  assert.equal(filterK12ChaptersByBand(extendedChapters, "G1-G5").every((c) => c.grade >= 1 && c.grade <= 5), true);
+  assert.equal(filterK12ChaptersByBand(extendedChapters, "G6-G8").every((c) => c.grade >= 6 && c.grade <= 8), true);
+  assert.equal(filterK12ChaptersByBand(extendedChapters, "G9-G10").every((c) => c.grade >= 9 && c.grade <= 10), true);
+  const seniorChapters = filterK12ChaptersByBand(extendedChapters, "G11-G12");
+  assert.equal(seniorChapters.length, 6);
+  assert.equal(seniorChapters.every((c) => c.grade >= 11 && c.grade <= 12), true);
+
+  const seniorHtml = renderK12ArenaLauncherCard(extendedChapters, "", "G11-G12");
+  assert.ok(seniorHtml.includes("6 / 20 Chapters"));
+  assert.ok(seniorHtml.includes("/hitl-arena/NCERT-G11-PHY-KINEMATICS"));
+  assert.ok(seniorHtml.includes("/hitl-arena/NCERT-G12-CS-ALGORITHMS"));
+  assert.ok(!seniorHtml.includes("/hitl-arena/NCERT-G01-MATH-COUNT"));
+
   const g10Res = await fetch(`${base}/hitl-arena/NCERT-G10-SCI-ELECTRICITY`);
   assert.equal(g10Res.status, 200);
   const g10Body = await g10Res.text();
   assert.ok(g10Body.includes("AASHA_PERSEUS"));
   assert.ok(g10Body.includes("aasha-perseus-num-input"));
 
-  // 5. Verify sw_cache_manifest.json and sw.js register K-12 curriculum & HITL arena routes
+  // 5. Verify sw_cache_manifest.json and sw.js register K-12 curriculum & HITL arena routes (including 4 new G11-G12 routes)
   const swManifestPath = path.join(repoRoot, "Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json");
   const swManifest = JSON.parse(fs.readFileSync(swManifestPath, "utf-8"));
   const k12IndexPath = path.join(repoRoot, "HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json");
   const k12Index = JSON.parse(fs.readFileSync(k12IndexPath, "utf-8"));
   const expectedRoutes = [
     "/api/k12-curriculum",
-    ...k12Index.chapters.map((ch) => `/hitl-arena/${ch.chapter_id}`)
+    ...k12Index.chapters.map((ch) => `/hitl-arena/${ch.chapter_id}`),
+    ...NEW_G11_G12_ROUTES
   ];
   assert.ok(Array.isArray(swManifest.k12_curriculum_routes), "sw_cache_manifest.json must include k12_curriculum_routes");
   assert.ok(swManifest.k12_curriculum_routes.includes("/api/k12-curriculum"));
@@ -66,6 +111,9 @@ try {
   for (const route of expectedRoutes) {
     assert.ok(swManifest.k12_curriculum_routes.includes(route), `sw_cache_manifest.json missing route ${route}`);
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
+  }
+  for (const route of NEW_G11_G12_ROUTES) {
+    assert.ok(K12_HITL_ARENA_ROUTES.includes(route), `sw.js K12_HITL_ARENA_ROUTES missing route ${route}`);
   }
 
   console.log("✅ K-12 Curriculum Index & Offline Arena Serving HTTP Test PASSED (5/5)");

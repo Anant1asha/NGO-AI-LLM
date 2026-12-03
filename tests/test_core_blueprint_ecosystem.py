@@ -13,6 +13,7 @@ from aasha.orchestrator.ncert_ingestion_pipeline import ingest_and_compile_ncert
 from aasha.orchestrator.perseus_widget_engine import import_perseus_question_json, lint_perseus_item, render_offline_math_html
 from aasha.orchestrator.k12_batch_curriculum_compiler import DEFAULT_K12_CHAPTER_SPECS, compile_all_k12_chapters
 from aasha.orchestrator.k12_curriculum_matrix import CHAPTER_QA_BANK, resolve_nep_stage
+from aasha.orchestrator.ncert_curriculum_scraper_bank import NCERT_CHAPTER_BANK
 from aasha.orchestrator.playable_qa_agent import DualUsePlayableQAAgent
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -102,7 +103,7 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
 
     def test_k12_batch_curriculum_compiler_all_12_grades(self) -> None:
-        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 16)
+        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 20)
         for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS:
             self.assertIn(cid, CHAPTER_QA_BANK)
             self.assertEqual(len(CHAPTER_QA_BANK[cid][0]["hints_en"]), 4)
@@ -165,6 +166,39 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
         converted = import_perseus_question_json(sample_perseus, "TEST-FRAC")
         self.assertTrue(converted["numeric_widget"]["enabled"])
         self.assertEqual(converted["numeric_widget"]["target"], 1.0)
+
+
+    def test_grade_11_12_stem_expansion_lle_perseus_and_sim_params(self) -> None:
+        new_chapters = [
+            "NCERT-G11-PHY-KINEMATICS",
+            "NCERT-G11-MATH-TRIGONOMETRY",
+            "NCERT-G12-MATH-CALCULUS",
+            "NCERT-G12-CS-ALGORITHMS",
+        ]
+        spec_ids = {cid for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS}
+        for cid in new_chapters:
+            self.assertIn(cid, spec_ids)
+            self.assertIn(cid, NCERT_CHAPTER_BANK)
+            mat = NCERT_CHAPTER_BANK[cid]
+            self.assertGreaterEqual(len(mat.get("lle_vocab", {})), 8)
+            for word, entry in mat["lle_vocab"].items():
+                self.assertEqual(len(entry), 3)
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[0]))
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[1]))
+            self.assertIn("sim_params", mat)
+            self.assertIn("min", mat["sim_params"])
+            self.assertIn("max", mat["sim_params"])
+
+            self.assertIn(cid, CHAPTER_QA_BANK)
+            qa_items = CHAPTER_QA_BANK[cid]
+            self.assertGreaterEqual(len(qa_items), 2)
+            for q in qa_items:
+                self.assertEqual(len(q["hints_en"]), 4)
+                self.assertEqual(len(q["hints_hi"]), 4)
+                self.assertEqual(q["m_en"][q["correct_index"]], "")
+                self.assertEqual(q["m_hi"][q["correct_index"]], "")
+                self.assertTrue(q["numeric_widget"]["enabled"])
+                self.assertIsInstance(q["numeric_widget"]["target"], (int, float))
 
 if __name__ == "__main__":
     unittest.main()

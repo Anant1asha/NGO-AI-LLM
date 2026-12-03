@@ -942,3 +942,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Expanded NCERT K-12 curriculum bank, matrix, and batch compiler from 12 to 16 chapters (`NCERT-G06-SCI-MAGNETS`, `NCERT-G08-SCI-FORCE-PRESSURE`, `NCERT-G09-MATH-LINEAR-EQ`, `NCERT-G10-MATH-QUADRATICS`).
 - Pre-cached `/api/k12-curriculum` and all 16 `/hitl-arena/<chapterId>` routes in `Aasha-AI/aasha-student-pwa/sw.js` and `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (Merkle root `85077d9301187d0e...`).
 - Verified all 16 HTML5 bundles (~1.10 MB each, <= 20 MiB, 0 external URLs), `test_core_blueprint_ecosystem.py` (6/6), `test_k12_curriculum_http.mjs` (5/5), `test_phase_fg_offline_pwa_sw_precache.mjs`, and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-04] Grade 11-12 STEM Expansion (20 K-12 Chapters) & Student PWA Grade-Band Filter
+- Added 4 Grade 11-12 STEM chapters (`NCERT-G11-PHY-KINEMATICS`, `NCERT-G11-MATH-TRIGONOMETRY`, `NCERT-G12-MATH-CALCULUS`, `NCERT-G12-CS-ALGORITHMS`) with bilingual `CHAPTER_QA_BANK` ($H_1\to H_4$), 8-layer LLE Devanagari phonics, Perseus `numeric_widget` items, and interactive simulation parameters.
+- Added interactive grade-band filter pills (`All`, `Foundational G1-G5`, `Middle G6-G8`, `Secondary G9-G10`, `Senior STEM G11-G12`) and Perseus/chapter-count badges to `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Pre-cached all 4 new `/hitl-arena/<chapterId>` routes in `sw.js` & `sw_cache_manifest.json` (Merkle root `2a89df7cb6e81be0076a011a01df0947f84725ccfdcd8e9b5788c50ba7ca287e`).

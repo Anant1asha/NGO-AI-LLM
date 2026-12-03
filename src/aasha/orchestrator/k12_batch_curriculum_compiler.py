@@ -1,13 +1,18 @@
 """
 K-12 Batch Curriculum Compiler (Class 1 to Class 12)
-Builds and gate-verifies all 16 NCERT/NEP 2020 offline HTML5 bundles across Class 1 to Class 12
+Builds and gate-verifies all 20 NCERT/NEP 2020 offline HTML5 bundles across Class 1 to Class 12
 into HITL_REVIEW_QUEUE/ and writes K12_CURRICULUM_INDEX.json.
 """
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
+
+_SRC_DIR = Path(__file__).resolve().parents[2]
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
 from aasha.orchestrator.aasha_colab_v2_runner import run_colab_v2_cycle
 
@@ -28,6 +33,10 @@ DEFAULT_K12_CHAPTER_SPECS: List[Tuple[str, str, int, str]] = [
     ("NCERT-G08-SCI-FORCE-PRESSURE", "science", 8, "Force and Pressure"),
     ("NCERT-G09-MATH-LINEAR-EQ", "math", 9, "Linear Equations in Two Variables"),
     ("NCERT-G10-MATH-QUADRATICS", "math", 10, "Quadratic Equations"),
+    ("NCERT-G11-PHY-KINEMATICS", "physics", 11, "Motion in a Straight Line and Projectile Kinematics"),
+    ("NCERT-G11-MATH-TRIGONOMETRY", "math", 11, "Trigonometric Functions and Unit Circle"),
+    ("NCERT-G12-MATH-CALCULUS", "math", 12, "Derivatives and Integrals"),
+    ("NCERT-G12-CS-ALGORITHMS", "computer_science", 12, "Searching, Sorting and Complexity"),
 ]
 
 
@@ -73,3 +82,10 @@ def compile_all_k12_chapters(
     }
     index_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return payload
+
+
+if __name__ == "__main__":
+    _repo_root = Path(__file__).resolve().parents[3]
+    _state_path = _repo_root / "PC_ANTIGRAVITY_STATE.json"
+    _summary = compile_all_k12_chapters(_repo_root, _state_path)
+    print(json.dumps(_summary, indent=2))

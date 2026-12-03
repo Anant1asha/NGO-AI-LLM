@@ -78,7 +78,11 @@ export const K12_HITL_ARENA_ROUTES = [
   "/hitl-arena/NCERT-G06-SCI-MAGNETS",
   "/hitl-arena/NCERT-G08-SCI-FORCE-PRESSURE",
   "/hitl-arena/NCERT-G09-MATH-LINEAR-EQ",
-  "/hitl-arena/NCERT-G10-MATH-QUADRATICS"
+  "/hitl-arena/NCERT-G10-MATH-QUADRATICS",
+  "/hitl-arena/NCERT-G11-PHY-KINEMATICS",
+  "/hitl-arena/NCERT-G11-MATH-TRIGONOMETRY",
+  "/hitl-arena/NCERT-G12-MATH-CALCULUS",
+  "/hitl-arena/NCERT-G12-CS-ALGORITHMS"
 ];
 
 export const PRECACHE_ASSETS = [

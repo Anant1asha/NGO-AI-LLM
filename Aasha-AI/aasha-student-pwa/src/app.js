@@ -10005,21 +10005,96 @@ export function attachAudioPackVerifyHandlers(rootDoc = globalThis.document, fet
   return true;
 }
 
-export function renderK12ArenaLauncherCard(chapters = [], apiBase = "") {
+export const K12_GRADE_BANDS = [
+  { id: "ALL", label: "All", minGrade: 1, maxGrade: 12 },
+  { id: "G1-G5", label: "Foundational G1-G5", minGrade: 1, maxGrade: 5 },
+  { id: "G6-G8", label: "Middle G6-G8", minGrade: 6, maxGrade: 8 },
+  { id: "G9-G10", label: "Secondary G9-G10", minGrade: 9, maxGrade: 10 },
+  { id: "G11-G12", label: "Senior STEM G11-G12", minGrade: 11, maxGrade: 12 },
+];
+
+export function getK12GradeBand(grade) {
+  const g = Number(grade || 0);
+  if (g >= 1 && g <= 5) return "G1-G5";
+  if (g >= 6 && g <= 8) return "G6-G8";
+  if (g >= 9 && g <= 10) return "G9-G10";
+  if (g >= 11 && g <= 12) return "G11-G12";
+  return "ALL";
+}
+
+export function filterK12ChaptersByBand(chapters = [], activeBand = "ALL") {
   const list = Array.isArray(chapters) ? chapters : [];
-  const items = list.map((ch) => {
+  const bandKey = String(activeBand || "ALL").trim();
+  if (!bandKey || bandKey === "ALL" || bandKey.toLowerCase() === "all") {
+    return list;
+  }
+  const band = K12_GRADE_BANDS.find(
+    (b) => b.id === bandKey || b.label.toLowerCase() === bandKey.toLowerCase()
+  );
+  if (!band) return list;
+  return list.filter((ch) => {
+    const g = Number(ch.grade || 0);
+    return g >= band.minGrade && g <= band.maxGrade;
+  });
+}
+
+export function renderK12ArenaLauncherCard(chapters = [], apiBase = "", activeBand = "ALL") {
+  const list = Array.isArray(chapters) ? chapters : [];
+  const selectedBandObj =
+    K12_GRADE_BANDS.find(
+      (b) => b.id === activeBand || b.label.toLowerCase() === String(activeBand || "ALL").toLowerCase()
+    ) || K12_GRADE_BANDS[0];
+  const selectedBandId = selectedBandObj.id;
+  const filtered = filterK12ChaptersByBand(list, selectedBandId);
+
+  const pillsHtml = K12_GRADE_BANDS.map((band) => {
+    const bandCount = filterK12ChaptersByBand(list, band.id).length;
+    const isSel = band.id === selectedBandId;
+    return `<button type="button" class="k12-band-filter-pill" data-action="filter-k12-band" data-band="${band.id}" aria-pressed="${isSel ? "true" : "false"}" style="min-width:44px;min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid ${isSel ? "#0f766e" : "#cbd5e1"};background:${isSel ? "#0f766e" : "#f8fafc"};color:${isSel ? "#ffffff" : "#334155"};font-weight:600;cursor:pointer;">${band.label} (${bandCount})</button>`;
+  }).join("");
+
+  const items = filtered.map((ch) => {
     const cid = String(ch.chapter_id || "").trim();
     const grade = Number(ch.grade || 0);
+    const bandId = getK12GradeBand(grade);
     const topic = String(ch.topic || cid);
     const tier = String(ch.tier || "TIER_1");
-    return `<li><a class="k12-launch-link" href="${apiBase}/hitl-arena/${cid}" style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:6px 10px;">Class ${grade}: ${topic} (${tier})</a></li>`;
+    const hasPerseus = Boolean(ch.perseus) || String(ch.engine || "").toLowerCase().includes("perseus") || grade >= 6;
+    const perseusTag = hasPerseus
+      ? `<span class="k12-perseus-badge" style="margin-left:8px;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:0.75rem;font-weight:700;">Perseus</span>`
+      : "";
+    return `<li data-grade="${grade}" data-band="${bandId}" style="margin:6px 0;"><a class="k12-launch-link" href="${apiBase}/hitl-arena/${cid}" style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:6px 10px;">Class ${grade}: ${topic} (${tier})${perseusTag}</a></li>`;
   }).join("");
+
   return `
-    <section id="k12-arena-launcher-card" aria-label="K-12 Offline Arena Launcher" style="margin-top:12px;padding:12px;border:1px solid #334155;border-radius:10px;">
-      <h3>K-12 Offline Arena Launcher (Class 1–12)</h3>
-      <ul id="k12-arena-list">${items || "<li>Connect to local Centre Server to load K-12 chapters.</li>"}</ul>
+    <section id="k12-arena-launcher-card" data-active-band="${selectedBandId}" aria-label="K-12 Offline Arena Launcher" style="margin-top:12px;padding:12px;border:1px solid #334155;border-radius:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;">K-12 Offline Arena Launcher (Class 1–12)</h3>
+        <div class="k12-badges-row" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span id="k12-chapter-count-badge" class="k12-count-badge" style="padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:0.8rem;font-weight:700;">${filtered.length} / ${list.length} Chapters</span>
+          <span id="k12-perseus-badge" class="k12-perseus-badge" style="padding:4px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:0.8rem;font-weight:700;">Perseus Offline Ready</span>
+        </div>
+      </div>
+      <div class="k12-band-pills-row" role="group" aria-label="Grade band filters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${pillsHtml}</div>
+      <ul id="k12-arena-list" style="list-style:none;padding:0;margin:0;">${items || "<li>Connect to local Centre Server to load K-12 chapters.</li>"}</ul>
     </section>
   `.trim();
+}
+
+export function wireK12ArenaLauncherHandlers(rootDoc = globalThis.document, chapters = [], apiBase = "") {
+  if (!rootDoc || typeof rootDoc.querySelectorAll !== "function") return false;
+  const pills = rootDoc.querySelectorAll('[data-action="filter-k12-band"]');
+  pills.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const band = btn.getAttribute("data-band") || "ALL";
+      const container = rootDoc.getElementById("k12-arena-launcher-card");
+      if (container && container.parentElement) {
+        container.outerHTML = renderK12ArenaLauncherCard(chapters, apiBase, band);
+        wireK12ArenaLauncherHandlers(rootDoc, chapters, apiBase);
+      }
+    });
+  });
+  return true;
 }
 
 export async function loadK12CurriculumIntoPwa(fetchImpl = globalThis.fetch, apiBase = "") {
