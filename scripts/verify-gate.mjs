@@ -86,6 +86,7 @@ export function auditHtml5Bundle(htmlPath) {
     content.includes("aasha:teas") &&
     content.includes("AASHA_TLN");
   const hasWebAudioSfx = content.includes("AudioContext");
+  const hasPerseusWidgets = content.includes("AASHA_PERSEUS") && content.includes("aasha-perseus-num-input") && content.includes("renderOfflineMath");
 
   const k12PlatformUiOk =
     hasBilingualToggle &&
@@ -99,7 +100,8 @@ export function auditHtml5Bundle(htmlPath) {
     hasMultiScreenQuest &&
     hasLleWordPanel &&
     hasTeasEventBus &&
-    hasWebAudioSfx;
+    hasWebAudioSfx &&
+    hasPerseusWidgets;
 
   // 6. Dual-Use Playable QA Engine Hook (System 1 reflex + sequence macro + mastery quiz + bilingual toggle)
   const hasPlayableQaHook =
@@ -177,6 +179,7 @@ export function auditHtml5Bundle(htmlPath) {
       hasLleWordPanel,
       hasTeasEventBus,
       hasWebAudioSfx,
+      hasPerseusWidgets,
       k12PlatformUiOk,
       hasPlayableQaHook,
       playableQaSmokeOk,

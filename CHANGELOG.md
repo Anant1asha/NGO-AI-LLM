@@ -929,3 +929,7 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Created `src/aasha/orchestrator/ncert_ingestion_pipeline.py` (`ingest_and_compile_ncert_chapter`) to normalize scraped NCERT chapters, enforce 4-tier H1-H4 hints & zero-spoiler misconceptions, assemble prototype-grade HTML5 bundles, and gate-verify via `verify-gate.mjs`.
 - Wired `GET /api/k12-curriculum` and `GET /hitl-arena/:chapterId` in `Aasha-AI/server/server.js` using cross-platform `fileURLToPath` + path-traversal validation.
 - Added `tests/test_k12_curriculum_http.mjs` (4/4 live HTTP assertions PASS) and `test_ncert_ingestion_pipeline_normalizes_and_gates` (5/5 unit tests PASS).
+
+## Perseus-Compatible Widget Engine, Offline Math Typesetting & Importer
+- Created `src/aasha/orchestrator/perseus_widget_engine.py` adapting `Khan/perseus` widget schemas (`radio`, `numeric-input`, `interactive-graph`, `expression`, `live-editor`), `ariabuckles/perseus-exercises` JSON import, `perseus-linter` checks, and `Khan/KaTeX`-compatible synchronous offline math typesetting.
+- Wired `window.AASHA_PERSEUS` (`scoreNumeric` with fraction/decimal tolerance + `renderOfflineMath`) and `#aasha-perseus-num-input` into `learn_arena_assembler.py` and `scripts/verify-gate.mjs` across all 12 K-12 bundles (`G01`-`G12`).

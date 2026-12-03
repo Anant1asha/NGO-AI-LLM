@@ -516,5 +516,6 @@
     "/api/k12-curriculum",
     "/hitl-arena/:chapterId"
   ],
-  "ncert_ingestion_pipeline": "src/aasha/orchestrator/ncert_ingestion_pipeline.py"
+  "ncert_ingestion_pipeline": "src/aasha/orchestrator/ncert_ingestion_pipeline.py",
+  "perseus_widget_engine": "src/aasha/orchestrator/perseus_widget_engine.py"
 }

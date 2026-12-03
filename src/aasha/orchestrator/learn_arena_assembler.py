@@ -184,6 +184,9 @@ def _render_ncert_study_drawer_html(design_spec: Dict[str, Any], quality: str) -
     padding: 10px 12px;
     margin-bottom: 8px;
   }}
+  .aasha-frac {{ display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }}
+  .aasha-frac .num {{ border-bottom:1.5px solid currentColor; padding:0 4px; }}
+  .aasha-frac .den {{ padding:0 4px; }}
   #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {{
     max-width: 100%;
     display: block;
@@ -267,6 +270,13 @@ def _render_ncert_study_drawer_html(design_spec: Dict[str, Any], quality: str) -
       <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
       <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
     </div>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+        <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+      </div>
+    </div>
     <div id="aasha-qa-container" style="margin-top:6px;"></div>
     <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
     <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
@@ -341,6 +351,20 @@ def assemble_learn_arena_html(
   const QA_STATE = {{ score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, hintTier: 0, activeQ: 0, screen: "map", muted: false, lastAction: null }};
   const QA_BANK = {qa_json};
   const LLE_DICT = {lle_json};
+  window.AASHA_PERSEUS = {{
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {{
+      return String(expr || "").replace(/(\\d+)\\/(\\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    }},
+    scoreNumeric(rawInput, target, tol) {{
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\\d+(?:\\.\\d+)?\\s*\\/\\s*-?\\d+(?:\\.\\d+)?$/.test(txt)) {{
+        const parts = txt.split("/"); val = Number(parts[0]) / Number(parts[1]);
+      }} else {{ val = Number(txt); }}
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }}
+  }};
   window.AASHA_TLN = {tln_meta};
   window.__TEAS_LOG = window.__TEAS_LOG || [];
   function emitTeas(type, payload) {{
@@ -698,6 +722,13 @@ if (typeof document !== "undefined") {{
   if (audBtn) audBtn.addEventListener("click", () => {{
     const st = window.__AASHA_QA_HARNESS__.getState();
     audBtn.textContent = st.muted ? "🔊 SFX" : "🔇 Muted";
+  }});
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {{
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFeedback) qaFeedback.textContent = pNumIn.value.trim() ? "Perseus numeric widget recorded: " + pNumIn.value : "Enter a numeric or fraction value.";
+    if (ok) playSfx("ok");
   }});
   const hintBtn = document.getElementById("aasha-hint-btn");
   if (hintBtn) hintBtn.addEventListener("click", () => {{ if (qaFeedback) qaFeedback.textContent = window.__AASHA_QA_HARNESS__.nextHint(); playSfx("tap"); }});

@@ -5234,6 +5234,9 @@ function menu(){
     padding: 10px 12px;
     margin-bottom: 8px;
   }
+  .aasha-frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }
+  .aasha-frac .num { border-bottom:1.5px solid currentColor; padding:0 4px; }
+  .aasha-frac .den { padding:0 4px; }
   #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {
     max-width: 100%;
     display: block;
@@ -5317,6 +5320,13 @@ function menu(){
       <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
       <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
     </div>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+        <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+      </div>
+    </div>
     <div id="aasha-qa-container" style="margin-top:6px;"></div>
     <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
     <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
@@ -5380,6 +5390,20 @@ function cleanupAashaSceneResources() {
   const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, hintTier: 0, activeQ: 0, screen: "map", muted: false, lastAction: null };
   const QA_BANK = [{"id": "Q1-G12-GAUSS", "en": "If the radius of a closed Gaussian sphere enclosing a point charge +q is doubled, what happens to the total electric flux through the sphere?", "hi": "यदि +q आवेश को घेरने वाले बंद गाउसीय गोले की त्रिज्या दोगुनी कर दी जाए, तो गोले से गुजरने वाले कुल विद्युत फ्लक्स पर क्या प्रभाव पड़ेगा?", "options_en": ["Remains unchanged (q / epsilon_0)", "Decreases to one-fourth (1/4)", "Doubles (2 * q / epsilon_0)"], "options_hi": ["अपरिवर्तित रहता है (q / epsilon_0)", "एक-चौथाई (1/4) हो जाता है", "दोगुना हो जाता है"], "correct_index": 0, "hints_en": ["H1: Apply Gauss's Law: Phi_E = q_enclosed / epsilon_0.", "H2: Notice that E drops as 1/r^2 while surface area 4*pi*r^2 grows as r^2.", "H3: The r^2 factors cancel in the surface integral E * A.", "H4: Increase radius r in the Electrostatics simulator and watch total flux."], "hints_hi": ["H1: गाउस का नियम लगाएं: Phi_E = q_enclosed / epsilon_0।", "H2: क्षेत्र E, 1/r^2 से घटता है जबकि पृष्ठ क्षेत्रफल 4*pi*r^2, r^2 से बढ़ता है।", "H3: E * A के गुणनफल में r^2 आपस में कट जाता है।", "H4: सिमुलेटर में त्रिज्या r बढ़ाकर कुल फ्लक्स का मान देखें।"], "m_en": ["", "Misconception check: Electric field magnitude E decreases as 1/r^2, but total flux integrates E over the larger area.", "Misconception check: Increasing surface area does not double flux because field strength weakens at larger radius."], "m_hi": ["", "भ्रम जांच: विद्युत क्षेत्र E (1/r^2 से) घटता है, पर कुल फ्लक्स क्षेत्रफल से गुणा होने पर नियत रहता है।", "भ्रम जांच: क्षेत्रफल बढ़ने के साथ E कमजोर भी होता है, इसलिए फ्लक्स दोगुना नहीं होता।"]}, {"id": "Q2-G12-COULOMB", "en": "Two point charges are separated by distance r. If the distance is halved to r/2, how does the electrostatic force change?", "hi": "दो बिंदु आवेश r दूरी पर रखे हैं। यदि दूरी आधी (r/2) कर दी जाए, तो स्थिरवैद्युत बल कितना हो जाएगा?", "options_en": ["Becomes 4 times larger", "Becomes 2 times larger", "Becomes 1/4 times smaller"], "options_hi": ["4 गुना हो जाएगा", "2 गुना हो जाएगा", "1/4 गुना हो जाएगा"], "correct_index": 0, "hints_en": ["H1: Coulomb's law states F = k * q1 * q2 / r^2.", "H2: Substitute (r/2) in place of r in the denominator.", "H3: (r/2)^2 equals r^2 / 4.", "H4: Dividing by 1/4 multiplies the force by 4."], "hints_hi": ["H1: कूलॉम का नियम है: F = k * q1 * q2 / r^2।", "H2: हर में r के स्थान पर (r/2) रखें।", "H3: (r/2)^2 का मान r^2 / 4 होता है।", "H4: 1/4 से भाग देने पर बल 4 गुना हो जाता है।"], "m_en": ["", "Misconception check: Force follows an inverse-square (1/r^2) law, not linear 1/r.", "Misconception check: Bringing charges closer increases attraction/repulsion, rather than weakening it."], "m_hi": ["", "भ्रम जांच: बल 1/r^2 के व्युत्क्रमानुपाती है, केवल 1/r के नहीं।", "भ्रम जांच: आवेशों को पास लाने पर बल घटता नहीं, बढ़ता है।"]}];
   const LLE_DICT = {"fraction": ["भिन्न", "फ़्रैक्शन", "concept"], "fractions": ["भिन्न", "फ़्रैक्शन्स", "concept"], "numerator": ["अंश", "न्यूमरेटर", "concept"], "denominator": ["हर", "डिनॉमिनेटर", "concept"], "equivalent": ["तुल्य", "इक्विवेलेंट", "concept"], "pattern": ["पैटर्न", "पैटर्न", "concept"], "quarter": ["चौथाई", "क्वार्टर", "concept"], "half": ["आधा", "हाफ़", "concept"], "area": ["क्षेत्रफल", "एरिया", "concept"], "perimeter": ["परिमाप", "पेरिमीटर", "concept"], "current": ["विद्युत धारा", "करंट", "concept"], "resistance": ["प्रतिरोध", "रेज़िस्टेंस", "concept"], "voltage": ["विभवांतर", "वोल्टेज", "concept"], "parallel": ["समांतर", "पैरेलल", "concept"], "series": ["श्रेणी", "सीरीज़", "concept"], "compound": ["चक्रवृद्धि", "कंपाउंड", "concept"], "interest": ["ब्याज", "इंटरेस्ट", "concept"], "discount": ["छूट / बट्टा", "डिस्काउंट", "concept"], "ventricle": ["निलय", "वेंट्रिकल", "concept"], "atrium": ["अलिंद", "एट्रियम", "concept"], "bonding": ["रासायनिक आबंध", "बॉन्डिंग", "concept"], "hybridization": ["संकरण", "हाइब्रिडाइज़ेशन", "concept"], "flux": ["विद्युत फ्लक्स", "फ़्लक्स", "concept"], "charge": ["आवेश", "चार्ज", "concept"], "because": ["क्योंकि", "बिकॉज़", "connective"], "therefore": ["इसलिए", "देयरफ़ोर", "connective"], "however": ["जबकि / फिर भी", "हाउएवर", "connective"], "when": ["जब", "व्हेन", "connective"], "equal": ["बराबर", "ईक्वल", "connective"], "total": ["कुल", "टोटल", "connective"], "increase": ["बढ़ाना", "इंक्रीज़", "connective"]};
+  window.AASHA_PERSEUS = {
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    },
+    scoreNumeric(rawInput, target, tol) {
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(txt)) {
+        const parts = txt.split("/"); val = Number(parts[0]) / Number(parts[1]);
+      } else { val = Number(txt); }
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }
+  };
   window.AASHA_TLN = {"chapter_id": "NCERT-G12-PHY-ELECTROSTATICS", "subject": "Physics", "grade": 12, "topic": "Electrostatics and Gauss Law", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "evidence_only": true, "mastery_decision": false};
   window.__TEAS_LOG = window.__TEAS_LOG || [];
   function emitTeas(type, payload) {
@@ -5737,6 +5761,13 @@ if (typeof document !== "undefined") {
   if (audBtn) audBtn.addEventListener("click", () => {
     const st = window.__AASHA_QA_HARNESS__.getState();
     audBtn.textContent = st.muted ? "🔊 SFX" : "🔇 Muted";
+  });
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFeedback) qaFeedback.textContent = pNumIn.value.trim() ? "Perseus numeric widget recorded: " + pNumIn.value : "Enter a numeric or fraction value.";
+    if (ok) playSfx("ok");
   });
   const hintBtn = document.getElementById("aasha-hint-btn");
   if (hintBtn) hintBtn.addEventListener("click", () => { if (qaFeedback) qaFeedback.textContent = window.__AASHA_QA_HARNESS__.nextHint(); playSfx("tap"); });

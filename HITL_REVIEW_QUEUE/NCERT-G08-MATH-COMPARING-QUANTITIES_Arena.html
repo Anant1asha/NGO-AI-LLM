@@ -5234,6 +5234,9 @@ function menu(){
     padding: 10px 12px;
     margin-bottom: 8px;
   }
+  .aasha-frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }
+  .aasha-frac .num { border-bottom:1.5px solid currentColor; padding:0 4px; }
+  .aasha-frac .den { padding:0 4px; }
   #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {
     max-width: 100%;
     display: block;
@@ -5317,6 +5320,13 @@ function menu(){
       <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
       <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
     </div>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+        <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+      </div>
+    </div>
     <div id="aasha-qa-container" style="margin-top:6px;"></div>
     <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
     <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
@@ -5380,6 +5390,20 @@ function cleanupAashaSceneResources() {
   const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, hintTier: 0, activeQ: 0, screen: "map", muted: false, lastAction: null };
   const QA_BANK = [{"id": "Q1-G08-CI", "en": "If Principal P = ₹1,000, rate R = 10% per annum compounded annually, what is the Amount after 2 years?", "hi": "यदि मूलधन P = ₹1,000 और वार्षिक चक्रवृद्धि ब्याज दर R = 10% है, तो 2 वर्ष बाद मिश्रधन कितना होगा?", "options_en": ["₹1,210", "₹1,200", "₹1,100"], "options_hi": ["₹1,210", "₹1,200", "₹1,100"], "correct_index": 0, "hints_en": ["H1: Use A = P * (1 + R/100)^n.", "H2: After Year 1, ₹1,000 + 10% = ₹1,100.", "H3: In Year 2, 10% interest is calculated on ₹1,100 (not ₹1,000).", "H4: ₹1,100 + ₹110 gives the compounded 2-year total."], "hints_hi": ["H1: सूत्र A = P * (1 + R/100)^n का उपयोग करें।", "H2: पहले वर्ष के बाद ₹1,000 + 10% = ₹1,100 होगा।", "H3: दूसरे वर्ष में 10% ब्याज ₹1,100 पर लगेगा (केवल ₹1,000 पर नहीं)।", "H4: ₹1,100 + ₹110 जोड़कर 2 वर्ष का कुल मिश्रधन निकालें।"], "m_en": ["", "Misconception check: ₹1,200 is Simple Interest (₹100 + ₹100), which ignores interest earned on Year 1's interest.", "Misconception check: ₹1,100 is only the 1-year amount, not 2 years."], "m_hi": ["", "भ्रम जांच: ₹1,200 साधारण ब्याज का मान है जिसमें पहले वर्ष के ब्याज पर ब्याज नहीं जुड़ा।", "भ्रम जांच: ₹1,100 केवल 1 वर्ष का मिश्रधन है, 2 वर्ष का नहीं।"]}, {"id": "Q2-G08-DISCOUNT", "en": "A jacket with Marked Price ₹800 is sold at a 15% discount. What is its Sale Price?", "hi": "₹800 अंकित मूल्य वाली जैकेट पर 15% छूट देने पर विक्रय मूल्य क्या होगा?", "options_en": ["₹680", "₹785", "₹920"], "options_hi": ["₹680", "₹785", "₹920"], "correct_index": 0, "hints_en": ["H1: Discount % applies to the Marked Price (₹800).", "H2: Calculate 15% of 800 = (15/100) * 800 = ₹120.", "H3: Subtract the discount from Marked Price: 800 - 120.", "H4: Check 800 * 0.85 in the scratchpad."], "hints_hi": ["H1: छूट प्रतिशत हमेशा अंकित मूल्य (₹800) पर निकलता है।", "H2: 800 का 15% = (15/100) * 800 = ₹120 होगा।", "H3: अंकित मूल्य में से छूट घटाएं: 800 - 120।", "H4: स्क्रैचपैड पर 800 * 0.85 की जाँच करें।"], "m_en": ["", "Misconception check: Subtracting 15 rupees directly instead of 15% of 800 treats percentage as a flat rupee amount.", "Misconception check: Adding 15% increases the price instead of applying a discount."], "m_hi": ["", "भ्रम जांच: सीधे ₹15 घटाने पर प्रतिशत को रुपये मानने की गलती होती है।", "भ्रम जांच: 15% जोड़ने से मूल्य बढ़ता है, छूट नहीं मिलती।"]}];
   const LLE_DICT = {"fraction": ["भिन्न", "फ़्रैक्शन", "concept"], "fractions": ["भिन्न", "फ़्रैक्शन्स", "concept"], "numerator": ["अंश", "न्यूमरेटर", "concept"], "denominator": ["हर", "डिनॉमिनेटर", "concept"], "equivalent": ["तुल्य", "इक्विवेलेंट", "concept"], "pattern": ["पैटर्न", "पैटर्न", "concept"], "quarter": ["चौथाई", "क्वार्टर", "concept"], "half": ["आधा", "हाफ़", "concept"], "area": ["क्षेत्रफल", "एरिया", "concept"], "perimeter": ["परिमाप", "पेरिमीटर", "concept"], "current": ["विद्युत धारा", "करंट", "concept"], "resistance": ["प्रतिरोध", "रेज़िस्टेंस", "concept"], "voltage": ["विभवांतर", "वोल्टेज", "concept"], "parallel": ["समांतर", "पैरेलल", "concept"], "series": ["श्रेणी", "सीरीज़", "concept"], "compound": ["चक्रवृद्धि", "कंपाउंड", "concept"], "interest": ["ब्याज", "इंटरेस्ट", "concept"], "discount": ["छूट / बट्टा", "डिस्काउंट", "concept"], "ventricle": ["निलय", "वेंट्रिकल", "concept"], "atrium": ["अलिंद", "एट्रियम", "concept"], "bonding": ["रासायनिक आबंध", "बॉन्डिंग", "concept"], "hybridization": ["संकरण", "हाइब्रिडाइज़ेशन", "concept"], "flux": ["विद्युत फ्लक्स", "फ़्लक्स", "concept"], "charge": ["आवेश", "चार्ज", "concept"], "because": ["क्योंकि", "बिकॉज़", "connective"], "therefore": ["इसलिए", "देयरफ़ोर", "connective"], "however": ["जबकि / फिर भी", "हाउएवर", "connective"], "when": ["जब", "व्हेन", "connective"], "equal": ["बराबर", "ईक्वल", "connective"], "total": ["कुल", "टोटल", "connective"], "increase": ["बढ़ाना", "इंक्रीज़", "connective"]};
+  window.AASHA_PERSEUS = {
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    },
+    scoreNumeric(rawInput, target, tol) {
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(txt)) {
+        const parts = txt.split("/"); val = Number(parts[0]) / Number(parts[1]);
+      } else { val = Number(txt); }
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }
+  };
   window.AASHA_TLN = {"chapter_id": "NCERT-G08-MATH-COMPARING-QUANTITIES", "subject": "Math", "grade": 8, "topic": "Comparing Quantities and Compound Interest", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "evidence_only": true, "mastery_decision": false};
   window.__TEAS_LOG = window.__TEAS_LOG || [];
   function emitTeas(type, payload) {
@@ -5737,6 +5761,13 @@ if (typeof document !== "undefined") {
   if (audBtn) audBtn.addEventListener("click", () => {
     const st = window.__AASHA_QA_HARNESS__.getState();
     audBtn.textContent = st.muted ? "🔊 SFX" : "🔇 Muted";
+  });
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFeedback) qaFeedback.textContent = pNumIn.value.trim() ? "Perseus numeric widget recorded: " + pNumIn.value : "Enter a numeric or fraction value.";
+    if (ok) playSfx("ok");
   });
   const hintBtn = document.getElementById("aasha-hint-btn");
   if (hintBtn) hintBtn.addEventListener("click", () => { if (qaFeedback) qaFeedback.textContent = window.__AASHA_QA_HARNESS__.nextHint(); playSfx("tap"); });

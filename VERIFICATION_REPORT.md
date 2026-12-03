@@ -444,3 +444,6 @@
 
 ## Centre Server K-12 Curriculum Serving & Automated NCERT Ingestion Pipeline
 - **Regression**: `5/5` `test_core_blueprint_ecosystem.py` PASS; `4/4` `test_k12_curriculum_http.mjs` PASS; `599/599` Python unit tests across `160` suites PASS; `97/97` Visual Contract assertions PASS; `14/14` Live Fastify HTTP assertions PASS.
+
+## Perseus-Compatible Widget Engine, Offline Math Typesetting & Importer
+- **Unit & Gate**: `6/6` `test_core_blueprint_ecosystem.py` PASS; `12/12` K-12 bundles PASS `verify-gate.mjs` (`hasPerseusWidgets: true`); `4/4` `test_k12_curriculum_http.mjs` PASS.

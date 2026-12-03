@@ -24,7 +24,7 @@
       "topic": "Counting and Numbers",
       "tier": "TIER_1_OSS_REPO",
       "engine": "GCompris",
-      "bytes": 1098473,
+      "bytes": 1100612,
       "ok": true,
       "hitl_bundle": "NCERT-G01-MATH-COUNT_Arena.html"
     },
@@ -35,7 +35,7 @@
       "topic": "Patterns and Skip Counting",
       "tier": "TIER_1_OSS_REPO",
       "engine": "GCompris",
-      "bytes": 1097418,
+      "bytes": 1099557,
       "ok": true,
       "hitl_bundle": "NCERT-G02-MATH-PATTERNS_Arena.html"
     },
@@ -46,7 +46,7 @@
       "topic": "Fair Share Halves and Quarters",
       "tier": "TIER_1_OSS_REPO",
       "engine": "GCompris",
-      "bytes": 1097531,
+      "bytes": 1099670,
       "ok": true,
       "hitl_bundle": "NCERT-G03-MATH-FAIR-SHARE_Arena.html"
     },
@@ -57,7 +57,7 @@
       "topic": "Fractions",
       "tier": "TIER_1_OSS_REPO",
       "engine": "GCompris",
-      "bytes": 1098765,
+      "bytes": 1100904,
       "ok": true,
       "hitl_bundle": "NCERT-G04-MATH-FRACTIONS_Arena.html"
     },
@@ -68,7 +68,7 @@
       "topic": "Area and Its Boundary",
       "tier": "TIER_1_OSS_REPO",
       "engine": "GCompris",
-      "bytes": 1097699,
+      "bytes": 1099838,
       "ok": true,
       "hitl_bundle": "NCERT-G05-MATH-AREA-BOUNDARY_Arena.html"
     },
@@ -79,7 +79,7 @@
       "topic": "Fractions and Equivalence",
       "tier": "TIER_1_OSS_REPO",
       "engine": "JSXGraph",
-      "bytes": 1098463,
+      "bytes": 1100602,
       "ok": true,
       "hitl_bundle": "NCERT-G06-MATH-FRACTIONS_Arena.html"
     },
@@ -90,7 +90,7 @@
       "topic": "Electric Current and Its Effects",
       "tier": "TIER_2_PHET_HTML5",
       "engine": "PhET-HTML5-Wrapped",
-      "bytes": 1102001,
+      "bytes": 1104140,
       "ok": true,
       "hitl_bundle": "NCERT-G07-SCI-ELECTRIC_Arena.html"
     },
@@ -101,7 +101,7 @@
       "topic": "Comparing Quantities and Compound Interest",
       "tier": "TIER_1_OSS_REPO",
       "engine": "JSXGraph",
-      "bytes": 1098898,
+      "bytes": 1101037,
       "ok": true,
       "hitl_bundle": "NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html"
     },
@@ -112,7 +112,7 @@
       "topic": "Human Heart 3D Anatomy",
       "tier": "TIER_3_THREEJS_DRACO",
       "engine": "Three.js + Draco-GLB + WebAudio",
-      "bytes": 1101441,
+      "bytes": 1103580,
       "ok": true,
       "hitl_bundle": "NCERT-G09-BIO-HEART-3D_Arena.html"
     },
@@ -123,7 +123,7 @@
       "topic": "Electricity and Ohm's Law",
       "tier": "TIER_3_THREEJS_DRACO",
       "engine": "Three.js + Draco-GLB + WebAudio",
-      "bytes": 1097939,
+      "bytes": 1100078,
       "ok": true,
       "hitl_bundle": "NCERT-G10-SCI-ELECTRICITY_Arena.html"
     },
@@ -134,7 +134,7 @@
       "topic": "Chemical Bonding and Molecular Structure",
       "tier": "TIER_3_THREEJS_DRACO",
       "engine": "Three.js + Draco-GLB + WebAudio",
-      "bytes": 1100859,
+      "bytes": 1102998,
       "ok": true,
       "hitl_bundle": "NCERT-G11-CHEM-BONDING_Arena.html"
     },
@@ -145,7 +145,7 @@
       "topic": "Electrostatics and Gauss Law",
       "tier": "TIER_3_THREEJS_DRACO",
       "engine": "Three.js + Draco-GLB + WebAudio",
-      "bytes": 1100609,
+      "bytes": 1102748,
       "ok": true,
       "hitl_bundle": "NCERT-G12-PHY-ELECTROSTATICS_Arena.html"
     }

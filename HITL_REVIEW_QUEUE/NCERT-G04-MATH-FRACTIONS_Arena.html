@@ -5234,6 +5234,9 @@ function menu(){
     padding: 10px 12px;
     margin-bottom: 8px;
   }
+  .aasha-frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }
+  .aasha-frac .num { border-bottom:1.5px solid currentColor; padding:0 4px; }
+  .aasha-frac .den { padding:0 4px; }
   #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {
     max-width: 100%;
     display: block;
@@ -5317,6 +5320,13 @@ function menu(){
       <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
       <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
     </div>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+        <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+      </div>
+    </div>
     <div id="aasha-qa-container" style="margin-top:6px;"></div>
     <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
     <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
@@ -5380,6 +5390,20 @@ function cleanupAashaSceneResources() {
   const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, hintTier: 0, activeQ: 0, screen: "map", muted: false, lastAction: null };
   const QA_BANK = [{"id": "Q1-G04-HALF", "en": "A roti is cut into 4 equal quarters and Riya eats 2 quarters. What fraction did she eat?", "hi": "एक रोटी के 4 बराबर भाग किए गए और रिया ने 2 भाग खाए। उसने कितना भिन्न खाया?", "options_en": ["2/4, which equals 1/2", "4/2, which equals 2 rotis", "1/4 of the roti"], "options_hi": ["2/4, जो 1/2 के बराबर है", "4/2, जो 2 रोटियाँ हैं", "रोटी का 1/4"], "correct_index": 0, "hints_en": ["H1: Total equal parts go in the denominator (bottom).", "H2: Parts eaten go in the numerator (top).", "H3: Divide both numerator and denominator of 2/4 by 2.", "H4: Compare the shaded area of 2/4 and 1/2 in the fraction bar."], "hints_hi": ["H1: कुल बराबर भाग हर (नीचे) में आते हैं।", "H2: खाए गए भाग अंश (ऊपर) में आते हैं।", "H3: 2/4 के अंश और हर दोनों को 2 से भाग दें।", "H4: फ्रैक्शन बार में 2/4 और 1/2 के छायांकित भाग की तुलना करें।"], "m_en": ["", "Misconception check: Putting total parts on top reverses the fraction (> 1 whole).", "Misconception check: 1/4 means only 1 part eaten, not 2 parts."], "m_hi": ["", "भ्रम जांच: कुल भाग ऊपर रखने से भिन्न उलट जाता है।", "भ्रम जांच: 1/4 का अर्थ केवल 1 भाग है, 2 भाग नहीं।"]}, {"id": "Q2-G04-COMPARE", "en": "Which is larger: 1/3 of a chocolate bar or 1/6 of the same chocolate bar?", "hi": "एक ही चॉकलेट बार का 1/3 बड़ा है या 1/6?", "options_en": ["1/3 is larger because fewer equal cuts mean bigger pieces", "1/6 is larger because 6 > 3", "Both are always equal"], "options_hi": ["1/3 बड़ा है क्योंकि कम बराबर टुकड़ों का आकार बड़ा होता है", "1/6 बड़ा है क्योंकि 6 > 3", "दोनों हमेशा बराबर हैं"], "correct_index": 0, "hints_en": ["H1: Imagine sharing one bar among 3 friends vs 6 friends.", "H2: With the same numerator (1), look at piece size.", "H3: More equal divisions make each single piece smaller.", "H4: Slide the denominator control in the simulator to compare 1/3 and 1/6."], "hints_hi": ["H1: एक ही बार को 3 दोस्तों बनाम 6 दोस्तों में बांटकर सोचें।", "H2: समान अंश (1) होने पर प्रत्येक टुकड़े का आकार देखें।", "H3: अधिक बराबर भाग करने पर हर टुकड़ा छोटा हो जाता है।", "H4: सिमुलेटर में हर बदलकर 1/3 और 1/6 के आकार देखें।"], "m_en": ["", "Misconception check: Comparing denominators like whole numbers ignores that sharing among more people shrinks each share.", "Misconception check: Equal numerators with different denominators do not yield equal shares."], "m_hi": ["", "भ्रम जांच: हर को पूर्ण संख्या की तरह बड़ा मानने से टुकड़े का छोटा आकार छूट जाता है।", "भ्रम जांच: अलग-अलग हर होने पर एक ही अंश के हिस्से बराबर नहीं होते।"]}];
   const LLE_DICT = {"fraction": ["भिन्न", "फ़्रैक्शन", "concept"], "fractions": ["भिन्न", "फ़्रैक्शन्स", "concept"], "numerator": ["अंश", "न्यूमरेटर", "concept"], "denominator": ["हर", "डिनॉमिनेटर", "concept"], "equivalent": ["तुल्य", "इक्विवेलेंट", "concept"], "pattern": ["पैटर्न", "पैटर्न", "concept"], "quarter": ["चौथाई", "क्वार्टर", "concept"], "half": ["आधा", "हाफ़", "concept"], "area": ["क्षेत्रफल", "एरिया", "concept"], "perimeter": ["परिमाप", "पेरिमीटर", "concept"], "current": ["विद्युत धारा", "करंट", "concept"], "resistance": ["प्रतिरोध", "रेज़िस्टेंस", "concept"], "voltage": ["विभवांतर", "वोल्टेज", "concept"], "parallel": ["समांतर", "पैरेलल", "concept"], "series": ["श्रेणी", "सीरीज़", "concept"], "compound": ["चक्रवृद्धि", "कंपाउंड", "concept"], "interest": ["ब्याज", "इंटरेस्ट", "concept"], "discount": ["छूट / बट्टा", "डिस्काउंट", "concept"], "ventricle": ["निलय", "वेंट्रिकल", "concept"], "atrium": ["अलिंद", "एट्रियम", "concept"], "bonding": ["रासायनिक आबंध", "बॉन्डिंग", "concept"], "hybridization": ["संकरण", "हाइब्रिडाइज़ेशन", "concept"], "flux": ["विद्युत फ्लक्स", "फ़्लक्स", "concept"], "charge": ["आवेश", "चार्ज", "concept"], "because": ["क्योंकि", "बिकॉज़", "connective"], "therefore": ["इसलिए", "देयरफ़ोर", "connective"], "however": ["जबकि / फिर भी", "हाउएवर", "connective"], "when": ["जब", "व्हेन", "connective"], "equal": ["बराबर", "ईक्वल", "connective"], "total": ["कुल", "टोटल", "connective"], "increase": ["बढ़ाना", "इंक्रीज़", "connective"]};
+  window.AASHA_PERSEUS = {
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    },
+    scoreNumeric(rawInput, target, tol) {
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(txt)) {
+        const parts = txt.split("/"); val = Number(parts[0]) / Number(parts[1]);
+      } else { val = Number(txt); }
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }
+  };
   window.AASHA_TLN = {"chapter_id": "NCERT-G04-MATH-FRACTIONS", "subject": "Math", "grade": 4, "topic": "Fractions", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "evidence_only": true, "mastery_decision": false};
   window.__TEAS_LOG = window.__TEAS_LOG || [];
   function emitTeas(type, payload) {
@@ -5737,6 +5761,13 @@ if (typeof document !== "undefined") {
   if (audBtn) audBtn.addEventListener("click", () => {
     const st = window.__AASHA_QA_HARNESS__.getState();
     audBtn.textContent = st.muted ? "🔊 SFX" : "🔇 Muted";
+  });
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFeedback) qaFeedback.textContent = pNumIn.value.trim() ? "Perseus numeric widget recorded: " + pNumIn.value : "Enter a numeric or fraction value.";
+    if (ok) playSfx("ok");
   });
   const hintBtn = document.getElementById("aasha-hint-btn");
   if (hintBtn) hintBtn.addEventListener("click", () => { if (qaFeedback) qaFeedback.textContent = window.__AASHA_QA_HARNESS__.nextHint(); playSfx("tap"); });

@@ -10,6 +10,7 @@ from aasha.orchestrator.aasha_colab_v2_runner import run_colab_v2_cycle
 from aasha.orchestrator.atomic_state_store import atomic_write_state, read_state_with_retry
 from aasha.orchestrator.design_agent import build_chapter_design_spec, select_simulation_tier
 from aasha.orchestrator.ncert_ingestion_pipeline import ingest_and_compile_ncert_chapter
+from aasha.orchestrator.perseus_widget_engine import import_perseus_question_json, lint_perseus_item, render_offline_math_html
 from aasha.orchestrator.k12_batch_curriculum_compiler import DEFAULT_K12_CHAPTER_SPECS, compile_all_k12_chapters
 from aasha.orchestrator.k12_curriculum_matrix import CHAPTER_QA_BANK, resolve_nep_stage
 from aasha.orchestrator.playable_qa_agent import DualUsePlayableQAAgent
@@ -143,6 +144,27 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             self.assertTrue(res["ok"])
             self.assertTrue(res["gate_report"]["checks"]["hasProgressiveHints"])
             self.assertTrue(res["gate_report"]["checks"]["hasMultiScreenQuest"])
+
+    def test_perseus_widget_engine_importer_linter_and_math(self) -> None:
+        math_html = render_offline_math_html(r"\frac{3}{4} + x^2")
+        self.assertIn("aasha-frac", math_html)
+        self.assertIn("<sup>2</sup>", math_html)
+        sample_perseus = {
+            "question": {
+                "content": "Compute $3/4 + 1/4$: [[☃ numeric-input 1]]",
+                "widgets": {
+                    "numeric-input 1": {
+                        "type": "numeric-input",
+                        "options": {"answers": [{"status": "correct", "value": 1.0, "maxError": 0.01}]},
+                    }
+                },
+            },
+            "hints": [{"content": "Both denominators are 4."}],
+        }
+        self.assertEqual(lint_perseus_item(sample_perseus), [])
+        converted = import_perseus_question_json(sample_perseus, "TEST-FRAC")
+        self.assertTrue(converted["numeric_widget"]["enabled"])
+        self.assertEqual(converted["numeric_widget"]["target"], 1.0)
 
 if __name__ == "__main__":
     unittest.main()

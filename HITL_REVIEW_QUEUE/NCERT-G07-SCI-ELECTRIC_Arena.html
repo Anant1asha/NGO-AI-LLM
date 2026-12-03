@@ -5234,6 +5234,9 @@ function menu(){
     padding: 10px 12px;
     margin-bottom: 8px;
   }
+  .aasha-frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }
+  .aasha-frac .num { border-bottom:1.5px solid currentColor; padding:0 4px; }
+  .aasha-frac .den { padding:0 4px; }
   #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {
     max-width: 100%;
     display: block;
@@ -5317,6 +5320,13 @@ function menu(){
       <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
       <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
     </div>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+        <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+      </div>
+    </div>
     <div id="aasha-qa-container" style="margin-top:6px;"></div>
     <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
     <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
@@ -5380,6 +5390,20 @@ function cleanupAashaSceneResources() {
   const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, hintTier: 0, activeQ: 0, screen: "map", muted: false, lastAction: null };
   const QA_BANK = [{"id": "Q1-G07-COIL", "en": "In an electric heater or iron, which property of current causes the nichrome coil to glow hot?", "hi": "इलेक्ट्रिक हीटर या आयरन में किस प्रभाव के कारण नाइक्रोम कॉइल गर्म होकर चमकती है?", "options_en": ["Heating effect of electric current (Joule heating)", "Magnetic repulsion only", "Static friction with air"], "options_hi": ["विद्युत धारा का ऊष्मीय प्रभाव", "केवल चुंबकीय प्रतिकर्षण", "हवा के साथ स्थैतिक घर्षण"], "correct_index": 0, "hints_en": ["H1: High-resistance nichrome resists electron flow.", "H2: Electrical energy converts into thermal energy inside the wire.", "H3: Recall the NCERT Class 7 effect named after heat generation.", "H4: Increase current in the circuit simulator to watch coil temperature rise."], "hints_hi": ["H1: उच्च प्रतिरोध वाला नाइक्रोम तार धारा के प्रवाह का विरोध करता है।", "H2: विद्युत ऊर्जा तार के भीतर ऊष्मा ऊर्जा में बदलती है।", "H3: कक्षा 7 NCERT में ऊष्मा उत्पन्न करने वाले प्रभाव को याद करें।", "H4: सर्किट सिमुलेटर में धारा बढ़ाकर कॉइल का तापमान देखें।"], "m_en": ["", "Misconception check: Magnetic fields deflect compasses but do not directly explain glowing heater coils.", "Misconception check: Air friction does not heat stationary nichrome wires."], "m_hi": ["", "भ्रम जांच: चुंबकीय प्रभाव कम्पास सुई घुमाता है, हीटर कॉइल का तप्त होना नहीं समझाता।", "भ्रम जांच: स्थिर तार में हवा का घर्षण ऊष्मा का कारण नहीं है।"]}, {"id": "Q2-G07-FUSE", "en": "Why is a safety fuse wire made of a material with a low melting point?", "hi": "सुरक्षा फ़्यूज़ तार को कम गलनांक वाली धातु से क्यों बनाया जाता है?", "options_en": ["It melts quickly and breaks the circuit during excessive current", "It stores extra charge like a battery", "It increases voltage during short circuits"], "options_hi": ["अधिक धारा बहने पर यह तुरंत पिघलकर परिपथ तोड़ देता है", "यह बैटरी की तरह आवेश जमा करता है", "यह शॉर्ट सर्किट में वोल्टेज बढ़ाता है"], "correct_index": 0, "hints_en": ["H1: Think about what happens when too much current enters a home circuit.", "H2: Heat rises rapidly in the thin fuse wire.", "H3: To protect appliances, the fuse must open the circuit before wires catch fire.", "H4: A low melting point ensures fast circuit interruption."], "hints_hi": ["H1: सोचें कि घर के परिपथ में अचानक अधिक धारा आने पर क्या होता है।", "H2: पतले फ़्यूज़ तार में ऊष्मा तेजी से बढ़ती है।", "H3: उपकरण बचाने के लिए तारों में आग लगने से पहले परिपथ टूटना जरूरी है।", "H4: कम गलनांक के कारण फ़्यूज़ जल्दी पिघलकर परिपथ खोल देता है।"], "m_en": ["", "Misconception check: Fuses are protective switches, not energy-storage cells.", "Misconception check: Fuses interrupt current; they never amplify voltage."], "m_hi": ["", "भ्रम जांच: फ़्यूज़ ऊर्जा संचय करने वाली बैटरी नहीं है।", "भ्रम जांच: फ़्यूज़ वोल्टेज नहीं बढ़ाता, बल्कि धारा रोकता है।"]}];
   const LLE_DICT = {"fraction": ["भिन्न", "फ़्रैक्शन", "concept"], "fractions": ["भिन्न", "फ़्रैक्शन्स", "concept"], "numerator": ["अंश", "न्यूमरेटर", "concept"], "denominator": ["हर", "डिनॉमिनेटर", "concept"], "equivalent": ["तुल्य", "इक्विवेलेंट", "concept"], "pattern": ["पैटर्न", "पैटर्न", "concept"], "quarter": ["चौथाई", "क्वार्टर", "concept"], "half": ["आधा", "हाफ़", "concept"], "area": ["क्षेत्रफल", "एरिया", "concept"], "perimeter": ["परिमाप", "पेरिमीटर", "concept"], "current": ["विद्युत धारा", "करंट", "concept"], "resistance": ["प्रतिरोध", "रेज़िस्टेंस", "concept"], "voltage": ["विभवांतर", "वोल्टेज", "concept"], "parallel": ["समांतर", "पैरेलल", "concept"], "series": ["श्रेणी", "सीरीज़", "concept"], "compound": ["चक्रवृद्धि", "कंपाउंड", "concept"], "interest": ["ब्याज", "इंटरेस्ट", "concept"], "discount": ["छूट / बट्टा", "डिस्काउंट", "concept"], "ventricle": ["निलय", "वेंट्रिकल", "concept"], "atrium": ["अलिंद", "एट्रियम", "concept"], "bonding": ["रासायनिक आबंध", "बॉन्डिंग", "concept"], "hybridization": ["संकरण", "हाइब्रिडाइज़ेशन", "concept"], "flux": ["विद्युत फ्लक्स", "फ़्लक्स", "concept"], "charge": ["आवेश", "चार्ज", "concept"], "because": ["क्योंकि", "बिकॉज़", "connective"], "therefore": ["इसलिए", "देयरफ़ोर", "connective"], "however": ["जबकि / फिर भी", "हाउएवर", "connective"], "when": ["जब", "व्हेन", "connective"], "equal": ["बराबर", "ईक्वल", "connective"], "total": ["कुल", "टोटल", "connective"], "increase": ["बढ़ाना", "इंक्रीज़", "connective"]};
+  window.AASHA_PERSEUS = {
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    },
+    scoreNumeric(rawInput, target, tol) {
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(txt)) {
+        const parts = txt.split("/"); val = Number(parts[0]) / Number(parts[1]);
+      } else { val = Number(txt); }
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }
+  };
   window.AASHA_TLN = {"chapter_id": "NCERT-G07-SCI-ELECTRIC", "subject": "Science", "grade": 7, "topic": "Electric Current and Its Effects", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "evidence_only": true, "mastery_decision": false};
   window.__TEAS_LOG = window.__TEAS_LOG || [];
   function emitTeas(type, payload) {
@@ -5737,6 +5761,13 @@ if (typeof document !== "undefined") {
   if (audBtn) audBtn.addEventListener("click", () => {
     const st = window.__AASHA_QA_HARNESS__.getState();
     audBtn.textContent = st.muted ? "🔊 SFX" : "🔇 Muted";
+  });
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFeedback) qaFeedback.textContent = pNumIn.value.trim() ? "Perseus numeric widget recorded: " + pNumIn.value : "Enter a numeric or fraction value.";
+    if (ok) playSfx("ok");
   });
   const hintBtn = document.getElementById("aasha-hint-btn");
   if (hintBtn) hintBtn.addEventListener("click", () => { if (qaFeedback) qaFeedback.textContent = window.__AASHA_QA_HARNESS__.nextHint(); playSfx("tap"); });

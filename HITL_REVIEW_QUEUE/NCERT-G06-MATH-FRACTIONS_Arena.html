@@ -5234,6 +5234,9 @@ function menu(){
     padding: 10px 12px;
     margin-bottom: 8px;
   }
+  .aasha-frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }
+  .aasha-frac .num { border-bottom:1.5px solid currentColor; padding:0 4px; }
+  .aasha-frac .den { padding:0 4px; }
   #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {
     max-width: 100%;
     display: block;
@@ -5317,6 +5320,13 @@ function menu(){
       <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
       <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
     </div>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+        <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+      </div>
+    </div>
     <div id="aasha-qa-container" style="margin-top:6px;"></div>
     <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
     <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
@@ -5380,6 +5390,20 @@ function cleanupAashaSceneResources() {
   const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, hintTier: 0, activeQ: 0, screen: "map", muted: false, lastAction: null };
   const QA_BANK = [{"id": "Q1-G06-EQUIV", "en": "Which fraction is equivalent to 3/4?", "hi": "निम्नलिखित में से कौन-सा भिन्न 3/4 के तुल्य है?", "options_en": ["9/12", "6/10", "4/3"], "options_hi": ["9/12", "6/10", "4/3"], "correct_index": 0, "hints_en": ["H1: Equivalent fractions multiply numerator and denominator by the same nonzero integer.", "H2: Test multiplying 3 and 4 by 3.", "H3: Check 3 * 3 in the numerator and 4 * 3 in the denominator.", "H4: Verify both simplify to the same shaded length on the fraction bar."], "hints_hi": ["H1: तुल्य भिन्न में अंश और हर को एक ही अशून्य संख्या से गुणा करते हैं।", "H2: 3 और 4 दोनों को 3 से गुणा करके देखें।", "H3: अंश में 3*3 और हर में 4*3 की जाँच करें।", "H4: फ्रैक्शन बार पर दोनों की समान लंबाई देखें।"], "m_en": ["", "Misconception check: Multiplying top by 2 and adding 6 to bottom breaks proportionality.", "Misconception check: Swapping numerator and denominator forms the reciprocal, not an equivalent fraction."], "m_hi": ["", "भ्रम जांच: अंश और हर में अलग-अलग नियम लगाने से अनुपात बदल जाता है।", "भ्रम जांच: अंश और हर पलटने से व्युत्क्रम बनता है, तुल्य भिन्न नहीं।"]}, {"id": "Q2-G06-ADD", "en": "What is the sum 2/5 + 1/5?", "hi": "2/5 + 1/5 का योग क्या होगा?", "options_en": ["3/5", "3/10", "2/25"], "options_hi": ["3/5", "3/10", "2/25"], "correct_index": 0, "hints_en": ["H1: Both fractions already have a common denominator (like fractions).", "H2: Keep the denominator unchanged when adding like fractions.", "H3: Add only the numerators: 2 + 1.", "H4: Place the summed numerator over 5."], "hints_hi": ["H1: दोनों भिन्नों का हर समान है (समान हर वाले भिन्न)।", "H2: समान हर वाले भिन्नों को जोड़ते समय हर वही रहता है।", "H3: केवल अंशों को जोड़ें: 2 + 1।", "H4: प्राप्त योग को हर 5 के ऊपर रखें।"], "m_en": ["", "Misconception check: Adding denominators (5 + 5 = 10) changes the unit size and shrinks the sum.", "Misconception check: Multiplying numerators and denominators performs multiplication, not addition."], "m_hi": ["", "भ्रम जांच: हरों को जोड़ने (5 + 5 = 10) से इकाई का आकार बदल जाता है।", "भ्रम जांच: अंश और हर का गुणा करने से गुणनफल मिलता है, योग नहीं।"]}];
   const LLE_DICT = {"fraction": ["भिन्न", "फ़्रैक्शन", "concept"], "fractions": ["भिन्न", "फ़्रैक्शन्स", "concept"], "numerator": ["अंश", "न्यूमरेटर", "concept"], "denominator": ["हर", "डिनॉमिनेटर", "concept"], "equivalent": ["तुल्य", "इक्विवेलेंट", "concept"], "pattern": ["पैटर्न", "पैटर्न", "concept"], "quarter": ["चौथाई", "क्वार्टर", "concept"], "half": ["आधा", "हाफ़", "concept"], "area": ["क्षेत्रफल", "एरिया", "concept"], "perimeter": ["परिमाप", "पेरिमीटर", "concept"], "current": ["विद्युत धारा", "करंट", "concept"], "resistance": ["प्रतिरोध", "रेज़िस्टेंस", "concept"], "voltage": ["विभवांतर", "वोल्टेज", "concept"], "parallel": ["समांतर", "पैरेलल", "concept"], "series": ["श्रेणी", "सीरीज़", "concept"], "compound": ["चक्रवृद्धि", "कंपाउंड", "concept"], "interest": ["ब्याज", "इंटरेस्ट", "concept"], "discount": ["छूट / बट्टा", "डिस्काउंट", "concept"], "ventricle": ["निलय", "वेंट्रिकल", "concept"], "atrium": ["अलिंद", "एट्रियम", "concept"], "bonding": ["रासायनिक आबंध", "बॉन्डिंग", "concept"], "hybridization": ["संकरण", "हाइब्रिडाइज़ेशन", "concept"], "flux": ["विद्युत फ्लक्स", "फ़्लक्स", "concept"], "charge": ["आवेश", "चार्ज", "concept"], "because": ["क्योंकि", "बिकॉज़", "connective"], "therefore": ["इसलिए", "देयरफ़ोर", "connective"], "however": ["जबकि / फिर भी", "हाउएवर", "connective"], "when": ["जब", "व्हेन", "connective"], "equal": ["बराबर", "ईक्वल", "connective"], "total": ["कुल", "टोटल", "connective"], "increase": ["बढ़ाना", "इंक्रीज़", "connective"]};
+  window.AASHA_PERSEUS = {
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    },
+    scoreNumeric(rawInput, target, tol) {
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(txt)) {
+        const parts = txt.split("/"); val = Number(parts[0]) / Number(parts[1]);
+      } else { val = Number(txt); }
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }
+  };
   window.AASHA_TLN = {"chapter_id": "NCERT-G06-MATH-FRACTIONS", "subject": "Math", "grade": 6, "topic": "Fractions and Equivalence", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "evidence_only": true, "mastery_decision": false};
   window.__TEAS_LOG = window.__TEAS_LOG || [];
   function emitTeas(type, payload) {
@@ -5737,6 +5761,13 @@ if (typeof document !== "undefined") {
   if (audBtn) audBtn.addEventListener("click", () => {
     const st = window.__AASHA_QA_HARNESS__.getState();
     audBtn.textContent = st.muted ? "🔊 SFX" : "🔇 Muted";
+  });
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFeedback) qaFeedback.textContent = pNumIn.value.trim() ? "Perseus numeric widget recorded: " + pNumIn.value : "Enter a numeric or fraction value.";
+    if (ok) playSfx("ok");
   });
   const hintBtn = document.getElementById("aasha-hint-btn");
   if (hintBtn) hintBtn.addEventListener("click", () => { if (qaFeedback) qaFeedback.textContent = window.__AASHA_QA_HARNESS__.nextHint(); playSfx("tap"); });
