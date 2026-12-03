@@ -84,6 +84,10 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             self.assertTrue(res["gate_report"]["checks"]["k12PlatformUiOk"])
             self.assertTrue(res["gate_report"]["checks"]["noTemplateLeakage"])
             self.assertTrue(res["gate_report"]["checks"]["touchTargetsMin44Px"])
+            self.assertTrue(res["gate_report"]["checks"]["hasMultiScreenQuest"])
+            self.assertTrue(res["gate_report"]["checks"]["hasLleWordPanel"])
+            self.assertTrue(res["gate_report"]["checks"]["hasTeasEventBus"])
+            self.assertTrue(res["gate_report"]["checks"]["hasWebAudioSfx"])
             self.assertTrue(res["gate_report"]["checks"]["playableQaSmokeOk"])
             self.assertTrue(Path(res["hitl_bundle"]).exists())
 

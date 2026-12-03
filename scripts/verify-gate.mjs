@@ -7,9 +7,10 @@
  *  2. Zero External Network Dependencies: blocks http://, https://, external CDN/font/script/fetch/XHR.
  *  3. Inline Blob-URL Asset Packing: verifies URL.createObjectURL(new Blob(...)) hydration.
  *  4. Runtime & Memory Guardrails: verifies WebGL2 context check + geometry.dispose(), material.dispose(), ImageBitmap.close().
- *  5. K-12 Interactive Platform & Dual-Use Playable QA Hook: verifies bilingual toggle, Canvas2D finger scratchpad,
- *     chapter-specific simulation canvas, 44x44px touch targets, viewport meta, progressive H1-H4 hints,
- *     zero leaked "Maths · Class 8 · Ch 11" template headers, and System 1 + sequence macro + mastery quiz XP progression.
+ *  5. Prototype-Grade K-12 Platform & Dual-Use Playable QA Hook: verifies Multi-Screen Quest Mission Map,
+ *     8-Layer LLE #wordPanel phonics, window.__TEAS_LOG / aasha:teas CustomEvent, WebAudio SFX,
+ *     bilingual toggle, Canvas2D finger scratchpad, chapter simulation canvas, 44x44px touch targets,
+ *     viewport meta, progressive H1-H4 hints, zero leaked template headers, and __AASHA_QA_HARNESS__ smoke test.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -65,7 +66,7 @@ export function auditHtml5Bundle(htmlPath) {
   const memoryGuardrailsOk =
     hasWebGL2Guard && hasGeometryDispose && hasMaterialDispose && hasImageBitmapClose;
 
-  // 5. K-12 Interactive Platform UI & Template-Leakage Checks
+  // 5. Prototype-Grade K-12 Interactive Platform UI & Contract Checks
   const hasBilingualToggle = content.includes("aasha-lang-toggle");
   const hasFingerScratchpad = content.includes("aasha-finger-scratchpad");
   const hasSimParam = content.includes("aasha-sim-param");
@@ -76,6 +77,16 @@ export function auditHtml5Bundle(htmlPath) {
   const hasProgressiveHints =
     content.includes("hints_en") && content.includes("m_en");
   const noTemplateLeakage = !content.includes("Maths · Class 8 · Ch 11");
+  const hasMultiScreenQuest =
+    content.includes("aasha-mission-map") && content.includes("aasha-screen-nav");
+  const hasLleWordPanel =
+    content.includes("aasha-word-panel") && content.includes("LLE_DICT");
+  const hasTeasEventBus =
+    content.includes("__TEAS_LOG") &&
+    content.includes("aasha:teas") &&
+    content.includes("AASHA_TLN");
+  const hasWebAudioSfx = content.includes("AudioContext");
+
   const k12PlatformUiOk =
     hasBilingualToggle &&
     hasFingerScratchpad &&
@@ -84,7 +95,11 @@ export function auditHtml5Bundle(htmlPath) {
     hasViewportMeta &&
     touchTargetsMin44Px &&
     hasProgressiveHints &&
-    noTemplateLeakage;
+    noTemplateLeakage &&
+    hasMultiScreenQuest &&
+    hasLleWordPanel &&
+    hasTeasEventBus &&
+    hasWebAudioSfx;
 
   // 6. Dual-Use Playable QA Engine Hook (System 1 reflex + sequence macro + mastery quiz + bilingual toggle)
   const hasPlayableQaHook =
@@ -112,11 +127,14 @@ export function auditHtml5Bundle(htmlPath) {
           const s1 = harness.step({ tool: "sequence", params: { steps: [{ tool: "click", x: 100, y: 120 }] } });
           const s2 = typeof harness.answerQuestion === "function" ? harness.answerQuestion(0, 0) : s1;
           const s3 = typeof harness.toggleLanguage === "function" ? harness.toggleLanguage() : s2;
+          const teasLog = sandbox.window.__TEAS_LOG || [];
           playableQaSmokeOk =
             Number(s1.score) >= Number(s0.score) &&
             s1.ticks > s0.ticks &&
             Number(s2.xp || 0) >= Number(s1.xp || 0) &&
-            s3.lang === "hi";
+            s3.lang === "hi" &&
+            Array.isArray(teasLog) &&
+            teasLog.length >= 2;
         }
       } catch {
         playableQaSmokeOk = false;
@@ -155,6 +173,10 @@ export function auditHtml5Bundle(htmlPath) {
       touchTargetsMin44Px,
       hasProgressiveHints,
       noTemplateLeakage,
+      hasMultiScreenQuest,
+      hasLleWordPanel,
+      hasTeasEventBus,
+      hasWebAudioSfx,
       k12PlatformUiOk,
       hasPlayableQaHook,
       playableQaSmokeOk,

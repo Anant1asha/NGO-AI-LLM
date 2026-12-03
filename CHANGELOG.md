@@ -918,3 +918,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Expanded `ncert_curriculum_scraper_bank.py` and `k12_curriculum_matrix.py` (`CHAPTER_QA_BANK` H1-H4 + zero-spoiler `m_en`/`m_hi`) with official NCERT Class 2 (`Joyful Mathematics`), Class 3 (`Maths Mela`), Class 5 (`Area and Its Boundary`), and Class 10 (`Electricity`) chapters.
 - Added live Canvas2D simulations for `PATTERNS`, `FAIR-SHARE`, `AREA-BOUNDARY`, and `ELECTRIC` (Ohm's Law) in `learn_arena_assembler.py`.
 - Created `src/aasha/orchestrator/k12_batch_curriculum_compiler.py` (`compile_all_k12_chapters`) emitting `HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json` and building all 12 grade-band `~1.08 MB` bundles (`G01`-`G12`).
+
+## Prototype-Grade 5-Screen Quest, 8-Layer LLE Phonics & TEAS Event Bus Upgrade
+- Upgraded `learn_arena_assembler.py` from a flat 2-column drawer to a focused 5-screen Quest flow (`Mission Map -> Concepts (LLE) -> Interactive Lab -> Mastery Arena -> Quest Summary`).
+- Added 8-Layer LLE `#aasha-word-panel` tap-to-translate Hindi + Devanagari phonics + connective highlights (`LLE_DICT`).
+- Added `window.AASHA_TLN` + `window.__TEAS_LOG` + `'aasha:teas'` CustomEvent evidence-only telemetry and offline `AudioContext` SFX with mute toggle.
+- Enforced all prototype-grade checks (`hasMultiScreenQuest`, `hasLleWordPanel`, `hasTeasEventBus`, `hasWebAudioSfx`) in `scripts/verify-gate.mjs` and `tests/test_core_blueprint_ecosystem.py`, and rebuilt all 12 K-12 bundles (`G01`-`G12`).
