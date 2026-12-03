@@ -1,8 +1,8 @@
 {
-  "EXECUTION_ID": "EXEC-16STAGE-A9FEF5589A54",
+  "EXECUTION_ID": "EXEC-16STAGE-978E4FD3235B",
   "START_AND_END_STATE": {
-    "start_utc": "2026-12-03T10:42:31.604924+00:00",
-    "end_utc": "2026-12-03T10:42:31.747954+00:00",
+    "start_utc": "2026-12-03T14:57:28.195704+00:00",
+    "end_utc": "2026-12-03T14:57:28.331915+00:00",
     "execution_mode": "MODE_D_AND_MODE_A_UNIFIED_3PLANE",
     "task_lifecycle_state": "COMPLETE"
   },
@@ -512,5 +512,8 @@
   "PENDING_APPROVALS": [],
   "UNRESOLVED_WORK": [],
   "NEXT_PRIORITY": "G85_OFFLINE_STUDENT_MASTERY_LEADERBOARD_AND_STREAK_BADGES",
-  "pwa_k12_launcher": true
+  "generated_at": "2026-12-03T15:01:34Z",
+  "k12_chapters_count": 16,
+  "sw_merkle_root_sha256": "85077d9301187d0ed318ab358efdd6a565e1dae72f871461aa006b4201a36d15",
+  "verification_status": "PASSED"
 }

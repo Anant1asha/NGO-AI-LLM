@@ -62,6 +62,25 @@ export const CERTIFIED_CHAPTER_BUNDLES = [
   "/chapters/Magnetic_Effects_Of_Electric_Current_Class10_Gamified_v5.html"
 ];
 
+export const K12_HITL_ARENA_ROUTES = [
+  "/hitl-arena/NCERT-G01-MATH-COUNT",
+  "/hitl-arena/NCERT-G02-MATH-PATTERNS",
+  "/hitl-arena/NCERT-G03-MATH-FAIR-SHARE",
+  "/hitl-arena/NCERT-G04-MATH-FRACTIONS",
+  "/hitl-arena/NCERT-G05-MATH-AREA-BOUNDARY",
+  "/hitl-arena/NCERT-G06-MATH-FRACTIONS",
+  "/hitl-arena/NCERT-G07-SCI-ELECTRIC",
+  "/hitl-arena/NCERT-G08-MATH-COMPARING-QUANTITIES",
+  "/hitl-arena/NCERT-G09-BIO-HEART-3D",
+  "/hitl-arena/NCERT-G10-SCI-ELECTRICITY",
+  "/hitl-arena/NCERT-G11-CHEM-BONDING",
+  "/hitl-arena/NCERT-G12-PHY-ELECTROSTATICS",
+  "/hitl-arena/NCERT-G06-SCI-MAGNETS",
+  "/hitl-arena/NCERT-G08-SCI-FORCE-PRESSURE",
+  "/hitl-arena/NCERT-G09-MATH-LINEAR-EQ",
+  "/hitl-arena/NCERT-G10-MATH-QUADRATICS"
+];
+
 export const PRECACHE_ASSETS = [
   "/",
   "/index.html",
@@ -72,6 +91,8 @@ export const PRECACHE_ASSETS = [
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",
+  "/api/k12-curriculum",
+  ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES
 ];

@@ -102,7 +102,7 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
 
     def test_k12_batch_curriculum_compiler_all_12_grades(self) -> None:
-        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 12)
+        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 16)
         for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS:
             self.assertIn(cid, CHAPTER_QA_BANK)
             self.assertEqual(len(CHAPTER_QA_BANK[cid][0]["hints_en"]), 4)

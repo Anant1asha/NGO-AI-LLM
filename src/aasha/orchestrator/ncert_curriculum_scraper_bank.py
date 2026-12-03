@@ -337,6 +337,134 @@ NCERT_CHAPTER_BANK: Dict[str, Dict[str, Any]] = {
         "glossary": [{"en": "Ohm's Law / Parallel", "hi": "ओम का नियम / समांतर क्रम"}],
         "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><rect x="30" y="15" width="260" height="60" fill="none" stroke="#38bdf8" stroke-width="2"/><text x="85" y="42" fill="#fbbf24" font-size="13">V = I × R | P = V × I</text><text x="85" y="62" fill="#34d399" font-size="12">H = I²Rt (Joule Heating)</text></svg>',
     },
+    "NCERT-G06-SCI-MAGNETS": {
+        "chapter_ref": "NCERT Class 6 Science Ch. 10 Fun with Magnets (fesc110.pdf / Curiosity)",
+        "learning_outcomes": [
+            "NCF-SE LO-S6: Classifies magnetic and non-magnetic materials, identifies North/South poles, and demonstrates attraction, repulsion, and directional alignment.",
+        ],
+        "inquiry_hook_en": "Why does a freely suspended bar magnet always align itself in the geographic North–South direction, no matter how many times you spin it?",
+        "inquiry_hook_hi": "स्वतंत्र रूप से लटकाया गया छड़ चुंबक चाहे जितनी बार घुमाया जाए, हमेशा उत्तर-दक्षिण दिशा में ही क्यों ठहरता है?",
+        "concepts": [
+            {
+                "title_en": "1. Magnetic vs Non-Magnetic Materials & Poles",
+                "title_hi": "1. चुंबकीय और अचुंबकीय पदार्थ तथा ध्रुव",
+                "body_en": "Materials attracted to a magnet (iron, nickel, cobalt) are magnetic; wood, plastic, and copper are non-magnetic. Magnetic strength is concentrated at the two ends called North (N) and South (S) poles.",
+                "body_hi": "जो पदार्थ चुंबक की ओर आकर्षित होते हैं (लोहा, निकल, कोबाल्ट) वे चुंबकीय हैं; लकड़ी, प्लास्टिक और तांबा अचुंबकीय हैं। चुंबक के दोनों सिरों (उत्तरी व दक्षिणी ध्रुव) पर आकर्षण सर्वाधिक होता है।",
+            },
+            {
+                "title_en": "2. Attraction, Repulsion & Magnetic Compass",
+                "title_hi": "2. आकर्षण, प्रतिकर्षण और दिक्सूचक (Compass)",
+                "body_en": "Opposite poles attract (N–S), while like poles repel (N–N or S–S). Poles always exist in pairs—breaking a magnet yields two smaller magnets, each with N and S poles.",
+                "body_hi": "विपरीत ध्रुव आकर्षित करते हैं (N–S) और समान ध्रुव प्रतिकर्षित करते हैं (N–N या S–S)। चुंबक के ध्रुव हमेशा जोड़े में रहते हैं।",
+            },
+        ],
+        "iks_note": "Ancient Indian mariners used the Matsya Yantra (मत्स्य यंत्र)—a magnetized iron fish floating in oil—for ocean navigation across the Indian Ocean.",
+        "worked_examples": [
+            {"q": "You have an unmarked iron bar and a labeled bar magnet. How can you test if the iron bar is also a magnet?", "sol": "Bring both ends of the iron bar near one pole of the magnet. Repulsion at either end proves the iron bar is a magnet (attraction alone can occur with plain iron)."},
+            {"q": "What happens if a bar magnet is broken into 3 pieces?", "sol": "Each of the 3 pieces becomes a complete magnet with its own North and South poles (6 poles total)."},
+        ],
+        "glossary": [
+            {"en": "Magnetic Poles (N / S)", "hi": "चुंबकीय ध्रुव (उत्तर / दक्षिण)"},
+            {"en": "Repulsion (Test of Magnetism)", "hi": "प्रतिकर्षण (चुंबकत्व की कसौटी)"},
+        ],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><rect x="40" y="28" width="110" height="34" fill="#ef4444" stroke="#fff" stroke-width="1.5"/><rect x="150" y="28" width="110" height="34" fill="#3b82f6" stroke="#fff" stroke-width="1.5"/><text x="85" y="50" fill="#fff" font-size="14" font-weight="bold">N</text><text x="200" y="50" fill="#fff" font-size="14" font-weight="bold">S</text><text x="88" y="80" fill="#34d399" font-size="11">Like poles repel • Unlike attract</text></svg>',
+    },
+    "NCERT-G08-SCI-FORCE-PRESSURE": {
+        "chapter_ref": "NCERT Class 8 Science Ch. 8 Force and Pressure (hesc108.pdf)",
+        "learning_outcomes": [
+            "NCF-SE LO-S8: Distinguishes contact and non-contact forces, computes net force, and relates Pressure = Force / Area (P = F/A) to fluids and atmosphere.",
+        ],
+        "inquiry_hook_en": "Why is it much easier to cut a vegetable with a sharp knife edge than with a blunt edge using the exact same hand force?",
+        "inquiry_hook_hi": "समान बल लगाने पर भी कुंद चाकू की तुलना में तेज धार वाले चाकू से सब्जी काटना इतना आसान क्यों होता है?",
+        "concepts": [
+            {
+                "title_en": "1. Contact & Non-Contact Forces and Net Force",
+                "title_hi": "1. संपर्क और असंपर्क बल तथा परिणामी बल",
+                "body_en": "Muscular force and friction require contact; electrostatic, magnetic, and gravitational forces act at a distance. Forces in the same direction add (F1 + F2); opposite forces subtract (|F1 - F2|).",
+                "body_hi": "पेशीय बल और घर्षण संपर्क बल हैं; स्थिरवैद्युत, चुंबकीय और गुरुत्वाकर्षण असंपर्क बल हैं। एक ही दिशा के बल जुड़ते हैं और विपरीत बल घटते हैं।",
+            },
+            {
+                "title_en": "2. Pressure (P = F / A) & Fluid/Atmospheric Pressure",
+                "title_hi": "2. दाब (P = F / A) और द्रव/वायुमंडलीय दाब",
+                "body_en": "Pressure is force per unit area (SI unit: Pascal, N/m^2). Reducing contact area increases pressure for the same force. Liquids exert equal pressure at the same depth.",
+                "body_hi": "प्रति एकांक क्षेत्रफल पर लगने वाले बल को दाब कहते हैं (SI मात्रक: पास्कल, N/m²)। क्षेत्रफल कम करने पर समान बल से दाब बढ़ता है।",
+            },
+        ],
+        "iks_note": "Traditional Indian stepwells (बावड़ी) and earthen dams engineered wider stone bases at greater depths to withstand increasing hydrostatic water pressure.",
+        "worked_examples": [
+            {"q": "A force of 200 N acts on an area of 0.5 m^2. Calculate the pressure.", "sol": "P = F / A = 200 N / 0.5 m^2 = 400 Pa."},
+            {"q": "Two teams pull a rope with 450 N east and 380 N west. Find the net force.", "sol": "Net force = 450 - 380 = 70 N toward east."},
+        ],
+        "glossary": [
+            {"en": "Pressure (P = F/A, Pascal)", "hi": "दाब (P = F/A, पास्कल)"},
+            {"en": "Non-Contact Force", "hi": "असंपर्क बल"},
+        ],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><rect x="30" y="55" width="260" height="16" rx="4" fill="#334155"/><rect x="120" y="25" width="80" height="30" rx="4" fill="#38bdf8"/><line x1="160" y1="4" x2="160" y2="23" stroke="#fbbf24" stroke-width="3"/><text x="172" y="18" fill="#fbbf24" font-size="11">Force F</text><text x="108" y="84" fill="#34d399" font-size="11">P = F / Area (Smaller A → Higher P)</text></svg>',
+    },
+    "NCERT-G09-MATH-LINEAR-EQ": {
+        "chapter_ref": "NCERT Class 9 Mathematics Ch. 4 Linear Equations in Two Variables (iemh104.pdf)",
+        "learning_outcomes": [
+            "NCF-SE LO-M9: Expresses linear equations in standard form ax + by + c = 0, finds ordered-pair solutions, and graphs straight lines on the Cartesian plane.",
+        ],
+        "inquiry_hook_en": "If a notebook costs twice as much as a pen and together they cost Rs 30, why are there infinitely many (x, y) pairs for x + y = 30, yet a unique solution with the second condition?",
+        "inquiry_hook_hi": "यदि एक कॉपी की कीमत पेन से दोगुनी है, तो x + y = 30 के अनंत हल क्यों होते हैं जबकि दूसरी शर्त जुड़ने पर एक अद्वितीय हल मिलता है?",
+        "concepts": [
+            {
+                "title_en": "1. Standard Form ax + by + c = 0 & Infinitely Many Solutions",
+                "title_hi": "1. मानक रूप ax + by + c = 0 और अनंत हल",
+                "body_en": "Any equation of the form ax + by + c = 0 (where a, b are not both zero) represents a straight line and has infinitely many ordered-pair solutions (x, y).",
+                "body_hi": "ax + by + c = 0 (जहाँ a और b दोनों एक साथ शून्य न हों) एक सरल रेखा को दर्शाता है और इसके अपरिमित रूप से अनेक हल (x, y) होते हैं।",
+            },
+            {
+                "title_en": "2. Intercepts & Lines Parallel to Axes",
+                "title_hi": "2. अक्षों पर अंतःखंड और समांतर रेखाएँ",
+                "body_en": "x = k is parallel to the y-axis; y = k is parallel to the x-axis. Setting y = 0 gives the x-intercept, and setting x = 0 gives the y-intercept.",
+                "body_hi": "x = k, y-अक्ष के समांतर रेखा है और y = k, x-अक्ष के समांतर। y = 0 रखने पर x-अंतःखंड और x = 0 रखने पर y-अंतःखंड मिलता है।",
+            },
+        ],
+        "iks_note": "Aryabhata (Aryabhatiya, 499 CE) and Brahmagupta developed Kuttaka (कुट्टक), an algorithmic method for solving linear Diophantine equations ax + by = c.",
+        "worked_examples": [
+            {"q": "Write 2x = 3y - 5 in standard form ax + by + c = 0 and state a, b, c.", "sol": "2x - 3y + 5 = 0, so a = 2, b = -3, c = 5."},
+            {"q": "If (2, 1) is a solution of 2x + 3y = k, find k.", "sol": "Substitute x = 2, y = 1: k = 2(2) + 3(1) = 4 + 3 = 7."},
+        ],
+        "glossary": [
+            {"en": "Linear Equation (ax + by + c = 0)", "hi": "दो चरों वाला रैखिक समीकरण"},
+            {"en": "Ordered Pair Solution (x, y)", "hi": "क्रमित युग्म हल (x, y)"},
+        ],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><line x1="30" y1="75" x2="290" y2="75" stroke="#64748b" stroke-width="1.5"/><line x1="70" y1="10" x2="70" y2="85" stroke="#64748b" stroke-width="1.5"/><line x1="50" y1="80" x2="230" y2="15" stroke="#38bdf8" stroke-width="2.5"/><circle cx="70" cy="73" r="4" fill="#fbbf24"/><circle cx="155" cy="42" r="4" fill="#34d399"/><text x="175" y="34" fill="#38bdf8" font-size="11">ax + by + c = 0</text></svg>',
+    },
+    "NCERT-G10-MATH-QUADRATICS": {
+        "chapter_ref": "NCERT Class 10 Mathematics Ch. 4 Quadratic Equations (jemh104.pdf)",
+        "learning_outcomes": [
+            "NCF-SE LO-M10: Solves ax^2 + bx + c = 0 by factorization and the quadratic formula, and determines nature of roots using discriminant D = b^2 - 4ac.",
+        ],
+        "inquiry_hook_en": "A rectangular prayer hall of area 300 m^2 has length 1 m more than twice its breadth — how does a degree-2 equation give the exact dimensions?",
+        "inquiry_hook_hi": "300 m² क्षेत्रफल वाले एक आयताकार हॉल की लंबाई चौड़ाई के दोगुने से 1 m अधिक है — द्विघात समीकरण से इसकी सटीक भुजाएँ कैसे निकलती हैं?",
+        "concepts": [
+            {
+                "title_en": "1. Standard Form & Quadratic Formula (Sridharacharya)",
+                "title_hi": "1. मानक रूप और द्विघात सूत्र (श्रीधराचार्य सूत्र)",
+                "body_en": "A quadratic equation ax^2 + bx + c = 0 (a != 0) has roots x = (-b ± sqrt(b^2 - 4ac)) / (2a), or can be solved by splitting the middle term.",
+                "body_hi": "द्विघात समीकरण ax² + bx + c = 0 (a ≠ 0) के मूल x = (-b ± √(b² - 4ac)) / (2a) होते हैं, या मध्य पद विभक्त करके हल किए जाते हैं।",
+            },
+            {
+                "title_en": "2. Discriminant (D = b^2 - 4ac) & Nature of Roots",
+                "title_hi": "2. विविक्तकर (D = b² - 4ac) और मूलों की प्रकृति",
+                "body_en": "If D > 0: two distinct real roots; if D = 0: two equal real roots (-b/2a); if D < 0: no real roots.",
+                "body_hi": "यदि D > 0: दो भिन्न वास्तविक मूल; यदि D = 0: दो बराबर वास्तविक मूल; यदि D < 0: कोई वास्तविक मूल नहीं।",
+            },
+        ],
+        "iks_note": "Sridharacharya (c. 870 CE) derived the general quadratic formula in Patiganita by multiplying by 4a and completing the square—celebrated in India as Sridharacharya's Rule.",
+        "worked_examples": [
+            {"q": "Find the roots of x^2 - 5x + 6 = 0 by factorization.", "sol": "(x - 2)(x - 3) = 0 => x = 2 or x = 3."},
+            {"q": "Find the discriminant of 2x^2 - 4x + 3 = 0 and state the nature of roots.", "sol": "D = (-4)^2 - 4(2)(3) = 16 - 24 = -8 < 0, so no real roots."},
+        ],
+        "glossary": [
+            {"en": "Discriminant (D = b^2 - 4ac)", "hi": "विविक्तकर (D = b² - 4ac)"},
+            {"en": "Quadratic Formula", "hi": "द्विघात सूत्र"},
+        ],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><line x1="30" y1="68" x2="290" y2="68" stroke="#64748b" stroke-width="1.5"/><path d="M 80 15 Q 160 110 240 15" fill="none" stroke="#38bdf8" stroke-width="2.5"/><circle cx="114" cy="68" r="4" fill="#34d399"/><circle cx="206" cy="68" r="4" fill="#34d399"/><text x="115" y="25" fill="#fbbf24" font-size="11">D = b² - 4ac</text></svg>',
+    },
 }
 
 CHAPTER_ALIASES = {

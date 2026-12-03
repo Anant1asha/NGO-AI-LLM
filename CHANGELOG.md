@@ -937,3 +937,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 ## Student PWA K-12 Offline Arena Launcher Integration
 - Added `renderK12ArenaLauncherCard` and `loadK12CurriculumIntoPwa` in `Aasha-AI/aasha-student-pwa/src/app.js` wired to `/api/k12-curriculum` and `/hitl-arena/:chapterId` with 44px touch targets.
 - Extended `tests/test_k12_curriculum_http.mjs` with end-to-end Student PWA -> Centre Server -> Perseus/5-Screen Arena verification.
+
+## [2026-12-03] K-12 16-Chapter Expansion & Offline PWA SW Pre-Cache
+- Expanded NCERT K-12 curriculum bank, matrix, and batch compiler from 12 to 16 chapters (`NCERT-G06-SCI-MAGNETS`, `NCERT-G08-SCI-FORCE-PRESSURE`, `NCERT-G09-MATH-LINEAR-EQ`, `NCERT-G10-MATH-QUADRATICS`).
+- Pre-cached `/api/k12-curriculum` and all 16 `/hitl-arena/<chapterId>` routes in `Aasha-AI/aasha-student-pwa/sw.js` and `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (Merkle root `85077d9301187d0e...`).
+- Verified all 16 HTML5 bundles (~1.10 MB each, <= 20 MiB, 0 external URLs), `test_core_blueprint_ecosystem.py` (6/6), `test_k12_curriculum_http.mjs` (5/5), `test_phase_fg_offline_pwa_sw_precache.mjs`, and `aasha_continuous_loop.mjs --once --16-stage`.

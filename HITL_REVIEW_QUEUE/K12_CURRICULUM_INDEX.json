@@ -1,6 +1,6 @@
 {
   "schema_version": "aasha.k12.curriculum.index.v1",
-  "total_chapters": 12,
+  "total_chapters": 16,
   "all_passed": true,
   "grades_covered": [
     1,
@@ -148,6 +148,50 @@
       "bytes": 1102748,
       "ok": true,
       "hitl_bundle": "NCERT-G12-PHY-ELECTROSTATICS_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G06-SCI-MAGNETS",
+      "subject": "science",
+      "grade": 6,
+      "topic": "Fun with Magnets",
+      "tier": "TIER_2_PHET_HTML5",
+      "engine": "PhET-HTML5-Wrapped",
+      "bytes": 1107176,
+      "ok": true,
+      "hitl_bundle": "NCERT-G06-SCI-MAGNETS_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G08-SCI-FORCE-PRESSURE",
+      "subject": "science",
+      "grade": 8,
+      "topic": "Force and Pressure",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "Matter.js",
+      "bytes": 1103149,
+      "ok": true,
+      "hitl_bundle": "NCERT-G08-SCI-FORCE-PRESSURE_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G09-MATH-LINEAR-EQ",
+      "subject": "math",
+      "grade": 9,
+      "topic": "Linear Equations in Two Variables",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "JSXGraph",
+      "bytes": 1101750,
+      "ok": true,
+      "hitl_bundle": "NCERT-G09-MATH-LINEAR-EQ_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G10-MATH-QUADRATICS",
+      "subject": "math",
+      "grade": 10,
+      "topic": "Quadratic Equations",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "JSXGraph",
+      "bytes": 1102044,
+      "ok": true,
+      "hitl_bundle": "NCERT-G10-MATH-QUADRATICS_Arena.html"
     }
   ]
 }
