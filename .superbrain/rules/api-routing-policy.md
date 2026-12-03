@@ -161,8 +161,9 @@ When routing through 9Router (local port 20128) as the primary zero-bleed gatewa
 ## 5. Live USD Billing Telemetry & High-Worth Task Authorization (OI-001)
 
 1. **Explicit High-Worth Task Authorization**:
-   - Generic fallback to paid Gemini API remains strictly blocked (`ALLOW_PAID_GEMINI_FALLBACK=false`) to prevent routine error leakage.
-   - High-worth, high-efficiency tasks (`high_worth_coding`, `complex_refactor`, `pdf_ingestion`, `final_qa_certification`, `super_admin_boost`) are explicitly authorized via `GEMINI_RESERVE_TASKS` in `.env`.
+   - Generic fallback to paid Gemini API remains strictly blocked (`ALLOW_PAID_GEMINI_FALLBACK=false`) to prevent routine error leakage. Zero automatic fallback from Tier 0, Tier 1, or Tier 2 errors/429s is permitted.
+   - Paid Gemini (Tier 3) is reserved for explicit `high_level_coding` / high-worth tasks (`high_level_coding`, `high_worth_coding`, `coding`, `complex_refactor`, `pdf_ingestion`) authorized via `GEMINI_RESERVE_TASKS` in `Aasha-AI/.env`.
+   - Billing tests (`test_billing_observability_and_gemini_authorization.ts`) must validate against the real `Aasha-AI/.env` rather than masking `GEMINI_RESERVE_TASKS` or `ALLOW_PAID_GEMINI_FALLBACK` in-process.
    - When a task carries an authorized `taskType`, the router permits direct dispatch to Gemini 2.0 Flash / Pro as an intentional high-capacity engine.
 
 2. **Real-Time USD Spend Ledger & Daily Hard Ceiling**:

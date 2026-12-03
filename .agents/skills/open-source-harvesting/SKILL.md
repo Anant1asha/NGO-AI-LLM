@@ -17,6 +17,8 @@ An autonomous procedural runbook for researching, extracting, refining, and admi
 1. **Runtime Zero-CDN Isolation**: Classrooms, offline tablet distributions, and student web views load **exclusively from the Local CDN and Local Vendor Library**. At runtime, there are zero external network calls, zero CDN script/link tags, and zero telemetry trackers.
 2. **Continuous Research & Growth**: The ecosystem is not limited to a static catalog. It actively searches and harvests from **PhET Interactive Simulations**, **JSXGraph**, **KingsMath**, **CinePhysicsHQ-Labs**, **GeoGebra**, **Escapp**, and **Code for Life**.
 3. **Automated 5-Point Quality Gate**: Every harvested asset must pass an automated 5-point quality gate before admission into the Local CDN and Global Manifest.
+4. **Audit Before Assuming Missing**: Always inspect `external_sources/` (e.g., `kingsmath-web-games`, `CinePhysicsHQ`, `CinePhysicsHQ-Labs`), `assets/cdn/vendor/`, and `assets/prestack_manifest.json` before assuming assets are absent.
+5. **Preserve for Further Reuse**: Never delete or destroy raw harvested repositories in `external_sources/`; `destroy` in `AashaExperienceContract` refers strictly to DOM unmount lifecycle cleanup, never source file deletion.
 
 ---
 

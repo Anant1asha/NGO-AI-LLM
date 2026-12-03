@@ -22,6 +22,9 @@ Runbook for executing the daily high-rigor development cadence across the AASHA 
    ```bash
    npm run admin:status
    ```
+3. Verify Windows environment & Python pipeline `.venv` readiness:
+   - Run `node scripts/diagnose_windows_env.mjs` (use `BypassSandbox: true` if Windows `exebox` fails with `CreateProcessSecurityEnvironment: The filename or extension is too long`).
+   - Verify `Aasha-AI/aasha-pipeline-with-master-json/.venv/Scripts/python.exe` exists; if missing, bootstrap via `uv venv .venv && uv pip install --python .venv\Scripts\python.exe -e ".[dev]"`.
 
 ### Phase 2: Product & Pedagogical Synthesis
 1. Review `CANONICAL_CONTRACT_REGISTER.md` for active governance contracts (`CON-001` through `CON-012`).
@@ -54,6 +57,13 @@ Runbook for executing the daily high-rigor development cadence across the AASHA 
    ```bash
    npm run aasha:status
    ```
+7. Run billing & offline PDF-to-HTML verification gates:
+   ```bash
+   npm run test:billing
+   npm run chapter:test:offline
+   npm run harvest:run
+   ```
+   *(Note: `test:billing` must validate the real `Aasha-AI/.env` without masking `GEMINI_RESERVE_TASKS` or `ALLOW_PAID_GEMINI_FALLBACK` in-process.)*
 
 ### Phase 4: Surgical Optimization & Multi-Repo Alignment
 1. Check git remote status across repositories (`NGO-AI-LLM`, `Aasha-AI`, `aasha-studio`); fast-forward upstream PR merges cleanly using safe stash-pull-pop.
