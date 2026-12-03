@@ -924,3 +924,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added 8-Layer LLE `#aasha-word-panel` tap-to-translate Hindi + Devanagari phonics + connective highlights (`LLE_DICT`).
 - Added `window.AASHA_TLN` + `window.__TEAS_LOG` + `'aasha:teas'` CustomEvent evidence-only telemetry and offline `AudioContext` SFX with mute toggle.
 - Enforced all prototype-grade checks (`hasMultiScreenQuest`, `hasLleWordPanel`, `hasTeasEventBus`, `hasWebAudioSfx`) in `scripts/verify-gate.mjs` and `tests/test_core_blueprint_ecosystem.py`, and rebuilt all 12 K-12 bundles (`G01`-`G12`).
+
+## Centre Server K-12 Curriculum Serving & Automated NCERT Ingestion Pipeline
+- Created `src/aasha/orchestrator/ncert_ingestion_pipeline.py` (`ingest_and_compile_ncert_chapter`) to normalize scraped NCERT chapters, enforce 4-tier H1-H4 hints & zero-spoiler misconceptions, assemble prototype-grade HTML5 bundles, and gate-verify via `verify-gate.mjs`.
+- Wired `GET /api/k12-curriculum` and `GET /hitl-arena/:chapterId` in `Aasha-AI/server/server.js` using cross-platform `fileURLToPath` + path-traversal validation.
+- Added `tests/test_k12_curriculum_http.mjs` (4/4 live HTTP assertions PASS) and `test_ncert_ingestion_pipeline_normalizes_and_gates` (5/5 unit tests PASS).

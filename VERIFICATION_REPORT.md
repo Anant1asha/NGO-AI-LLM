@@ -441,3 +441,6 @@
 ## Prototype-Grade 5-Screen Quest, 8-Layer LLE Phonics & TEAS Event Bus Upgrade
 - **Regression**: `4/4` `test_core_blueprint_ecosystem.py` PASS; `598/598` Python unit tests across `160` suites PASS; `97/97` Visual Contract assertions PASS; `14/14` Live Fastify HTTP assertions PASS.
 - **All 12 K-12 Bundles (`G01`-`G12`)**: Verified `hasMultiScreenQuest`, `hasLleWordPanel`, `hasTeasEventBus`, `hasWebAudioSfx`, `noTemplateLeakage`, `touchTargetsMin44Px`, `zeroExternalUrls`, and `<= 20 MiB`.
+
+## Centre Server K-12 Curriculum Serving & Automated NCERT Ingestion Pipeline
+- **Regression**: `5/5` `test_core_blueprint_ecosystem.py` PASS; `4/4` `test_k12_curriculum_http.mjs` PASS; `599/599` Python unit tests across `160` suites PASS; `97/97` Visual Contract assertions PASS; `14/14` Live Fastify HTTP assertions PASS.

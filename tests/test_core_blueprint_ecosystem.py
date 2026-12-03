@@ -9,6 +9,7 @@ from aasha.orchestrator.aasha_asset_vault_packer import AashaAssetVaultPacker
 from aasha.orchestrator.aasha_colab_v2_runner import run_colab_v2_cycle
 from aasha.orchestrator.atomic_state_store import atomic_write_state, read_state_with_retry
 from aasha.orchestrator.design_agent import build_chapter_design_spec, select_simulation_tier
+from aasha.orchestrator.ncert_ingestion_pipeline import ingest_and_compile_ncert_chapter
 from aasha.orchestrator.k12_batch_curriculum_compiler import DEFAULT_K12_CHAPTER_SPECS, compile_all_k12_chapters
 from aasha.orchestrator.k12_curriculum_matrix import CHAPTER_QA_BANK, resolve_nep_stage
 from aasha.orchestrator.playable_qa_agent import DualUsePlayableQAAgent
@@ -115,6 +116,33 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             self.assertTrue(summary["all_passed"])
             self.assertEqual(summary["total_chapters"], 2)
             self.assertTrue((td_path / "HITL_REVIEW_QUEUE" / "K12_CURRICULUM_INDEX.json").exists())
+
+    def test_ncert_ingestion_pipeline_normalizes_and_gates(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            shutil.copytree(REPO_ROOT / "scripts", td_path / "scripts")
+            res = ingest_and_compile_ncert_chapter(
+                payload={
+                    "chapter_id": "NCERT-G09-MATH-POLYNOMIALS-TEST",
+                    "subject": "math",
+                    "grade": 9,
+                    "topic": "Polynomials",
+                    "bilingual_qa": [
+                        {
+                            "en": "What is the degree of 3x^2 + 2x + 1?",
+                            "hi": "3x^2 + 2x + 1 की घात क्या है?",
+                            "options_en": ["2", "3", "1"],
+                            "options_hi": ["2", "3", "1"],
+                            "correct_index": 0,
+                            "hints_en": ["H1: Look at the highest exponent of x."],
+                        }
+                    ],
+                },
+                repo_root=td_path,
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["gate_report"]["checks"]["hasProgressiveHints"])
+            self.assertTrue(res["gate_report"]["checks"]["hasMultiScreenQuest"])
 
 if __name__ == "__main__":
     unittest.main()

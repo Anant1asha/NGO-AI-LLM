@@ -7870,6 +7870,32 @@ export function buildServer() {
     return { status: 'ok', centerId, count: packs.length, packs };
   });
 
+
+  app.get('/api/k12-curriculum', async (_request, reply) => {
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    return { status: 'ok', ...data };
+  });
+
+  app.get('/hitl-arena/:chapterId', async (request, reply) => {
+    const cid = String(request.params.chapterId || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]+$/.test(cid)) {
+      return reply.code(400).send({ error: 'INVALID_CHAPTER_ID' });
+    }
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const filePath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', `${cid}_Arena.html`);
+    if (!fs.existsSync(filePath)) {
+      return reply.code(404).send({ error: 'ARENA_BUNDLE_NOT_FOUND', chapterId: cid });
+    }
+    const htmlContent = fs.readFileSync(filePath, 'utf-8');
+    if (typeof reply.type === 'function') { return reply.type('text/html; charset=utf-8').send(htmlContent); }
+    return htmlContent;
+  });
+
   return app;
 
 
