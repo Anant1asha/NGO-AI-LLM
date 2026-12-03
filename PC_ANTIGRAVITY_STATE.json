@@ -65,9 +65,9 @@
   },
   "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
   "human_approval_required": false,
-  "lamport_epoch": 151,
+  "lamport_epoch": 152,
   "vector_clock": {
-    "plane_1_drive": 151,
+    "plane_1_drive": 152,
     "plane_2_colab": 1,
     "plane_3_local_ide": 1
   },
@@ -77,9 +77,5 @@
     "head_sha": "f5ba5b2b146ba5160778dace9dfb2d3b98193598",
     "dirty_count": 0,
     "dirty_files_sample": []
-  },
-  "last_verified_chapter_id": "NCERT-G12-PHY-ELECTROSTATICS",
-  "last_verified_tier": "TIER_3_THREEJS_DRACO",
-  "last_verified_quality": "high",
-  "last_hitl_queue_bundle": "HITL_REVIEW_QUEUE/NCERT-G12-PHY-ELECTROSTATICS_Arena.html"
+  }
 }

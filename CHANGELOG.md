@@ -913,3 +913,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added Windows `shutil.copytree` symlink fallback in `tests/test_core_blueprint_ecosystem.py`.
 - Upgraded `k12_curriculum_matrix.py` (`CHAPTER_QA_BANK` with 4-tier `H1->H4` progressive hints & zero-spoiler `m_en`/`m_hi`) and wired `chapter_id` in `design_agent.py`.
 - Upgraded `learn_arena_assembler.py` to replace leaked `Maths · Class 8 · Ch 11` template headers, add live `#aasha-chapter-sim-canvas` simulations, `Hint (H1->H4)` button, and `44x44px` touch targets across all 8 `~1.08 MB` K-12 bundles.
+
+## Full Class 1-12 Grade-Band Coverage (G01-G12) & Batch Curriculum Compiler
+- Expanded `ncert_curriculum_scraper_bank.py` and `k12_curriculum_matrix.py` (`CHAPTER_QA_BANK` H1-H4 + zero-spoiler `m_en`/`m_hi`) with official NCERT Class 2 (`Joyful Mathematics`), Class 3 (`Maths Mela`), Class 5 (`Area and Its Boundary`), and Class 10 (`Electricity`) chapters.
+- Added live Canvas2D simulations for `PATTERNS`, `FAIR-SHARE`, `AREA-BOUNDARY`, and `ELECTRIC` (Ohm's Law) in `learn_arena_assembler.py`.
+- Created `src/aasha/orchestrator/k12_batch_curriculum_compiler.py` (`compile_all_k12_chapters`) emitting `HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json` and building all 12 grade-band `~1.08 MB` bundles (`G01`-`G12`).

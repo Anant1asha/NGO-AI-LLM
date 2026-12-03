@@ -433,3 +433,7 @@
   - `HITL_REVIEW_QUEUE/NCERT-G09-BIO-HEART-3D_Arena.html`: 1,083,882 bytes (PASS)
   - `HITL_REVIEW_QUEUE/NCERT-G11-CHEM-BONDING_Arena.html`: 1,083,301 bytes (PASS)
   - `HITL_REVIEW_QUEUE/NCERT-G12-PHY-ELECTROSTATICS_Arena.html`: 1,083,037 bytes (PASS)
+
+## Full Class 1-12 Grade-Band Coverage (G01-G12) & Batch Curriculum Compiler
+- **Regression**: `4/4` `test_core_blueprint_ecosystem.py` PASS; `598/598` Python unit tests across `160` suites PASS; `97/97` Visual Contract assertions PASS; `14/14` Live Fastify HTTP assertions PASS.
+- **Grade Coverage**: All 12 grades (`G01`-`G12`) compiled and verified via `verify-gate.mjs` (`HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json`).

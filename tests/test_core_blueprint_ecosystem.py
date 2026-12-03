@@ -9,7 +9,8 @@ from aasha.orchestrator.aasha_asset_vault_packer import AashaAssetVaultPacker
 from aasha.orchestrator.aasha_colab_v2_runner import run_colab_v2_cycle
 from aasha.orchestrator.atomic_state_store import atomic_write_state, read_state_with_retry
 from aasha.orchestrator.design_agent import build_chapter_design_spec, select_simulation_tier
-from aasha.orchestrator.k12_curriculum_matrix import resolve_nep_stage
+from aasha.orchestrator.k12_batch_curriculum_compiler import DEFAULT_K12_CHAPTER_SPECS, compile_all_k12_chapters
+from aasha.orchestrator.k12_curriculum_matrix import CHAPTER_QA_BANK, resolve_nep_stage
 from aasha.orchestrator.playable_qa_agent import DualUsePlayableQAAgent
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -93,6 +94,23 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             rep = json.loads(proc.stdout)
             self.assertFalse(rep["checks"]["zeroExternalUrls"])
 
+
+    def test_k12_batch_curriculum_compiler_all_12_grades(self) -> None:
+        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 12)
+        for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS:
+            self.assertIn(cid, CHAPTER_QA_BANK)
+            self.assertEqual(len(CHAPTER_QA_BANK[cid][0]["hints_en"]), 4)
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            shutil.copytree(REPO_ROOT / "scripts", td_path / "scripts")
+            sp = td_path / "PC_ANTIGRAVITY_STATE.json"
+            atomic_write_state(sp, {"active_chunk_id": "K12-BATCH"})
+            summary = compile_all_k12_chapters(
+                td_path, sp, chapter_specs=DEFAULT_K12_CHAPTER_SPECS[:2]
+            )
+            self.assertTrue(summary["all_passed"])
+            self.assertEqual(summary["total_chapters"], 2)
+            self.assertTrue((td_path / "HITL_REVIEW_QUEUE" / "K12_CURRICULUM_INDEX.json").exists())
 
 if __name__ == "__main__":
     unittest.main()

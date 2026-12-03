@@ -249,11 +249,105 @@ NCERT_CHAPTER_BANK: Dict[str, Dict[str, Any]] = {
         "glossary": [{"en": "Electric Flux (Φ)", "hi": "विद्युत फ्लक्स"}],
         "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><circle cx="160" cy="45" r="32" fill="none" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="2"/><circle cx="160" cy="45" r="8" fill="#fbbf24"/><text x="198" y="50" fill="#34d399" font-size="12">Φ = q_enc / ε0</text></svg>',
     },
+    "NCERT-G02-MATH-PATTERNS": {
+        "chapter_ref": "NCERT Class 2 Joyful Mathematics (NCF-FS 2022 • bejm1ps.pdf)",
+        "learning_outcomes": [
+            "NCF-FS CG-8: Recognizes and extends repeating shape, garland, and number-chart patterns; relates odd/even and skip counting.",
+        ],
+        "inquiry_hook_en": "In a festival garland of 2 marigold flowers followed by 1 jasmine flower, what will the 12th flower be?",
+        "inquiry_hook_hi": "त्योहार की माला में 2 गेंदे के फूलों के बाद 1 चमेली का फूल है, तो 12वाँ फूल कौन-सा होगा?",
+        "concepts": [
+            {
+                "title_en": "1. Repeating Units & Garland Patterns",
+                "title_hi": "1. दोहराव इकाई और माला पैटर्न",
+                "body_en": "Identify the core repeating block (e.g., AAB or ABAB) and predict upcoming shapes or numbers without counting every item.",
+                "body_hi": "मूल दोहराव इकाई (जैसे AAB या ABAB) पहचानें और बिना एक-एक गिने आगे आने वाला आकार या संख्या बताएं।",
+            },
+        ],
+        "iks_note": "Traditional kolam, rangoli, and bandhani textile motifs teach geometric symmetry and repeating rhythmic sequences.",
+        "worked_examples": [
+            {"q": "Extend the number chart pattern: 5, 10, 15, __, __.", "sol": "Add 5 each step: 20, 25."},
+        ],
+        "glossary": [{"en": "Pattern Unit", "hi": "पैटर्न इकाई"}],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><circle cx="40" cy="45" r="14" fill="#fbbf24"/><circle cx="80" cy="45" r="14" fill="#fbbf24"/><rect x="108" y="31" width="28" height="28" rx="6" fill="#2ee6c5"/><circle cx="165" cy="45" r="14" fill="#fbbf24"/><circle cx="205" cy="45" r="14" fill="#fbbf24"/><rect x="233" y="31" width="28" height="28" rx="6" fill="#2ee6c5"/></svg>',
+    },
+    "NCERT-G03-MATH-FAIR-SHARE": {
+        "chapter_ref": "NCERT Class 3 Maths Mela Ch. 8 Fair Share (NCF-SE 2023 • cemm108.pdf)",
+        "learning_outcomes": [
+            "NCF-SE LO-M3: Identifies half (1/2), quarter (1/4), and three-quarters (3/4) by paper folding and fair sharing.",
+        ],
+        "inquiry_hook_en": "How many different ways can you fold a rectangular sheet of paper so both halves match exactly?",
+        "inquiry_hook_hi": "आयताकार कागज को कितने अलग-अलग तरीकों से मोड़ा जा सकता है कि दोनों आधे हिस्से बराबर हों?",
+        "concepts": [
+            {
+                "title_en": "1. Halves (आधा) & Quarters (चौथाई)",
+                "title_hi": "1. आधा (1/2) और चौथाई (1/4)",
+                "body_en": "Two equal parts of a whole each make 1/2. Four equal parts each make 1 quarter (1/4); three of those make 3 quarters (3/4).",
+                "body_hi": "किसी पूरे के 2 बराबर भागों में से प्रत्येक 1/2 (आधा) होता है। 4 बराबर भागों में से प्रत्येक 1/4 (चौथाई) होता है।",
+            },
+        ],
+        "iks_note": "Traditional village grain and water sharing used standard half (अद्धा) and quarter (पाव) copper vessels.",
+        "worked_examples": [
+            {"q": "Shabnam coloured 1 out of 4 equal birds. What fraction is coloured?", "sol": "1 quarter (1/4) of the birds."},
+        ],
+        "glossary": [{"en": "Half / Quarter", "hi": "आधा / चौथाई"}],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><rect x="30" y="20" width="110" height="50" fill="#1e293b" stroke="#38bdf8"/><rect x="30" y="20" width="55" height="50" fill="#2ee6c5" opacity="0.7"/><text x="45" y="50" fill="#fff" font-size="12">1/2</text><rect x="180" y="20" width="110" height="50" fill="#1e293b" stroke="#fbbf24"/><rect x="180" y="20" width="27.5" height="50" fill="#fbbf24" opacity="0.7"/><text x="200" y="50" fill="#fff" font-size="12">1/4</text></svg>',
+    },
+    "NCERT-G05-MATH-AREA-BOUNDARY": {
+        "chapter_ref": "NCERT Class 5 Maths-Magic Ch. 11 Area and its Boundary (eemh111.pdf)",
+        "learning_outcomes": [
+            "NCF-SE LO-M5: Measures area by tiling unit squares (cm^2) and distinguishes area (L * B) from perimeter 2*(L + B).",
+        ],
+        "inquiry_hook_en": "Two fields have the exact same 24 m fence (perimeter) — can one field still hold more crops (larger area) than the other?",
+        "inquiry_hook_hi": "दो खेतों की बाड़ (परिमाप) बराबर 24 मीटर है — फिर भी क्या एक खेत का क्षेत्रफल दूसरे से बड़ा हो सकता है?",
+        "concepts": [
+            {
+                "title_en": "1. Area (क्षेत्रफल) vs Perimeter (परिमाप)",
+                "title_hi": "1. क्षेत्रफल और परिमाप में अंतर",
+                "body_en": "Area counts 1 cm x 1 cm unit squares inside a shape (Area = Length x Breadth). Boundary/Perimeter is the total outer edge length: 2 x (Length + Breadth).",
+                "body_hi": "क्षेत्रफल अंदर समाने वाले वर्ग इकाइयों की संख्या है (लंबाई x चौड़ाई), जबकि परिमाप बाहरी घेरे की कुल लंबाई है: 2 x (लंबाई + चौड़ाई)।",
+            },
+        ],
+        "iks_note": "Indian land surveyors (पटवारी) historically measured bigha/biswa areas using standardized bamboo chains (जरीब).",
+        "worked_examples": [
+            {"q": "Find area and perimeter of a 6 cm x 4 cm stamp.", "sol": "Area = 6 x 4 = 24 sq cm; Perimeter = 2 x (6 + 4) = 20 cm."},
+        ],
+        "glossary": [{"en": "Area / Perimeter", "hi": "क्षेत्रफल / परिमाप"}],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><rect x="40" y="18" width="140" height="54" fill="#1e293b" stroke="#2ee6c5" stroke-width="2"/><text x="65" y="50" fill="#2ee6c5" font-size="12">Area = L × B</text><text x="195" y="50" fill="#fbbf24" font-size="12">P = 2(L+B)</text></svg>',
+    },
+    "NCERT-G10-SCI-ELECTRICITY": {
+        "chapter_ref": "NCERT Class 10 Science Ch. 11 Electricity (jesc111.pdf)",
+        "learning_outcomes": [
+            "NCF-SE LO-S10: Applies Ohm's Law (V = IR), series/parallel resistor networks, electrical power (P = VI), and Joule's Law (H = I^2Rt).",
+        ],
+        "inquiry_hook_en": "Why are household appliances wired in parallel rather than in series across the 220 V supply?",
+        "inquiry_hook_hi": "घरेलू विद्युत उपकरण 220 V सप्लाई से श्रेणी क्रम के बजाय समांतर क्रम में क्यों जोड़े जाते हैं?",
+        "concepts": [
+            {
+                "title_en": "1. Ohm's Law, Series vs Parallel & Joule Heating",
+                "title_hi": "1. ओम का नियम, समांतर/श्रेणी परिपथ और जूल तापन",
+                "body_en": "V = IR; Series R_s = R1 + R2; Parallel 1/R_p = 1/R1 + 1/R2. Parallel circuits give every appliance full voltage and independent switching. Heat H = I^2Rt.",
+                "body_hi": "V = IR; श्रेणी R_s = R1 + R2; समांतर 1/R_p = 1/R1 + 1/R2। समांतर क्रम में हर उपकरण को पूरा वोल्टेज मिलता है और अलग स्विच काम करता है।",
+            },
+        ],
+        "iks_note": "India's National Grid and rural micro-hydro/solar DC microgrids rely on parallel distribution buses to prevent single-load blackouts.",
+        "worked_examples": [
+            {"q": "NCERT Ch 11 Q4: Connect 2 Ω, 3 Ω, 6 Ω resistors to get 4 Ω total.", "sol": "Put 3 Ω and 6 Ω in parallel (R_p = 2 Ω), then in series with 2 Ω => 2 + 2 = 4 Ω."},
+        ],
+        "glossary": [{"en": "Ohm's Law / Parallel", "hi": "ओम का नियम / समांतर क्रम"}],
+        "svg_diagram": '<svg viewBox="0 0 320 90" width="100%" height="90"><rect x="30" y="15" width="260" height="60" fill="none" stroke="#38bdf8" stroke-width="2"/><text x="85" y="42" fill="#fbbf24" font-size="13">V = I × R | P = V × I</text><text x="85" y="62" fill="#34d399" font-size="12">H = I²Rt (Joule Heating)</text></svg>',
+    },
+}
+
+CHAPTER_ALIASES = {
+    "NCERT-G01-MATH-COUNT": "NCERT-G01-MATH-COUNTING",
+    "NCERT-G07-SCI-ELECTRIC": "NCERT-G07-PHY-CIRCUITS",
 }
 
 
 def get_ncert_chapter_material(chapter_id: str, subject: str, grade: int, topic: str) -> Dict[str, Any]:
     cid = str(chapter_id or "").strip().upper()
+    cid = CHAPTER_ALIASES.get(cid, cid)
     if cid in NCERT_CHAPTER_BANK:
         return NCERT_CHAPTER_BANK[cid]
     return {

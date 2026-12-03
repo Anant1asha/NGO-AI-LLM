@@ -1,0 +1,153 @@
+{
+  "schema_version": "aasha.k12.curriculum.index.v1",
+  "total_chapters": 12,
+  "all_passed": true,
+  "grades_covered": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "chapters": [
+    {
+      "chapter_id": "NCERT-G01-MATH-COUNT",
+      "subject": "math",
+      "grade": 1,
+      "topic": "Counting and Numbers",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1080949,
+      "ok": true,
+      "hitl_bundle": "NCERT-G01-MATH-COUNT_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G02-MATH-PATTERNS",
+      "subject": "math",
+      "grade": 2,
+      "topic": "Patterns and Skip Counting",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1079907,
+      "ok": true,
+      "hitl_bundle": "NCERT-G02-MATH-PATTERNS_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G03-MATH-FAIR-SHARE",
+      "subject": "math",
+      "grade": 3,
+      "topic": "Fair Share Halves and Quarters",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1080014,
+      "ok": true,
+      "hitl_bundle": "NCERT-G03-MATH-FAIR-SHARE_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G04-MATH-FRACTIONS",
+      "subject": "math",
+      "grade": 4,
+      "topic": "Fractions",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1081270,
+      "ok": true,
+      "hitl_bundle": "NCERT-G04-MATH-FRACTIONS_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G05-MATH-AREA-BOUNDARY",
+      "subject": "math",
+      "grade": 5,
+      "topic": "Area and Its Boundary",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1080188,
+      "ok": true,
+      "hitl_bundle": "NCERT-G05-MATH-AREA-BOUNDARY_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G06-MATH-FRACTIONS",
+      "subject": "math",
+      "grade": 6,
+      "topic": "Fractions and Equivalence",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "JSXGraph",
+      "bytes": 1080930,
+      "ok": true,
+      "hitl_bundle": "NCERT-G06-MATH-FRACTIONS_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G07-SCI-ELECTRIC",
+      "subject": "science",
+      "grade": 7,
+      "topic": "Electric Current and Its Effects",
+      "tier": "TIER_2_PHET_HTML5",
+      "engine": "PhET-HTML5-Wrapped",
+      "bytes": 1084448,
+      "ok": true,
+      "hitl_bundle": "NCERT-G07-SCI-ELECTRIC_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G08-MATH-COMPARING-QUANTITIES",
+      "subject": "math",
+      "grade": 8,
+      "topic": "Comparing Quantities and Compound Interest",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "JSXGraph",
+      "bytes": 1081337,
+      "ok": true,
+      "hitl_bundle": "NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G09-BIO-HEART-3D",
+      "subject": "biology",
+      "grade": 9,
+      "topic": "Human Heart 3D Anatomy",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1083882,
+      "ok": true,
+      "hitl_bundle": "NCERT-G09-BIO-HEART-3D_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G10-SCI-ELECTRICITY",
+      "subject": "science",
+      "grade": 10,
+      "topic": "Electricity and Ohm's Law",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1080395,
+      "ok": true,
+      "hitl_bundle": "NCERT-G10-SCI-ELECTRICITY_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G11-CHEM-BONDING",
+      "subject": "chemistry",
+      "grade": 11,
+      "topic": "Chemical Bonding and Molecular Structure",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1083301,
+      "ok": true,
+      "hitl_bundle": "NCERT-G11-CHEM-BONDING_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G12-PHY-ELECTROSTATICS",
+      "subject": "physics",
+      "grade": 12,
+      "topic": "Electrostatics and Gauss Law",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1083037,
+      "ok": true,
+      "hitl_bundle": "NCERT-G12-PHY-ELECTROSTATICS_Arena.html"
+    }
+  ]
+}
