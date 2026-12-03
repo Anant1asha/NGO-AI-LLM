@@ -10004,3 +10004,35 @@ export function attachAudioPackVerifyHandlers(rootDoc = globalThis.document, fet
   }
   return true;
 }
+
+export function renderK12ArenaLauncherCard(chapters = [], apiBase = "") {
+  const list = Array.isArray(chapters) ? chapters : [];
+  const items = list.map((ch) => {
+    const cid = String(ch.chapter_id || "").trim();
+    const grade = Number(ch.grade || 0);
+    const topic = String(ch.topic || cid);
+    const tier = String(ch.tier || "TIER_1");
+    return `<li><a class="k12-launch-link" href="${apiBase}/hitl-arena/${cid}" style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:6px 10px;">Class ${grade}: ${topic} (${tier})</a></li>`;
+  }).join("");
+  return `
+    <section id="k12-arena-launcher-card" aria-label="K-12 Offline Arena Launcher" style="margin-top:12px;padding:12px;border:1px solid #334155;border-radius:10px;">
+      <h3>K-12 Offline Arena Launcher (Class 1–12)</h3>
+      <ul id="k12-arena-list">${items || "<li>Connect to local Centre Server to load K-12 chapters.</li>"}</ul>
+    </section>
+  `.trim();
+}
+
+export async function loadK12CurriculumIntoPwa(fetchImpl = globalThis.fetch, apiBase = "") {
+  const res = await fetchImpl(`${apiBase}/api/k12-curriculum`);
+  if (!res || !res.ok) {
+    return { ok: false, html: renderK12ArenaLauncherCard([], apiBase), chapters: [] };
+  }
+  const data = await res.json();
+  const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+  return {
+    ok: true,
+    chapters,
+    html: renderK12ArenaLauncherCard(chapters, apiBase),
+  };
+}
+

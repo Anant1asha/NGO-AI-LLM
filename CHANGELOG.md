@@ -933,3 +933,7 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 ## Perseus-Compatible Widget Engine, Offline Math Typesetting & Importer
 - Created `src/aasha/orchestrator/perseus_widget_engine.py` adapting `Khan/perseus` widget schemas (`radio`, `numeric-input`, `interactive-graph`, `expression`, `live-editor`), `ariabuckles/perseus-exercises` JSON import, `perseus-linter` checks, and `Khan/KaTeX`-compatible synchronous offline math typesetting.
 - Wired `window.AASHA_PERSEUS` (`scoreNumeric` with fraction/decimal tolerance + `renderOfflineMath`) and `#aasha-perseus-num-input` into `learn_arena_assembler.py` and `scripts/verify-gate.mjs` across all 12 K-12 bundles (`G01`-`G12`).
+
+## Student PWA K-12 Offline Arena Launcher Integration
+- Added `renderK12ArenaLauncherCard` and `loadK12CurriculumIntoPwa` in `Aasha-AI/aasha-student-pwa/src/app.js` wired to `/api/k12-curriculum` and `/hitl-arena/:chapterId` with 44px touch targets.
+- Extended `tests/test_k12_curriculum_http.mjs` with end-to-end Student PWA -> Centre Server -> Perseus/5-Screen Arena verification.

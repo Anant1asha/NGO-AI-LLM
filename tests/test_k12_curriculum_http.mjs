@@ -1,3 +1,4 @@
+import { loadK12CurriculumIntoPwa, renderK12ArenaLauncherCard } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import assert from "node:assert/strict";
 import { buildServer } from "../Aasha-AI/server/server.js";
 
@@ -30,6 +31,19 @@ try {
 
   const bad404 = await fetch(`${base}/hitl-arena/NCERT-G99-MISSING`);
   assert.equal(bad404.status, 404);
+
+
+  // 4. Student PWA E2E: loadK12CurriculumIntoPwa -> launch G10 bundle
+  const pwaRes = await loadK12CurriculumIntoPwa(fetch, base);
+  assert.equal(pwaRes.ok, true);
+  assert.equal(pwaRes.chapters.length, 12);
+  assert.ok(pwaRes.html.includes('id="k12-arena-launcher-card"'));
+  assert.ok(pwaRes.html.includes('/hitl-arena/NCERT-G10-SCI-ELECTRICITY'));
+  const g10Res = await fetch(`${base}/hitl-arena/NCERT-G10-SCI-ELECTRICITY`);
+  assert.equal(g10Res.status, 200);
+  const g10Body = await g10Res.text();
+  assert.ok(g10Body.includes("AASHA_PERSEUS"));
+  assert.ok(g10Body.includes("aasha-perseus-num-input"));
 
   console.log("✅ K-12 Curriculum Index & Offline Arena Serving HTTP Test PASSED (4/4)");
 } finally {
