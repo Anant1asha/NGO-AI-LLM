@@ -958,3 +958,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `renderHitlReviewQueuePanel`, `loadHitlReviewsIntoPwa`, and `wireHitlReviewQueueHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added offline-first `#teacher-hitl-review-queue` (20 NCERT chapters, `localStorage` persistence, JSON sign-off export, optional Centre Server sync) to `src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py` and `Teacher_Facilitator_CoPilot_v5.html`.
 - Isolated `tests/test_k12_curriculum_http.mjs` to a temp SQLite DB and verified `test_k12_curriculum_http.mjs` (6/6), `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (6/6), `test_phase_fg_offline_pwa_sw_precache.mjs` (Merkle `9362f3c5e8b26e2546fb0b99d202bfeb6bc7c3756426ba6a0fe3168938a53acc`), and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-04] Offline HITL Review Outbox, LAN Replay & Batch Sync Endpoint
+- Added `enqueueHitlReview` and `syncPendingHitlReviewsWithServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`, and wired offline `syncState` queuing into `wireHitlReviewQueueHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added `POST /api/hitl-arena/reviews/batch` transactional batch upsert in `Aasha-AI/server/server.js`.
+- Added `tests/test_hitl_sync_replay_http.mjs` and verified `test_hitl_review_http.mjs`, `test_k12_curriculum_http.mjs` (6/6), `test_phase_fg_offline_pwa_sw_precache.mjs` (Merkle `6cae0fc84da7f0573816d6c79168161767618c59b734b18a74503e692e1fcd1c`), and `aasha_continuous_loop.mjs --once --16-stage`.

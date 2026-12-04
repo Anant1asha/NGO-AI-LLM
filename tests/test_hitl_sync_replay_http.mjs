@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aasha-hitl-sync-replay-'));
+process.env.AASHA_DB_PATH = path.join(tmpDir, 'hitl_sync_replay_test.db');
+
+const { buildServer } = await import('../Aasha-AI/server/server.js');
+const { buildHitlReviewPayload } = await import('../Aasha-AI/aasha-student-pwa/src/app.js');
+const { enqueueHitlReview, syncPendingHitlReviewsWithServer } = await import(
+  '../Aasha-AI/aasha-student-pwa/src/sync.js'
+);
+
+const app = buildServer();
+const base = await app.listen({ port: 0, host: '127.0.0.1' });
+
+try {
+  // 1. enqueueHitlReview deduplication by chapterId
+  const state = {};
+  const len1 = enqueueHitlReview(
+    state,
+    buildHitlReviewPayload('NCERT-G06-MATH-FRACTIONS', 'rev_ananya', 'NEEDS_REVISION', 'First draft')
+  );
+  assert.equal(len1, 1);
+
+  const len2 = enqueueHitlReview(
+    state,
+    buildHitlReviewPayload('NCERT-G06-MATH-FRACTIONS', 'rev_ananya', 'APPROVED', 'Updated visuals')
+  );
+  assert.equal(len2, 1);
+
+  const len3 = enqueueHitlReview(
+    state,
+    buildHitlReviewPayload('NCERT-G10-SCI-ELECTRICITY', 'rev_ravi', 'APPROVED', 'Circuit verified')
+  );
+  assert.equal(len3, 2);
+
+  const len4 = enqueueHitlReview(
+    state,
+    buildHitlReviewPayload('NCERT-G99-DOES-NOT-EXIST', 'rev_ravi', 'APPROVED', 'Unknown chapter')
+  );
+  assert.equal(len4, 3);
+
+  assert.equal(state.hitlReviewOutbox.length, 3);
+  const fracItem = state.hitlReviewOutbox.find((q) => q.chapterId === 'NCERT-G06-MATH-FRACTIONS');
+  assert.ok(fracItem);
+  assert.equal(fracItem.decision, 'APPROVED');
+  assert.equal(fracItem.notes, 'Updated visuals');
+
+  // 2. syncPendingHitlReviewsWithServer offline failure retention
+  const offlineFetch = async () => {
+    throw new Error('NETWORK_OFFLINE');
+  };
+  const offlineSync = await syncPendingHitlReviewsWithServer(state, base, offlineFetch);
+  assert.equal(offlineSync.ok, false);
+  assert.equal(offlineSync.synced, 0);
+  assert.equal(offlineSync.failed, 3);
+  assert.equal(offlineSync.remaining, 3);
+  assert.equal(state.hitlReviewOutbox.length, 3);
+
+  // 3. syncPendingHitlReviewsWithServer partial failure retention
+  // Valid chapters flush to POST /api/hitl-arena/:chapterId/review, invalid chapter stays queued
+  const partialSync = await syncPendingHitlReviewsWithServer(state, base, fetch);
+  assert.equal(partialSync.ok, false);
+  assert.equal(partialSync.synced, 2);
+  assert.equal(partialSync.failed, 1);
+  assert.equal(partialSync.remaining, 1);
+  assert.ok(state.lastHitlSyncAt);
+
+  assert.equal(state.hitlReviewOutbox.length, 1);
+  assert.equal(state.hitlReviewOutbox[0].chapterId, 'NCERT-G99-DOES-NOT-EXIST');
+
+  const afterPartialRes = await fetch(`${base}/api/hitl-arena/reviews`);
+  assert.equal(afterPartialRes.status, 200);
+  const afterPartial = await afterPartialRes.json();
+  assert.equal(afterPartial.count, 2);
+  assert.equal(afterPartial.approvedCount, 2);
+  assert.equal(afterPartial.needsRevisionCount, 0);
+
+  // 4. POST /api/hitl-arena/reviews/batch validation (400 on non-array)
+  const badBatchRes = await fetch(`${base}/api/hitl-arena/reviews/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reviews: 'not-an-array' }),
+  });
+  assert.equal(badBatchRes.status, 400);
+
+  // 5. POST /api/hitl-arena/reviews/batch transactional batch upsert (valid + invalid mix)
+  const batchPayload = {
+    reviews: [
+      {
+        chapterId: 'NCERT-G06-MATH-FRACTIONS',
+        reviewerId: 'rev_ananya',
+        decision: 'NEEDS_REVISION',
+        notes: 'Batch update: clarify fraction bar',
+      },
+      {
+        chapterId: 'NCERT-G01-MATH-COUNT',
+        reviewerId: 'rev_meera',
+        decision: 'APPROVED',
+        notes: 'Batch approved',
+      },
+      {
+        chapterId: 'NCERT-G02-MATH-PATTERNS',
+        reviewerId: 'rev_meera',
+        decision: 'PENDING',
+        notes: 'Awaiting audio check',
+      },
+      {
+        chapterId: 'NCERT-G99-DOES-NOT-EXIST',
+        reviewerId: 'rev_ravi',
+        decision: 'APPROVED',
+        notes: 'Should fail validation',
+      },
+    ],
+  };
+
+  const batchRes1 = await fetch(`${base}/api/hitl-arena/reviews/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(batchPayload),
+  });
+  assert.equal(batchRes1.status, 200);
+  const batch1 = await batchRes1.json();
+  assert.equal(batch1.status, 'ok');
+  assert.equal(batch1.synced, 3);
+  assert.equal(batch1.failed, 1);
+  assert.equal(batch1.results.length, 4);
+  assert.equal(batch1.results[0].status, 'ok');
+  assert.match(batch1.results[0].reviewSha256, /^[a-f0-9]{64}$/);
+  assert.equal(batch1.results[3].status, 'error');
+  assert.equal(batch1.results[3].error, 'CHAPTER_NOT_FOUND');
+
+  // Repeat batch call to verify deterministic review_sha256
+  const batchRes2 = await fetch(`${base}/api/hitl-arena/reviews/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(batchPayload),
+  });
+  assert.equal(batchRes2.status, 200);
+  const batch2 = await batchRes2.json();
+  assert.equal(batch2.results[0].reviewSha256, batch1.results[0].reviewSha256);
+  assert.equal(batch2.results[1].reviewSha256, batch1.results[1].reviewSha256);
+
+  // 6. GET /api/hitl-arena/reviews verification
+  const finalRevRes = await fetch(`${base}/api/hitl-arena/reviews`);
+  assert.equal(finalRevRes.status, 200);
+  const finalRev = await finalRevRes.json();
+  assert.equal(finalRev.status, 'ok');
+  assert.equal(finalRev.count, 4);
+  assert.equal(finalRev.approvedCount, 2); // NCERT-G10-SCI-ELECTRICITY + NCERT-G01-MATH-COUNT
+  assert.equal(finalRev.needsRevisionCount, 1); // NCERT-G06-MATH-FRACTIONS
+
+  const byId = new Map(finalRev.reviews.map((r) => [r.chapterId, r]));
+  assert.equal(byId.get('NCERT-G06-MATH-FRACTIONS').decision, 'NEEDS_REVISION');
+  assert.equal(byId.get('NCERT-G06-MATH-FRACTIONS').reviewSha256, batch1.results[0].reviewSha256);
+  assert.equal(byId.get('NCERT-G01-MATH-COUNT').decision, 'APPROVED');
+  assert.equal(byId.get('NCERT-G02-MATH-PATTERNS').decision, 'PENDING');
+  assert.equal(byId.get('NCERT-G10-SCI-ELECTRICITY').decision, 'APPROVED');
+
+  console.log('✅ HITL Sync Replay & Batch Upsert HTTP Test PASSED');
+} finally {
+  await app.close();
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}

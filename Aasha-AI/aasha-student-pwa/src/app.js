@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -39,7 +39,7 @@ export function renderStore(state) {
   `;
 }
 
-export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer };
+export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer };
 
 export function renderTeacherCohortDashboard(cohortSummary = {}) {
   const {
@@ -10268,7 +10268,7 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
   }
 }
 
-export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null) {
+export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null, syncState = null) {
   if (!rootEl || typeof rootEl.querySelectorAll !== "function") return false;
   const base = String(apiBase || "").trim();
   const buttons = rootEl.querySelectorAll(".hitl-approve-btn, .hitl-revision-btn");
@@ -10300,6 +10300,7 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
       ).trim();
 
       try {
+        if (globalThis.navigator?.onLine === false) throw new Error("OFFLINE_NAVIGATOR");
         if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
         const res = await fetchFn(`${base}/api/hitl-arena/${encodeURIComponent(chapterId)}/review`, {
           method: "POST",
@@ -10313,8 +10314,11 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
         }
       } catch {
         const offlinePayload = buildHitlReviewPayload(chapterId, reviewerId, decision, notes);
+        const queuedCount = syncState && typeof syncState === "object"
+          ? enqueueHitlReview(syncState, offlinePayload)
+          : 0;
         if (typeof onUpdated === "function") {
-          onUpdated({ ok: false, offline: true, payload: offlinePayload });
+          onUpdated({ ok: false, offline: true, payload: offlinePayload, queuedCount });
         }
       }
     });

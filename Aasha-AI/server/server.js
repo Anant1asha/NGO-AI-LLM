@@ -7943,6 +7943,112 @@ export function buildServer() {
     };
   });
 
+  app.post('/api/hitl-arena/reviews/batch', async (request, reply) => {
+    const body = request.body || {};
+    if (!Array.isArray(body.reviews)) {
+      return reply.code(400).send({ error: 'INVALID_BATCH_REVIEWS_INPUT' });
+    }
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+    const validChapterIds = new Set(
+      chapters.map((ch) => String(ch.chapter_id || '').trim().toUpperCase()).filter(Boolean)
+    );
+    const allowedDecisions = new Set(['APPROVED', 'NEEDS_REVISION', 'PENDING']);
+
+    const results = [];
+    const validEntries = [];
+    let synced = 0;
+    let failed = 0;
+
+    for (const item of body.reviews) {
+      const cid = String(item?.chapterId || item?.chapter_id || '').trim().toUpperCase();
+      if (!/^[A-Z0-9-]+$/.test(cid)) {
+        failed += 1;
+        results.push({ status: 'error', chapterId: cid, error: 'INVALID_CHAPTER_ID' });
+        continue;
+      }
+
+      const reviewerId = String(item?.reviewerId || item?.reviewer_id || '').trim();
+      const decision = String(item?.decision || '').trim().toUpperCase();
+      const notes = item?.notes === undefined || item?.notes === null ? '' : String(item.notes);
+
+      if (!reviewerId || !allowedDecisions.has(decision)) {
+        failed += 1;
+        results.push({ status: 'error', chapterId: cid, error: 'INVALID_HITL_REVIEW_INPUT' });
+        continue;
+      }
+
+      if (!validChapterIds.has(cid)) {
+        failed += 1;
+        results.push({ status: 'error', chapterId: cid, error: 'CHAPTER_NOT_FOUND' });
+        continue;
+      }
+
+      const canonical = JSON.stringify({
+        chapter_id: cid,
+        decision,
+        notes,
+        reviewer_id: reviewerId,
+        schema_version: 'aasha.hitl.chapter.review.v1',
+      });
+      const reviewSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+      const reviewedAt = new Date().toISOString();
+
+      const entry = {
+        status: 'ok',
+        chapterId: cid,
+        reviewerId,
+        decision,
+        notes,
+        reviewSha256,
+        review_sha256: reviewSha256,
+        reviewedAt,
+      };
+      validEntries.push(entry);
+      results.push(entry);
+      synced += 1;
+    }
+
+    if (validEntries.length > 0) {
+      const upsertStmt = db.prepare(`
+        INSERT INTO hitl_chapter_reviews (chapter_id, reviewer_id, decision, notes, review_sha256, reviewed_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(chapter_id) DO UPDATE SET
+          reviewer_id = excluded.reviewer_id,
+          decision = excluded.decision,
+          notes = excluded.notes,
+          review_sha256 = excluded.review_sha256,
+          reviewed_at = excluded.reviewed_at
+      `);
+      const tx = db.transaction((items) => {
+        for (const entry of items) {
+          upsertStmt.run(
+            entry.chapterId,
+            entry.reviewerId,
+            entry.decision,
+            entry.notes,
+            entry.reviewSha256,
+            entry.reviewedAt
+          );
+        }
+      });
+      tx(validEntries);
+    }
+
+    return {
+      status: 'ok',
+      synced,
+      failed,
+      results,
+    };
+  });
+
   app.get('/api/hitl-arena/reviews', async () => {
     const reviews = db.prepare(`
       SELECT chapter_id AS chapterId,

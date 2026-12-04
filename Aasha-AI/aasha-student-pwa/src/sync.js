@@ -159,3 +159,84 @@ export function verifySignedStudentSnapshot(snapshot = {}) {
   }
   return { valid: true, checksum: expectedChecksum };
 }
+
+export function enqueueHitlReview(state, reviewPayload = {}) {
+  if (!state || typeof state !== "object") return 0;
+  state.hitlReviewOutbox = Array.isArray(state.hitlReviewOutbox) ? state.hitlReviewOutbox : [];
+  const chapterId = String(reviewPayload?.chapterId || reviewPayload?.chapter_id || "").trim();
+  if (!chapterId) return state.hitlReviewOutbox.length;
+
+  const entry = {
+    ...reviewPayload,
+    chapterId,
+    reviewerId: String(reviewPayload?.reviewerId ?? reviewPayload?.reviewer_id ?? "").trim(),
+    decision: String(reviewPayload?.decision || reviewPayload?.hitlStatus || "PENDING").trim().toUpperCase(),
+    notes: String(reviewPayload?.notes ?? "").trim(),
+    queuedAt: reviewPayload?.queuedAt || new Date().toISOString()
+  };
+
+  const existingIndex = state.hitlReviewOutbox.findIndex(
+    (item) => String(item?.chapterId || item?.chapter_id || "").trim() === chapterId
+  );
+  if (existingIndex >= 0) {
+    state.hitlReviewOutbox[existingIndex] = entry;
+  } else {
+    state.hitlReviewOutbox.push(entry);
+  }
+  return state.hitlReviewOutbox.length;
+}
+
+export async function syncPendingHitlReviewsWithServer(state, baseUrl = "", fetchFn = globalThis.fetch) {
+  const outbox = Array.isArray(state?.hitlReviewOutbox) ? [...state.hitlReviewOutbox] : [];
+  if (outbox.length === 0) {
+    return { ok: true, synced: 0, failed: 0, remaining: 0, results: [] };
+  }
+
+  const base = String(baseUrl || "").trim().replace(/\/+$/, "");
+  const remaining = [];
+  const results = [];
+  let synced = 0;
+  let failed = 0;
+
+  for (const item of outbox) {
+    const chapterId = String(item?.chapterId || item?.chapter_id || "").trim();
+    const reviewerId = String(item?.reviewerId ?? item?.reviewer_id ?? "").trim();
+    const decision = String(item?.decision || item?.hitlStatus || "PENDING").trim().toUpperCase();
+    const notes = String(item?.notes ?? "").trim();
+
+    try {
+      if (!chapterId) throw new Error("MISSING_CHAPTER_ID");
+      if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+      const res = await fetchFn(`${base}/api/hitl-arena/${encodeURIComponent(chapterId)}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewerId, decision, notes })
+      });
+      if (!res || !res.ok) {
+        throw new Error(`HTTP_${res ? res.status : "ERROR"}`);
+      }
+      const data = typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+      synced += 1;
+      results.push({ chapterId, ok: true, decision, ...data });
+    } catch (err) {
+      remaining.push(item);
+      failed += 1;
+      results.push({ chapterId, ok: false, error: err?.message || "SYNC_FAILED" });
+    }
+  }
+
+  if (state && typeof state === "object") {
+    state.hitlReviewOutbox = remaining;
+    if (synced > 0) {
+      state.lastHitlSyncAt = new Date().toISOString();
+    }
+  }
+
+  return {
+    ok: remaining.length === 0,
+    synced,
+    failed,
+    remaining: remaining.length,
+    results
+  };
+}
