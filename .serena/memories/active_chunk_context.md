@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-03T19:32:04Z
+- **Updated**: 2026-12-04T03:32:34Z
 - **Branch**: `aios/v2-bootstrap`
-- **K-12 Curriculum**: 20/20 NCERT chapters (`G01`–`G12`, including 6 Senior STEM `G11`–`G12` modules) compiled in `HITL_REVIEW_QUEUE/` (`~1.10 MB` each, `<= 20 MiB`, `0` external URLs).
-- **PWA SW Precache & Filter**: `app.js` grade-band filter pills (`All`, `G1-G5`, `G6-G8`, `G9-G10`, `G11-G12`); `sw.js` & `sw_cache_manifest.json` Merkle `2a89df7cb6e81be0076a011a01df0947f84725ccfdcd8e9b5788c50ba7ca287e`.
+- **HITL Review Workflow**: `hitl_chapter_reviews` SQLite table + `POST /api/hitl-arena/:chapterId/review` + `GET /api/hitl-arena/reviews` + `GET /api/k12-curriculum` `hitlStatus` enrichment + PWA `k12-hitl-status-badge` & `buildHitlReviewPayload`.
+- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `b7ffe1e9185e5c07ebd2d3e6d5100286d07ffe790f32ebd118ec0b4c39e0ab6d` (54 assets, includes `/api/hitl-arena/reviews`).

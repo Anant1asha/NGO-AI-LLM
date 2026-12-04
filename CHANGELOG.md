@@ -947,3 +947,9 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added 4 Grade 11-12 STEM chapters (`NCERT-G11-PHY-KINEMATICS`, `NCERT-G11-MATH-TRIGONOMETRY`, `NCERT-G12-MATH-CALCULUS`, `NCERT-G12-CS-ALGORITHMS`) with bilingual `CHAPTER_QA_BANK` ($H_1\to H_4$), 8-layer LLE Devanagari phonics, Perseus `numeric_widget` items, and interactive simulation parameters.
 - Added interactive grade-band filter pills (`All`, `Foundational G1-G5`, `Middle G6-G8`, `Secondary G9-G10`, `Senior STEM G11-G12`) and Perseus/chapter-count badges to `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Pre-cached all 4 new `/hitl-arena/<chapterId>` routes in `sw.js` & `sw_cache_manifest.json` (Merkle root `2a89df7cb6e81be0076a011a01df0947f84725ccfdcd8e9b5788c50ba7ca287e`).
+
+## [2026-12-04] Offline HITL Arena Review & Sign-Off Workflow + PWA Status Badges
+- Added `hitl_chapter_reviews` SQLite table, `POST /api/hitl-arena/:chapterId/review`, `GET /api/hitl-arena/reviews`, and `GET /api/k12-curriculum` review status enrichment in `Aasha-AI/server/server.js`.
+- Added `k12-hitl-status-badge` (`APPROVED`, `NEEDS_REVISION`, `PENDING`) and `buildHitlReviewPayload` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Pre-cached `/api/hitl-arena/reviews` in `sw.js` & `sw_cache_manifest.json` (Merkle root `b7ffe1e9185e5c07ebd2d3e6d5100286d07ffe790f32ebd118ec0b4c39e0ab6d`).
+- Added `tests/test_hitl_review_http.mjs` and updated `tests/test_k12_curriculum_http.mjs` for 20 chapters + HITL badges.

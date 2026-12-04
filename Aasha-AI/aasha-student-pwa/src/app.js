@@ -10060,10 +10060,22 @@ export function renderK12ArenaLauncherCard(chapters = [], apiBase = "", activeBa
     const topic = String(ch.topic || cid);
     const tier = String(ch.tier || "TIER_1");
     const hasPerseus = Boolean(ch.perseus) || String(ch.engine || "").toLowerCase().includes("perseus") || grade >= 6;
+    const rawHitlStatus = String(ch.hitlStatus || ch.hitl_status || "PENDING").trim().toUpperCase();
+    const hitlStatus =
+      rawHitlStatus === "APPROVED" || rawHitlStatus === "NEEDS_REVISION"
+        ? rawHitlStatus
+        : "PENDING";
+    const hitlBadgeColors =
+      hitlStatus === "APPROVED"
+        ? { bg: "#dcfce7", color: "#166534" }
+        : hitlStatus === "NEEDS_REVISION"
+          ? { bg: "#fee2e2", color: "#991b1b" }
+          : { bg: "#fef3c7", color: "#92400e" };
+    const hitlTag = `<span class="k12-hitl-status-badge" data-hitl-status="${hitlStatus}" style="margin-left:8px;padding:2px 8px;border-radius:999px;background:${hitlBadgeColors.bg};color:${hitlBadgeColors.color};font-size:0.75rem;font-weight:700;">${hitlStatus}</span>`;
     const perseusTag = hasPerseus
       ? `<span class="k12-perseus-badge" style="margin-left:8px;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:0.75rem;font-weight:700;">Perseus</span>`
       : "";
-    return `<li data-grade="${grade}" data-band="${bandId}" style="margin:6px 0;"><a class="k12-launch-link" href="${apiBase}/hitl-arena/${cid}" style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:6px 10px;">Class ${grade}: ${topic} (${tier})${perseusTag}</a></li>`;
+    return `<li data-grade="${grade}" data-band="${bandId}" data-hitl-status="${hitlStatus}" style="margin:6px 0;"><a class="k12-launch-link" href="${apiBase}/hitl-arena/${cid}" style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:6px 10px;">Class ${grade}: ${topic} (${tier})${perseusTag}${hitlTag}</a></li>`;
   }).join("");
 
   return `
@@ -10111,3 +10123,24 @@ export async function loadK12CurriculumIntoPwa(fetchImpl = globalThis.fetch, api
   };
 }
 
+export function buildHitlReviewPayload(chapterId = "", reviewerId = "", decision = "PENDING", notes = "") {
+  const normalizedDecision = String(decision || "PENDING").trim().toUpperCase();
+  const validDecision =
+    normalizedDecision === "APPROVED" || normalizedDecision === "NEEDS_REVISION"
+      ? normalizedDecision
+      : "PENDING";
+  const cid = String(chapterId || "").trim();
+  const rid = String(reviewerId || "").trim();
+  return {
+    chapterId: cid,
+    chapter_id: cid,
+    reviewerId: rid,
+    reviewer_id: rid,
+    decision: validDecision,
+    hitlStatus: validDecision,
+    notes: String(notes ?? "").trim(),
+    reviewedAt: new Date().toISOString(),
+    offlineQueued: true,
+    syncTarget: "/api/hitl-arena/reviews"
+  };
+}

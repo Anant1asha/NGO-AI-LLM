@@ -96,6 +96,7 @@ export const PRECACHE_ASSETS = [
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",
   "/api/k12-curriculum",
+  "/api/hitl-arena/reviews",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES

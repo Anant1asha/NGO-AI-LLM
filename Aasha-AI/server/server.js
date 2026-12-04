@@ -7871,6 +7871,100 @@ export function buildServer() {
   });
 
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS hitl_chapter_reviews (
+      chapter_id TEXT PRIMARY KEY,
+      reviewer_id TEXT NOT NULL,
+      decision TEXT NOT NULL,
+      notes TEXT DEFAULT '',
+      review_sha256 TEXT NOT NULL,
+      reviewed_at TEXT NOT NULL
+    )
+  `);
+
+  app.post('/api/hitl-arena/:chapterId/review', async (request, reply) => {
+    const cid = String(request.params.chapterId || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]+$/.test(cid)) {
+      return reply.code(400).send({ error: 'INVALID_CHAPTER_ID' });
+    }
+
+    const body = request.body || {};
+    const reviewerId = String(body.reviewerId || body.reviewer_id || '').trim();
+    const decision = String(body.decision || '').trim().toUpperCase();
+    const notes = body.notes === undefined || body.notes === null ? '' : String(body.notes);
+    const allowedDecisions = new Set(['APPROVED', 'NEEDS_REVISION', 'PENDING']);
+
+    if (!reviewerId || !allowedDecisions.has(decision)) {
+      return reply.code(400).send({ error: 'INVALID_HITL_REVIEW_INPUT' });
+    }
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+    const matched = chapters.find((ch) => String(ch.chapter_id || '').toUpperCase() === cid);
+    if (!matched) {
+      return reply.code(404).send({ error: 'CHAPTER_NOT_FOUND', chapterId: cid });
+    }
+
+    const canonical = JSON.stringify({
+      chapter_id: cid,
+      decision,
+      notes,
+      reviewer_id: reviewerId,
+      schema_version: 'aasha.hitl.chapter.review.v1',
+    });
+    const reviewSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+    const reviewedAt = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO hitl_chapter_reviews (chapter_id, reviewer_id, decision, notes, review_sha256, reviewed_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(chapter_id) DO UPDATE SET
+        reviewer_id = excluded.reviewer_id,
+        decision = excluded.decision,
+        notes = excluded.notes,
+        review_sha256 = excluded.review_sha256,
+        reviewed_at = excluded.reviewed_at
+    `).run(cid, reviewerId, decision, notes, reviewSha256, reviewedAt);
+
+    return {
+      status: 'ok',
+      chapterId: cid,
+      reviewerId,
+      decision,
+      notes,
+      reviewSha256,
+      review_sha256: reviewSha256,
+      reviewedAt,
+    };
+  });
+
+  app.get('/api/hitl-arena/reviews', async () => {
+    const reviews = db.prepare(`
+      SELECT chapter_id AS chapterId,
+             reviewer_id AS reviewerId,
+             decision,
+             notes,
+             review_sha256 AS reviewSha256,
+             reviewed_at AS reviewedAt
+      FROM hitl_chapter_reviews
+      ORDER BY reviewed_at DESC, chapter_id ASC
+    `).all();
+    const approvedCount = reviews.filter((r) => r.decision === 'APPROVED').length;
+    const needsRevisionCount = reviews.filter((r) => r.decision === 'NEEDS_REVISION').length;
+    return {
+      status: 'ok',
+      count: reviews.length,
+      approvedCount,
+      needsRevisionCount,
+      reviews,
+    };
+  });
+
   app.get('/api/k12-curriculum', async (_request, reply) => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
     const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
@@ -7878,7 +7972,20 @@ export function buildServer() {
       return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
     }
     const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
-    return { status: 'ok', ...data };
+    const reviewRows = db.prepare(`
+      SELECT chapter_id, decision, review_sha256
+      FROM hitl_chapter_reviews
+    `).all();
+    const reviewMap = new Map(reviewRows.map((r) => [String(r.chapter_id).toUpperCase(), r]));
+    const chapters = (Array.isArray(data.chapters) ? data.chapters : []).map((ch) => {
+      const rev = reviewMap.get(String(ch.chapter_id || '').toUpperCase());
+      return {
+        ...ch,
+        hitlStatus: rev ? rev.decision : 'PENDING',
+        reviewSha256: rev ? rev.review_sha256 : null,
+      };
+    });
+    return { status: 'ok', ...data, chapters };
   });
 
   app.get('/hitl-arena/:chapterId', async (request, reply) => {
