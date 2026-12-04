@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -39,7 +39,7 @@ export function renderStore(state) {
   `;
 }
 
-export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer };
+export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer };
 
 export function renderTeacherCohortDashboard(cohortSummary = {}) {
   const {
@@ -10230,8 +10230,13 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
           <span id="hitl-pending-count" data-count-type="pendingCount" style="padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:0.8rem;font-weight:700;">Pending: ${pendingCount}</span>
           <span id="hitl-outbox-count-badge" data-outbox-count="${outboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Queued Offline: ${outboxCount}</span>
           <button type="button" id="hitl-sync-queued-btn" data-action="hitl-sync-queued" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#2563eb;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Queued Reviews</button>
+          <button type="button" id="hitl-export-pack-btn" data-action="hitl-export-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed HITL Pack</button>
         </div>
       </header>
+      <div class="hitl-pack-import-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+        <textarea id="hitl-import-pack-input" rows="2" placeholder="Paste signed HITL review pack JSON..." aria-label="Signed HITL review pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
+        <button type="button" id="hitl-import-pack-btn" data-action="hitl-import-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed HITL Pack</button>
+      </div>
       <div class="hitl-review-list">${rowsHtml || '<p style="margin:0;color:#64748b;">No chapters in HITL review queue.</p>'}</div>
     </section>
   `.trim();
@@ -10327,9 +10332,13 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
     });
   });
 
-  const syncQueuedBtn = typeof rootEl.querySelector === "function"
-    ? rootEl.querySelector("#hitl-sync-queued-btn")
-    : (rootEl.querySelectorAll("#hitl-sync-queued-btn")?.[0] || null);
+  const findEl = (selector) => (
+    typeof rootEl.querySelector === "function"
+      ? rootEl.querySelector(selector)
+      : (rootEl.querySelectorAll(selector)?.[0] || null)
+  );
+
+  const syncQueuedBtn = findEl("#hitl-sync-queued-btn");
   if (syncQueuedBtn && typeof syncQueuedBtn.addEventListener === "function") {
     syncQueuedBtn.addEventListener("click", async () => {
       const stateObj = syncState && typeof syncState === "object" ? syncState : { hitlReviewOutbox: [] };
@@ -10340,6 +10349,53 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
       const queuedCount = Array.isArray(stateObj.hitlReviewOutbox) ? stateObj.hitlReviewOutbox.length : 0;
       if (typeof onUpdated === "function") {
         onUpdated({ action: "sync-queued", ...syncResult, queuedCount });
+      }
+    });
+  }
+
+  const exportPackBtn = findEl("#hitl-export-pack-btn");
+  if (exportPackBtn && typeof exportPackBtn.addEventListener === "function") {
+    exportPackBtn.addEventListener("click", async () => {
+      const exportResult = await exportHitlReviewPackFromServer(base, fetchFn);
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "export-pack", ...exportResult });
+      }
+    });
+  }
+
+  const importPackBtn = findEl("#hitl-import-pack-btn");
+  if (importPackBtn && typeof importPackBtn.addEventListener === "function") {
+    importPackBtn.addEventListener("click", async () => {
+      const inputEl = findEl("#hitl-import-pack-input");
+      const rawValue = inputEl && "value" in inputEl ? String(inputEl.value || "").trim() : "";
+      let pack = null;
+      let parseError = null;
+      if (!rawValue) {
+        parseError = "EMPTY_PACK_INPUT";
+      } else {
+        try {
+          pack = JSON.parse(rawValue);
+        } catch (err) {
+          parseError = err?.message || "INVALID_JSON";
+        }
+      }
+
+      if (parseError) {
+        if (typeof onUpdated === "function") {
+          onUpdated({
+            action: "import-pack",
+            ok: false,
+            reason: "INVALID_JSON",
+            imported: 0,
+            error: parseError
+          });
+        }
+        return;
+      }
+
+      const importResult = await importHitlReviewPackToServer(pack, base, fetchFn);
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "import-pack", ...importResult });
       }
     });
   }

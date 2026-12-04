@@ -973,3 +973,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `GET /api/hitl-arena/reviews/export-pack` (`aasha.hitl.review.pack.v1` + `pack_sha256`) and `POST /api/hitl-arena/reviews/import-pack` (400 `INVALID_PACK_SHA256` tamper guard + SQLite upsert) in `Aasha-AI/server/server.js`.
 - Added `verifySignedHitlReviewPack` and `exportHitlReviewPackFromServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`.
 - Extended `tests/test_hitl_review_http.mjs` & `tests/test_hitl_sync_replay_http.mjs`; verified Merkle `61d82eba6bbb4fd35f22e04803d7d1a1d6b76b40ec0bb1ebb3fb4ca3308d0f23` and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-05] Signed HITL Pack Export/Import UI Controls & Client Tamper Guard
+- Added `importHitlReviewPackToServer` in `Aasha-AI/aasha-student-pwa/src/sync.js` (pre-validating `verifySignedHitlReviewPack` before POSTing to `/api/hitl-arena/reviews/import-pack`).
+- Added `#hitl-export-pack-btn`, `#hitl-import-pack-btn`, and `#hitl-import-pack-input` in `renderHitlReviewQueuePanel` + click handlers in `wireHitlReviewQueueHandlers` (`app.js`).
+- Extended `tests/test_hitl_sync_replay_http.mjs` & `tests/test_k12_curriculum_http.mjs`; verified Merkle `d992aa18667ce358717825eb4a7bec907b5eef1b15537256dc1787faf7dca3fc` and `aasha_continuous_loop.mjs --once --16-stage`.

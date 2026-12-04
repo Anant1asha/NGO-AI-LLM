@@ -14,6 +14,7 @@ const {
   syncHitlReviewsBatchWithServer,
   verifySignedHitlReviewPack,
   exportHitlReviewPackFromServer,
+  importHitlReviewPackToServer,
 } = await import('../Aasha-AI/aasha-student-pwa/src/sync.js');
 
 const app = buildServer();
@@ -276,6 +277,39 @@ try {
   assert.equal(exportedApproved.verification.valid, true);
   assert.ok(Array.isArray(exportedApproved.pack.reviews));
   assert.ok(exportedApproved.pack.reviews.every((r) => r.decision === 'APPROVED'));
+
+
+  // 11. importHitlReviewPackToServer client rejection, tamper 400 rejection, and valid fresh-DB import
+  const invalidClientRes = await importHitlReviewPackToServer({ schema_version: 'aasha.hitl.review.pack.v1', reviews: [] }, base, fetch);
+  assert.equal(invalidClientRes.ok, false);
+  assert.equal(invalidClientRes.imported, 0);
+  assert.ok(invalidClientRes.reason);
+
+  const tamperedPack = {
+    ...exportedAll.pack,
+    reviews: exportedAll.pack.reviews.map((r, i) => (i === 0 ? { ...r, notes: 'Tampered offline note' } : r)),
+  };
+  const tamperRes = await importHitlReviewPackToServer(tamperedPack, base, fetch);
+  assert.equal(tamperRes.ok, false);
+  assert.equal(tamperRes.status, 400);
+  assert.equal(tamperRes.error, 'INVALID_PACK_SHA256');
+
+  const freshDbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aasha-hitl-import-fresh-'));
+  const prevDbEnv = process.env.AASHA_DB_PATH;
+  process.env.AASHA_DB_PATH = path.join(freshDbDir, 'fresh.db');
+  const freshApp = buildServer();
+  const freshBase = await freshApp.listen({ port: 0, host: '127.0.0.1' });
+  try {
+    const validImportRes = await importHitlReviewPackToServer(exportedAll.pack, freshBase, fetch);
+    assert.equal(validImportRes.ok, true);
+    assert.equal(validImportRes.status, 200);
+    assert.equal(validImportRes.imported, exportedAll.pack.reviews.length);
+    assert.equal(validImportRes.verified_sha256, exportedAll.pack.pack_sha256);
+  } finally {
+    await freshApp.close();
+    fs.rmSync(freshDbDir, { recursive: true, force: true });
+    process.env.AASHA_DB_PATH = prevDbEnv;
+  }
 
   console.log('✅ HITL Sync Replay & Batch Upsert HTTP Test PASSED');
 } finally {

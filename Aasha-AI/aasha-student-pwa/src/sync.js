@@ -387,3 +387,44 @@ export async function exportHitlReviewPackFromServer(baseUrl = "", fetchFn = glo
     };
   }
 }
+export async function importHitlReviewPackToServer(pack, baseUrl = "", fetchFn = globalThis.fetch) {
+  const verification = verifySignedHitlReviewPack(pack);
+  if (!verification.valid) {
+    return { ok: false, reason: verification.reason, imported: 0 };
+  }
+
+  const base = String(baseUrl || "").trim().replace(/\/+$/, "");
+  try {
+    if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+    const res = await fetchFn(`${base}/api/hitl-arena/reviews/import-pack`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(pack)
+    });
+    if (!res) {
+      return {
+        ok: false,
+        status: undefined,
+        imported: 0,
+        verified_sha256: null,
+        error: "NO_RESPONSE"
+      };
+    }
+    const data = typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+    return {
+      ok: Boolean(res.ok),
+      status: res.status,
+      imported: data?.imported || 0,
+      verified_sha256: data?.verified_sha256 || null,
+      error: data?.error
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: err?.status,
+      imported: 0,
+      verified_sha256: null,
+      error: err?.message || "IMPORT_FAILED"
+    };
+  }
+}

@@ -291,6 +291,52 @@ try {
     "Flushed NEEDS_REVISION review must be persisted on server"
   );
 
+
+  assert.ok(offlineQueueHtml.includes('id="hitl-export-pack-btn"'), "Expected #hitl-export-pack-btn");
+  assert.ok(offlineQueueHtml.includes("Export Signed HITL Pack"), "Expected Export Signed HITL Pack label");
+  assert.ok(offlineQueueHtml.includes('id="hitl-import-pack-btn"'), "Expected #hitl-import-pack-btn");
+  assert.ok(offlineQueueHtml.includes("Import Signed HITL Pack"), "Expected Import Signed HITL Pack label");
+  assert.ok(offlineQueueHtml.includes('id="hitl-import-pack-input"'), "Expected #hitl-import-pack-input");
+
+  let exportPackClick = null;
+  let importPackClick = null;
+  let packCallback = null;
+  const packInputEl = { value: "" };
+  const exportBtnEl = {
+    id: "hitl-export-pack-btn",
+    classList: { contains: () => false },
+    getAttribute: (a) => (a === "id" ? "hitl-export-pack-btn" : null),
+    addEventListener: (ev, fn) => { if (ev === "click") exportPackClick = fn; }
+  };
+  const importBtnEl = {
+    id: "hitl-import-pack-btn",
+    classList: { contains: () => false },
+    getAttribute: (a) => (a === "id" ? "hitl-import-pack-btn" : null),
+    addEventListener: (ev, fn) => { if (ev === "click") importPackClick = fn; }
+  };
+  const packMockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: (sel) => {
+      if (sel === "#hitl-export-pack-btn") return exportBtnEl;
+      if (sel === "#hitl-import-pack-btn") return importBtnEl;
+      if (sel === "#hitl-import-pack-input") return packInputEl;
+      return null;
+    },
+    querySelectorAll: () => []
+  };
+  wireHitlReviewQueueHandlers(packMockRoot, base, fetch, (res) => { packCallback = res; }, queuedSyncState);
+  assert.equal(typeof exportPackClick, "function", "#hitl-export-pack-btn handler must be wired");
+  assert.equal(typeof importPackClick, "function", "#hitl-import-pack-btn handler must be wired");
+  await exportPackClick();
+  assert.equal(packCallback?.action, "export-pack");
+  assert.equal(packCallback?.ok, true);
+  assert.equal(packCallback?.verification?.valid, true);
+  packInputEl.value = JSON.stringify(packCallback.pack);
+  await importPackClick();
+  assert.equal(packCallback?.action, "import-pack");
+  assert.equal(packCallback?.ok, true);
+  assert.ok(packCallback?.imported >= 1);
+
   // 6. Verify sw_cache_manifest.json and sw.js register K-12 curriculum & HITL arena routes (including 4 new G11-G12 routes)
   const swManifestPath = path.join(repoRoot, "Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json");
   const swManifest = JSON.parse(fs.readFileSync(swManifestPath, "utf-8"));
