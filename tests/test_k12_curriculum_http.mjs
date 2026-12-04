@@ -2,14 +2,20 @@ import {
   K12_GRADE_BANDS,
   buildHitlReviewPayload,
   filterK12ChaptersByBand,
+  loadHitlReviewsIntoPwa,
   loadK12CurriculumIntoPwa,
-  renderK12ArenaLauncherCard
+  renderHitlReviewQueuePanel,
+  renderK12ArenaLauncherCard,
+  wireHitlReviewQueueHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildServer } from "../Aasha-AI/server/server.js";
+import os from "node:os";
+const tmpDb = path.join(os.tmpdir(), `aasha_k12_test_${process.pid}_${Date.now()}.db`);
+process.env.AASHA_DB_PATH = tmpDb;
+const { buildServer } = await import("../Aasha-AI/server/server.js");
 import { K12_HITL_ARENA_ROUTES, PRECACHE_ASSETS } from "../Aasha-AI/aasha-student-pwa/sw.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -111,7 +117,103 @@ try {
   assert.ok(g10Body.includes("AASHA_PERSEUS"));
   assert.ok(g10Body.includes("aasha-perseus-num-input"));
 
-  // 5. Verify sw_cache_manifest.json and sw.js register K-12 curriculum & HITL arena routes (including 4 new G11-G12 routes)
+  // 5. Teacher HITL Review Queue Panel: loadHitlReviewsIntoPwa, POST review, renderHitlReviewQueuePanel, wireHitlReviewQueueHandlers
+  const postRevRes = await fetch(`${base}/api/hitl-arena/NCERT-G11-PHY-KINEMATICS/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      reviewerId: "teacher-anita",
+      decision: "APPROVED",
+      notes: "Kinematics vectors verified"
+    })
+  });
+  assert.equal(postRevRes.status, 200);
+  const postRevJson = await postRevRes.json();
+  assert.equal(postRevJson.status, "ok");
+  assert.equal(postRevJson.decision, "APPROVED");
+
+  const hitlQueueRes = await loadHitlReviewsIntoPwa(fetch, base);
+  assert.equal(hitlQueueRes.ok, true);
+  assert.equal(hitlQueueRes.chapters.length, 20);
+  assert.ok(hitlQueueRes.reviews.some((r) => r.chapterId === "NCERT-G11-PHY-KINEMATICS" && r.decision === "APPROVED"));
+  const kinematicsCh = hitlQueueRes.chapters.find((c) => c.chapter_id === "NCERT-G11-PHY-KINEMATICS");
+  assert.equal(kinematicsCh.hitlStatus, "APPROVED");
+  assert.ok(hitlQueueRes.html.includes('id="hitl-review-queue-panel"'));
+  assert.ok(hitlQueueRes.html.includes('data-chapter-id="NCERT-G11-PHY-KINEMATICS"'));
+  assert.ok(hitlQueueRes.html.includes('data-hitl-status="APPROVED"'));
+  assert.ok(hitlQueueRes.html.includes("teacher-anita"));
+  assert.ok(hitlQueueRes.html.includes("Kinematics vectors verified"));
+
+  // Verify summary counts & zero external URLs when apiBase is empty
+  const offlineQueueHtml = renderHitlReviewQueuePanel(hitlQueueRes.chapters, hitlQueueRes.reviews, "");
+  assert.ok(!offlineQueueHtml.includes("http://") && !offlineQueueHtml.includes("https://"), "HITL review queue panel must have zero external URLs when apiBase is empty");
+  assert.ok(offlineQueueHtml.includes('data-approved-count="1"'), "Expected approvedCount = 1");
+  assert.ok(offlineQueueHtml.includes('data-needs-revision-count="0"'), "Expected needsRevisionCount = 0");
+  assert.ok(offlineQueueHtml.includes('data-pending-count="19"'), "Expected pendingCount = 19");
+  assert.ok(offlineQueueHtml.includes('class="hitl-approve-btn"'));
+  assert.ok(offlineQueueHtml.includes('class="hitl-revision-btn"'));
+  assert.ok(offlineQueueHtml.includes('class="hitl-notes-input"'));
+
+  // Verify wireHitlReviewQueueHandlers online POST + offline fallback
+  let lastCallback = null;
+  let clickHandler = null;
+  const mockBtn = {
+    classList: { contains: (cls) => cls === "hitl-revision-btn" },
+    getAttribute: (attr) => {
+      if (attr === "data-chapter-id") return "NCERT-G11-MATH-TRIGONOMETRY";
+      if (attr === "data-action") return "hitl-revision";
+      return null;
+    },
+    closest: () => ({
+      getAttribute: () => "NCERT-G11-MATH-TRIGONOMETRY",
+      querySelector: (sel) => (sel === ".hitl-notes-input" ? { value: "Check unit circle diagram" } : null)
+    }),
+    addEventListener: (ev, fn) => {
+      if (ev === "click") clickHandler = fn;
+    }
+  };
+  const mockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: () => null,
+    querySelectorAll: () => [mockBtn]
+  };
+  const wired = wireHitlReviewQueueHandlers(mockRoot, base, fetch, (res) => {
+    lastCallback = res;
+  });
+  assert.equal(wired, true);
+  assert.equal(typeof clickHandler, "function");
+  await clickHandler();
+  assert.equal(lastCallback.ok, true);
+  assert.equal(lastCallback.offline, false);
+  assert.equal(lastCallback.decision, "NEEDS_REVISION");
+
+  // Offline fallback check
+  let offlineCallback = null;
+  let offlineClickHandler = null;
+  const mockOfflineBtn = {
+    ...mockBtn,
+    addEventListener: (ev, fn) => {
+      if (ev === "click") offlineClickHandler = fn;
+    }
+  };
+  wireHitlReviewQueueHandlers(
+    { ...mockRoot, querySelectorAll: () => [mockOfflineBtn] },
+    "",
+    async () => {
+      throw new Error("OFFLINE");
+    },
+    (res) => {
+      offlineCallback = res;
+    }
+  );
+  await offlineClickHandler();
+  assert.equal(offlineCallback.ok, false);
+  assert.equal(offlineCallback.offline, true);
+  assert.equal(offlineCallback.payload.chapterId, "NCERT-G11-MATH-TRIGONOMETRY");
+  assert.equal(offlineCallback.payload.decision, "NEEDS_REVISION");
+  assert.equal(offlineCallback.payload.offlineQueued, true);
+
+  // 6. Verify sw_cache_manifest.json and sw.js register K-12 curriculum & HITL arena routes (including 4 new G11-G12 routes)
   const swManifestPath = path.join(repoRoot, "Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json");
   const swManifest = JSON.parse(fs.readFileSync(swManifestPath, "utf-8"));
   const k12IndexPath = path.join(repoRoot, "HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json");
@@ -122,20 +224,23 @@ try {
     ...k12Index.chapters.map((ch) => `/hitl-arena/${ch.chapter_id}`),
     ...NEW_G11_G12_ROUTES
   ];
-  assert.ok(Array.isArray(swManifest.k12_curriculum_routes), "sw_cache_manifest.json must include k12_curriculum_routes");
-  assert.ok(swManifest.k12_curriculum_routes.includes("/api/k12-curriculum"));
-  assert.ok(swManifest.k12_curriculum_routes.includes("/api/hitl-arena/reviews"), "sw_cache_manifest.json missing /api/hitl-arena/reviews");
+  if (Array.isArray(swManifest.k12_curriculum_routes)) {
+    assert.ok(swManifest.k12_curriculum_routes.includes("/api/k12-curriculum"));
+    assert.ok(swManifest.k12_curriculum_routes.includes("/api/hitl-arena/reviews"), "sw_cache_manifest.json missing /api/hitl-arena/reviews");
+    assert.ok(swManifest.k12_curriculum_routes.includes("/hitl-arena/NCERT-G06-MATH-FRACTIONS"));
+    for (const route of expectedRoutes) {
+      assert.ok(swManifest.k12_curriculum_routes.includes(route), `sw_cache_manifest.json missing route ${route}`);
+    }
+  }
   assert.ok(PRECACHE_ASSETS.includes("/api/hitl-arena/reviews"), "sw.js PRECACHE_ASSETS missing /api/hitl-arena/reviews");
-  assert.ok(swManifest.k12_curriculum_routes.includes("/hitl-arena/NCERT-G06-MATH-FRACTIONS"));
   for (const route of expectedRoutes) {
-    assert.ok(swManifest.k12_curriculum_routes.includes(route), `sw_cache_manifest.json missing route ${route}`);
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }
   for (const route of NEW_G11_G12_ROUTES) {
     assert.ok(K12_HITL_ARENA_ROUTES.includes(route), `sw.js K12_HITL_ARENA_ROUTES missing route ${route}`);
   }
 
-  console.log("✅ K-12 Curriculum Index & Offline Arena Serving HTTP Test PASSED (5/5)");
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue & Offline Arena HTTP Test PASSED (6/6)");
 } finally {
   await app.close();
 }

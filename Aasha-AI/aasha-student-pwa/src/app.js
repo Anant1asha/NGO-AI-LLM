@@ -10144,3 +10144,180 @@ export function buildHitlReviewPayload(chapterId = "", reviewerId = "", decision
     syncTarget: "/api/hitl-arena/reviews"
   };
 }
+
+function escapeHitlHtml(val = "") {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "") {
+  const chapterList = Array.isArray(chapters) ? chapters : [];
+  const reviewList = Array.isArray(reviews) ? reviews : [];
+  const base = String(apiBase || "").trim();
+
+  const reviewMap = new Map();
+  for (const r of reviewList) {
+    const rcid = String(r?.chapterId || r?.chapter_id || "").trim().toUpperCase();
+    if (rcid) reviewMap.set(rcid, r);
+  }
+
+  let approvedCount = 0;
+  let needsRevisionCount = 0;
+  let pendingCount = 0;
+
+  const rowsHtml = chapterList.map((ch) => {
+    const cid = String(ch?.chapter_id || ch?.chapterId || "").trim();
+    const rev = reviewMap.get(cid.toUpperCase());
+    const rawStatus = String(rev?.decision || ch?.hitlStatus || ch?.hitl_status || "PENDING").trim().toUpperCase();
+    const hitlStatus =
+      rawStatus === "APPROVED" || rawStatus === "NEEDS_REVISION"
+        ? rawStatus
+        : "PENDING";
+
+    if (hitlStatus === "APPROVED") approvedCount += 1;
+    else if (hitlStatus === "NEEDS_REVISION") needsRevisionCount += 1;
+    else pendingCount += 1;
+
+    const grade = Number(ch?.grade || 0);
+    const topic = String(ch?.topic || cid);
+    const reviewerId = String(rev?.reviewerId || rev?.reviewer_id || ch?.reviewerId || ch?.reviewer_id || "").trim();
+    const notes = String(rev?.notes ?? ch?.notes ?? "").trim();
+
+    const badgeColors =
+      hitlStatus === "APPROVED"
+        ? { bg: "#dcfce7", color: "#166534" }
+        : hitlStatus === "NEEDS_REVISION"
+          ? { bg: "#fee2e2", color: "#991b1b" }
+          : { bg: "#fef3c7", color: "#92400e" };
+
+    return `
+      <div class="hitl-review-row" data-chapter-id="${escapeHitlHtml(cid)}" data-hitl-status="${hitlStatus}" style="padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <a class="hitl-chapter-link" href="${escapeHitlHtml(base)}/hitl-arena/${escapeHitlHtml(cid)}" style="font-weight:700;color:#0f172a;text-decoration:none;">
+              Class ${grade}: ${escapeHitlHtml(topic)}
+            </a>
+            <span style="margin-left:6px;font-size:0.8rem;color:#64748b;">(${escapeHitlHtml(cid)})</span>
+          </div>
+          <span class="hitl-status-badge" data-hitl-status="${hitlStatus}" style="padding:3px 10px;border-radius:999px;background:${badgeColors.bg};color:${badgeColors.color};font-size:0.75rem;font-weight:700;">${hitlStatus}</span>
+        </div>
+        <div class="hitl-review-meta" style="font-size:0.82rem;color:#475569;margin-bottom:8px;">
+          <span class="hitl-reviewer-label">Reviewer: ${reviewerId ? escapeHitlHtml(reviewerId) : "Unassigned"}</span>
+          <span> • </span>
+          <span class="hitl-notes-label">Notes: ${notes ? escapeHitlHtml(notes) : "None"}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="text" class="hitl-notes-input" data-chapter-id="${escapeHitlHtml(cid)}" value="${escapeHitlHtml(notes)}" placeholder="Add review notes..." aria-label="Review notes for ${escapeHitlHtml(cid)}" style="flex:1;min-width:180px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
+          <button type="button" class="hitl-approve-btn" data-action="hitl-approve" data-chapter-id="${escapeHitlHtml(cid)}" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#16a34a;color:#ffffff;font-weight:700;cursor:pointer;">Approve</button>
+          <button type="button" class="hitl-revision-btn" data-action="hitl-revision" data-chapter-id="${escapeHitlHtml(cid)}" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#dc2626;color:#ffffff;font-weight:700;cursor:pointer;">Needs Revision</button>
+        </div>
+      </div>
+    `.trim();
+  }).join("");
+
+  return `
+    <section id="hitl-review-queue-panel" aria-label="Teacher HITL Review Queue" data-approved-count="${approvedCount}" data-needs-revision-count="${needsRevisionCount}" data-pending-count="${pendingCount}" style="margin-top:16px;padding:14px;border:1px solid #334155;border-radius:12px;background:#f8fafc;">
+      <header style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h3 style="margin:0;color:#0f172a;">Teacher HITL Review Queue</h3>
+        <div class="hitl-summary-counts" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span id="hitl-approved-count" data-count-type="approvedCount" style="padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:0.8rem;font-weight:700;">Approved: ${approvedCount}</span>
+          <span id="hitl-needs-revision-count" data-count-type="needsRevisionCount" style="padding:4px 10px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:0.8rem;font-weight:700;">Needs Revision: ${needsRevisionCount}</span>
+          <span id="hitl-pending-count" data-count-type="pendingCount" style="padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:0.8rem;font-weight:700;">Pending: ${pendingCount}</span>
+        </div>
+      </header>
+      <div class="hitl-review-list">${rowsHtml || '<p style="margin:0;color:#64748b;">No chapters in HITL review queue.</p>'}</div>
+    </section>
+  `.trim();
+}
+
+export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase = "") {
+  const base = String(apiBase || "").trim();
+  try {
+    const [currRes, revRes] = await Promise.all([
+      fetchFn(`${base}/api/k12-curriculum`),
+      fetchFn(`${base}/api/hitl-arena/reviews`)
+    ]);
+    if (!currRes || !currRes.ok || !revRes || !revRes.ok) {
+      return {
+        ok: false,
+        chapters: [],
+        reviews: [],
+        html: renderHitlReviewQueuePanel([], [], base)
+      };
+    }
+    const [currData, revData] = await Promise.all([currRes.json(), revRes.json()]);
+    const chapters = Array.isArray(currData?.chapters) ? currData.chapters : [];
+    const reviews = Array.isArray(revData?.reviews) ? revData.reviews : [];
+    return {
+      ok: true,
+      chapters,
+      reviews,
+      html: renderHitlReviewQueuePanel(chapters, reviews, base)
+    };
+  } catch {
+    return {
+      ok: false,
+      chapters: [],
+      reviews: [],
+      html: renderHitlReviewQueuePanel([], [], base)
+    };
+  }
+}
+
+export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null) {
+  if (!rootEl || typeof rootEl.querySelectorAll !== "function") return false;
+  const base = String(apiBase || "").trim();
+  const buttons = rootEl.querySelectorAll(".hitl-approve-btn, .hitl-revision-btn");
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const row = typeof btn.closest === "function" ? btn.closest(".hitl-review-row") : null;
+      const chapterId = String(
+        btn.getAttribute("data-chapter-id") ||
+        (row && typeof row.getAttribute === "function" ? row.getAttribute("data-chapter-id") : "") ||
+        ""
+      ).trim();
+      if (!chapterId) return;
+
+      const isApprove =
+        (btn.classList && typeof btn.classList.contains === "function" && btn.classList.contains("hitl-approve-btn")) ||
+        btn.getAttribute("data-action") === "hitl-approve";
+      const decision = isApprove ? "APPROVED" : "NEEDS_REVISION";
+
+      const notesEl =
+        (row && typeof row.querySelector === "function" ? row.querySelector(".hitl-notes-input") : null) ||
+        (typeof rootEl.querySelector === "function" ? rootEl.querySelector(`.hitl-notes-input[data-chapter-id="${chapterId}"]`) : null);
+      const notes = notesEl && "value" in notesEl ? String(notesEl.value || "").trim() : "";
+
+      const reviewerEl = typeof rootEl.querySelector === "function" ? rootEl.querySelector(".hitl-reviewer-input") : null;
+      const reviewerId = String(
+        (reviewerEl && "value" in reviewerEl ? reviewerEl.value : "") ||
+        (typeof rootEl.getAttribute === "function" ? rootEl.getAttribute("data-reviewer-id") : "") ||
+        "teacher-pwa"
+      ).trim();
+
+      try {
+        if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+        const res = await fetchFn(`${base}/api/hitl-arena/${encodeURIComponent(chapterId)}/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reviewerId, decision, notes })
+        });
+        if (!res || !res.ok) throw new Error(`HTTP_${res ? res.status : "ERROR"}`);
+        const data = await res.json();
+        if (typeof onUpdated === "function") {
+          onUpdated({ ok: true, offline: false, ...data });
+        }
+      } catch {
+        const offlinePayload = buildHitlReviewPayload(chapterId, reviewerId, decision, notes);
+        if (typeof onUpdated === "function") {
+          onUpdated({ ok: false, offline: true, payload: offlinePayload });
+        }
+      }
+    });
+  });
+  return true;
+}

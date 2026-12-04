@@ -15,13 +15,16 @@ Implements:
   3. OfflineTeacherCoPilotPackSynthesizer:
      Generates a self-contained, offline HTML5 Teacher & Centre Facilitator Co-Pilot Dashboard
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html`)
-     certified against all 10 Critical QA Rules (`node qa/run_qa.js`), `< 20 MiB` ceiling, and zero external URLs,
+     with an embedded K-12 HITL Arena Review Queue (`#teacher-hitl-review-queue`) covering all 20 NCERT K-12
+     chapters from `HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json` (with safe fallback if absent),
+     certified against all 10 Critical QA Rules (`node qa/run_qa.js`), `<= 20 MiB` ceiling, and zero external URLs,
      plus emits `PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json` and advances the 3-plane CRDT
      cursor to **Chunk `G5: Autonomous 100-School Multi-District Field Resilience, Solar-Battery Power Governor & Zero-Downtime OTA Bundle Verifier`**.
 """
 from __future__ import annotations
 
 import hashlib
+import html as html_lib
 import json
 import pathlib
 from dataclasses import dataclass, asdict
@@ -54,6 +57,29 @@ from aasha.v6_compiler.incremental_ir_recompiler import (
 
 NEXT_FOCUS_UNIT_G5 = (
     "G5: Autonomous 100-School Multi-District Field Resilience, Solar-Battery Power Governor & Zero-Downtime OTA Bundle Verifier"
+)
+
+FALLBACK_K12_CURRICULUM_CHAPTERS: Tuple[Dict[str, Any], ...] = (
+    {"chapter_id": "NCERT-G01-MATH-COUNT", "subject": "math", "grade": 1, "topic": "Counting and Numbers", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "hitl_bundle": "NCERT-G01-MATH-COUNT_Arena.html"},
+    {"chapter_id": "NCERT-G02-MATH-PATTERNS", "subject": "math", "grade": 2, "topic": "Patterns and Skip Counting", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "hitl_bundle": "NCERT-G02-MATH-PATTERNS_Arena.html"},
+    {"chapter_id": "NCERT-G03-MATH-FAIR-SHARE", "subject": "math", "grade": 3, "topic": "Fair Share Halves and Quarters", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "hitl_bundle": "NCERT-G03-MATH-FAIR-SHARE_Arena.html"},
+    {"chapter_id": "NCERT-G04-MATH-FRACTIONS", "subject": "math", "grade": 4, "topic": "Fractions", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "hitl_bundle": "NCERT-G04-MATH-FRACTIONS_Arena.html"},
+    {"chapter_id": "NCERT-G05-MATH-AREA-BOUNDARY", "subject": "math", "grade": 5, "topic": "Area and Its Boundary", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "hitl_bundle": "NCERT-G05-MATH-AREA-BOUNDARY_Arena.html"},
+    {"chapter_id": "NCERT-G06-MATH-FRACTIONS", "subject": "math", "grade": 6, "topic": "Fractions and Equivalence", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G06-MATH-FRACTIONS_Arena.html"},
+    {"chapter_id": "NCERT-G07-SCI-ELECTRIC", "subject": "science", "grade": 7, "topic": "Electric Current and Its Effects", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "ok": True, "hitl_bundle": "NCERT-G07-SCI-ELECTRIC_Arena.html"},
+    {"chapter_id": "NCERT-G08-MATH-COMPARING-QUANTITIES", "subject": "math", "grade": 8, "topic": "Comparing Quantities and Compound Interest", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html"},
+    {"chapter_id": "NCERT-G09-BIO-HEART-3D", "subject": "biology", "grade": 9, "topic": "Human Heart 3D Anatomy", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "hitl_bundle": "NCERT-G09-BIO-HEART-3D_Arena.html"},
+    {"chapter_id": "NCERT-G10-SCI-ELECTRICITY", "subject": "science", "grade": 10, "topic": "Electricity and Ohm's Law", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "hitl_bundle": "NCERT-G10-SCI-ELECTRICITY_Arena.html"},
+    {"chapter_id": "NCERT-G11-CHEM-BONDING", "subject": "chemistry", "grade": 11, "topic": "Chemical Bonding and Molecular Structure", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "hitl_bundle": "NCERT-G11-CHEM-BONDING_Arena.html"},
+    {"chapter_id": "NCERT-G12-PHY-ELECTROSTATICS", "subject": "physics", "grade": 12, "topic": "Electrostatics and Gauss Law", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "hitl_bundle": "NCERT-G12-PHY-ELECTROSTATICS_Arena.html"},
+    {"chapter_id": "NCERT-G06-SCI-MAGNETS", "subject": "science", "grade": 6, "topic": "Fun with Magnets", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "ok": True, "hitl_bundle": "NCERT-G06-SCI-MAGNETS_Arena.html"},
+    {"chapter_id": "NCERT-G08-SCI-FORCE-PRESSURE", "subject": "science", "grade": 8, "topic": "Force and Pressure", "tier": "TIER_1_OSS_REPO", "engine": "Matter.js", "ok": True, "hitl_bundle": "NCERT-G08-SCI-FORCE-PRESSURE_Arena.html"},
+    {"chapter_id": "NCERT-G09-MATH-LINEAR-EQ", "subject": "math", "grade": 9, "topic": "Linear Equations in Two Variables", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G09-MATH-LINEAR-EQ_Arena.html"},
+    {"chapter_id": "NCERT-G10-MATH-QUADRATICS", "subject": "math", "grade": 10, "topic": "Quadratic Equations", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G10-MATH-QUADRATICS_Arena.html"},
+    {"chapter_id": "NCERT-G11-PHY-KINEMATICS", "subject": "physics", "grade": 11, "topic": "Motion in a Straight Line and Projectile Kinematics", "tier": "TIER_1_OSS_REPO", "engine": "Matter.js", "ok": True, "hitl_bundle": "NCERT-G11-PHY-KINEMATICS_Arena.html"},
+    {"chapter_id": "NCERT-G11-MATH-TRIGONOMETRY", "subject": "math", "grade": 11, "topic": "Trigonometric Functions and Unit Circle", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G11-MATH-TRIGONOMETRY_Arena.html"},
+    {"chapter_id": "NCERT-G12-MATH-CALCULUS", "subject": "math", "grade": 12, "topic": "Derivatives and Integrals", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G12-MATH-CALCULUS_Arena.html"},
+    {"chapter_id": "NCERT-G12-CS-ALGORITHMS", "subject": "computer_science", "grade": 12, "topic": "Searching, Sorting and Complexity", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "hitl_bundle": "NCERT-G12-CS-ALGORITHMS_Arena.html"},
 )
 
 
@@ -237,7 +263,8 @@ class AdaptiveStudentMasteryTwinEngine:
 class OfflineTeacherCoPilotPackSynthesizer:
     """
     Synthesizes the self-contained Offline Teacher & Centre Facilitator Co-Pilot HTML5 Dashboard
-    (`Teacher_Facilitator_CoPilot_v5.html`), validates it against `node qa/run_qa.js` and all 10
+    (`Teacher_Facilitator_CoPilot_v5.html`), embeds the 20-chapter K-12 HITL Arena Review Queue
+    (`#teacher-hitl-review-queue`), validates it against `node qa/run_qa.js` and all 10
     Critical QA Rules, and emits `PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json`.
     """
 
@@ -246,8 +273,89 @@ class OfflineTeacherCoPilotPackSynthesizer:
         self.dictionaries = build_canonical_lle_dictionaries()
         self.twin_engine = AdaptiveStudentMasteryTwinEngine()
 
+    def load_k12_hitl_chapters(self) -> Tuple[List[Dict[str, Any]], str]:
+        """
+        Reads `HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json` with a safe fallback to
+        `FALLBACK_K12_CURRICULUM_CHAPTERS` if absent or malformed.
+        """
+        index_path = self.repo_root / "HITL_REVIEW_QUEUE" / "K12_CURRICULUM_INDEX.json"
+        raw_chapters: List[Dict[str, Any]] = []
+        source_mode = "fallback"
+
+        if index_path.is_file():
+            try:
+                parsed = json.loads(index_path.read_text(encoding="utf-8"))
+                candidate = parsed.get("chapters", []) if isinstance(parsed, dict) else []
+                if isinstance(candidate, list) and len(candidate) > 0:
+                    raw_chapters = [dict(item) for item in candidate if isinstance(item, dict)]
+                    source_mode = "index_json"
+            except (OSError, json.JSONDecodeError, TypeError, ValueError):
+                raw_chapters = []
+
+        if not raw_chapters:
+            raw_chapters = [dict(item) for item in FALLBACK_K12_CURRICULUM_CHAPTERS]
+            source_mode = "fallback"
+
+        normalized: List[Dict[str, Any]] = []
+        for idx, ch in enumerate(raw_chapters, start=1):
+            chapter_id = str(ch.get("chapter_id") or f"NCERT-K12-CH{idx:02d}")
+            ok_flag = bool(ch.get("ok", True))
+            engine_name = str(ch.get("engine") or "JSXGraph")
+            tier_name = str(ch.get("tier") or "TIER_1_OSS_REPO")
+            perseus_ready = bool(ch.get("perseus_ready", ok_flag))
+            sim_ready = bool(ch.get("sim_ready", ok_flag and bool(engine_name)))
+            normalized.append(
+                {
+                    "chapter_id": chapter_id,
+                    "grade": int(ch.get("grade", 0)),
+                    "subject": str(ch.get("subject") or "general"),
+                    "topic": str(ch.get("topic") or chapter_id),
+                    "tier": tier_name,
+                    "engine": engine_name,
+                    "bytes": int(ch.get("bytes", 0)),
+                    "ok": ok_flag,
+                    "perseus_ready": perseus_ready,
+                    "sim_ready": sim_ready,
+                    "hitl_bundle": str(ch.get("hitl_bundle") or f"{chapter_id}_Arena.html"),
+                }
+            )
+        return normalized, source_mode
+
+    @staticmethod
+    def _render_hitl_queue_cards_html(chapters: Sequence[Dict[str, Any]]) -> str:
+        cards: List[str] = []
+        for ch in chapters:
+            cid = html_lib.escape(str(ch["chapter_id"]))
+            topic = html_lib.escape(str(ch["topic"]))
+            subject = html_lib.escape(str(ch["subject"]).replace("_", " ").title())
+            grade = int(ch["grade"])
+            engine = html_lib.escape(str(ch["engine"]))
+            perseus_label = "Perseus Ready" if ch["perseus_ready"] else "Perseus Pending"
+            sim_label = f"Sim Ready ({engine})" if ch["sim_ready"] else "Sim Pending"
+            cards.append(
+                f'<div class="hitl-card" data-chapter-id="{cid}" data-grade="{grade}" data-subject="{html_lib.escape(str(ch["subject"]))}">'
+                f'  <div class="hitl-card-top">'
+                f'    <div><strong>{cid}</strong> &mdash; {topic}</div>'
+                f'    <span class="hitl-status-badge" data-status-for="{cid}">PENDING</span>'
+                f'  </div>'
+                f'  <div class="hitl-meta">'
+                f'    <span>Grade {grade}</span> &middot; '
+                f'    <span>{subject}</span> &middot; '
+                f'    <span class="hitl-ready">{perseus_label}</span> &middot; '
+                f'    <span class="hitl-ready">{sim_label}</span>'
+                f'  </div>'
+                f'  <div class="hitl-actions">'
+                f'    <input type="text" class="hitl-note-input" data-note-for="{cid}" placeholder="Facilitator review note..." />'
+                f'    <button type="button" class="hitl-btn-approve" onclick="HitlQueue.setDecision(\'{cid}\', \'APPROVED\')">Approve</button>'
+                f'    <button type="button" class="hitl-btn-revise" onclick="HitlQueue.setDecision(\'{cid}\', \'NEEDS_REVISION\')">Needs Revision</button>'
+                f'  </div>'
+                f'</div>'
+            )
+        return "\n      ".join(cards)
+
     def build_teacher_copilot_html_and_manifest(self) -> Dict[str, Any]:
         dag = CrossGradeKnowledgeGraphDistiller.distill_cross_grade_dag()
+        k12_chapters, k12_source_mode = self.load_k12_hitl_chapters()
         sample_diagnoses = [
             self.twin_engine.diagnose_learner_gap(
                 "ANON-COHORT-UP-01",
@@ -290,6 +398,11 @@ class OfflineTeacherCoPilotPackSynthesizer:
             for idx, d in enumerate(sample_diagnoses, start=1)
         ]
 
+        hitl_cards_html = self._render_hitl_queue_cards_html(k12_chapters)
+        grade_options_html = "\n          ".join(
+            f'<option value="{g}">Grade {g}</option>' for g in range(1, 13)
+        )
+
         raw_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -297,18 +410,38 @@ class OfflineTeacherCoPilotPackSynthesizer:
 <title>AASHA Teacher &amp; Facilitator Offline Co-Pilot v5 | शिक्षक सह-पायलट</title>
 <style>
   body {{ margin:0; font-family:system-ui,sans-serif; background:#0f172a; color:#f8fafc; }}
-  .app {{ max-width:940px; margin:0 auto; padding:16px; }}
+  .app {{ max-width:980px; margin:0 auto; padding:16px; }}
   .progress {{ height:8px; background:#334155; border-radius:4px; margin-bottom:12px; }}
   .screen {{ background:#1e293b; border-radius:12px; padding:20px; }}
   .interaction-container {{ border:1px solid #38bdf8; border-radius:8px; padding:12px; margin-top:12px; }}
   .bottom-bar {{ display:flex; justify-content:space-between; margin-top:14px; }}
+  .hitl-queue-panel {{ background:#1e293b; border:1px solid #38bdf8; border-radius:12px; padding:18px; margin-top:16px; }}
+  .hitl-queue-header {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }}
+  .hitl-subtitle {{ color:#94a3b8; font-size:0.9rem; margin:4px 0 0 0; }}
+  .hitl-summary {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 12px; font-size:0.88rem; color:#38bdf8; }}
+  .hitl-toolbar {{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }}
+  .hitl-toolbar input, .hitl-toolbar select {{ background:#0f172a; color:#f8fafc; border:1px solid #475569; border-radius:6px; padding:6px 10px; }}
+  .hitl-toolbar button, .hitl-actions button {{ cursor:pointer; border:none; border-radius:6px; padding:8px 12px; font-weight:600; min-height:36px; }}
+  #hitlExportBtn {{ background:#0284c7; color:#f8fafc; }}
+  #hitlSyncAllBtn {{ background:#0f766e; color:#f8fafc; }}
+  .hitl-sync-status {{ font-size:0.85rem; color:#cbd5e1; margin-bottom:10px; }}
+  .hitl-queue-list {{ display:grid; gap:10px; }}
+  .hitl-card {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; }}
+  .hitl-card-top {{ display:flex; justify-content:space-between; align-items:center; gap:8px; }}
+  .hitl-status-badge {{ font-size:0.78rem; font-weight:700; padding:3px 8px; border-radius:999px; background:#334155; color:#f8fafc; }}
+  .hitl-meta {{ font-size:0.84rem; color:#94a3b8; margin:6px 0 8px 0; }}
+  .hitl-ready {{ color:#34d399; }}
+  .hitl-actions {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }}
+  .hitl-note-input {{ flex:1; min-width:180px; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:6px; padding:6px 10px; }}
+  .hitl-btn-approve {{ background:#16a34a; color:#ffffff; }}
+  .hitl-btn-revise {{ background:#d97706; color:#ffffff; }}
 </style>
 </head>
 <body>
 <div class="app" id="app" data-copilot-mode="OFFLINE_TEACHER_COPILOT">
   <div class="progress"><div id="progressBar" style="width:33%;height:100%;background:#38bdf8;"></div></div>
   <div class="screen" id="screen">
-    <h1>AASHA Offline Teacher &amp; Centre Facilitator Co-Pilot (Grades 6–10 &amp; NCVET)</h1>
+    <h1>AASHA Offline Teacher &amp; Centre Facilitator Co-Pilot (Grades 1–12 &amp; NCVET)</h1>
     <h2>क्रॉस-ग्रेड ज्ञान ग्राफ और छात्र मास्टरी ट्विन सह-पायलट</h2>
     <p data-math="true" class="math">Transfer Model: $M_{{target}} = M_{{prereq}} \\cdot w_{{transfer}}$</p>
     <div class="interaction-container" id="copilotGraphContainer" data-tap-select="true">
@@ -316,6 +449,32 @@ class OfflineTeacherCoPilotPackSynthesizer:
       <img src="assets/dag_overview.svg" alt="Cross-Grade Prerequisite Graph" />
     </div>
   </div>
+  <section id="teacher-hitl-review-queue" class="hitl-queue-panel" data-k12-source="{html_lib.escape(k12_source_mode)}">
+    <div class="hitl-queue-header">
+      <div>
+        <h3>K-12 HITL Arena Review Queue ({len(k12_chapters)} NCERT Chapters)</h3>
+        <p class="hitl-subtitle">शिक्षक समीक्षा कतार &middot; Offline-First Sign-Off &amp; Local Centre Server Sync</p>
+      </div>
+      <div class="hitl-summary" id="hitlSummaryCounts">0/{len(k12_chapters)} Approved &middot; 0 Needs Revision &middot; {len(k12_chapters)} Pending</div>
+    </div>
+    <div class="hitl-toolbar">
+      <label for="hitlReviewerInput">Reviewer ID:
+        <input id="hitlReviewerInput" type="text" value="teacher_facilitator_01" />
+      </label>
+      <label for="hitlGradeFilter">Grade:
+        <select id="hitlGradeFilter" onchange="HitlQueue.render()">
+          <option value="ALL">All Grades (1–12)</option>
+          {grade_options_html}
+        </select>
+      </label>
+      <button type="button" id="hitlExportBtn" onclick="HitlQueue.exportSignOffJson()">Export JSON Sign-off</button>
+      <button type="button" id="hitlSyncAllBtn" onclick="HitlQueue.syncAllReviewed()">Sync to Centre Server</button>
+    </div>
+    <div id="hitlSyncStatus" class="hitl-sync-status">Offline localStorage mode active (optional local sync: POST /api/hitl-arena/:chapterId/review)</div>
+    <div id="hitlQueueList" class="hitl-queue-list">
+      {hitl_cards_html}
+    </div>
+  </section>
   <div class="bottom-bar" id="bottomBar">
     <button onclick="App.exit()">Exit</button>
     <button onclick="App.skip()">Skip</button>
@@ -328,6 +487,7 @@ var NODES={json.dumps(nodes_payload, ensure_ascii=False)};
 var WE=[{{"step":1,"title":"Cross-Grade Prerequisite Bridge"}}];
 var WM={json.dumps(wm_subset, ensure_ascii=False)};
 var CONN={json.dumps(conn_subset, ensure_ascii=False)};
+var K12_HITL_CHAPTERS={json.dumps(k12_chapters, ensure_ascii=False)};
 var _weCheckRendered = true;
 
 function shuffle(arr) {{
@@ -348,12 +508,174 @@ function formatMasteryScore(s) {{
 function verifyZeroPiiTwin(id) {{
   return String(id || '').indexOf('TWIN-') === 0;
 }}
+
+var HITL_STORAGE_KEY = 'AASHA_K12_HITL_REVIEWS';
+function loadHitlReviews() {{
+  try {{
+    var raw = localStorage.getItem(HITL_STORAGE_KEY);
+    var parsed = raw ? JSON.parse(raw) : {{}};
+    return parsed && typeof parsed === 'object' ? parsed : {{}};
+  }} catch (e) {{
+    return {{}};
+  }}
+}}
+function saveHitlReviews(reviews) {{
+  try {{ localStorage.setItem(HITL_STORAGE_KEY, JSON.stringify(reviews || {{}})); }} catch (e) {{}}
+}}
+
+var HitlQueue = {{
+  reviews: {{}},
+  init: function() {{
+    this.reviews = loadHitlReviews();
+    this.render();
+  }},
+  getReviewerId: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('hitlReviewerInput') : null;
+    var val = el && el.value ? String(el.value).trim() : '';
+    return val || 'teacher_facilitator_01';
+  }},
+  setDecision: function(chapterId, decision) {{
+    var noteEl = typeof document !== 'undefined' ? document.querySelector('[data-note-for="' + chapterId + '"]') : null;
+    var notes = noteEl && noteEl.value ? String(noteEl.value).trim() : '';
+    var reviewerId = this.getReviewerId();
+    this.reviews[chapterId] = {{
+      chapterId: chapterId,
+      reviewerId: reviewerId,
+      decision: decision,
+      notes: notes,
+      updatedAt: new Date().toISOString(),
+      synced: false
+    }};
+    saveHitlReviews(this.reviews);
+    this.render();
+    this.syncReviewToServer(chapterId);
+  }},
+  syncReviewToServer: function(chapterId) {{
+    var rec = this.reviews[chapterId];
+    if (!rec) return;
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('hitlSyncStatus') : null;
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Saved offline in localStorage for ' + chapterId + ' (Centre Server sync skipped offline).';
+      return;
+    }}
+    var endpoint = '/api/hitl-arena/' + encodeURIComponent(chapterId) + '/review';
+    var self = this;
+    fetch(endpoint, {{
+      method: 'POST',
+      headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify({{
+        reviewerId: rec.reviewerId,
+        decision: rec.decision,
+        notes: rec.notes
+      }})
+    }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      rec.synced = true;
+      saveHitlReviews(self.reviews);
+      if (statusEl) statusEl.textContent = 'Synced ' + chapterId + ' (' + rec.decision + ') to local Centre Server.';
+    }}).catch(function() {{
+      if (statusEl) statusEl.textContent = 'Saved offline in localStorage for ' + chapterId + ' (Centre Server unreachable).';
+    }});
+  }},
+  syncAllReviewed: function() {{
+    var ids = Object.keys(this.reviews);
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('hitlSyncStatus') : null;
+    if (ids.length === 0) {{
+      if (statusEl) statusEl.textContent = 'No reviewed chapters yet. Mark Approve or Needs Revision first.';
+      return;
+    }}
+    for (var i = 0; i < ids.length; i++) {{
+      this.syncReviewToServer(ids[i]);
+    }}
+  }},
+  buildSignOffPayload: function() {{
+    var approved = 0;
+    var needsRevision = 0;
+    var items = [];
+    for (var i = 0; i < K12_HITL_CHAPTERS.length; i++) {{
+      var ch = K12_HITL_CHAPTERS[i];
+      var rec = this.reviews[ch.chapter_id] || null;
+      var decision = rec ? rec.decision : 'PENDING';
+      if (decision === 'APPROVED') approved++;
+      if (decision === 'NEEDS_REVISION') needsRevision++;
+      items.push({{
+        chapter_id: ch.chapter_id,
+        grade: ch.grade,
+        subject: ch.subject,
+        perseus_ready: ch.perseus_ready,
+        sim_ready: ch.sim_ready,
+        decision: decision,
+        reviewerId: rec ? rec.reviewerId : this.getReviewerId(),
+        notes: rec ? rec.notes : '',
+        updatedAt: rec ? rec.updatedAt : null
+      }});
+    }}
+    return {{
+      schema_version: 'aasha.k12.hitl.signoff.v1',
+      exported_at: new Date().toISOString(),
+      total_chapters: K12_HITL_CHAPTERS.length,
+      approved_count: approved,
+      needs_revision_count: needsRevision,
+      pending_count: K12_HITL_CHAPTERS.length - approved - needsRevision,
+      chapters: items
+    }};
+  }},
+  exportSignOffJson: function() {{
+    var payload = this.buildSignOffPayload();
+    var jsonText = JSON.stringify(payload, null, 2);
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('hitlSyncStatus') : null;
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {{
+      var blob = new Blob([jsonText], {{ type: 'application/json' }});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_k12_hitl_signoff.json';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }}
+    if (statusEl) statusEl.textContent = 'Exported JSON sign-off (' + payload.approved_count + ' Approved, ' + payload.needs_revision_count + ' Needs Revision).';
+    return payload;
+  }},
+  render: function() {{
+    var approved = 0;
+    var needsRevision = 0;
+    var filterEl = typeof document !== 'undefined' ? document.getElementById('hitlGradeFilter') : null;
+    var gradeFilter = filterEl && filterEl.value ? String(filterEl.value) : 'ALL';
+    for (var i = 0; i < K12_HITL_CHAPTERS.length; i++) {{
+      var ch = K12_HITL_CHAPTERS[i];
+      var rec = this.reviews[ch.chapter_id];
+      var decision = rec ? rec.decision : 'PENDING';
+      if (decision === 'APPROVED') approved++;
+      if (decision === 'NEEDS_REVISION') needsRevision++;
+      if (typeof document !== 'undefined') {{
+        var badge = document.querySelector('[data-status-for="' + ch.chapter_id + '"]');
+        if (badge) {{
+          badge.textContent = decision;
+          badge.style.background = decision === 'APPROVED' ? '#16a34a' : (decision === 'NEEDS_REVISION' ? '#d97706' : '#334155');
+        }}
+        var card = document.querySelector('.hitl-card[data-chapter-id="' + ch.chapter_id + '"]');
+        if (card && card.style) {{
+          card.style.display = (gradeFilter === 'ALL' || String(ch.grade) === gradeFilter) ? 'block' : 'none';
+        }}
+      }}
+    }}
+    var summaryEl = typeof document !== 'undefined' ? document.getElementById('hitlSummaryCounts') : null;
+    if (summaryEl) {{
+      var pending = K12_HITL_CHAPTERS.length - approved - needsRevision;
+      summaryEl.textContent = approved + '/' + K12_HITL_CHAPTERS.length + ' Approved · ' + needsRevision + ' Needs Revision · ' + pending + ' Pending';
+    }}
+  }}
+}};
+
 var App = {{
   idx: 0,
   init: function() {{
     var st = loadCopilotState('AASHA_TEACHER_COPILOT');
     this.idx = Number(st.idx || 0);
     _weCheckRendered = true;
+    HitlQueue.init();
     return selectCohortBridge(this.idx);
   }},
   next: function() {{
@@ -402,6 +724,11 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "autonomy_policy": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
             "human_approval_required": False,
             "cross_grade_knowledge_graph": dag,
+            "k12_hitl_review_queue": {
+                "source_mode": k12_source_mode,
+                "total_chapters": len(k12_chapters),
+                "chapter_ids": [ch["chapter_id"] for ch in k12_chapters],
+            },
             "student_mastery_twin_diagnoses": [asdict(d) for d in sample_diagnoses],
             "teacher_copilot_bundle": {
                 "html_rel_path": rel_html_path,

@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-04T03:32:34Z
+- **Updated**: 2026-12-04T06:56:32Z
 - **Branch**: `aios/v2-bootstrap`
-- **HITL Review Workflow**: `hitl_chapter_reviews` SQLite table + `POST /api/hitl-arena/:chapterId/review` + `GET /api/hitl-arena/reviews` + `GET /api/k12-curriculum` `hitlStatus` enrichment + PWA `k12-hitl-status-badge` & `buildHitlReviewPayload`.
-- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `b7ffe1e9185e5c07ebd2d3e6d5100286d07ffe790f32ebd118ec0b4c39e0ab6d` (54 assets, includes `/api/hitl-arena/reviews`).
+- **Teacher HITL Review UI**: `app.js` (`renderHitlReviewQueuePanel`, `loadHitlReviewsIntoPwa`, `wireHitlReviewQueueHandlers`) + `Teacher_Facilitator_CoPilot_v5.html` (`#teacher-hitl-review-queue` for 20 chapters).
+- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `9362f3c5e8b26e2546fb0b99d202bfeb6bc7c3756426ba6a0fe3168938a53acc` (54 assets).

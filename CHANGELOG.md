@@ -953,3 +953,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `k12-hitl-status-badge` (`APPROVED`, `NEEDS_REVISION`, `PENDING`) and `buildHitlReviewPayload` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Pre-cached `/api/hitl-arena/reviews` in `sw.js` & `sw_cache_manifest.json` (Merkle root `b7ffe1e9185e5c07ebd2d3e6d5100286d07ffe790f32ebd118ec0b4c39e0ab6d`).
 - Added `tests/test_hitl_review_http.mjs` and updated `tests/test_k12_curriculum_http.mjs` for 20 chapters + HITL badges.
+
+## [2026-12-04] Teacher HITL Review Queue UI (Student PWA + Teacher Co-Pilot)
+- Added `renderHitlReviewQueuePanel`, `loadHitlReviewsIntoPwa`, and `wireHitlReviewQueueHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added offline-first `#teacher-hitl-review-queue` (20 NCERT chapters, `localStorage` persistence, JSON sign-off export, optional Centre Server sync) to `src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py` and `Teacher_Facilitator_CoPilot_v5.html`.
+- Isolated `tests/test_k12_curriculum_http.mjs` to a temp SQLite DB and verified `test_k12_curriculum_http.mjs` (6/6), `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (6/6), `test_phase_fg_offline_pwa_sw_precache.mjs` (Merkle `9362f3c5e8b26e2546fb0b99d202bfeb6bc7c3756426ba6a0fe3168938a53acc`), and `aasha_continuous_loop.mjs --once --16-stage`.

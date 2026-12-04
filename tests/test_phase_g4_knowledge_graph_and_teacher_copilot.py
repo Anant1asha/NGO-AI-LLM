@@ -5,10 +5,13 @@ Autonomous Cross-Grade Knowledge Graph Distillation, Adaptive Student Mastery Tw
 """
 
 import json
+import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
+from aasha.offline_synthesizer.phoneme_bundle_optimizer import OFFLINE_BUNDLE_CEILING_BYTES
 from aasha.orchestrator.phase_g4_knowledge_graph_and_teacher_copilot import (
     AdaptiveStudentMasteryTwinEngine,
     CrossGradeKnowledgeGraphDistiller,
@@ -73,6 +76,49 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
         self.assertEqual(summary["next_focus_unit"], NEXT_FOCUS_UNIT_G5)
         self.assertTrue(summary["oracle_proof"]["passed"])
         self.assertTrue(summary["autonomous_authorization"]["authorized"])
+
+    def test_g4_05_teacher_hitl_review_queue_covers_20_chapters_zero_external_urls_and_under_20mib(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_bytes = html_path.read_bytes()
+        html_text = html_bytes.decode("utf-8")
+
+        # <= 20 MiB ceiling
+        self.assertGreater(len(html_bytes), 0)
+        self.assertLessEqual(len(html_bytes), OFFLINE_BUNDLE_CEILING_BYTES)
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # #teacher-hitl-review-queue panel & offline/local sync controls
+        self.assertIn('id="teacher-hitl-review-queue"', html_text)
+        self.assertIn("Approve", html_text)
+        self.assertIn("Needs Revision", html_text)
+        self.assertIn("exportSignOffJson", html_text)
+        self.assertIn("/api/hitl-arena/", html_text)
+        self.assertIn("Perseus Ready", html_text)
+        self.assertIn("Sim Ready", html_text)
+
+        # All 20 NCERT K-12 chapters from K12_CURRICULUM_INDEX.json
+        index_path = self.repo_root / "HITL_REVIEW_QUEUE" / "K12_CURRICULUM_INDEX.json"
+        index_data = json.loads(index_path.read_text(encoding="utf-8"))
+        chapters = index_data["chapters"]
+        self.assertEqual(len(chapters), 20)
+        self.assertEqual(summary["k12_hitl_review_queue"]["total_chapters"], 20)
+        for ch in chapters:
+            cid = ch["chapter_id"]
+            self.assertIn(f'data-chapter-id="{cid}"', html_text)
+            self.assertIn(f'data-grade="{ch["grade"]}"', html_text)
+            self.assertIn(f'data-subject="{ch["subject"]}"', html_text)
+
+    def test_g4_06_k12_hitl_loader_falls_back_safely_when_index_absent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            synth = OfflineTeacherCoPilotPackSynthesizer(tmp_dir)
+            chapters, source_mode = synth.load_k12_hitl_chapters()
+            self.assertEqual(source_mode, "fallback")
+            self.assertEqual(len(chapters), 20)
+            self.assertTrue(all("perseus_ready" in c and "sim_ready" in c for c in chapters))
 
 
 if __name__ == "__main__":
