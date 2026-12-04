@@ -968,3 +968,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `syncHitlReviewsBatchWithServer` in `Aasha-AI/aasha-student-pwa/src/sync.js` (supporting `ok: true` and `status: 'ok' | 'synced'` server responses with partial-failure retention).
 - Added `#hitl-outbox-count-badge` (`data-outbox-count`) and `#hitl-sync-queued-btn` (`Sync Queued Reviews`) in `renderHitlReviewQueuePanel`, plus click replay handler (with 404 fallback) in `wireHitlReviewQueueHandlers` (`app.js`).
 - Extended `tests/test_hitl_sync_replay_http.mjs` & `tests/test_k12_curriculum_http.mjs`; verified Merkle `6a3576ba530ba72db1cf8a7d633aff50bd7391465b1de7088a99e0a2007b942b` and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-05] Sneakernet USB/SD HITL Review Pack Export & Tamper-Verified Import
+- Added `GET /api/hitl-arena/reviews/export-pack` (`aasha.hitl.review.pack.v1` + `pack_sha256`) and `POST /api/hitl-arena/reviews/import-pack` (400 `INVALID_PACK_SHA256` tamper guard + SQLite upsert) in `Aasha-AI/server/server.js`.
+- Added `verifySignedHitlReviewPack` and `exportHitlReviewPackFromServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`.
+- Extended `tests/test_hitl_review_http.mjs` & `tests/test_hitl_sync_replay_http.mjs`; verified Merkle `61d82eba6bbb4fd35f22e04803d7d1a1d6b76b40ec0bb1ebb3fb4ca3308d0f23` and `aasha_continuous_loop.mjs --once --16-stage`.

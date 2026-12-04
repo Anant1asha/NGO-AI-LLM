@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -150,6 +151,105 @@ try {
   assert.equal(byId.get('NCERT-G01-MATH-COUNT').hitlStatus, 'NEEDS_REVISION');
   assert.equal(byId.get('NCERT-G02-MATH-PATTERNS').hitlStatus, 'PENDING');
   assert.equal(byId.get('NCERT-G02-MATH-PATTERNS').reviewSha256, null);
+
+  // 8. GET /api/hitl-arena/reviews/export-pack (default centerId + decision filter)
+  const exportRes = await fetch(`${base}/api/hitl-arena/reviews/export-pack`);
+  assert.equal(exportRes.status, 200);
+  const exportedPack = await exportRes.json();
+  assert.equal(exportedPack.schema_version, 'aasha.hitl.review.pack.v1');
+  assert.equal(exportedPack.center_id, 'CENTER-UP-GN-01');
+  assert.equal(exportedPack.total_reviews, 3);
+  assert.equal(exportedPack.approved_count, 2);
+  assert.equal(exportedPack.needs_revision_count, 1);
+  assert.equal(exportedPack.reviews.length, 3);
+  assert.deepEqual(
+    exportedPack.reviews.map((r) => r.chapterId),
+    ['NCERT-G01-MATH-COUNT', 'NCERT-G06-MATH-FRACTIONS', 'NCERT-G10-SCI-ELECTRICITY']
+  );
+  assert.ok(exportedPack.exported_at_utc);
+  assert.match(exportedPack.pack_sha256, /^[a-f0-9]{64}$/);
+
+  const expectedPackSha = crypto
+    .createHash('sha256')
+    .update(
+      JSON.stringify({
+        schema_version: exportedPack.schema_version,
+        center_id: exportedPack.center_id,
+        total_reviews: exportedPack.total_reviews,
+        approved_count: exportedPack.approved_count,
+        needs_revision_count: exportedPack.needs_revision_count,
+        reviews: exportedPack.reviews,
+      }),
+      'utf-8'
+    )
+    .digest('hex');
+  assert.equal(exportedPack.pack_sha256, expectedPackSha);
+
+  const exportFilteredRes = await fetch(
+    `${base}/api/hitl-arena/reviews/export-pack?centerId=CENTER-UP-GN-02&decision=APPROVED`
+  );
+  assert.equal(exportFilteredRes.status, 200);
+  const exportedFiltered = await exportFilteredRes.json();
+  assert.equal(exportedFiltered.center_id, 'CENTER-UP-GN-02');
+  assert.equal(exportedFiltered.total_reviews, 2);
+  assert.equal(exportedFiltered.approved_count, 2);
+  assert.equal(exportedFiltered.needs_revision_count, 0);
+  assert.ok(exportedFiltered.reviews.every((r) => r.decision === 'APPROVED'));
+
+  // 9. POST /api/hitl-arena/reviews/import-pack tamper rejection (400 INVALID_PACK_SHA256)
+  const tamperedPack = {
+    ...exportedPack,
+    reviews: exportedPack.reviews.map((r, idx) =>
+      idx === 0 ? { ...r, decision: 'APPROVED', notes: 'Tampered offline' } : r
+    ),
+  };
+  const tamperRes = await fetch(`${base}/api/hitl-arena/reviews/import-pack`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(tamperedPack),
+  });
+  assert.equal(tamperRes.status, 400);
+  const tamperBody = await tamperRes.json();
+  assert.deepEqual(tamperBody, { error: 'INVALID_PACK_SHA256' });
+
+  // 10. Valid POST /api/hitl-arena/reviews/import-pack
+  const updatedReviews = exportedPack.reviews.map((r) =>
+    r.chapterId === 'NCERT-G01-MATH-COUNT'
+      ? { ...r, decision: 'APPROVED', notes: 'Audio prompt added via USB pack' }
+      : r
+  );
+  const validImportCanonical = {
+    schema_version: 'aasha.hitl.review.pack.v1',
+    center_id: 'CENTER-UP-GN-01',
+    total_reviews: updatedReviews.length,
+    approved_count: 3,
+    needs_revision_count: 0,
+    reviews: updatedReviews,
+  };
+  const validImportSha = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(validImportCanonical), 'utf-8')
+    .digest('hex');
+
+  const importRes = await fetch(`${base}/api/hitl-arena/reviews/import-pack`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...validImportCanonical, pack_sha256: validImportSha }),
+  });
+  assert.equal(importRes.status, 200);
+  const importBody = await importRes.json();
+  assert.deepEqual(importBody, {
+    status: 'ok',
+    imported: 3,
+    verified_sha256: validImportSha,
+  });
+
+  const postImportListRes = await fetch(`${base}/api/hitl-arena/reviews`);
+  assert.equal(postImportListRes.status, 200);
+  const postImportList = await postImportListRes.json();
+  assert.equal(postImportList.count, 3);
+  assert.equal(postImportList.approvedCount, 3);
+  assert.equal(postImportList.needsRevisionCount, 0);
 
   console.log('✅ HITL Arena Review & Sign-off HTTP Test PASSED');
 } finally {

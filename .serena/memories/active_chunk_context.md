@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-04T15:25:06Z
+- **Updated**: 2026-12-04T19:29:35Z
 - **Branch**: `aios/v2-bootstrap`
-- **HITL Outbox UI & Batch Sync**: `sync.js` (`syncHitlReviewsBatchWithServer`), `app.js` (`#hitl-outbox-count-badge`, `#hitl-sync-queued-btn`, `wireHitlReviewQueueHandlers` batch replay + 404 fallback).
-- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `6a3576ba530ba72db1cf8a7d633aff50bd7391465b1de7088a99e0a2007b942b` (54 assets).
+- **Sneakernet HITL Pack Export/Import**: `GET /api/hitl-arena/reviews/export-pack` + `POST /api/hitl-arena/reviews/import-pack` (`server.js`) + `verifySignedHitlReviewPack` & `exportHitlReviewPackFromServer` (`sync.js`).
+- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `61d82eba6bbb4fd35f22e04803d7d1a1d6b76b40ec0bb1ebb3fb4ca3308d0f23` (54 assets).

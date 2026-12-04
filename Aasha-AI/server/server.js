@@ -8071,6 +8071,155 @@ export function buildServer() {
     };
   });
 
+  app.get('/api/hitl-arena/reviews/export-pack', async (request) => {
+    const query = request.query || {};
+    const centerId = String(query.centerId || query.center_id || 'CENTER-UP-GN-01').trim() || 'CENTER-UP-GN-01';
+    const decisionFilter = String(query.decision || '').trim().toUpperCase();
+
+    const reviews = decisionFilter
+      ? db.prepare(`
+          SELECT chapter_id AS chapterId,
+                 reviewer_id AS reviewerId,
+                 decision,
+                 notes,
+                 review_sha256 AS reviewSha256,
+                 reviewed_at AS reviewedAt
+          FROM hitl_chapter_reviews
+          WHERE decision = ?
+          ORDER BY chapter_id ASC
+        `).all(decisionFilter)
+      : db.prepare(`
+          SELECT chapter_id AS chapterId,
+                 reviewer_id AS reviewerId,
+                 decision,
+                 notes,
+                 review_sha256 AS reviewSha256,
+                 reviewed_at AS reviewedAt
+          FROM hitl_chapter_reviews
+          ORDER BY chapter_id ASC
+        `).all();
+
+    const approved_count = reviews.filter((r) => r.decision === 'APPROVED').length;
+    const needs_revision_count = reviews.filter((r) => r.decision === 'NEEDS_REVISION').length;
+    const canonicalPayload = {
+      schema_version: 'aasha.hitl.review.pack.v1',
+      center_id: centerId,
+      total_reviews: reviews.length,
+      approved_count,
+      needs_revision_count,
+      reviews,
+    };
+    const pack_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    const exported_at_utc = new Date().toISOString();
+
+    return {
+      ...canonicalPayload,
+      exported_at_utc,
+      pack_sha256,
+    };
+  });
+
+  app.post('/api/hitl-arena/reviews/import-pack', async (request, reply) => {
+    const body = request.body || {};
+    const canonicalPayload = {
+      schema_version: body.schema_version,
+      center_id: body.center_id,
+      total_reviews: body.total_reviews,
+      approved_count: body.approved_count,
+      needs_revision_count: body.needs_revision_count,
+      reviews: body.reviews,
+    };
+    const verified_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    if (!body.pack_sha256 || String(body.pack_sha256).trim() !== verified_sha256) {
+      return reply.code(400).send({ error: 'INVALID_PACK_SHA256' });
+    }
+    if (body.schema_version !== 'aasha.hitl.review.pack.v1' || !Array.isArray(body.reviews)) {
+      return reply.code(400).send({ error: 'INVALID_HITL_REVIEW_PACK' });
+    }
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+    const validChapterIds = new Set(
+      chapters.map((ch) => String(ch.chapter_id || '').trim().toUpperCase()).filter(Boolean)
+    );
+    const allowedDecisions = new Set(['APPROVED', 'NEEDS_REVISION', 'PENDING']);
+
+    const entriesToUpsert = [];
+    for (const item of body.reviews) {
+      const cid = String(item?.chapterId || item?.chapter_id || '').trim().toUpperCase();
+      if (!/^[A-Z0-9-]+$/.test(cid)) {
+        return reply.code(400).send({ error: 'INVALID_CHAPTER_ID', chapterId: cid });
+      }
+      if (!validChapterIds.has(cid)) {
+        return reply.code(404).send({ error: 'CHAPTER_NOT_FOUND', chapterId: cid });
+      }
+      const reviewerId = String(item?.reviewerId || item?.reviewer_id || '').trim();
+      const decision = String(item?.decision || '').trim().toUpperCase();
+      const notes = item?.notes === undefined || item?.notes === null ? '' : String(item.notes);
+      if (!reviewerId || !allowedDecisions.has(decision)) {
+        return reply.code(400).send({ error: 'INVALID_HITL_REVIEW_INPUT', chapterId: cid });
+      }
+
+      const canonicalReview = JSON.stringify({
+        chapter_id: cid,
+        decision,
+        notes,
+        reviewer_id: reviewerId,
+        schema_version: 'aasha.hitl.chapter.review.v1',
+      });
+      const reviewSha256 = crypto.createHash('sha256').update(canonicalReview, 'utf-8').digest('hex');
+      const reviewedAt = item?.reviewedAt || item?.reviewed_at
+        ? String(item.reviewedAt || item.reviewed_at)
+        : new Date().toISOString();
+
+      entriesToUpsert.push({
+        chapterId: cid,
+        reviewerId,
+        decision,
+        notes,
+        reviewSha256,
+        reviewedAt,
+      });
+    }
+
+    if (entriesToUpsert.length > 0) {
+      const upsertStmt = db.prepare(`
+        INSERT INTO hitl_chapter_reviews (chapter_id, reviewer_id, decision, notes, review_sha256, reviewed_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(chapter_id) DO UPDATE SET
+          reviewer_id = excluded.reviewer_id,
+          decision = excluded.decision,
+          notes = excluded.notes,
+          review_sha256 = excluded.review_sha256,
+          reviewed_at = excluded.reviewed_at
+      `);
+      const tx = db.transaction((items) => {
+        for (const entry of items) {
+          upsertStmt.run(
+            entry.chapterId,
+            entry.reviewerId,
+            entry.decision,
+            entry.notes,
+            entry.reviewSha256,
+            entry.reviewedAt
+          );
+        }
+      });
+      tx(entriesToUpsert);
+    }
+
+    return {
+      status: 'ok',
+      imported: entriesToUpsert.length,
+      verified_sha256,
+    };
+  });
+
   app.get('/api/k12-curriculum', async (_request, reply) => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
     const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');

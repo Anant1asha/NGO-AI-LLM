@@ -329,3 +329,61 @@ export async function syncHitlReviewsBatchWithServer(state, baseUrl = "", fetchF
     };
   }
 }
+
+export function verifySignedHitlReviewPack(pack) {
+  const totalReviews = Array.isArray(pack?.reviews) ? pack.reviews.length : 0;
+  if (!pack || typeof pack !== "object" || pack.schema_version !== "aasha.hitl.review.pack.v1") {
+    return { valid: false, reason: "INVALID_SCHEMA_VERSION", totalReviews };
+  }
+  if (typeof pack.pack_sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(pack.pack_sha256)) {
+    return { valid: false, reason: "INVALID_OR_MISSING_PACK_SHA256", totalReviews };
+  }
+  if (!Array.isArray(pack.reviews)) {
+    return { valid: false, reason: "INVALID_REVIEWS_ARRAY", totalReviews: 0 };
+  }
+  return { valid: true, totalReviews: pack.reviews.length };
+}
+
+export async function exportHitlReviewPackFromServer(baseUrl = "", fetchFn = globalThis.fetch, options = {}) {
+  const base = String(baseUrl || "").trim().replace(/\/+$/, "");
+  const params = new URLSearchParams();
+  if (options && typeof options === "object") {
+    if (options.centerId !== undefined && options.centerId !== null && String(options.centerId).trim() !== "") {
+      params.set("centerId", String(options.centerId).trim());
+    }
+    if (options.decision !== undefined && options.decision !== null && String(options.decision).trim() !== "") {
+      params.set("decision", String(options.decision).trim().toUpperCase());
+    }
+  }
+  const qs = params.toString();
+  const url = `${base}/api/hitl-arena/reviews/export-pack${qs ? `?${qs}` : ""}`;
+
+  try {
+    if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+    const res = await fetchFn(url, { method: "GET" });
+    if (!res || !res.ok) {
+      const err = new Error(`HTTP_${res ? res.status : "ERROR"}`);
+      err.status = res ? res.status : undefined;
+      throw err;
+    }
+    const pack = typeof res.json === "function" ? await res.json() : null;
+    const verification = verifySignedHitlReviewPack(pack);
+    return {
+      ok: Boolean(verification.valid),
+      pack,
+      verification
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      pack: null,
+      verification: {
+        valid: false,
+        reason: err?.message || "EXPORT_FAILED",
+        totalReviews: 0
+      },
+      ...(err?.status !== undefined ? { status: err.status } : {}),
+      error: err?.message || "EXPORT_FAILED"
+    };
+  }
+}

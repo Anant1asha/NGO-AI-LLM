@@ -12,6 +12,8 @@ const {
   enqueueHitlReview,
   syncPendingHitlReviewsWithServer,
   syncHitlReviewsBatchWithServer,
+  verifySignedHitlReviewPack,
+  exportHitlReviewPackFromServer,
 } = await import('../Aasha-AI/aasha-student-pwa/src/sync.js');
 
 const app = buildServer();
@@ -214,6 +216,66 @@ try {
   assert.equal(flushedById.get('NCERT-G08-MATH-COMPARING-QUANTITIES')?.decision, 'NEEDS_REVISION');
   assert.equal(flushedById.get('NCERT-G03-MATH-FAIR-SHARE')?.decision, 'APPROVED');
   assert.equal(flushedById.get('NCERT-G09-BIO-HEART-3D')?.decision, 'APPROVED');
+
+  // 9. verifySignedHitlReviewPack validation & rejection of malformed/missing pack_sha256
+  const validPackCheck = verifySignedHitlReviewPack({
+    schema_version: 'aasha.hitl.review.pack.v1',
+    pack_sha256: 'a'.repeat(64),
+    reviews: [{ chapterId: 'NCERT-G06-MATH-FRACTIONS', decision: 'NEEDS_REVISION' }],
+  });
+  assert.equal(validPackCheck.valid, true);
+  assert.equal(validPackCheck.totalReviews, 1);
+  assert.equal(validPackCheck.reason, undefined);
+
+  const missingHashCheck = verifySignedHitlReviewPack({
+    schema_version: 'aasha.hitl.review.pack.v1',
+    reviews: [],
+  });
+  assert.equal(missingHashCheck.valid, false);
+  assert.ok(missingHashCheck.reason);
+
+  const malformedHashCheck = verifySignedHitlReviewPack({
+    schema_version: 'aasha.hitl.review.pack.v1',
+    pack_sha256: 'not-a-valid-64-char-sha256',
+    reviews: [],
+  });
+  assert.equal(malformedHashCheck.valid, false);
+  assert.ok(malformedHashCheck.reason);
+
+  const wrongSchemaCheck = verifySignedHitlReviewPack({
+    schema_version: 'aasha.hitl.review.pack.v0',
+    pack_sha256: 'b'.repeat(64),
+    reviews: [],
+  });
+  assert.equal(wrongSchemaCheck.valid, false);
+  assert.ok(wrongSchemaCheck.reason);
+
+  const badReviewsCheck = verifySignedHitlReviewPack({
+    schema_version: 'aasha.hitl.review.pack.v1',
+    pack_sha256: 'c'.repeat(64),
+    reviews: 'not-an-array',
+  });
+  assert.equal(badReviewsCheck.valid, false);
+  assert.ok(badReviewsCheck.reason);
+
+  // 10. exportHitlReviewPackFromServer against buildServer()
+  const exportedAll = await exportHitlReviewPackFromServer(base, fetch);
+  assert.equal(exportedAll.ok, true);
+  assert.equal(exportedAll.verification.valid, true);
+  assert.equal(exportedAll.pack.schema_version, 'aasha.hitl.review.pack.v1');
+  assert.match(exportedAll.pack.pack_sha256, /^[0-9a-f]{64}$/i);
+  assert.ok(Array.isArray(exportedAll.pack.reviews));
+  assert.equal(exportedAll.verification.totalReviews, exportedAll.pack.reviews.length);
+  assert.ok(exportedAll.pack.reviews.length >= 4);
+
+  const exportedApproved = await exportHitlReviewPackFromServer(base, fetch, {
+    centerId: 'CENTER-UP-GN-01',
+    decision: 'APPROVED',
+  });
+  assert.equal(exportedApproved.ok, true);
+  assert.equal(exportedApproved.verification.valid, true);
+  assert.ok(Array.isArray(exportedApproved.pack.reviews));
+  assert.ok(exportedApproved.pack.reviews.every((r) => r.decision === 'APPROVED'));
 
   console.log('✅ HITL Sync Replay & Batch Upsert HTTP Test PASSED');
 } finally {
