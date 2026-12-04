@@ -240,3 +240,92 @@ export async function syncPendingHitlReviewsWithServer(state, baseUrl = "", fetc
     results
   };
 }
+export async function syncHitlReviewsBatchWithServer(state, baseUrl = "", fetchFn = globalThis.fetch) {
+  const outbox = Array.isArray(state?.hitlReviewOutbox) ? [...state.hitlReviewOutbox] : [];
+  if (outbox.length === 0) {
+    return { ok: true, synced: 0, failed: 0, remaining: 0, results: [] };
+  }
+
+  const base = String(baseUrl || "").trim().replace(/\/+$/, "");
+
+  try {
+    if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+    const res = await fetchFn(`${base}/api/hitl-arena/reviews/batch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviews: outbox })
+    });
+    if (!res || !res.ok) {
+      const err = new Error(`HTTP_${res ? res.status : "ERROR"}`);
+      err.status = res ? res.status : undefined;
+      throw err;
+    }
+
+    const data = typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+    const rawResults = Array.isArray(data?.results) ? data.results : null;
+
+    const remaining = [];
+    const results = [];
+    let synced = 0;
+    let failed = 0;
+
+    if (rawResults) {
+      const byChapter = new Map();
+      for (const r of rawResults) {
+        const rcid = String(r?.chapterId || r?.chapter_id || "").trim().toUpperCase();
+        if (rcid) byChapter.set(rcid, r);
+      }
+
+      outbox.forEach((item, idx) => {
+        const cid = String(item?.chapterId || item?.chapter_id || "").trim();
+        const match = (cid && byChapter.get(cid.toUpperCase())) || (rawResults.length === outbox.length ? rawResults[idx] : null);
+        if (match && (match.ok === true || match.status === "ok" || match.status === "synced")) {
+          synced += 1;
+          results.push(match);
+        } else {
+          remaining.push(item);
+          failed += 1;
+          results.push(match || { chapterId: cid, ok: false, error: "SYNC_FAILED" });
+        }
+      });
+    } else if (data?.ok !== false) {
+      for (const item of outbox) {
+        const cid = String(item?.chapterId || item?.chapter_id || "").trim();
+        synced += 1;
+        results.push({ chapterId: cid, ok: true });
+      }
+    } else {
+      throw new Error(data?.error || "BATCH_SYNC_FAILED");
+    }
+
+    if (state && typeof state === "object") {
+      state.hitlReviewOutbox = remaining;
+      if (synced > 0) {
+        state.lastHitlSyncAt = new Date().toISOString();
+      }
+    }
+
+    return {
+      ok: remaining.length === 0,
+      synced,
+      failed,
+      remaining: remaining.length,
+      results
+    };
+  } catch (err) {
+    const results = outbox.map((item) => ({
+      chapterId: String(item?.chapterId || item?.chapter_id || "").trim(),
+      ok: false,
+      error: err?.message || "SYNC_FAILED"
+    }));
+    return {
+      ok: false,
+      synced: 0,
+      failed: outbox.length,
+      remaining: outbox.length,
+      results,
+      ...(err?.status !== undefined ? { status: err.status } : {}),
+      error: err?.message || "SYNC_FAILED"
+    };
+  }
+}

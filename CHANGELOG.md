@@ -963,3 +963,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `enqueueHitlReview` and `syncPendingHitlReviewsWithServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`, and wired offline `syncState` queuing into `wireHitlReviewQueueHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added `POST /api/hitl-arena/reviews/batch` transactional batch upsert in `Aasha-AI/server/server.js`.
 - Added `tests/test_hitl_sync_replay_http.mjs` and verified `test_hitl_review_http.mjs`, `test_k12_curriculum_http.mjs` (6/6), `test_phase_fg_offline_pwa_sw_precache.mjs` (Merkle `6cae0fc84da7f0573816d6c79168161767618c59b734b18a74503e692e1fcd1c`), and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-04] HITL Outbox Count Badge, Sync Queued Reviews Button & Batch Replay UI
+- Added `syncHitlReviewsBatchWithServer` in `Aasha-AI/aasha-student-pwa/src/sync.js` (supporting `ok: true` and `status: 'ok' | 'synced'` server responses with partial-failure retention).
+- Added `#hitl-outbox-count-badge` (`data-outbox-count`) and `#hitl-sync-queued-btn` (`Sync Queued Reviews`) in `renderHitlReviewQueuePanel`, plus click replay handler (with 404 fallback) in `wireHitlReviewQueueHandlers` (`app.js`).
+- Extended `tests/test_hitl_sync_replay_http.mjs` & `tests/test_k12_curriculum_http.mjs`; verified Merkle `6a3576ba530ba72db1cf8a7d633aff50bd7391465b1de7088a99e0a2007b942b` and `aasha_continuous_loop.mjs --once --16-stage`.

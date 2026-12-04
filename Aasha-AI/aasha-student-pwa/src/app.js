@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -39,7 +39,7 @@ export function renderStore(state) {
   `;
 }
 
-export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer };
+export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer };
 
 export function renderTeacherCohortDashboard(cohortSummary = {}) {
   const {
@@ -10154,7 +10154,8 @@ function escapeHitlHtml(val = "") {
     .replace(/'/g, "&#39;");
 }
 
-export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "") {
+export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null) {
+  const outboxCount = Array.isArray(syncState?.hitlReviewOutbox) ? syncState.hitlReviewOutbox.length : 0;
   const chapterList = Array.isArray(chapters) ? chapters : [];
   const reviewList = Array.isArray(reviews) ? reviews : [];
   const base = String(apiBase || "").trim();
@@ -10227,6 +10228,8 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
           <span id="hitl-approved-count" data-count-type="approvedCount" style="padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:0.8rem;font-weight:700;">Approved: ${approvedCount}</span>
           <span id="hitl-needs-revision-count" data-count-type="needsRevisionCount" style="padding:4px 10px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:0.8rem;font-weight:700;">Needs Revision: ${needsRevisionCount}</span>
           <span id="hitl-pending-count" data-count-type="pendingCount" style="padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:0.8rem;font-weight:700;">Pending: ${pendingCount}</span>
+          <span id="hitl-outbox-count-badge" data-outbox-count="${outboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Queued Offline: ${outboxCount}</span>
+          <button type="button" id="hitl-sync-queued-btn" data-action="hitl-sync-queued" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#2563eb;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Queued Reviews</button>
         </div>
       </header>
       <div class="hitl-review-list">${rowsHtml || '<p style="margin:0;color:#64748b;">No chapters in HITL review queue.</p>'}</div>
@@ -10323,5 +10326,23 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
       }
     });
   });
+
+  const syncQueuedBtn = typeof rootEl.querySelector === "function"
+    ? rootEl.querySelector("#hitl-sync-queued-btn")
+    : (rootEl.querySelectorAll("#hitl-sync-queued-btn")?.[0] || null);
+  if (syncQueuedBtn && typeof syncQueuedBtn.addEventListener === "function") {
+    syncQueuedBtn.addEventListener("click", async () => {
+      const stateObj = syncState && typeof syncState === "object" ? syncState : { hitlReviewOutbox: [] };
+      let syncResult = await syncHitlReviewsBatchWithServer(stateObj, base, fetchFn);
+      if (syncResult && (syncResult.status === 404 || syncResult.error === "HTTP_404")) {
+        syncResult = await syncPendingHitlReviewsWithServer(stateObj, base, fetchFn);
+      }
+      const queuedCount = Array.isArray(stateObj.hitlReviewOutbox) ? stateObj.hitlReviewOutbox.length : 0;
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "sync-queued", ...syncResult, queuedCount });
+      }
+    });
+  }
+
   return true;
 }

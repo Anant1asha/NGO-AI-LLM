@@ -8,9 +8,11 @@ process.env.AASHA_DB_PATH = path.join(tmpDir, 'hitl_sync_replay_test.db');
 
 const { buildServer } = await import('../Aasha-AI/server/server.js');
 const { buildHitlReviewPayload } = await import('../Aasha-AI/aasha-student-pwa/src/app.js');
-const { enqueueHitlReview, syncPendingHitlReviewsWithServer } = await import(
-  '../Aasha-AI/aasha-student-pwa/src/sync.js'
-);
+const {
+  enqueueHitlReview,
+  syncPendingHitlReviewsWithServer,
+  syncHitlReviewsBatchWithServer,
+} = await import('../Aasha-AI/aasha-student-pwa/src/sync.js');
 
 const app = buildServer();
 const base = await app.listen({ port: 0, host: '127.0.0.1' });
@@ -158,6 +160,60 @@ try {
   assert.equal(byId.get('NCERT-G01-MATH-COUNT').decision, 'APPROVED');
   assert.equal(byId.get('NCERT-G02-MATH-PATTERNS').decision, 'PENDING');
   assert.equal(byId.get('NCERT-G10-SCI-ELECTRICITY').decision, 'APPROVED');
+
+  // 7. syncHitlReviewsBatchWithServer partial-failure retention for invalid chapterId
+  const partialBatchState = {};
+  enqueueHitlReview(
+    partialBatchState,
+    buildHitlReviewPayload('NCERT-G07-SCI-ELECTRIC', 'rev_ananya', 'APPROVED', 'Batch client valid 1')
+  );
+  enqueueHitlReview(
+    partialBatchState,
+    buildHitlReviewPayload('NCERT-G08-MATH-COMPARING-QUANTITIES', 'rev_meera', 'NEEDS_REVISION', 'Batch client valid 2')
+  );
+  enqueueHitlReview(
+    partialBatchState,
+    buildHitlReviewPayload('NCERT-G99-DOES-NOT-EXIST', 'rev_ravi', 'APPROVED', 'Invalid chapter retained')
+  );
+  assert.equal(partialBatchState.hitlReviewOutbox.length, 3);
+
+  const partialBatchRes = await syncHitlReviewsBatchWithServer(partialBatchState, base, fetch);
+  assert.equal(partialBatchRes.ok, false);
+  assert.equal(partialBatchRes.synced, 2);
+  assert.equal(partialBatchRes.failed, 1);
+  assert.equal(partialBatchRes.remaining, 1);
+  assert.ok(partialBatchState.lastHitlSyncAt);
+  assert.equal(partialBatchState.hitlReviewOutbox.length, 1);
+  assert.equal(partialBatchState.hitlReviewOutbox[0].chapterId, 'NCERT-G99-DOES-NOT-EXIST');
+
+  // 8. syncHitlReviewsBatchWithServer full batch flush against POST /api/hitl-arena/reviews/batch
+  const fullBatchState = {};
+  enqueueHitlReview(
+    fullBatchState,
+    buildHitlReviewPayload('NCERT-G03-MATH-FAIR-SHARE', 'rev_ananya', 'APPROVED', 'Fair share batch flush')
+  );
+  enqueueHitlReview(
+    fullBatchState,
+    buildHitlReviewPayload('NCERT-G09-BIO-HEART-3D', 'rev_meera', 'APPROVED', 'Heart 3D batch flush')
+  );
+  assert.equal(fullBatchState.hitlReviewOutbox.length, 2);
+
+  const fullBatchRes = await syncHitlReviewsBatchWithServer(fullBatchState, base, fetch);
+  assert.equal(fullBatchRes.ok, true);
+  assert.equal(fullBatchRes.synced, 2);
+  assert.equal(fullBatchRes.failed, 0);
+  assert.equal(fullBatchRes.remaining, 0);
+  assert.equal(fullBatchState.hitlReviewOutbox.length, 0);
+  assert.ok(fullBatchState.lastHitlSyncAt);
+
+  const afterBatchFlushRes = await fetch(`${base}/api/hitl-arena/reviews`);
+  assert.equal(afterBatchFlushRes.status, 200);
+  const afterBatchFlush = await afterBatchFlushRes.json();
+  const flushedById = new Map(afterBatchFlush.reviews.map((r) => [r.chapterId, r]));
+  assert.equal(flushedById.get('NCERT-G07-SCI-ELECTRIC')?.decision, 'APPROVED');
+  assert.equal(flushedById.get('NCERT-G08-MATH-COMPARING-QUANTITIES')?.decision, 'NEEDS_REVISION');
+  assert.equal(flushedById.get('NCERT-G03-MATH-FAIR-SHARE')?.decision, 'APPROVED');
+  assert.equal(flushedById.get('NCERT-G09-BIO-HEART-3D')?.decision, 'APPROVED');
 
   console.log('✅ HITL Sync Replay & Batch Upsert HTTP Test PASSED');
 } finally {

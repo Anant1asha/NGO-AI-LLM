@@ -144,15 +144,33 @@ try {
   assert.ok(hitlQueueRes.html.includes("teacher-anita"));
   assert.ok(hitlQueueRes.html.includes("Kinematics vectors verified"));
 
-  // Verify summary counts & zero external URLs when apiBase is empty
+  // Verify summary counts, outbox badge, sync queued button & zero external URLs when apiBase is empty
   const offlineQueueHtml = renderHitlReviewQueuePanel(hitlQueueRes.chapters, hitlQueueRes.reviews, "");
   assert.ok(!offlineQueueHtml.includes("http://") && !offlineQueueHtml.includes("https://"), "HITL review queue panel must have zero external URLs when apiBase is empty");
   assert.ok(offlineQueueHtml.includes('data-approved-count="1"'), "Expected approvedCount = 1");
   assert.ok(offlineQueueHtml.includes('data-needs-revision-count="0"'), "Expected needsRevisionCount = 0");
   assert.ok(offlineQueueHtml.includes('data-pending-count="19"'), "Expected pendingCount = 19");
+  assert.ok(offlineQueueHtml.includes('id="hitl-outbox-count-badge"'), "Expected #hitl-outbox-count-badge");
+  assert.ok(offlineQueueHtml.includes('data-outbox-count="0"'), "Expected data-outbox-count=\"0\"");
+  assert.ok(offlineQueueHtml.includes('id="hitl-sync-queued-btn"'), "Expected #hitl-sync-queued-btn");
+  assert.ok(offlineQueueHtml.includes("Sync Queued Reviews"), "Expected Sync Queued Reviews button label");
   assert.ok(offlineQueueHtml.includes('class="hitl-approve-btn"'));
   assert.ok(offlineQueueHtml.includes('class="hitl-revision-btn"'));
   assert.ok(offlineQueueHtml.includes('class="hitl-notes-input"'));
+
+  // Verify outbox badge count with queued reviews + zero external URLs when apiBase is empty
+  const queuedSyncState = {
+    hitlReviewOutbox: [
+      buildHitlReviewPayload("NCERT-G12-MATH-CALCULUS", "teacher-ravi", "APPROVED", "Calculus offline sign-off"),
+      buildHitlReviewPayload("NCERT-G12-CS-ALGORITHMS", "teacher-ravi", "NEEDS_REVISION", "Add sorting trace")
+    ]
+  };
+  const queuedQueueHtml = renderHitlReviewQueuePanel(hitlQueueRes.chapters, hitlQueueRes.reviews, "", queuedSyncState);
+  assert.ok(!queuedQueueHtml.includes("http://") && !queuedQueueHtml.includes("https://"), "Queued HITL review queue panel must have zero external URLs when apiBase is empty");
+  assert.ok(queuedQueueHtml.includes('id="hitl-outbox-count-badge"'), "Expected #hitl-outbox-count-badge with queued reviews");
+  assert.ok(queuedQueueHtml.includes('data-outbox-count="2"'), "Expected data-outbox-count=\"2\"");
+  assert.ok(queuedQueueHtml.includes('id="hitl-sync-queued-btn"'), "Expected #hitl-sync-queued-btn with queued reviews");
+  assert.ok(queuedQueueHtml.includes("Sync Queued Reviews"), "Expected Sync Queued Reviews button label with queued reviews");
 
   // Verify wireHitlReviewQueueHandlers online POST + offline fallback
   let lastCallback = null;
@@ -212,6 +230,66 @@ try {
   assert.equal(offlineCallback.payload.chapterId, "NCERT-G11-MATH-TRIGONOMETRY");
   assert.equal(offlineCallback.payload.decision, "NEEDS_REVISION");
   assert.equal(offlineCallback.payload.offlineQueued, true);
+
+  // Clicking #hitl-sync-queued-btn via wireHitlReviewQueueHandlers flushes offline-queued reviews to buildServer()
+  let syncClickHandler = null;
+  let syncCallback = null;
+  const outboxBadgeEl = {
+    attrs: { "data-outbox-count": "2" },
+    textContent: "Outbox: 2",
+    setAttribute(k, v) {
+      this.attrs[k] = String(v);
+    },
+    getAttribute(k) {
+      return this.attrs[k] ?? null;
+    }
+  };
+  const syncQueuedBtn = {
+    id: "hitl-sync-queued-btn",
+    classList: { contains: () => false },
+    getAttribute: (attr) => (attr === "id" ? "hitl-sync-queued-btn" : null),
+    addEventListener: (ev, fn) => {
+      if (ev === "click") syncClickHandler = fn;
+    }
+  };
+  const syncMockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: (sel) => {
+      if (sel === "#hitl-sync-queued-btn") return syncQueuedBtn;
+      if (sel === "#hitl-outbox-count-badge") return outboxBadgeEl;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel && sel.includes("hitl-sync-queued-btn") ? [syncQueuedBtn] : [])
+  };
+  const syncWired = wireHitlReviewQueueHandlers(
+    syncMockRoot,
+    base,
+    fetch,
+    (res) => {
+      syncCallback = res;
+    },
+    queuedSyncState
+  );
+  assert.equal(syncWired, true);
+  assert.equal(typeof syncClickHandler, "function", "#hitl-sync-queued-btn click handler must be wired");
+  await syncClickHandler();
+  assert.ok(syncCallback, "Expected onUpdated callback after clicking #hitl-sync-queued-btn");
+  assert.equal(syncCallback.ok, true);
+  assert.equal(syncCallback.synced, 2);
+  assert.equal(syncCallback.remaining, 0);
+  assert.equal(queuedSyncState.hitlReviewOutbox.length, 0);
+
+  const afterFlushRes = await fetch(`${base}/api/hitl-arena/reviews`);
+  assert.equal(afterFlushRes.status, 200);
+  const afterFlushJson = await afterFlushRes.json();
+  assert.ok(
+    afterFlushJson.reviews.some((r) => r.chapterId === "NCERT-G12-MATH-CALCULUS" && r.decision === "APPROVED"),
+    "Flushed APPROVED review must be persisted on server"
+  );
+  assert.ok(
+    afterFlushJson.reviews.some((r) => r.chapterId === "NCERT-G12-CS-ALGORITHMS" && r.decision === "NEEDS_REVISION"),
+    "Flushed NEEDS_REVISION review must be persisted on server"
+  );
 
   // 6. Verify sw_cache_manifest.json and sw.js register K-12 curriculum & HITL arena routes (including 4 new G11-G12 routes)
   const swManifestPath = path.join(repoRoot, "Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json");
