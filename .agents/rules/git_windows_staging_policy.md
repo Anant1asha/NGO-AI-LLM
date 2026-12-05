@@ -18,3 +18,10 @@
 
 5. **Mandatory Pre-Commit Secret Scan**:
    - Run `node scripts/lint_staged_secrets.mjs` before committing.
+
+6. **Prevent IDE Source-Control `CreateProcessW` Overflow (`.gitignore` Hygiene)**:
+   - Every repository root (including nested repos like `aasha-studio/`) MUST ignore Google Drive & generated cache clutter so `git status --porcelain -uall` stays well under Windows' 32,767-char CLI limit:
+     - OS/Drive artifacts: `desktop.ini`, `Thumbs.db`, `.DS_Store`, `*.gdoc`, `*.gsheet`, `*.gslides`, `*.bak`
+     - Secrets: `.env`, `.env.*`, `!.env.example`
+     - Tool caches: `.serena/cache/`, `.serena/logs/`, `.serena/project.local.yml`, `graphify-out/*` (with `!graphify-out/graph.json` if tracked)
+   - Verify after `.gitignore` edits that `(git status --porcelain -uall | ForEach-Object { $_.Substring(3) }) -join ' '` is `< 25,000` chars and `git add --dry-run` succeeds.
