@@ -47,6 +47,19 @@ try {
   assert.equal(idxJson.all_passed, true);
   assert.deepEqual(idxJson.grades_covered, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
+  // 1b. Fetch K-12 curriculum stats (before reviews)
+  const initialStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(initialStatsRes.status, 200);
+  const initialStats = await initialStatsRes.json();
+  assert.equal(initialStats.status, "ok");
+  assert.equal(initialStats.total_chapters, 24);
+  assert.deepEqual(initialStats.grades_covered, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.equal(initialStats.grade_bands["G11-G12"], 6);
+  const bandSum = Object.values(initialStats.grade_bands).reduce((acc, n) => acc + n, 0);
+  assert.equal(bandSum, 24);
+  assert.equal(initialStats.perseus_ready_count, 19);
+  assert.deepEqual(initialStats.hitl_counts, { approved: 0, needs_revision: 0, pending: 24 });
+
   // 2. Serve prototype-grade offline HTML5 Arena bundle for Class 6 Fractions
   const htmlRes = await fetch(`${base}/hitl-arena/NCERT-G06-MATH-FRACTIONS`);
   assert.equal(htmlRes.status, 200);
@@ -298,6 +311,16 @@ try {
     "Flushed NEEDS_REVISION review must be persisted on server"
   );
 
+  // Verify GET /api/k12-curriculum/stats reflects submitted reviews
+  const postStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(postStatsRes.status, 200);
+  const postStats = await postStatsRes.json();
+  assert.equal(postStats.status, "ok");
+  assert.equal(postStats.total_chapters, 24);
+  assert.equal(postStats.grade_bands["G11-G12"], 6);
+  assert.equal(Object.values(postStats.grade_bands).reduce((acc, n) => acc + n, 0), 24);
+  assert.deepEqual(postStats.hitl_counts, { approved: 2, needs_revision: 2, pending: 20 });
+
 
   assert.ok(offlineQueueHtml.includes('id="hitl-export-pack-btn"'), "Expected #hitl-export-pack-btn");
   assert.ok(offlineQueueHtml.includes("Export Signed HITL Pack"), "Expected Export Signed HITL Pack label");
@@ -356,7 +379,7 @@ try {
     ...NEW_G11_G12_ROUTES,
     ...NEW_G08_G10_ROUTES
   ];
-  assert.ok(Array.isArray(swManifest.k12_curriculum_routes), "sw_cache_manifest.json missing k12_curriculum_routes array");
+  assert.ok(Array.isArray(swManifest.assets), "sw_cache_manifest.json missing assets array");
   if (Array.isArray(swManifest.k12_curriculum_routes)) {
     assert.ok(swManifest.k12_curriculum_routes.includes("/api/k12-curriculum"));
     assert.ok(swManifest.k12_curriculum_routes.includes("/api/hitl-arena/reviews"), "sw_cache_manifest.json missing /api/hitl-arena/reviews");

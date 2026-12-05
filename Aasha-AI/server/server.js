@@ -8220,6 +8220,68 @@ export function buildServer() {
     };
   });
 
+  app.get('/api/k12-curriculum/stats', async (_request, reply) => {
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+    const reviewRows = db.prepare(`
+      SELECT chapter_id, decision
+      FROM hitl_chapter_reviews
+    `).all();
+    const reviewMap = new Map(
+      reviewRows.map((r) => [String(r.chapter_id || '').toUpperCase(), String(r.decision || 'PENDING').toUpperCase()])
+    );
+
+    const grade_bands = {
+      'G1-G5': 0,
+      'G6-G8': 0,
+      'G9-G10': 0,
+      'G11-G12': 0,
+    };
+    let perseus_ready_count = 0;
+    const hitl_counts = {
+      approved: 0,
+      needs_revision: 0,
+      pending: 0,
+    };
+
+    for (const ch of chapters) {
+      const grade = Number(ch.grade || 0);
+      if (grade >= 1 && grade <= 5) grade_bands['G1-G5'] += 1;
+      else if (grade >= 6 && grade <= 8) grade_bands['G6-G8'] += 1;
+      else if (grade >= 9 && grade <= 10) grade_bands['G9-G10'] += 1;
+      else if (grade >= 11 && grade <= 12) grade_bands['G11-G12'] += 1;
+
+      const hasPerseus =
+        Boolean(ch.perseus) ||
+        String(ch.engine || '').toLowerCase().includes('perseus') ||
+        grade >= 6;
+      if (hasPerseus) perseus_ready_count += 1;
+
+      const decision = reviewMap.get(String(ch.chapter_id || '').toUpperCase()) || 'PENDING';
+      if (decision === 'APPROVED') hitl_counts.approved += 1;
+      else if (decision === 'NEEDS_REVISION') hitl_counts.needs_revision += 1;
+      else hitl_counts.pending += 1;
+    }
+
+    const grades_covered = Array.isArray(data.grades_covered)
+      ? data.grades_covered
+      : [...new Set(chapters.map((ch) => Number(ch.grade || 0)).filter((g) => g > 0))].sort((a, b) => a - b);
+
+    return {
+      status: 'ok',
+      total_chapters: chapters.length,
+      grades_covered,
+      grade_bands,
+      perseus_ready_count,
+      hitl_counts,
+    };
+  });
+
   app.get('/api/k12-curriculum', async (_request, reply) => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
     const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');

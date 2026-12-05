@@ -80,6 +80,10 @@ FALLBACK_K12_CURRICULUM_CHAPTERS: Tuple[Dict[str, Any], ...] = (
     {"chapter_id": "NCERT-G11-MATH-TRIGONOMETRY", "subject": "math", "grade": 11, "topic": "Trigonometric Functions and Unit Circle", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G11-MATH-TRIGONOMETRY_Arena.html"},
     {"chapter_id": "NCERT-G12-MATH-CALCULUS", "subject": "math", "grade": 12, "topic": "Derivatives and Integrals", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "ok": True, "hitl_bundle": "NCERT-G12-MATH-CALCULUS_Arena.html"},
     {"chapter_id": "NCERT-G12-CS-ALGORITHMS", "subject": "computer_science", "grade": 12, "topic": "Searching, Sorting and Complexity", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "hitl_bundle": "NCERT-G12-CS-ALGORITHMS_Arena.html"},
+    {"chapter_id": "NCERT-G08-GEO-RESOURCES", "subject": "geography", "grade": 8, "topic": "Resources and Sustainable Conservation", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G08-GEO-RESOURCES_Arena.html"},
+    {"chapter_id": "NCERT-G09-ECON-PALAMPUR", "subject": "economics", "grade": 9, "topic": "The Story of Village Palampur and Factors of Production", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G09-ECON-PALAMPUR_Arena.html"},
+    {"chapter_id": "NCERT-G10-CHEM-ACIDS-BASES", "subject": "chemistry", "grade": 10, "topic": "Acids, Bases, Salts and the pH Scale", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G10-CHEM-ACIDS-BASES_Arena.html"},
+    {"chapter_id": "NCERT-G10-BIO-HEREDITY", "subject": "biology", "grade": 10, "topic": "Heredity and Mendelian Genetics", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G10-BIO-HEREDITY_Arena.html"},
 )
 
 

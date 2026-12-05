@@ -983,3 +983,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Expanded NCERT K-12 coverage from 20 to 24 offline HTML5 bundles (`NCERT-G08-GEO-RESOURCES`, `NCERT-G09-ECON-PALAMPUR`, `NCERT-G10-CHEM-ACIDS-BASES`, `NCERT-G10-BIO-HEREDITY`) with 8-layer LLE Devanagari phonics, Perseus `numeric_widget` items, and interactive canvas simulations.
 - Pre-cached all 24 `/hitl-arena/<chapterId>` routes in `sw.js` & `sw_cache_manifest.json` (Merkle root `7e6a5bd118c7b1e255cb704821d6d7ce096ca11d7ee4e6ef816589f784ec0c13`).
 - Verified `test_core_blueprint_ecosystem.py` (8/8), `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (6/6), `test_k12_curriculum_http.mjs` (6/6), `verify-gate.mjs` (24/24 bundles <= 20 MiB, 0 external URLs), and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-05] Teacher Co-Pilot 24-Chapter Fallback & Centre Server K-12 Stats Endpoint
+- Updated `FALLBACK_K12_CURRICULUM_CHAPTERS` in `src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py` and `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` to 24 chapters.
+- Added `GET /api/k12-curriculum/stats` in `Aasha-AI/server/server.js` returning grade-band counts (`G1-G5`, `G6-G8`, `G9-G10`, `G11-G12`), `perseus_ready_count`, and live SQLite `hitl_counts` (`approved`, `needs_revision`, `pending`).
+- Extended `tests/test_k12_curriculum_http.mjs`; verified Merkle `edf12f75b089f8fa4588be73a1fef8a86ee7cccd1797563b1813679d13539459` and `aasha_continuous_loop.mjs --once --16-stage`.

@@ -117,7 +117,7 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
             synth = OfflineTeacherCoPilotPackSynthesizer(tmp_dir)
             chapters, source_mode = synth.load_k12_hitl_chapters()
             self.assertEqual(source_mode, "fallback")
-            self.assertEqual(len(chapters), 20)
+            self.assertEqual(len(chapters), 24)
             self.assertTrue(all("perseus_ready" in c and "sim_ready" in c for c in chapters))
 
 
