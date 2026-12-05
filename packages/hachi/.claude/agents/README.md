@@ -14,6 +14,10 @@ one by name.
 | [`plan-critic`](plan-critic.md) | Reviewing a plan or design before execution | no (read-only) | opus |
 | [`reality-checker`](reality-checker.md) | Verifying claims with real runtime/test proof | no (read-only) | sonnet |
 | [`security-auditor`](security-auditor.md) | Auditing diffs for secrets, sinks, and GPL cleanroom | no (read-only) | sonnet |
+| [`backend-architect`](backend-architect.md) | Designing APIs, SQLite/PostgreSQL sync, and schemas | yes | sonnet |
+| [`test-automation`](test-automation.md) | Writing regression, offline-ESM, and pytest suites | yes | sonnet |
+| [`code-reviewer`](code-reviewer.md) | Reviewing code quality, duplication, and modularity | no (read-only) | inherit |
+| [`ai-router-engineer`](ai-router-engineer.md) | Working on 4-tier LLM routing and offline vectorizer | yes | sonnet |
 
 ## Why these three
 They map to the three disciplines that can't be a one-shot hook:
