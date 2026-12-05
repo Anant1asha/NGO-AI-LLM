@@ -18,6 +18,13 @@ one by name.
 | [`test-automation`](test-automation.md) | Writing regression, offline-ESM, and pytest suites | yes | sonnet |
 | [`code-reviewer`](code-reviewer.md) | Reviewing code quality, duplication, and modularity | no (read-only) | inherit |
 | [`ai-router-engineer`](ai-router-engineer.md) | Working on 4-tier LLM routing and offline vectorizer | yes | sonnet |
+| [`01-ingestion-extractor`](01-ingestion-extractor.md) | Stage 1: K-12/NCVET PDF -> structured JSON | yes | haiku |
+| [`02-lle-pedagogical-architect`](02-lle-pedagogical-architect.md) | Stage 2: Bilingual Hindi-English LLE curriculum map | yes | sonnet |
+| [`03-teas-experience-designer`](03-teas-experience-designer.md) | Stage 3: Playable 2D/3D WebGL & TEAS mechanics | yes | sonnet |
+| [`04-oss-adapter-specialist`](04-oss-adapter-specialist.md) | Stage 4: Local/OSS engine scouting & cleanroom plan | yes | sonnet |
+| [`05-offline-html5-builder`](05-offline-html5-builder.md) | Stage 5: <= 20 MiB offline HTML5/WebGL bundle build | yes | sonnet |
+| [`06-tea-verification-auditor`](06-tea-verification-auditor.md) | Stage 6: `verify-gate.mjs` (GATE-01..04) audit | no (read-only) | sonnet |
+| [`07-argon-loop-controller`](07-argon-loop-controller.md) | Stage 7: `PC_ANTIGRAVITY_STATE.json` & bounded loop | yes | sonnet |
 
 ## Why these three
 They map to the three disciplines that can't be a one-shot hook:
