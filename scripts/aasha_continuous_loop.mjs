@@ -222,6 +222,20 @@ async function executeIteration(iterationNumber) {
     pass: oracleProof.passed && authGate.authorized && !authGate.human_approval_required
   });
 
+  // Suite 7: K-12 Ecosystem 24-Chapter CI Audit Gate (HTML5 Bundles <= 20 MiB, 0 URLs, SW Merkle)
+  const k12Audit = runCmd('node scripts/audit_k12_ecosystem.mjs', ROOT_DIR, { silent: false });
+  tests.push({ name: 'K-12 Ecosystem 24-Chapter CI Audit Gate (audit_k12_ecosystem.mjs)', pass: k12Audit.success });
+
+  // Suite 8: 24-Chapter Perseus Linter CLI Gate
+  const perseusLint = runCmd('PYTHONPATH=.:src python3 src/aasha/orchestrator/perseus_widget_engine.py', ROOT_DIR, { silent: false });
+  tests.push({ name: '24-Chapter Perseus Linter CLI Gate (perseus_widget_engine.py)', pass: perseusLint.success });
+
+  // Suite 9: K-12 Curriculum, HITL Review & Sync Replay HTTP Suites
+  const k12Http = runCmd('node --loader ./tests/esm_offline_server_loader.mjs tests/test_k12_curriculum_http.mjs', ROOT_DIR, { silent: true });
+  const hitlHttp = runCmd('node --loader ./tests/esm_offline_server_loader.mjs tests/test_hitl_review_http.mjs', ROOT_DIR, { silent: true });
+  const syncHttp = runCmd('node --loader ./tests/esm_offline_server_loader.mjs tests/test_hitl_sync_replay_http.mjs', ROOT_DIR, { silent: true });
+  tests.push({ name: 'K-12 Curriculum, HITL Review & Sync Replay HTTP Suites', pass: k12Http.success && hitlHttp.success && syncHttp.success });
+
   const allPassed = tests.every(t => t.pass);
   if (!allPassed) {
     console.error('  [SUBAGENT_04_SELF_HEAL_DEBUGGER] Test failure detected; bounded 2-attempt repair triggered.');
