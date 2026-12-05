@@ -1,17 +1,17 @@
 {
   "phase": "G34",
-  "generated_at_utc": "2026-11-16T12:10:38.204446+00:00",
+  "generated_at_utc": "2026-12-05T18:59:31.011667+00:00",
   "phonetic_lle_closure": {
-    "wm_total": 1129,
-    "phonetics_completed": 0,
+    "wm_total": 1176,
+    "phonetics_completed": 47,
     "wm_with_phonetic_pct": 100.0,
     "compounding_db": {
       "db_path": "aasha_operational.db",
-      "wm_rows_stored": 1129,
+      "wm_rows_stored": 1176,
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 148
+      "build_cache_records": 156
     }
   },
   "g3_10chapter_pack_upgrade": {
@@ -24,7 +24,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97783,
+        "size_bytes": 101922,
         "under_20mib": true
       },
       {
@@ -33,7 +33,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97909,
+        "size_bytes": 102048,
         "under_20mib": true
       },
       {
@@ -42,7 +42,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97766,
+        "size_bytes": 101905,
         "under_20mib": true
       },
       {
@@ -51,7 +51,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97806,
+        "size_bytes": 101945,
         "under_20mib": true
       },
       {
@@ -60,7 +60,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97839,
+        "size_bytes": 101978,
         "under_20mib": true
       },
       {
@@ -69,7 +69,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97647,
+        "size_bytes": 101786,
         "under_20mib": true
       },
       {
@@ -78,7 +78,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 98185,
+        "size_bytes": 102324,
         "under_20mib": true
       },
       {
@@ -87,7 +87,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 98083,
+        "size_bytes": 102222,
         "under_20mib": true
       },
       {
@@ -96,7 +96,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97966,
+        "size_bytes": 102105,
         "under_20mib": true
       },
       {
@@ -105,7 +105,7 @@
         "swarm_state": "CERTIFIED_CHECKPOINT",
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 97884,
+        "size_bytes": 102023,
         "under_20mib": true
       }
     ]

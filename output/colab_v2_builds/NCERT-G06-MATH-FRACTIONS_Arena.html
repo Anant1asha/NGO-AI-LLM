@@ -1,0 +1,312 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NCERT-G06-MATH-FRACTIONS — Fractions &amp; Ratios</title></head><body style="margin:0;background:#0b1220;">
+<section id="aasha-k12-study-platform" style="background:#0b1220;color:#f1f5f9;padding:16px;border-top:2px solid #2ee6c5;font-family:system-ui,sans-serif;">
+  <style>
+    #aasha-k12-study-platform button,
+    #aasha-k12-study-platform input[type="range"] {
+      min-height: 44px;
+      min-width: 44px;
+      touch-action: manipulation;
+    }
+    .aasha-btn {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      min-width: 44px;
+    }
+  </style>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+    <div>
+      <h2 style="margin:0;font-size:18px;color:#2ee6c5;">NCERT-G06-MATH-FRACTIONS — Fractions &amp; Ratios</h2>
+      <small style="color:#94a3b8;">NCERT Class 6 Mathematics • Fractions &amp; Equivalent Ratios • Class 6 (MIDDLE_6_8) • TIER_1_OSS_REPO (JSXGraph) • Quality: high</small>
+    </div>
+    <button id="aasha-lang-toggle" class="aasha-btn" type="button" style="background:#334155;">Language: EN / हिन्दी</button>
+  </div>
+  <div style="background:#132036;padding:10px;border-radius:8px;margin-bottom:10px;border-left:4px solid #fbbf24;">
+    <strong>NEP 2020 Inquiry Hook:</strong> If 3 friends share 2 rotis equally and 4 friends share 3 rotis equally, who gets a larger share?<br/><span style="color:#fde68a;">यदि 3 दोस्त 2 रोटियाँ बराबर बाँटते हैं और 4 दोस्त 3 रोटियाँ बराबर बाँटते हैं, तो किसे बड़ा हिस्सा मिलेगा?</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
+    <div style="background:#111a2c;padding:12px;border-radius:8px;border:1px solid #1e293b;">
+      <h3 style="margin-top:0;font-size:15px;">Learning Outcomes &amp; Concepts</h3>
+      <ul style="padding-left:18px;font-size:12.5px;"><li>NCF-SE LO-M6: Represents fractions on a number line, converts between improper/mixed fractions, and adds/subtracts unlike fractions.</li></ul>
+      <div class='aasha-concept'><h4>1. Proper, Improper &amp; Equivalent Fractions / 1. उचित, विषम और तुल्य भिन्न</h4><p>Multiplying or dividing numerator and denominator by the same non-zero integer yields an equivalent fraction (e.g., 2/3 = 4/6 = 6/9).</p><p style='color:#93c5fd'>अंश और हर को एक ही शून्येतर संख्या से गुणा या भाग करने पर तुल्य भिन्न प्राप्त होती है (जैसे 2/3 = 4/6)।</p></div><div class='aasha-concept'><h4>2. Comparing &amp; Adding Unlike Fractions via LCM / 2. ल.स.प. (LCM) द्वारा असमान भिन्नों का जोड़</h4><p>Convert unlike denominators to a common denominator using LCM before adding or comparing: 2/3 + 3/4 = 8/12 + 9/12 = 17/12.</p><p style='color:#93c5fd'>असमान हरों को ल.स.प. से समान बनाकर जोड़ें या तुलना करें: 2/3 + 3/4 = 17/12।</p></div>
+      <div style="margin-top:8px;"><svg viewBox="0 0 320 90" width="100%" height="90"><rect x="20" y="20" width="280" height="40" fill="#1e293b" stroke="#38bdf8"/><rect x="20" y="20" width="140" height="40" fill="#38bdf8" opacity="0.6"/><text x="65" y="45" fill="#fff" font-size="13">1/2 = 2/4 = 4/8</text></svg></div>
+      <p style="font-size:12px;color:#cbd5e1;"><strong>IKS Heritage:</strong> Sulbasutras &amp; Aryabhata&#x27;s Ganitapada used systematic fraction arithmetic (Kalasavarna) for altar geometry and planetary periods.</p>
+      <div><span class='aasha-badge'>Numerator / Denominator = अंश / हर</span> </div>
+    </div>
+    <div style="background:#111a2c;padding:12px;border-radius:8px;border:1px solid #1e293b;">
+      <h3 style="margin-top:0;font-size:15px;">NCERT Worked Examples &amp; Interactive Lab</h3>
+      <ol style="padding-left:18px;font-size:12.5px;"><li><strong>Compare 2/3 and 3/4.</strong><br/><span>Ans: LCM(3,4) = 12. 2/3 = 8/12 and 3/4 = 9/12, so 3/4 &gt; 2/3.</span></li><li><strong>Simplify 48/60 to lowest form.</strong><br/><span>Ans: HCF(48,60) = 12, so 48/60 = 4/5.</span></li></ol>
+      <canvas id="aasha-chapter-sim-canvas" width="480" height="170" style="width:100%;height:170px;background:#020617;border:1px solid #2ee6c5;border-radius:8px;margin:8px 0;"></canvas>
+      <div style="margin:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <label for="aasha-sim-param" style="font-size:12.5px;">Sim Parameter: <strong id="aasha-sim-param-val">50</strong></label>
+        <input id="aasha-sim-param" type="range" min="10" max="100" value="50" style="flex:1;min-width:120px;" />
+        <button id="aasha-action-btn" class="aasha-btn" type="button">Step Sim</button>
+        <button id="aasha-transition-btn" class="aasha-btn" type="button">Next Scene (Cleanup GPU)</button>
+        <span id="aasha-score-readout" style="font-weight:700;color:#34d399;margin-left:4px;">Score: 0 | XP: 0</span>
+      </div>
+      <canvas id="aasha-finger-scratchpad" width="480" height="140" style="width:100%;height:140px;background:#020617;border:1px solid #334155;border-radius:8px;touch-action:none;"></canvas>
+      <button id="aasha-scratchpad-clear" class="aasha-btn" type="button" style="margin-top:6px;">Clear Scratchpad</button>
+      <div id="aasha-qa-container" style="margin-top:10px;"></div>
+      <div id="aasha-qa-feedback" style="margin-top:6px;font-size:12.5px;color:#fbbf24;"></div>
+    </div>
+  </div>
+</section>
+
+
+<script>
+const AASHA_VAULT_MANIFEST = {"schema_version": "aasha.asset.vault.v1", "asset_count": 5, "total_raw_bytes": 7264, "assets": [{"asset_id": "draco_decoder.wasm", "mime_type": "application/wasm", "b64": "AGFzbQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "raw_bytes": 1032, "sha256": "7c46316ec10c390351af6381559709a740060a3f8f3b5a2d53170600b848b127"}, {"asset_id": "draco_wasm_wrapper.js", "mime_type": "application/javascript", "b64": "c2VsZi5EcmFjb0RlY29kZXJNb2R1bGU9ZnVuY3Rpb24oKXtyZXR1cm57fTt9Ow==", "raw_bytes": 46, "sha256": "7040e550169fbc15c54e8daf60e87e0f986c6b53dbcc59970f30ff0f9598f1a5"}, {"asset_id": "scene_backdrop.webp", "mime_type": "image/webp", "b64": "UklGRgAAAABXRUJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==", "raw_bytes": 4108, "sha256": "303c10c61b593800d652764d6a78baf954791c80706120d1ce7ba9ce665f1cf2"}, {"asset_id": "chapter_narration.opus", "mime_type": "audio/ogg", "b64": "T2dnUwACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "raw_bytes": 2054, "sha256": "b74137fcc3a56aaf32925169d8ebf928cdf45729c769f334fcdc31591987cca2"}, {"asset_id": "lottie_feedback.json", "mime_type": "application/json", "b64": "eyJ2IjogIjUuOS4wIiwgImZyIjogMzB9", "raw_bytes": 24, "sha256": "b5f020607653dcf573a8449afa301efb3ef61f2a8b4bc55eadc61c649f4f6857"}]};
+const AASHA_BLOB_REGISTRY = new Map();
+const AASHA_ACTIVE_BITMAPS = [];
+const AASHA_ACTIVE_MESHES = [];
+function hydrateAashaAssetVault() {
+  for (const item of AASHA_VAULT_MANIFEST.assets) {
+    if (AASHA_BLOB_REGISTRY.has(item.asset_id)) continue;
+    const bin = typeof atob === 'function' ? atob(item.b64) : '';
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blobUrl = URL.createObjectURL(new Blob([bytes], { type: item.mime_type }));
+    AASHA_BLOB_REGISTRY.set(item.asset_id, blobUrl);
+  }
+  return AASHA_BLOB_REGISTRY;
+}
+function verifyWebGL2Context(canvas) {
+  if (!canvas || typeof canvas.getContext !== 'function') return null;
+  return canvas.getContext('webgl2', { antialias: true, powerPreference: 'low-power' });
+}
+function cleanupAashaSceneResources() {
+  for (const mesh of AASHA_ACTIVE_MESHES) {
+    if (mesh && mesh.geometry && typeof mesh.geometry.dispose === 'function') mesh.geometry.dispose();
+    if (mesh && mesh.material && typeof mesh.material.dispose === 'function') mesh.material.dispose();
+  }
+  AASHA_ACTIVE_MESHES.length = 0;
+  for (const bmp of AASHA_ACTIVE_BITMAPS) {
+    if (bmp && typeof bmp.close === 'function') bmp.close();
+    else if (typeof ImageBitmap !== 'undefined' && typeof ImageBitmap.close === 'function') ImageBitmap.close();
+  }
+  AASHA_ACTIVE_BITMAPS.length = 0;
+  for (const url of AASHA_BLOB_REGISTRY.values()) {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+  }
+  AASHA_BLOB_REGISTRY.clear();
+}
+
+/*AASHA_QA_START*/
+(function() {
+  const QA_STATE = { score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0, lang: "en", simParam: 50, lastAction: null };
+  const QA_BANK = [{"id": "G06-Q1", "en": "Which fraction is strictly equivalent to 2/3?", "hi": "निम्नलिखित में से कौन-सी भिन्न 2/3 के तुल्य (equivalent) है?", "options_en": ["4/9", "6/9", "3/2"], "options_hi": ["4/9", "6/9", "3/2"], "correct_index": 1, "hints_en": ["An equivalent fraction scales both numerator and denominator by the same factor.", "Watch the Fraction Bar Lab: shaded length stays identical when both parts scale together.", "3/2 is the reciprocal (> 1), and 4/9 multiplies top by 2 but bottom by 3.", "Multiply both 2 and 3 by 3 to check."], "hints_hi": ["तुल्य भिन्न में अंश और हर दोनों को एक ही संख्या से गुणा किया जाता है।", "भिन्न बार लैब देखें: जब अंश और हर समान गुणक से बढ़ते हैं तो छायांकित भाग समान रहता है।", "3/2 व्युत्क्रम है, और 4/9 में अंश 2 से तथा हर 3 से गुणा हुआ है।", "2 और 3 दोनों को 3 से गुणा करके जाँचें।"], "m_en": ["You multiplied the numerator by 2 but the denominator by 3—use the same multiplier for both.", "", "Swapping numerator and denominator gives the reciprocal, not an equivalent fraction."], "m_hi": ["यहाँ अंश को 2 से और हर को 3 से गुणा किया गया है—दोनों में समान गुणक रखें।", "", "अंश और हर को पलटने से व्युत्क्रम बनता है, तुल्य भिन्न नहीं।"], "hint_en": "An equivalent fraction scales both numerator and denominator by the same factor.", "hint_hi": "तुल्य भिन्न में अंश और हर दोनों को एक ही संख्या से गुणा किया जाता है।"}, {"id": "G06-Q2", "en": "What is the sum of unlike fractions 2/3 + 3/4?", "hi": "असमान भिन्नों 2/3 + 3/4 का योग क्या है?", "options_en": ["5/7", "17/12", "6/12"], "options_hi": ["5/7", "17/12", "6/12"], "correct_index": 1, "hints_en": ["Unlike denominators must be converted to a common denominator first.", "Find LCM(3, 4) = 12 and visualize 12 equal grid parts on the scratchpad.", "Adding numerators and denominators directly (5/7) is a common trap; 6/12 only multiplies numerators.", "Rewrite 2/3 = 8/12 and 3/4 = 9/12, then add the numerators."], "hints_hi": ["असमान हरों को जोड़ने से पहले समान हर में बदलना आवश्यक है।", "3 और 4 का ल.स.प. (LCM) = 12 निकालें।", "अंश-अंश और हर-हर सीधे जोड़ना (5/7) गलत है।", "2/3 = 8/12 और 3/4 = 9/12 लिखकर अंश जोड़ें।"], "m_en": ["Never add numerators and denominators directly when denominators differ.", "", "Remember to scale each numerator by the same factor used for its denominator."], "m_hi": ["असमान हर होने पर अंश और हर को सीधे नहीं जोड़ते।", "", "हर को 12 बनाने के लिए जिस संख्या से गुणा किया, अंश को भी उसी से गुणा करें।"], "hint_en": "Unlike denominators must be converted to a common denominator first.", "hint_hi": "असमान हरों को जोड़ने से पहले समान हर में बदलना आवश्यक है।"}, {"id": "G06-Q3", "en": "Simplify 48/60 to its lowest form.", "hi": "48/60 को इसके सरलतम रूप में लिखें।", "options_en": ["4/5", "8/12", "24/30"], "options_hi": ["4/5", "8/12", "24/30"], "correct_index": 0, "hints_en": ["Lowest form means numerator and denominator share no common factor > 1.", "Check if 8/12 or 24/30 can still be divided further.", "24 and 30 are both even; 8 and 12 are both divisible by 4.", "Divide both 48 and 60 by HCF(48, 60) = 12."], "hints_hi": ["सरलतम रूप में अंश और हर का म.स.प. (HCF) 1 होता है।", "जाँचें कि क्या 8/12 या 24/30 को और काटा जा सकता है।", "24 और 30 दोनों सम हैं; 8 और 12 दोनों 4 से विभाज्य हैं।", "48 और 60 दोनों को उनके HCF = 12 से भाग दें।"], "m_en": ["", "This fraction is not yet in lowest form because both numbers still share a common factor.", "Dividing by 2 reduces the fraction, but further simplification is still possible."], "m_hi": ["", "यह अभी सरलतम रूप में नहीं है क्योंकि दोनों संख्याओं में उभयनिष्ठ गुणनखंड बाकी है।", "2 से भाग देने के बाद भी इसे और सरल किया जा सकता है।"], "hint_en": "Lowest form means numerator and denominator share no common factor > 1.", "hint_hi": "सरलतम रूप में अंश और हर का म.स.प. (HCF) 1 होता है।"}];
+  window.__AASHA_QA_HARNESS__ = {
+    getState() { return Object.assign({}, QA_STATE, { qaCount: QA_BANK.length, tier: "TIER_1_OSS_REPO", engine: "JSXGraph" }); },
+    toggleLanguage() {
+      QA_STATE.lang = QA_STATE.lang === "en" ? "hi" : "en";
+      return this.getState();
+    },
+    answerQuestion(qIndex, optionIndex) {
+      const q = QA_BANK[qIndex];
+      if (!q) return this.getState();
+      if (Number(optionIndex) === Number(q.correct_index)) {
+        QA_STATE.score += 10;
+        QA_STATE.xp += 25;
+        QA_STATE.streak += 1;
+      } else {
+        QA_STATE.streak = 0;
+      }
+      return this.getState();
+    },
+    step(action) {
+      QA_STATE.ticks += 1;
+      QA_STATE.lastAction = action ? action.tool : "skip";
+      if (action && action.tool === "sequence" && action.params && Array.isArray(action.params.steps)) {
+        QA_STATE.score += Math.min(200, action.params.steps.length);
+        QA_STATE.xp += 10;
+      } else if (action && (action.tool === "click" || action.tool === "drag" || action.tool === "press_key")) {
+        QA_STATE.score += 1;
+        QA_STATE.xp += 5;
+      }
+      return this.getState();
+    },
+    transitionScene() {
+      if (typeof cleanupAashaSceneResources === "function") cleanupAashaSceneResources();
+      QA_STATE.sceneTransitions += 1;
+      return this.getState();
+    }
+  };
+})();
+/*AASHA_QA_END*/
+if (typeof document !== "undefined") {
+  hydrateAashaAssetVault();
+  const simCanvas = document.querySelector("#stage canvas") || document.getElementById("aasha-finger-scratchpad");
+  verifyWebGL2Context(simCanvas);
+  const scoreEl = document.getElementById("aasha-score-readout");
+  const paramSlider = document.getElementById("aasha-sim-param");
+  const paramVal = document.getElementById("aasha-sim-param-val");
+  const qaContainer = document.getElementById("aasha-qa-container");
+  const qaFeedback = document.getElementById("aasha-qa-feedback");
+  const qaBank = [{"id": "G06-Q1", "en": "Which fraction is strictly equivalent to 2/3?", "hi": "निम्नलिखित में से कौन-सी भिन्न 2/3 के तुल्य (equivalent) है?", "options_en": ["4/9", "6/9", "3/2"], "options_hi": ["4/9", "6/9", "3/2"], "correct_index": 1, "hints_en": ["An equivalent fraction scales both numerator and denominator by the same factor.", "Watch the Fraction Bar Lab: shaded length stays identical when both parts scale together.", "3/2 is the reciprocal (> 1), and 4/9 multiplies top by 2 but bottom by 3.", "Multiply both 2 and 3 by 3 to check."], "hints_hi": ["तुल्य भिन्न में अंश और हर दोनों को एक ही संख्या से गुणा किया जाता है।", "भिन्न बार लैब देखें: जब अंश और हर समान गुणक से बढ़ते हैं तो छायांकित भाग समान रहता है।", "3/2 व्युत्क्रम है, और 4/9 में अंश 2 से तथा हर 3 से गुणा हुआ है।", "2 और 3 दोनों को 3 से गुणा करके जाँचें।"], "m_en": ["You multiplied the numerator by 2 but the denominator by 3—use the same multiplier for both.", "", "Swapping numerator and denominator gives the reciprocal, not an equivalent fraction."], "m_hi": ["यहाँ अंश को 2 से और हर को 3 से गुणा किया गया है—दोनों में समान गुणक रखें।", "", "अंश और हर को पलटने से व्युत्क्रम बनता है, तुल्य भिन्न नहीं।"], "hint_en": "An equivalent fraction scales both numerator and denominator by the same factor.", "hint_hi": "तुल्य भिन्न में अंश और हर दोनों को एक ही संख्या से गुणा किया जाता है।"}, {"id": "G06-Q2", "en": "What is the sum of unlike fractions 2/3 + 3/4?", "hi": "असमान भिन्नों 2/3 + 3/4 का योग क्या है?", "options_en": ["5/7", "17/12", "6/12"], "options_hi": ["5/7", "17/12", "6/12"], "correct_index": 1, "hints_en": ["Unlike denominators must be converted to a common denominator first.", "Find LCM(3, 4) = 12 and visualize 12 equal grid parts on the scratchpad.", "Adding numerators and denominators directly (5/7) is a common trap; 6/12 only multiplies numerators.", "Rewrite 2/3 = 8/12 and 3/4 = 9/12, then add the numerators."], "hints_hi": ["असमान हरों को जोड़ने से पहले समान हर में बदलना आवश्यक है।", "3 और 4 का ल.स.प. (LCM) = 12 निकालें।", "अंश-अंश और हर-हर सीधे जोड़ना (5/7) गलत है।", "2/3 = 8/12 और 3/4 = 9/12 लिखकर अंश जोड़ें।"], "m_en": ["Never add numerators and denominators directly when denominators differ.", "", "Remember to scale each numerator by the same factor used for its denominator."], "m_hi": ["असमान हर होने पर अंश और हर को सीधे नहीं जोड़ते।", "", "हर को 12 बनाने के लिए जिस संख्या से गुणा किया, अंश को भी उसी से गुणा करें।"], "hint_en": "Unlike denominators must be converted to a common denominator first.", "hint_hi": "असमान हरों को जोड़ने से पहले समान हर में बदलना आवश्यक है।"}, {"id": "G06-Q3", "en": "Simplify 48/60 to its lowest form.", "hi": "48/60 को इसके सरलतम रूप में लिखें।", "options_en": ["4/5", "8/12", "24/30"], "options_hi": ["4/5", "8/12", "24/30"], "correct_index": 0, "hints_en": ["Lowest form means numerator and denominator share no common factor > 1.", "Check if 8/12 or 24/30 can still be divided further.", "24 and 30 are both even; 8 and 12 are both divisible by 4.", "Divide both 48 and 60 by HCF(48, 60) = 12."], "hints_hi": ["सरलतम रूप में अंश और हर का म.स.प. (HCF) 1 होता है।", "जाँचें कि क्या 8/12 या 24/30 को और काटा जा सकता है।", "24 और 30 दोनों सम हैं; 8 और 12 दोनों 4 से विभाज्य हैं।", "48 और 60 दोनों को उनके HCF = 12 से भाग दें।"], "m_en": ["", "This fraction is not yet in lowest form because both numbers still share a common factor.", "Dividing by 2 reduces the fraction, but further simplification is still possible."], "m_hi": ["", "यह अभी सरलतम रूप में नहीं है क्योंकि दोनों संख्याओं में उभयनिष्ठ गुणनखंड बाकी है।", "2 से भाग देने के बाद भी इसे और सरल किया जा सकता है।"], "hint_en": "Lowest form means numerator and denominator share no common factor > 1.", "hint_hi": "सरलतम रूप में अंश और हर का म.स.प. (HCF) 1 होता है।"}];
+  const chapterId = "NCERT-G06-MATH-FRACTIONS";
+  const hintTiers = {};
+  function drawChapterSim(paramVal) {
+    const simC = document.getElementById("aasha-chapter-sim-canvas");
+    if (!simC || !simC.getContext) return;
+    const sctx = simC.getContext("2d");
+    const W = simC.width, H = simC.height;
+    sctx.clearRect(0, 0, W, H);
+    sctx.fillStyle = "#020617";
+    sctx.fillRect(0, 0, W, H);
+    sctx.font = "13px system-ui, sans-serif";
+    if (chapterId.includes("FRACTIONS")) {
+      const den = Math.max(2, Math.round(paramVal / 10));
+      const num = Math.max(1, Math.min(den - 1, Math.round(den * 0.6)));
+      const bw = 380, bh = 36, x0 = 50, y0 = 52;
+      for (let i = 0; i < den; i++) {
+        sctx.fillStyle = i < num ? "#2ee6c5" : "#1e293b";
+        sctx.fillRect(x0 + i * (bw / den), y0, bw / den - 2, bh);
+      }
+      sctx.fillStyle = "#eaf4ff";
+      sctx.fillText("Fraction Bar: " + num + "/" + den + " = " + (num * 2) + "/" + (den * 2) + " (" + Math.round((num / den) * 100) + "%)", 50, 32);
+      sctx.fillStyle = "#fbbf24";
+      sctx.fillText("Equivalent scaling keeps shaded ratio invariant", 50, 118);
+    } else if (chapterId.includes("COMPARING-QUANTITIES")) {
+      const rate = Math.max(4, Math.round(paramVal / 4));
+      const P = 8000;
+      const A = Math.round(P * Math.pow(1 + rate / 200, 2));
+      sctx.strokeStyle = "#34d399"; sctx.lineWidth = 3; sctx.beginPath();
+      for (let n = 0; n <= 5; n++) {
+        const px = 50 + n * 76;
+        const py = 140 - Math.min(100, (Math.pow(1 + rate / 100, n) - 1) * 60);
+        if (n === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+      }
+      sctx.stroke();
+      sctx.fillStyle = "#eaf4ff";
+      sctx.fillText("P = ₹8000 | Rate R = " + rate + "% p.a. (half-yearly n=2)", 24, 26);
+      sctx.fillStyle = "#fbbf24";
+      sctx.fillText("Amount A = ₹" + A + " | CI = ₹" + (A - P), 24, 48);
+    } else if (chapterId.includes("BONDING")) {
+      const modes = [
+        { name: "CO2 (sp, Linear)", angle: 180, lp: 0 },
+        { name: "BF3 (sp2, Trigonal Planar)", angle: 120, lp: 0 },
+        { name: "CH4 (sp3, Tetrahedral)", angle: 109.5, lp: 0 },
+        { name: "NH3 (sp3, Pyramidal)", angle: 107, lp: 1 },
+        { name: "H2O (sp3, Bent)", angle: 104.5, lp: 2 }
+      ];
+      const m = modes[Math.min(modes.length - 1, Math.floor((paramVal - 10) / 19))];
+      const rad = (m.angle * Math.PI) / 180;
+      const cx = 240, cy = 85, L = 62;
+      const x1 = cx - Math.sin(rad / 2) * L, y1 = cy + Math.cos(rad / 2) * L;
+      const x2 = cx + Math.sin(rad / 2) * L, y2 = cy + Math.cos(rad / 2) * L;
+      sctx.strokeStyle = "#eaf4ff"; sctx.lineWidth = 3;
+      sctx.beginPath(); sctx.moveTo(cx, cy); sctx.lineTo(x1, y1); sctx.moveTo(cx, cy); sctx.lineTo(x2, y2); sctx.stroke();
+      sctx.fillStyle = "#ef4444"; sctx.beginPath(); sctx.arc(cx, cy, 14, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = "#38bdf8"; sctx.beginPath(); sctx.arc(x1, y1, 10, 0, Math.PI * 2); sctx.fill();
+      sctx.beginPath(); sctx.arc(x2, y2, 10, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = "#fbbf24";
+      sctx.fillText("VSEPR: " + m.name + " | Angle: " + m.angle + "° | Lone pairs: " + m.lp, 24, 24);
+    } else if (chapterId.includes("ELECTROSTATICS")) {
+      const q = (paramVal / 10).toFixed(1);
+      const cx = 240, cy = 88;
+      sctx.strokeStyle = "#38bdf8"; sctx.lineWidth = 2;
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        sctx.beginPath(); sctx.moveTo(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18);
+        sctx.lineTo(cx + Math.cos(a) * (40 + paramVal * 0.4), cy + Math.sin(a) * (40 + paramVal * 0.4));
+        sctx.stroke();
+      }
+      sctx.fillStyle = "#fbbf24"; sctx.beginPath(); sctx.arc(cx, cy, 14, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = "#eaf4ff";
+      sctx.fillText("Gaussian Flux Φ = q/ε0 | q_enc = +" + q + " µC | E_shell_in = 0", 24, 24);
+    } else {
+      sctx.fillStyle = "#2ee6c5";
+      sctx.fillRect(40, 70, paramVal * 3.8, 32);
+      sctx.fillStyle = "#eaf4ff";
+      sctx.fillText(chapterId + " Live Model Response: " + paramVal + "%", 40, 48);
+    }
+  }
+  drawChapterSim(50);
+  function renderQa() {
+    const st = window.__AASHA_QA_HARNESS__.getState();
+    const lang = st.lang;
+    if (scoreEl) scoreEl.textContent = "Score: " + st.score + " | XP: " + st.xp;
+    if (!qaContainer) return;
+    qaContainer.innerHTML = "";
+    qaBank.forEach((q, qi) => {
+      const wrap = document.createElement("div");
+      wrap.style.marginBottom = "10px";
+      wrap.style.padding = "8px";
+      wrap.style.borderRadius = "8px";
+      wrap.style.border = "1px solid #1e293b";
+      const prompt = document.createElement("p");
+      prompt.style.margin = "0 0 6px 0";
+      prompt.style.fontSize = "13px";
+      prompt.style.fontWeight = "600";
+      prompt.textContent = (qi + 1) + ". " + (lang === "hi" ? q.hi : q.en);
+      wrap.appendChild(prompt);
+      const opts = lang === "hi" ? (q.options_hi || []) : (q.options_en || []);
+      opts.forEach((optText, oi) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "aasha-btn";
+        btn.style.cssText = "display:block;width:100%;text-align:left;margin-top:6px;padding:10px 12px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;cursor:pointer;min-height:44px;";
+        btn.textContent = optText;
+        btn.addEventListener("click", () => {
+          const updated = window.__AASHA_QA_HARNESS__.answerQuestion(qi, oi);
+          if (scoreEl) scoreEl.textContent = "Score: " + updated.score + " | XP: " + updated.xp;
+          const mArr = lang === "hi" ? (q.m_hi || []) : (q.m_en || []);
+          const hArr = lang === "hi" ? (q.hints_hi || [q.hint_hi]) : (q.hints_en || [q.hint_en]);
+          const tier = hintTiers[qi] || 0;
+          if (qaFeedback) {
+            if (oi === q.correct_index) {
+              qaFeedback.style.color = "#4ade80";
+              qaFeedback.textContent = lang === "hi" ? "सही उत्तर! +25 XP" : "Correct! +25 XP";
+            } else {
+              qaFeedback.style.color = "#fbbf24";
+              const msg = mArr[oi] || hArr[tier] || "";
+              qaFeedback.textContent = (lang === "hi" ? "सुझाव (H" : "Misconception Check (H") + (tier + 1) + "): " + msg;
+            }
+          }
+        });
+        wrap.appendChild(btn);
+      });
+      const hintBtn = document.createElement("button");
+      hintBtn.type = "button";
+      hintBtn.className = "aasha-btn";
+      hintBtn.style.cssText = "margin-top:6px;padding:10px 12px;border-radius:8px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;cursor:pointer;min-height:44px;font-size:12px;";
+      hintBtn.textContent = lang === "hi" ? "अगला संकेत (H1→H4)" : "Hint (H1→H4)";
+      hintBtn.addEventListener("click", () => {
+        const hArr = lang === "hi" ? (q.hints_hi || [q.hint_hi]) : (q.hints_en || [q.hint_en]);
+        const tier = hintTiers[qi] || 0;
+        if (qaFeedback) {
+          qaFeedback.style.color = "#38bdf8";
+          qaFeedback.textContent = "H" + (tier + 1) + ": " + (hArr[tier] || "");
+        }
+        hintTiers[qi] = (tier + 1) % hArr.length;
+      });
+      wrap.appendChild(hintBtn);
+      qaContainer.appendChild(wrap);
+    });
+  }
+  renderQa();
+  const langBtn = document.getElementById("aasha-lang-toggle");
+  if (langBtn) langBtn.addEventListener("click", () => { window.__AASHA_QA_HARNESS__.toggleLanguage(); renderQa(); });
+  if (paramSlider) paramSlider.addEventListener("input", () => { if (paramVal) paramVal.textContent = paramSlider.value; drawChapterSim(Number(paramSlider.value)); window.__AASHA_QA_HARNESS__.step({ tool: "drag", params: { value: Number(paramSlider.value) } }); renderQa(); });
+  const actBtn = document.getElementById("aasha-action-btn");
+  if (actBtn) actBtn.addEventListener("click", () => { const nextVal = Math.min(100, (Number(paramSlider ? paramSlider.value : 50) + 10)); if (paramSlider) paramSlider.value = String(nextVal); if (paramVal) paramVal.textContent = String(nextVal); drawChapterSim(nextVal); window.__AASHA_QA_HARNESS__.step({ tool: "click", params: { x: 100, y: 100 } }); renderQa(); });
+  const trBtn = document.getElementById("aasha-transition-btn");
+  if (trBtn) trBtn.addEventListener("click", () => { window.__AASHA_QA_HARNESS__.transitionScene(); });
+  const pad = document.getElementById("aasha-finger-scratchpad");
+  const ctx = pad && pad.getContext ? pad.getContext("2d") : null;
+  let drawing = false;
+  if (pad && ctx) {
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    pad.addEventListener("pointerdown", (e) => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+    pad.addEventListener("pointermove", (e) => { if (!drawing) return; ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); });
+    pad.addEventListener("pointerup", () => { drawing = false; });
+    const clr = document.getElementById("aasha-scratchpad-clear");
+    if (clr) clr.addEventListener("click", () => { ctx.clearRect(0, 0, pad.width, pad.height); });
+  }
+}
+</script>
+</body></html>

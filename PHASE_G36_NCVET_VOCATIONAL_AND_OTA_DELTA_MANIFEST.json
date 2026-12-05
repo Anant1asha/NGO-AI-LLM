@@ -1,7 +1,7 @@
 {
   "phase": "G36",
   "title": "NCVET/PSSCIVE Vocational Job-Role Simulators & Offline OTA Delta-Packager",
-  "generated_at_utc": "2026-11-16T12:10:39.241462+00:00",
+  "generated_at_utc": "2026-12-05T18:59:36.516211+00:00",
   "roles_compiled": 3,
   "all_certified": true,
   "compiled_roles": [
@@ -13,9 +13,9 @@
       "swarm_state": "CERTIFIED_CHECKPOINT",
       "qa_passed": 28,
       "qa_total": 28,
-      "size_bytes": 97818,
+      "size_bytes": 101957,
       "under_20mib": true,
-      "sha256": "a4c04a6dbcf8e9863d0a11dcdc96e16680d37556a0babb981aa8a07d7f5d9aba"
+      "sha256": "73dab73f1ca1f557fea4132097cb2c75232f709e6f7c2b74202c156004040127"
     },
     {
       "role_id": "NCVET-PSSCIVE-L4-AGRI-SOLAR-DRIP-TECHNICIAN",
@@ -25,9 +25,9 @@
       "swarm_state": "CERTIFIED_CHECKPOINT",
       "qa_passed": 28,
       "qa_total": 28,
-      "size_bytes": 97702,
+      "size_bytes": 101841,
       "under_20mib": true,
-      "sha256": "0c86e4edbf76e99ba6db44d5814fff4217e67db8504879bad13975f94c558595"
+      "sha256": "7c533fc91c958be4ed18f7c2a91707a36541c6ea10c4cfcee86f4d64cfbfe370"
     },
     {
       "role_id": "NCVET-PSSCIVE-L4-FOOD-SOLAR-DEHYDRATOR-OPERATOR",
@@ -37,17 +37,17 @@
       "swarm_state": "CERTIFIED_CHECKPOINT",
       "qa_passed": 28,
       "qa_total": 28,
-      "size_bytes": 97675,
+      "size_bytes": 101814,
       "under_20mib": true,
-      "sha256": "faaf3c9351053d81bf2fbca6e25f2bfceae68ff11e4d7cb42195b20f0f4e1951"
+      "sha256": "60cf5f99e0bb007d536492527a9bcbbb795838446d343cb626f73ca90049755d"
     }
   ],
   "ota_delta_pack": {
-    "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/ota_delta_pack_g35_to_g36.json.gz",
-    "raw_bytes": 1778,
-    "gzip_bytes": 695,
+    "rel_path": "Aasha-AI\\aasha-pipeline-with-master-json\\output\\g36_ncvet_psscive_pack\\ota_delta_pack_g35_to_g36.json.gz",
+    "raw_bytes": 1781,
+    "gzip_bytes": 697,
     "under_20mib": true,
-    "sha256": "4473422a30e70e27c59cd05390d5b3c3b29d774e5f8a7342136ce088701c1030"
+    "sha256": "a9a47089bcd77a3d198cab0cb5336499d1101b75d1f4ff38c3a60cb4048ec406"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G37_PLAYWRIGHT_HEADLESS_COLAB_GATE_AND_RELEASE_CANDIDATE_TAGGING: Execute Colab-side bundle push (scripts/apply_bundle_and_push.sh), live Playwright DOM smoke gate, and December 31 2026 MVP Release Candidate Certification."
 }

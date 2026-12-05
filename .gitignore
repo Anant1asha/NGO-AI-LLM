@@ -24,3 +24,29 @@ Aasha-AI/server/aasha_local.db
 *.db-journal
 *.db-wal
 *.db-shm
+
+# OS & Google Drive Sync Artifacts
+desktop.ini
+Thumbs.db
+.DS_Store
+*.gdoc
+*.gsheet
+*.gslides
+*.bak
+
+# Secrets & Environment Files (Absolute Zero-Secret Policy)
+.env
+.env.*
+!.env.example
+
+# Serena Local Cache & Logs
+.serena/cache/
+.serena/logs/
+.serena/project.local.yml
+
+# Graphify Cache & Generated Artifacts (keep tracked graph.json)
+graphify-out/*
+!graphify-out/graph.json
+
+# Scratch / Nested Clones
+scratch/

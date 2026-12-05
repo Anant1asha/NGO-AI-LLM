@@ -1,10 +1,10 @@
 {
   "phase": "G31",
   "title": "Expanded LLE Harvest (LPG+Cricket+Repo), Reusable Mechanics, Open-Source Registry & Compounding Local DB",
-  "generated_at_utc": "2026-11-16T12:10:34.997003+00:00",
+  "generated_at_utc": "2026-12-05T18:59:21.517400+00:00",
   "lle_harvest": {
     "expanded_config_rel_path": "Aasha-AI/aasha-pipeline-with-master-json/config/defaults_expanded_v2.json",
-    "wm_count": 1129,
+    "wm_count": 1176,
     "conn_count": 85,
     "sources_scanned": [
       {
@@ -13,30 +13,20 @@
         "conn": 46
       },
       {
-        "source": "Chapter3_LPG_Learning.html",
-        "wm": 2,
-        "conn": 18
-      },
-      {
-        "source": "Class8_Science_Cricket.html",
-        "wm": 2,
-        "conn": 18
-      },
-      {
         "source": "Polynomials_Class10_Gamified_v5.html",
         "wm": 361,
         "conn": 46
       }
     ],
-    "sha256": "7fb499b544849a461e558a946ca7f854b618a098903f528e4b4a0804a8744361"
+    "sha256": "c497118a974b9d5824a73aed3796fb1ca7f0aede7a692533ad25a4c6528a4746"
   },
   "compounding_db": {
     "db_path": "aasha_operational.db",
-    "wm_rows_stored": 1129,
+    "wm_rows_stored": 1176,
     "conn_rows_stored": 85,
     "reusable_mechanics_stored": 5,
     "open_source_foundations_stored": 7,
-    "build_cache_records": 146
+    "build_cache_records": 154
   },
   "open_source_foundations_count": 7,
   "reusable_mechanics_count": 5,
@@ -44,21 +34,21 @@
     "swarm_final_state": "CERTIFIED_CHECKPOINT",
     "transitions": [
       {
-        "timestamp_utc": "2026-11-16T12:10:34.779309+00:00",
+        "timestamp_utc": "2026-12-05T18:59:20.416569+00:00",
         "from": "HYDROGEN_ORCHESTRATE",
         "to": "ARGON_EXECUTE",
         "reason": "Contract validated; dispatching Argon specialist",
         "task_id": "G31-ENRICHED-SYNTHESIS"
       },
       {
-        "timestamp_utc": "2026-11-16T12:10:34.797112+00:00",
+        "timestamp_utc": "2026-12-05T18:59:20.633171+00:00",
         "from": "ARGON_EXECUTE",
         "to": "HYDROGEN_INDEPENDENT_QA",
         "reason": "Argon finished; switching to Hydrogen independent QA",
         "task_id": "G31-ENRICHED-SYNTHESIS"
       },
       {
-        "timestamp_utc": "2026-11-16T12:10:34.996709+00:00",
+        "timestamp_utc": "2026-12-05T18:59:21.272439+00:00",
         "from": "HYDROGEN_INDEPENDENT_QA",
         "to": "CERTIFIED_CHECKPOINT",
         "reason": "Independent QA passed",
@@ -68,8 +58,8 @@
     "qa_checks_passed": 28,
     "qa_checks_total": 28,
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Enriched_G31_Cricket_Arena_LLE_Hub_v5.html",
-    "size_bytes": 107212,
+    "size_bytes": 111062,
     "under_20mib_ceiling": true,
-    "sha256": "044259a1166251d29040bbe65bd36e3898b5cf3f292513c9750d725abdf2aab3"
+    "sha256": "47b2a137ed8f8821d828b3e80115a8c8914c64e2590318da60d274c7b67ca472"
   }
 }
