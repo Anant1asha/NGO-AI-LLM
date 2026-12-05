@@ -11,6 +11,7 @@
     "lint:superbrain:py": "python scripts/lint_superbrain_parity.py",
     "lint:secrets": "node scripts/lint_staged_secrets.mjs",
     "lint:workflows": "node scripts/lint_workflows.mjs",
+    "lint:agents": "node scripts/lint_agents.mjs",
     "memory:sync": "npx tsx scripts/aasha_memory_engine.ts",
     "memory:prime": "npx tsx scripts/jagiye_maakiran.ts",
     "graphify:build": "graphify build",

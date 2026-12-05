@@ -11,6 +11,9 @@ one by name.
 | [`regression-guard`](regression-guard.md) | Fixing a bug / regression | yes | sonnet |
 | [`scope-sentinel`](scope-sentinel.md) | Reviewing a diff before commit | no (read-only) | inherit |
 | [`gate-keeper`](gate-keeper.md) | Checking the preflight gate before a push | no | sonnet |
+| [`plan-critic`](plan-critic.md) | Reviewing a plan or design before execution | no (read-only) | opus |
+| [`reality-checker`](reality-checker.md) | Verifying claims with real runtime/test proof | no (read-only) | sonnet |
+| [`security-auditor`](security-auditor.md) | Auditing diffs for secrets, sinks, and GPL cleanroom | no (read-only) | sonnet |
 
 ## Why these three
 They map to the three disciplines that can't be a one-shot hook:

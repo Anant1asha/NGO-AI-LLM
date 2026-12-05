@@ -5,14 +5,52 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
-const pythonExe = path.join(projectRoot, 'packages', 'hachi', '.venv', 'Scripts', 'python.exe');
+const venvPythonExe = path.join(projectRoot, 'packages', 'hachi', '.venv', 'Scripts', 'python.exe');
+const pythonExe = fs.existsSync(venvPythonExe) ? venvPythonExe : 'python';
 const hachiSrc = path.join(projectRoot, 'packages', 'hachi', 'src');
+const rolesDir = path.join(hachiSrc, 'hachi', 'default_skills', 'roles');
+
+/**
+ * Parse ::meta block from a .og file without Python dependencies
+ * @param {string} filePath
+ * @returns {{ role: string, title: string, domain: string, tools: string[], file: string }}
+ */
+function parseOgRoleMeta(filePath) {
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const lines = content.split(/\r?\n/);
+  const meta = { title: path.basename(filePath, '.og'), domain: '', tools: [] };
+  let inMeta = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line === '::meta') {
+      inMeta = true;
+      continue;
+    }
+    if (inMeta && line.startsWith('::')) break;
+    if (!inMeta || !line || line.startsWith('#')) continue;
+    const sep = line.indexOf(':');
+    if (sep === -1) continue;
+    const key = line.slice(0, sep).trim();
+    const val = line.slice(sep + 1).trim();
+    if (key === 'title') meta.title = val;
+    else if (key === 'domain') meta.domain = val;
+    else if (key === 'tools') meta.tools = val.split('|').map((t) => t.trim()).filter(Boolean);
+  }
+  return {
+    role: path.basename(filePath, '.og'),
+    title: meta.title,
+    domain: meta.domain,
+    tools: meta.tools,
+    file: filePath,
+  };
+}
 
 /**
  * Executes a Hachi command via python in packages/hachi/.venv
@@ -32,7 +70,7 @@ export function runHachiPython(pyArgs) {
 
   return {
     stdout: result.stdout || '',
-    stderr: result.stderr || '',
+    stderr: result.stderr || (result.error ? result.error.message : ''),
     status: result.status ?? 1,
   };
 }
@@ -109,6 +147,11 @@ print(hachi_list_roles())
   try {
     return JSON.parse(res.stdout);
   } catch {
+    if (fs.existsSync(rolesDir)) {
+      const files = fs.readdirSync(rolesDir).filter((f) => f.endsWith('.og')).sort();
+      const roles = files.map((f) => parseOgRoleMeta(path.join(rolesDir, f)));
+      return { roles_count: roles.length, source: 'node-fallback', roles };
+    }
     return { status: 'error', output: res.stdout, error: res.stderr };
   }
 }
