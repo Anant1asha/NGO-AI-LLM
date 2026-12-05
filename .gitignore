@@ -11,10 +11,10 @@ node_modules/
 venv/
 env/
 .pytest_cache/
-dist/
-build/
-work/
-state/
+/dist/
+/build/
+/work/
+/state/
 external_sources/
 New_repo_web/
 AASHA_OpenSource_Codebase_Cache/
@@ -27,12 +27,20 @@ Aasha-AI/server/aasha_local.db
 
 # OS & Google Drive Sync Artifacts
 desktop.ini
+Desktop.ini
 Thumbs.db
+ehthumbs.db
 .DS_Store
+* (*)*
+* (1)*
+* (2)*
 *.gdoc
 *.gsheet
 *.gslides
+*.gdraw
+*.gtable
 *.bak
+*.zip
 
 # Secrets & Environment Files (Absolute Zero-Secret Policy)
 .env

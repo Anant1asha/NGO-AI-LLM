@@ -5,6 +5,8 @@
   "description": "AASHA Learning & Impact Ecosystem — Unified Root Orchestrator",
   "scripts": {
     "audit:identity": "node scripts/audit_identity.mjs",
+    "safe:commit": "node scripts/safe_commit_and_push.mjs",
+    "safe:push": "node scripts/safe_commit_and_push.mjs --push",
     "lint:superbrain": "node scripts/lint_superbrain_parity.mjs",
     "lint:superbrain:py": "python scripts/lint_superbrain_parity.py",
     "lint:secrets": "node scripts/lint_staged_secrets.mjs",
@@ -24,6 +26,9 @@
     "harvest:vendor": "node scripts/harvest_engine.mjs --vendor",
     "n8n:check": "node scripts/n8n_headless_client.mjs --check",
     "test:browser": "node scripts/verify_prestack_assets_browser.mjs",
+    "test:git:staging": "node tests/test_git_output_staging.mjs",
+    "hachi": "node scripts/hachi_bridge.mjs",
+    "hachi:mcp": "powershell -Command \"packages\\hachi\\.venv\\Scripts\\python.exe -m hachi.mcp_server\"",
 
     "start": "node scripts/aasha_root_orchestrator.js",
     "orchestrator": "node scripts/aasha_root_orchestrator.js",

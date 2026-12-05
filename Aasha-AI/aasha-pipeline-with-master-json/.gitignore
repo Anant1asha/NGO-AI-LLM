@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project artifacts
+jobs/*
+.llm_cache/*
+work/*
+!jobs/.gitkeep
+!.llm_cache/.gitkeep
+
+# Output artifacts: ignore ad-hoc pipeline test outputs, but track official release packs
+output/*
+!output/g*/
+!output/.gitkeep
+
+# Secrets
+.env
+.env.local
+
+# Node
+node_modules/
+npm-debug.log*
