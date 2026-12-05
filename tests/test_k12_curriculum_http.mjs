@@ -1,6 +1,7 @@
 import {
   K12_GRADE_BANDS,
   buildHitlReviewPayload,
+  computeK12ReadinessStats,
   filterK12ChaptersByBand,
   loadHitlReviewsIntoPwa,
   loadK12CurriculumIntoPwa,
@@ -177,6 +178,30 @@ try {
   assert.ok(offlineQueueHtml.includes('class="hitl-approve-btn"'));
   assert.ok(offlineQueueHtml.includes('class="hitl-revision-btn"'));
   assert.ok(offlineQueueHtml.includes('class="hitl-notes-input"'));
+
+  // Verify computeK12ReadinessStats (24 total chapters, G11-G12 === 6, HITL count accuracy)
+  assert.equal(typeof computeK12ReadinessStats, "function", "computeK12ReadinessStats must be exported from app.js");
+  const readinessStats = computeK12ReadinessStats(hitlQueueRes.chapters, hitlQueueRes.reviews);
+  const readinessTotal = readinessStats.totalChapters ?? readinessStats.total_chapters;
+  assert.equal(readinessTotal, 24, "Expected computeK12ReadinessStats total chapters === 24");
+  const readinessBands = readinessStats.gradeBands ?? readinessStats.grade_bands;
+  assert.equal(readinessBands?.["G11-G12"], 6, "Expected computeK12ReadinessStats G11-G12 === 6");
+  const readinessHitl = readinessStats.hitlCounts ?? readinessStats.hitl_counts ?? readinessStats;
+  assert.equal(readinessHitl.approved ?? readinessHitl.approvedCount, 1, "Expected computeK12ReadinessStats approved === 1");
+  assert.equal(readinessHitl.needs_revision ?? readinessHitl.needsRevision ?? readinessHitl.needsRevisionCount, 0, "Expected computeK12ReadinessStats needs_revision === 0");
+  assert.equal(readinessHitl.pending ?? readinessHitl.pendingCount, 23, "Expected computeK12ReadinessStats pending === 23");
+
+  // Verify #k12-readiness-summary-strip in both loadHitlReviewsIntoPwa and renderHitlReviewQueuePanel
+  for (const [label, html] of [
+    ["loadHitlReviewsIntoPwa", hitlQueueRes.html],
+    ["renderHitlReviewQueuePanel", offlineQueueHtml]
+  ]) {
+    assert.ok(html.includes('id="k12-readiness-summary-strip"'), `Expected #k12-readiness-summary-strip in ${label}`);
+    assert.ok(html.includes('data-total-chapters="24"'), `Expected data-total-chapters="24" in ${label}`);
+    for (const band of ["G1-G5", "G6-G8", "G9-G10", "G11-G12"]) {
+      assert.ok(html.includes(band), `Expected grade band ${band} in ${label} #k12-readiness-summary-strip`);
+    }
+  }
 
   // Verify outbox badge count with queued reviews + zero external URLs when apiBase is empty
   const queuedSyncState = {
@@ -389,6 +414,7 @@ try {
     }
   }
   assert.ok(PRECACHE_ASSETS.includes("/api/hitl-arena/reviews"), "sw.js PRECACHE_ASSETS missing /api/hitl-arena/reviews");
+  assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/stats"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/stats");
   for (const route of expectedRoutes) {
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }

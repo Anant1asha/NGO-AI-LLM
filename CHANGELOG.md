@@ -988,3 +988,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Updated `FALLBACK_K12_CURRICULUM_CHAPTERS` in `src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py` and `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` to 24 chapters.
 - Added `GET /api/k12-curriculum/stats` in `Aasha-AI/server/server.js` returning grade-band counts (`G1-G5`, `G6-G8`, `G9-G10`, `G11-G12`), `perseus_ready_count`, and live SQLite `hitl_counts` (`approved`, `needs_revision`, `pending`).
 - Extended `tests/test_k12_curriculum_http.mjs`; verified Merkle `edf12f75b089f8fa4588be73a1fef8a86ee7cccd1797563b1813679d13539459` and `aasha_continuous_loop.mjs --once --16-stage`.
+
+## [2026-12-05] PWA K-12 Readiness Summary Strip & /api/k12-curriculum/stats SW Pre-Cache
+- Added `computeK12ReadinessStats` and `#k12-readiness-summary-strip` in `Aasha-AI/aasha-student-pwa/src/app.js` wired to `GET /api/k12-curriculum/stats` with offline fallback.
+- Pre-cached `/api/k12-curriculum/stats` in `Aasha-AI/aasha-student-pwa/sw.js` & `sw_cache_manifest.json` (Merkle root `69fc7a6a91e3490f441583e55b2281cb44b84e18154e90593c9af9f42bd082a9`).
+- Extended `tests/test_k12_curriculum_http.mjs` and verified all Python, HTTP, Merkle, Visual Contract, and 16-stage loop suites.

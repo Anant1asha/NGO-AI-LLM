@@ -10154,11 +10154,81 @@ function escapeHitlHtml(val = "") {
     .replace(/'/g, "&#39;");
 }
 
-export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null) {
+export function computeK12ReadinessStats(chapters = [], reviews = []) {
+  const chapterList = Array.isArray(chapters) ? chapters : [];
+  const reviewList = Array.isArray(reviews) ? reviews : [];
+
+  const reviewMap = new Map();
+  for (const r of reviewList) {
+    const rcid = String(r?.chapterId || r?.chapter_id || "").trim().toUpperCase();
+    if (rcid) reviewMap.set(rcid, r);
+  }
+
+  const grade_bands = {
+    "G1-G5": 0,
+    "G6-G8": 0,
+    "G9-G10": 0,
+    "G11-G12": 0,
+  };
+  let perseus_ready_count = 0;
+  const hitl_counts = {
+    approved: 0,
+    needs_revision: 0,
+    pending: 0,
+  };
+
+  for (const ch of chapterList) {
+    const grade = Number(ch?.grade || 0);
+    if (grade >= 1 && grade <= 5) grade_bands["G1-G5"] += 1;
+    else if (grade >= 6 && grade <= 8) grade_bands["G6-G8"] += 1;
+    else if (grade >= 9 && grade <= 10) grade_bands["G9-G10"] += 1;
+    else if (grade >= 11 && grade <= 12) grade_bands["G11-G12"] += 1;
+
+    const hasPerseus =
+      Boolean(ch?.perseus) ||
+      String(ch?.engine || "").toLowerCase().includes("perseus") ||
+      grade >= 6;
+    if (hasPerseus) perseus_ready_count += 1;
+
+    const cid = String(ch?.chapter_id || ch?.chapterId || "").trim();
+    const rev = reviewMap.get(cid.toUpperCase());
+    const rawStatus = String(rev?.decision || ch?.hitlStatus || ch?.hitl_status || "PENDING").trim().toUpperCase();
+    if (rawStatus === "APPROVED") hitl_counts.approved += 1;
+    else if (rawStatus === "NEEDS_REVISION") hitl_counts.needs_revision += 1;
+    else hitl_counts.pending += 1;
+  }
+
+  return {
+    status: "ok",
+    total_chapters: chapterList.length,
+    grade_bands,
+    perseus_ready_count,
+    hitl_counts,
+  };
+}
+
+export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null, stats = null) {
   const outboxCount = Array.isArray(syncState?.hitlReviewOutbox) ? syncState.hitlReviewOutbox.length : 0;
   const chapterList = Array.isArray(chapters) ? chapters : [];
   const reviewList = Array.isArray(reviews) ? reviews : [];
   const base = String(apiBase || "").trim();
+
+  const computedStats = computeK12ReadinessStats(chapterList, reviewList);
+  const resolvedStats = stats && typeof stats === "object" ? {
+    total_chapters: Number.isFinite(Number(stats.total_chapters)) ? Number(stats.total_chapters) : computedStats.total_chapters,
+    grade_bands: {
+      "G1-G5": Number.isFinite(Number(stats.grade_bands?.["G1-G5"])) ? Number(stats.grade_bands["G1-G5"]) : computedStats.grade_bands["G1-G5"],
+      "G6-G8": Number.isFinite(Number(stats.grade_bands?.["G6-G8"])) ? Number(stats.grade_bands["G6-G8"]) : computedStats.grade_bands["G6-G8"],
+      "G9-G10": Number.isFinite(Number(stats.grade_bands?.["G9-G10"])) ? Number(stats.grade_bands["G9-G10"]) : computedStats.grade_bands["G9-G10"],
+      "G11-G12": Number.isFinite(Number(stats.grade_bands?.["G11-G12"])) ? Number(stats.grade_bands["G11-G12"]) : computedStats.grade_bands["G11-G12"],
+    },
+    perseus_ready_count: Number.isFinite(Number(stats.perseus_ready_count)) ? Number(stats.perseus_ready_count) : computedStats.perseus_ready_count,
+    hitl_counts: {
+      approved: Number.isFinite(Number(stats.hitl_counts?.approved)) ? Number(stats.hitl_counts.approved) : computedStats.hitl_counts.approved,
+      needs_revision: Number.isFinite(Number(stats.hitl_counts?.needs_revision)) ? Number(stats.hitl_counts.needs_revision) : computedStats.hitl_counts.needs_revision,
+      pending: Number.isFinite(Number(stats.hitl_counts?.pending)) ? Number(stats.hitl_counts.pending) : computedStats.hitl_counts.pending,
+    },
+  } : computedStats;
 
   const reviewMap = new Map();
   for (const r of reviewList) {
@@ -10233,6 +10303,15 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
           <button type="button" id="hitl-export-pack-btn" data-action="hitl-export-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed HITL Pack</button>
         </div>
       </header>
+      <div id="k12-readiness-summary-strip" data-total-chapters="${resolvedStats.total_chapters}" data-perseus-ready="${resolvedStats.perseus_ready_count}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;margin-bottom:12px;font-size:0.8rem;color:#1e293b;">
+        <span style="font-weight:700;">K-12 Chapters: ${resolvedStats.total_chapters}</span>
+        <span>G1-G5: ${resolvedStats.grade_bands["G1-G5"]}</span>
+        <span>G6-G8: ${resolvedStats.grade_bands["G6-G8"]}</span>
+        <span>G9-G10: ${resolvedStats.grade_bands["G9-G10"]}</span>
+        <span>G11-G12: ${resolvedStats.grade_bands["G11-G12"]}</span>
+        <span style="font-weight:700;color:#0f766e;">Perseus Ready: ${resolvedStats.perseus_ready_count}</span>
+        <span>HITL Ready: ${resolvedStats.hitl_counts.approved} Approved / ${resolvedStats.hitl_counts.needs_revision} Revision / ${resolvedStats.hitl_counts.pending} Pending</span>
+      </div>
       <div class="hitl-pack-import-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
         <textarea id="hitl-import-pack-input" rows="2" placeholder="Paste signed HITL review pack JSON..." aria-label="Signed HITL review pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
         <button type="button" id="hitl-import-pack-btn" data-action="hitl-import-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed HITL Pack</button>
@@ -10245,33 +10324,55 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
 export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase = "") {
   const base = String(apiBase || "").trim();
   try {
-    const [currRes, revRes] = await Promise.all([
+    const [currRes, revRes, statsRes] = await Promise.all([
       fetchFn(`${base}/api/k12-curriculum`),
-      fetchFn(`${base}/api/hitl-arena/reviews`)
+      fetchFn(`${base}/api/hitl-arena/reviews`),
+      Promise.resolve()
+        .then(() => fetchFn(`${base}/api/k12-curriculum/stats`))
+        .catch(() => null)
     ]);
     if (!currRes || !currRes.ok || !revRes || !revRes.ok) {
+      const fallbackStats = computeK12ReadinessStats([], []);
       return {
         ok: false,
         chapters: [],
         reviews: [],
-        html: renderHitlReviewQueuePanel([], [], base)
+        stats: fallbackStats,
+        html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats)
       };
     }
     const [currData, revData] = await Promise.all([currRes.json(), revRes.json()]);
     const chapters = Array.isArray(currData?.chapters) ? currData.chapters : [];
     const reviews = Array.isArray(revData?.reviews) ? revData.reviews : [];
+    let stats = null;
+    if (statsRes && statsRes.ok && typeof statsRes.json === "function") {
+      try {
+        const statsData = await statsRes.json();
+        if (statsData && typeof statsData === "object" && statsData.grade_bands) {
+          stats = statsData;
+        }
+      } catch {
+        stats = null;
+      }
+    }
+    if (!stats) {
+      stats = computeK12ReadinessStats(chapters, reviews);
+    }
     return {
       ok: true,
       chapters,
       reviews,
-      html: renderHitlReviewQueuePanel(chapters, reviews, base)
+      stats,
+      html: renderHitlReviewQueuePanel(chapters, reviews, base, null, stats)
     };
   } catch {
+    const fallbackStats = computeK12ReadinessStats([], []);
     return {
       ok: false,
       chapters: [],
       reviews: [],
-      html: renderHitlReviewQueuePanel([], [], base)
+      stats: fallbackStats,
+      html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats)
     };
   }
 }
