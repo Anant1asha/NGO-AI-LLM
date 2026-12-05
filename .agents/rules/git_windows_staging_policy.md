@@ -78,3 +78,11 @@ globs: "**/*"
   - Secrets: `.env`, `.env.*`, `!.env.example`
   - Tool caches: `.serena/cache/`, `.serena/logs/`, `.serena/project.local.yml`, `graphify-out/*` (with `!graphify-out/graph.json` if tracked)
 - Verify after `.gitignore` edits that `(git status --porcelain -uall | ForEach-Object { $_.Substring(3) }) -join ' '` is `< 25,000` chars and `git add --dry-run` succeeds.
+
+## 11. Safe Diverged-Branch Sync & Conflict-Marker Guard
+- **Before `git pull` / `git merge` / `git push` on Windows**:
+  - Purge `.git` `desktop.ini` artifacts, then fetch and inspect divergence (`git rev-list --left-right --count HEAD...FETCH_HEAD`).
+  - For heavily diverged branches (e.g., many commits ahead and behind), prefer a single merge (`git merge FETCH_HEAD --no-edit`) over rebasing dozens of commits.
+- **Conflict Resolution & Pre-Commit Verification**:
+  - Do NOT rely on `--pathspec-from-file=-` with `git checkout --ours`; resolve unmerged files individually (`git checkout --ours -- "<file>"; git add -- "<file>"`) and confirm `(git diff --name-only --diff-filter=U).Count -eq 0`.
+  - Before committing or pushing, scan for any leftover conflict markers (`git grep -n "^<<<<<<< " -- . ':!*.html' ':!*.db' ':!*.gz'`) and syntax-check modified JS/JSON files (`node --check` / `JSON.parse`).
