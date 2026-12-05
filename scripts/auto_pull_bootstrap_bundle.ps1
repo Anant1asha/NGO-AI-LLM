@@ -99,16 +99,21 @@ if (($currentBranch -ne $TargetBranch) -and (Test-Path "Aasha-AI")) {
     }
 }
 
-# 5. Fetch and checkout
-git fetch $bundleFile "+refs/heads/$TargetBranch`:refs/heads/$TargetBranch" 2>$null | Out-Null
+# 5. Fetch into remote tracking ref (safe even when target branch is checked out) and fast-forward/checkout
+$remoteRef = "refs/remotes/bundle/aios-v2-bootstrap"
+git fetch $bundleFile "+refs/heads/$TargetBranch`:$remoteRef" 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
     Write-Log "ERROR: git fetch failed from $bundleFile"
     exit 1
 }
 
-git checkout $TargetBranch 2>$null | Out-Null
+if ($currentBranch -ne $TargetBranch) {
+    git checkout -B $TargetBranch $remoteRef 2>$null | Out-Null
+} else {
+    git merge --ff-only $remoteRef 2>$null | Out-Null
+}
 if ($LASTEXITCODE -ne 0) {
-    Write-Log "ERROR: git checkout $TargetBranch failed"
+    Write-Log "ERROR: git checkout/merge $TargetBranch failed"
     exit 1
 }
 
