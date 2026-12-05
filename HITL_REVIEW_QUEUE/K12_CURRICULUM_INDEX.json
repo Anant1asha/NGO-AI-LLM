@@ -1,6 +1,6 @@
 {
   "schema_version": "aasha.k12.curriculum.index.v1",
-  "total_chapters": 20,
+  "total_chapters": 24,
   "all_passed": true,
   "grades_covered": [
     1,
@@ -236,6 +236,50 @@
       "bytes": 1103697,
       "ok": true,
       "hitl_bundle": "NCERT-G12-CS-ALGORITHMS_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G08-GEO-RESOURCES",
+      "subject": "geography",
+      "grade": 8,
+      "topic": "Resources and Sustainable Conservation",
+      "tier": "TIER_2_PHET_HTML5",
+      "engine": "PhET-HTML5-Wrapped",
+      "bytes": 1103941,
+      "ok": true,
+      "hitl_bundle": "NCERT-G08-GEO-RESOURCES_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G09-ECON-PALAMPUR",
+      "subject": "economics",
+      "grade": 9,
+      "topic": "The Story of Village Palampur and Factors of Production",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1105950,
+      "ok": true,
+      "hitl_bundle": "NCERT-G09-ECON-PALAMPUR_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G10-CHEM-ACIDS-BASES",
+      "subject": "chemistry",
+      "grade": 10,
+      "topic": "Acids, Bases, Salts and the pH Scale",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1103226,
+      "ok": true,
+      "hitl_bundle": "NCERT-G10-CHEM-ACIDS-BASES_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G10-BIO-HEREDITY",
+      "subject": "biology",
+      "grade": 10,
+      "topic": "Heredity and Mendelian Genetics",
+      "tier": "TIER_3_THREEJS_DRACO",
+      "engine": "Three.js + Draco-GLB + WebAudio",
+      "bytes": 1104426,
+      "ok": true,
+      "hitl_bundle": "NCERT-G10-BIO-HEREDITY_Arena.html"
     }
   ]
 }

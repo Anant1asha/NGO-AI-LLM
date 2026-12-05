@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-04T23:33:03Z
+- **Updated**: 2026-12-05T07:12:31Z
 - **Branch**: `aios/v2-bootstrap`
-- **Signed HITL Pack UI & Client Guard**: `sync.js` (`importHitlReviewPackToServer`), `app.js` (`#hitl-export-pack-btn`, `#hitl-import-pack-btn`, `#hitl-import-pack-input`, `wireHitlReviewQueueHandlers`).
-- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `d992aa18667ce358717825eb4a7bec907b5eef1b15537256dc1787faf7dca3fc` (54 assets).
+- **K-12 Curriculum**: 24/24 NCERT chapters (`G01`–`G12`, including Geography, Economics, Chemistry Acids-Bases, Biology Heredity) compiled in `HITL_REVIEW_QUEUE/` (`~1.10 MB` each, `<= 20 MiB`, `0` external URLs).
+- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `7e6a5bd118c7b1e255cb704821d6d7ce096ca11d7ee4e6ef816589f784ec0c13` (54 assets, 24 `/hitl-arena/<chapterId>` routes).

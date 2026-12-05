@@ -104,8 +104,8 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
         index_path = self.repo_root / "HITL_REVIEW_QUEUE" / "K12_CURRICULUM_INDEX.json"
         index_data = json.loads(index_path.read_text(encoding="utf-8"))
         chapters = index_data["chapters"]
-        self.assertEqual(len(chapters), 20)
-        self.assertEqual(summary["k12_hitl_review_queue"]["total_chapters"], 20)
+        self.assertEqual(len(chapters), 24)
+        self.assertEqual(summary["k12_hitl_review_queue"]["total_chapters"], 24)
         for ch in chapters:
             cid = ch["chapter_id"]
             self.assertIn(f'data-chapter-id="{cid}"', html_text)

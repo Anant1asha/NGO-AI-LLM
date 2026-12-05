@@ -1,6 +1,6 @@
 """
 K-12 Batch Curriculum Compiler (Class 1 to Class 12)
-Builds and gate-verifies all 20 NCERT/NEP 2020 offline HTML5 bundles across Class 1 to Class 12
+Builds and gate-verifies all 24 NCERT/NEP 2020 offline HTML5 bundles across Class 1 to Class 12
 into HITL_REVIEW_QUEUE/ and writes K12_CURRICULUM_INDEX.json.
 """
 from __future__ import annotations
@@ -37,6 +37,10 @@ DEFAULT_K12_CHAPTER_SPECS: List[Tuple[str, str, int, str]] = [
     ("NCERT-G11-MATH-TRIGONOMETRY", "math", 11, "Trigonometric Functions and Unit Circle"),
     ("NCERT-G12-MATH-CALCULUS", "math", 12, "Derivatives and Integrals"),
     ("NCERT-G12-CS-ALGORITHMS", "computer_science", 12, "Searching, Sorting and Complexity"),
+    ("NCERT-G08-GEO-RESOURCES", "geography", 8, "Resources and Sustainable Conservation"),
+    ("NCERT-G09-ECON-PALAMPUR", "economics", 9, "The Story of Village Palampur and Factors of Production"),
+    ("NCERT-G10-CHEM-ACIDS-BASES", "chemistry", 10, "Acids, Bases, Salts and the pH Scale"),
+    ("NCERT-G10-BIO-HEREDITY", "biology", 10, "Heredity and Mendelian Genetics"),
 ]
 
 

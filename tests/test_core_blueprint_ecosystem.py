@@ -103,7 +103,7 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
 
     def test_k12_batch_curriculum_compiler_all_12_grades(self) -> None:
-        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 20)
+        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 24)
         for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS:
             self.assertIn(cid, CHAPTER_QA_BANK)
             self.assertEqual(len(CHAPTER_QA_BANK[cid][0]["hints_en"]), 4)
@@ -199,6 +199,37 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
                 self.assertEqual(q["m_hi"][q["correct_index"]], "")
                 self.assertTrue(q["numeric_widget"]["enabled"])
                 self.assertIsInstance(q["numeric_widget"]["target"], (int, float))
+
+    def test_grade_8_to_10_middle_secondary_expansion_lle_perseus_and_sim_params(self) -> None:
+        new_chapters = [
+            "NCERT-G08-GEO-RESOURCES",
+            "NCERT-G09-ECON-PALAMPUR",
+            "NCERT-G10-CHEM-ACIDS-BASES",
+            "NCERT-G10-BIO-HEREDITY",
+        ]
+        spec_ids = {cid for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS}
+        for cid in new_chapters:
+            self.assertIn(cid, spec_ids)
+            self.assertIn(cid, NCERT_CHAPTER_BANK)
+            mat = NCERT_CHAPTER_BANK[cid]
+            self.assertGreaterEqual(len(mat.get("lle_vocab", {})), 8)
+            for word, entry in mat["lle_vocab"].items():
+                self.assertEqual(len(entry), 3)
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[0]))
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[1]))
+            self.assertIn("sim_params", mat)
+            self.assertIn("min", mat["sim_params"])
+            self.assertIn("max", mat["sim_params"])
+
+            self.assertIn(cid, CHAPTER_QA_BANK)
+            qa_items = CHAPTER_QA_BANK[cid]
+            self.assertGreaterEqual(len(qa_items), 2)
+            for q in qa_items:
+                self.assertEqual(len(q["hints_en"]), 4)
+                self.assertEqual(len(q["hints_hi"]), 4)
+                self.assertEqual(q["m_en"][q["correct_index"]], "")
+                self.assertEqual(q["m_hi"][q["correct_index"]], "")
+                self.assertTrue(q["numeric_widget"]["enabled"])
 
 if __name__ == "__main__":
     unittest.main()

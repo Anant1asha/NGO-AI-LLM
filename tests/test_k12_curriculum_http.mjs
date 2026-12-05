@@ -28,6 +28,13 @@ const NEW_G11_G12_ROUTES = [
   "/hitl-arena/NCERT-G12-CS-ALGORITHMS"
 ];
 
+const NEW_G08_G10_ROUTES = [
+  "/hitl-arena/NCERT-G08-GEO-RESOURCES",
+  "/hitl-arena/NCERT-G09-ECON-PALAMPUR",
+  "/hitl-arena/NCERT-G10-CHEM-ACIDS-BASES",
+  "/hitl-arena/NCERT-G10-BIO-HEREDITY"
+];
+
 const app = buildServer();
 const base = await app.listen({ port: 0, host: "127.0.0.1" });
 try {
@@ -36,7 +43,7 @@ try {
   assert.equal(idxRes.status, 200);
   const idxJson = await idxRes.json();
   assert.equal(idxJson.status, "ok");
-  assert.equal(idxJson.total_chapters, 20);
+  assert.equal(idxJson.total_chapters, 24);
   assert.equal(idxJson.all_passed, true);
   assert.deepEqual(idxJson.grades_covered, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
@@ -61,7 +68,7 @@ try {
   // 4. Student PWA E2E: loadK12CurriculumIntoPwa -> launch G10 bundle & verify grade-band filter UI
   const pwaRes = await loadK12CurriculumIntoPwa(fetch, base);
   assert.equal(pwaRes.ok, true);
-  assert.equal(pwaRes.chapters.length, 20);
+  assert.equal(pwaRes.chapters.length, 24);
   assert.ok(pwaRes.html.includes('id="k12-arena-launcher-card"'));
   assert.ok(pwaRes.html.includes('/hitl-arena/NCERT-G10-SCI-ELECTRICITY'));
   assert.ok(pwaRes.html.includes('id="k12-chapter-count-badge"'));
@@ -106,7 +113,7 @@ try {
   assert.equal(seniorChapters.every((c) => c.grade >= 11 && c.grade <= 12), true);
 
   const seniorHtml = renderK12ArenaLauncherCard(pwaRes.chapters, "", "G11-G12");
-  assert.ok(seniorHtml.includes("6 / 20 Chapters"));
+  assert.ok(seniorHtml.includes("6 / 24 Chapters"));
   assert.ok(seniorHtml.includes("/hitl-arena/NCERT-G11-PHY-KINEMATICS"));
   assert.ok(seniorHtml.includes("/hitl-arena/NCERT-G12-CS-ALGORITHMS"));
   assert.ok(!seniorHtml.includes("/hitl-arena/NCERT-G01-MATH-COUNT"));
@@ -134,7 +141,7 @@ try {
 
   const hitlQueueRes = await loadHitlReviewsIntoPwa(fetch, base);
   assert.equal(hitlQueueRes.ok, true);
-  assert.equal(hitlQueueRes.chapters.length, 20);
+  assert.equal(hitlQueueRes.chapters.length, 24);
   assert.ok(hitlQueueRes.reviews.some((r) => r.chapterId === "NCERT-G11-PHY-KINEMATICS" && r.decision === "APPROVED"));
   const kinematicsCh = hitlQueueRes.chapters.find((c) => c.chapter_id === "NCERT-G11-PHY-KINEMATICS");
   assert.equal(kinematicsCh.hitlStatus, "APPROVED");
@@ -149,7 +156,7 @@ try {
   assert.ok(!offlineQueueHtml.includes("http://") && !offlineQueueHtml.includes("https://"), "HITL review queue panel must have zero external URLs when apiBase is empty");
   assert.ok(offlineQueueHtml.includes('data-approved-count="1"'), "Expected approvedCount = 1");
   assert.ok(offlineQueueHtml.includes('data-needs-revision-count="0"'), "Expected needsRevisionCount = 0");
-  assert.ok(offlineQueueHtml.includes('data-pending-count="19"'), "Expected pendingCount = 19");
+  assert.ok(offlineQueueHtml.includes('data-pending-count="23"'), "Expected pendingCount = 23");
   assert.ok(offlineQueueHtml.includes('id="hitl-outbox-count-badge"'), "Expected #hitl-outbox-count-badge");
   assert.ok(offlineQueueHtml.includes('data-outbox-count="0"'), "Expected data-outbox-count=\"0\"");
   assert.ok(offlineQueueHtml.includes('id="hitl-sync-queued-btn"'), "Expected #hitl-sync-queued-btn");
@@ -346,8 +353,10 @@ try {
     "/api/k12-curriculum",
     "/api/hitl-arena/reviews",
     ...k12Index.chapters.map((ch) => `/hitl-arena/${ch.chapter_id}`),
-    ...NEW_G11_G12_ROUTES
+    ...NEW_G11_G12_ROUTES,
+    ...NEW_G08_G10_ROUTES
   ];
+  assert.ok(Array.isArray(swManifest.k12_curriculum_routes), "sw_cache_manifest.json missing k12_curriculum_routes array");
   if (Array.isArray(swManifest.k12_curriculum_routes)) {
     assert.ok(swManifest.k12_curriculum_routes.includes("/api/k12-curriculum"));
     assert.ok(swManifest.k12_curriculum_routes.includes("/api/hitl-arena/reviews"), "sw_cache_manifest.json missing /api/hitl-arena/reviews");
@@ -360,7 +369,7 @@ try {
   for (const route of expectedRoutes) {
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }
-  for (const route of NEW_G11_G12_ROUTES) {
+  for (const route of [...NEW_G11_G12_ROUTES, ...NEW_G08_G10_ROUTES]) {
     assert.ok(K12_HITL_ARENA_ROUTES.includes(route), `sw.js K12_HITL_ARENA_ROUTES missing route ${route}`);
   }
 

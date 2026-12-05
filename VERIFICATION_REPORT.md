@@ -494,3 +494,8 @@
 - **Signed HITL Pack UI & Import Guard**: `tests/test_hitl_sync_replay_http.mjs` & `tests/test_k12_curriculum_http.mjs` PASSED (`importHitlReviewPackToServer`, `#hitl-export-pack-btn`, `#hitl-import-pack-btn`, `#hitl-import-pack-input`).
 - **Offline PWA Precache**: `test_phase_fg_offline_pwa_sw_precache.mjs` PASSED (54 assets, Merkle `d992aa18667ce358717825eb4a7bec907b5eef1b15537256dc1787faf7dca3fc`).
 - **Core & 16-Stage Loop**: `test_core_blueprint_ecosystem.py` (7/7), `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (6/6), `test_hitl_review_http.mjs`, and `aasha_continuous_loop.mjs --once --16-stage` PASSED.
+
+### Cycle Verification (2026-12-05T07:12:31Z)
+- **24-Chapter K-12 Bundles**: 24/24 NCERT chapters compiled (`~1.10 MB` each, `<= 20 MiB`, `0` external URLs, `noTemplateLeakage`).
+- **Offline PWA Precache**: `test_phase_fg_offline_pwa_sw_precache.mjs` PASSED (54 assets, Merkle `7e6a5bd118c7b1e255cb704821d6d7ce096ca11d7ee4e6ef816589f784ec0c13`).
+- **Core, HTTP & 16-Stage Loop**: `test_core_blueprint_ecosystem.py` (8/8), `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (6/6), `test_k12_curriculum_http.mjs` (6/6), `test_hitl_review_http.mjs`, `test_hitl_sync_replay_http.mjs`, and `aasha_continuous_loop.mjs --once --16-stage` PASSED.

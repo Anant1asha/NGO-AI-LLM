@@ -82,7 +82,11 @@ export const K12_HITL_ARENA_ROUTES = [
   "/hitl-arena/NCERT-G11-PHY-KINEMATICS",
   "/hitl-arena/NCERT-G11-MATH-TRIGONOMETRY",
   "/hitl-arena/NCERT-G12-MATH-CALCULUS",
-  "/hitl-arena/NCERT-G12-CS-ALGORITHMS"
+  "/hitl-arena/NCERT-G12-CS-ALGORITHMS",
+  "/hitl-arena/NCERT-G08-GEO-RESOURCES",
+  "/hitl-arena/NCERT-G09-ECON-PALAMPUR",
+  "/hitl-arena/NCERT-G10-CHEM-ACIDS-BASES",
+  "/hitl-arena/NCERT-G10-BIO-HEREDITY"
 ];
 
 export const PRECACHE_ASSETS = [
