@@ -6,7 +6,6 @@ const fs = require('node:fs');
 const { fastify } = require('../server.js');
 
 const WORK_ROOT = path.resolve(__dirname, '../../aasha-pipeline-with-master-json/work');
-<<<<<<< HEAD
 const JOBS_ROOT = path.join(WORK_ROOT, 'jobs');
 
 test('Control Plane: GET /api/jobs lists existing jobs', async () => {
@@ -149,20 +148,6 @@ test('Control Plane: job routes reject invalid job IDs', async () => {
 
   const malformed = await fastify.inject({ method: 'GET', url: '/api/jobs/%2F/quarantine' });
   assert.equal(malformed.statusCode, 400);
-=======
-
-test('Control Plane: GET /api/jobs lists existing jobs', async () => {
-  const response = await fastify.inject({
-    method: 'GET',
-    url: '/api/jobs'
-  });
-
-  assert.equal(response.statusCode, 200);
-  const data = JSON.parse(response.body);
-  assert.equal(data.success, true);
-  assert.ok(Array.isArray(data.jobs));
-  assert.ok(data.count >= 1, 'Expected at least one job from work/jobs directory');
->>>>>>> b52c04a4979892cb470a21226c13a45389117b61
 });
 
 test('Control Plane: POST /api/jobs/:id/control validates actions and writes signal', async () => {
@@ -258,7 +243,6 @@ test('Control Plane: GET /api/jobs/:id/quarantine returns packet if present', as
   // Cleanup
   fs.rmSync(testWorkDir, { recursive: true, force: true });
 });
-<<<<<<< HEAD
 
 test('Control Plane: nested work/jobs/<id> supports control and quarantine and excludes jobs container', async () => {
   const nestedJobId = `000_test_nested_job_${Date.now()}`;
@@ -298,5 +282,3 @@ test('Control Plane: nested work/jobs/<id> supports control and quarantine and e
     fs.rmSync(nestedJobDir, { recursive: true, force: true });
   }
 });
-=======
->>>>>>> b52c04a4979892cb470a21226c13a45389117b61
