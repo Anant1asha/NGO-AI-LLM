@@ -27,8 +27,8 @@
     "chapters_count": 10,
     "tln_nodes_count": 40,
     "teas_assessments_count": 40,
-    "compressed_gz_bytes": 7432,
-    "gz_sha256": "c58d50fa6a71ec1dbf4e09ecb0641dc0c99b7d1c2983a014172349b4c7dd5b09"
+    "compressed_gz_bytes": 7484,
+    "gz_sha256": "1f5844d275a1fb1d00f742a029be5d860b88ee9609faa922e22c8291648be654"
   },
   "chapter_certificates": [
     {
@@ -214,5 +214,5 @@
   ],
   "daily_spend_cap_usd": 1.0,
   "next_focus_unit": "G4: Autonomous Cross-Grade Knowledge Graph Distillation, Adaptive Student Mastery Twins & Teacher Co-Pilot Pack",
-  "g3_manifest_sha256": "7dbefa9143e8ab850b8cb3876c9e7ac94c7585439702566d893ffa91d2906190"
+  "g3_manifest_sha256": "7f657337e32e2bf9f42af27f4d2ab4b1a5d353be11fe66105edd9a7269194c8c"
 }
