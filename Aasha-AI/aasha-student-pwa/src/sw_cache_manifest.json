@@ -2,13 +2,13 @@
   "schema_version": "2.1.0",
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
-  "generated_at_utc": "2026-12-05T19:13:23.575693+00:00",
+  "generated_at_utc": "2026-12-05T23:04:33.560358+00:00",
   "total_assets": 54,
   "certified_html5_modules_count": 21,
   "total_precache_bytes": 28809557,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "4e83ff897be8a067f2d5597782c209a54d4a65b2cf23a3116fa6ca7aeaa9dc76",
+  "merkle_root_sha256": "21dfb21afbd71478d726a48acb22b308b047e2fec53150009092124a3e06709a",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -43,7 +43,7 @@
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/TenPack_SQLite_Studio_Facilitator_Bridge_Hub_v5.html",
       "size_bytes": 107011,
-      "sha256": "a8b12901158bdca237b0fbf6c361fa86af3bb4a77d7db5f127cf625e2c0c90fe"
+      "sha256": "30d18bc9ac1c56522d09c64527f5684cc26296f1810b880a6f7357a964e44447"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/V7_System_Wide_Audit_And_Argon_Swarm_Observability_Hub_v5.html",
@@ -248,7 +248,7 @@
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db.gz",
       "size_bytes": 48442,
-      "sha256": "1cce9cfeb58035e0bcf7662d932cdb0af242d62aba2f2b08676a39a5d629824a"
+      "sha256": "121c64e72eed6a8a6f20ba79431f4c9f03e3b61f2c40e9eb8960b480710ab82e"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
@@ -258,7 +258,7 @@
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
       "size_bytes": 48442,
-      "sha256": "1cce9cfeb58035e0bcf7662d932cdb0af242d62aba2f2b08676a39a5d629824a"
+      "sha256": "121c64e72eed6a8a6f20ba79431f4c9f03e3b61f2c40e9eb8960b480710ab82e"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",

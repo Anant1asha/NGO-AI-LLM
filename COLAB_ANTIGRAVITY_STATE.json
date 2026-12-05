@@ -67,5 +67,8 @@
     "plane_2_colab": 1,
     "plane_3_local_ide": 1
   },
-  "git_commit_sha": "f5ba5b2b146ba5160778dace9dfb2d3b98193598"
+  "git_commit_sha": "f5ba5b2b146ba5160778dace9dfb2d3b98193598",
+  "last_updated_utc": "2026-12-05T23:05:42Z",
+  "k12_chapters_count": 24,
+  "sw_merkle_root_sha256": "21dfb21afbd71478d726a48acb22b308b047e2fec53150009092124a3e06709a"
 }
