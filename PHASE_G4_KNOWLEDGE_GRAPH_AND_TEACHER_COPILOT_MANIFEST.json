@@ -68,6 +68,36 @@
     ],
     "knowledge_graph_sha256": "7f7e02bf14a2734f4f3e9d2b8ccb3c98338e193644835f0e51cdbbe9721c33bd"
   },
+  "k12_hitl_review_queue": {
+    "source_mode": "index_json",
+    "total_chapters": 24,
+    "chapter_ids": [
+      "NCERT-G01-MATH-COUNT",
+      "NCERT-G02-MATH-PATTERNS",
+      "NCERT-G03-MATH-FAIR-SHARE",
+      "NCERT-G04-MATH-FRACTIONS",
+      "NCERT-G05-MATH-AREA-BOUNDARY",
+      "NCERT-G06-MATH-FRACTIONS",
+      "NCERT-G07-SCI-ELECTRIC",
+      "NCERT-G08-MATH-COMPARING-QUANTITIES",
+      "NCERT-G09-BIO-HEART-3D",
+      "NCERT-G10-SCI-ELECTRICITY",
+      "NCERT-G11-CHEM-BONDING",
+      "NCERT-G12-PHY-ELECTROSTATICS",
+      "NCERT-G06-SCI-MAGNETS",
+      "NCERT-G08-SCI-FORCE-PRESSURE",
+      "NCERT-G09-MATH-LINEAR-EQ",
+      "NCERT-G10-MATH-QUADRATICS",
+      "NCERT-G11-PHY-KINEMATICS",
+      "NCERT-G11-MATH-TRIGONOMETRY",
+      "NCERT-G12-MATH-CALCULUS",
+      "NCERT-G12-CS-ALGORITHMS",
+      "NCERT-G08-GEO-RESOURCES",
+      "NCERT-G09-ECON-PALAMPUR",
+      "NCERT-G10-CHEM-ACIDS-BASES",
+      "NCERT-G10-BIO-HEREDITY"
+    ]
+  },
   "student_mastery_twin_diagnoses": [
     {
       "anon_learner_hash": "TWIN-0c166db64cc71a1e",
@@ -102,12 +132,12 @@
   ],
   "teacher_copilot_bundle": {
     "html_rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html",
-    "bundle_size_bytes": 9148,
+    "bundle_size_bytes": 51695,
     "under_20mib_ceiling": true,
     "ten_critical_qa_rules_passed": 10,
-    "html_sha256": "1dda36bb3739b224ff7c751c06cd95af9be42ab8618d254a1847f88baa310ce0"
+    "html_sha256": "751c70722ad1ce7c75a9a06c3164424c9026d22baffb353dcbd00eff9adabfae"
   },
   "daily_spend_cap_usd": 1.0,
   "next_focus_unit": "G5: Autonomous 100-School Multi-District Field Resilience, Solar-Battery Power Governor & Zero-Downtime OTA Bundle Verifier",
-  "g4_manifest_sha256": "4242d1dfb4de9f2355784cac8406e803248a52d4fda2bf224a4eec8f31ae5127"
+  "g4_manifest_sha256": "3ff3fb6b7351b431f4f8062eced51d9b363086e8dba41c2e2560da2be643f84a"
 }
