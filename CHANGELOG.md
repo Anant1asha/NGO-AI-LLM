@@ -993,3 +993,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `computeK12ReadinessStats` and `#k12-readiness-summary-strip` in `Aasha-AI/aasha-student-pwa/src/app.js` wired to `GET /api/k12-curriculum/stats` with offline fallback.
 - Pre-cached `/api/k12-curriculum/stats` in `Aasha-AI/aasha-student-pwa/sw.js` & `sw_cache_manifest.json` (Merkle root `69fc7a6a91e3490f441583e55b2281cb44b84e18154e90593c9af9f42bd082a9`).
 - Extended `tests/test_k12_curriculum_http.mjs` and verified all Python, HTTP, Merkle, Visual Contract, and 16-stage loop suites.
+
+## [2026-12-06] K-12 Ecosystem CI Audit Gate & 24-Chapter Perseus Linter CLI
+- Added `scripts/audit_k12_ecosystem.mjs` and `tests/test_audit_k12_ecosystem.mjs` verifying all 24 HTML5 bundles, Teacher Co-Pilot, and SW manifest/routes in one CI command.
+- Added `lint_all_k12_perseus_questions()` + CLI check in `src/aasha/orchestrator/perseus_widget_engine.py` and `test_perseus_linter_passes_all_24_chapters` in `tests/test_core_blueprint_ecosystem.py`.
+- Verified all Python (9/9 core, 6/6 G4), HTTP, Merkle (`4e83ff897be8a067f2d5597782c209a54d4a65b2cf23a3116fa6ca7aeaa9dc76`), Visual Contract, and 16-stage loop suites.
