@@ -36,11 +36,9 @@ Pass 1: Search (~tens of tokens) ──► Pass 2: Peek (~30 tokens) ──► P
 When an orchestrator task requires multiple tool calls across different domains or noisy trial-and-error operations, delegate to a specialized worker:
 
 ### Available Blueprints (`hachi_list_roles` / `npm run hachi -- roles`):
-- `coder`: Production code synthesis, debugging, bisection testing, zero unnecessary cat/dir calls.
-- `researcher`: Web, Drive, documentation research.
-- `analyst`: Data parsing, CSV, JSON, sheet analysis.
-- `devops`: Infrastructure, git, packaging, deployment.
-- `emailer`: Communication drafting and inbox workflows.
+- **Core Specialists (5):** `coder`, `researcher`, `analyst`, `devops`, `emailer`
+- **Agency & Engineering Specialists (15):** `reality_checker`, `security_engineer`, `frontend_a11y`, `agents_orchestrator`, `mcp_builder`, `backend_architect`, `database_optimizer`, `ai_engineer`, `sre_reliability`, `code_reviewer`, `technical_writer`, `test_automation_engineer`, `ux_researcher`, `product_manager_senior`, `analytics_reporter`
+- **7-Stage PDF-to-HTML5 Pipeline (7):** `01_ingestion_extractor` -> `02_lle_pedagogical_architect` -> `03_teas_experience_designer` -> `04_oss_adapter_specialist` -> `05_offline_html5_builder` -> `06_tea_verification_auditor` -> `07_argon_loop_controller`
 
 ### Delegation Invariants:
 1. **Declare Write Targets**:
@@ -76,7 +74,7 @@ Follow the principle: *"Stop writing rules. Start enforcing them with the comput
 
 | Layer | Name | Mechanism |
 | :--- | :--- | :--- |
-| **Layer 1** | **The Gate** | One command that gates everything: `npm run lint:superbrain && npm run lint:secrets && npm run test:master`. |
+| **Layer 1** | **The Gate** | One command that gates everything: `npm run lint:superbrain && npm run lint:agents && npm run lint:secrets && npm run test:master`. |
 | **Layer 2** | **The Locks** | Pre/post-tool hooks blocking dangerous moves (e.g. unapproved push to main). |
 | **Layer 3** | **The Rails** | Typed signatures and `import-linter` boundary contracts. |
 | **Layer 4** | **The Net** | The Regression Law: every fixed bug must have a failing regression test committed first. |
@@ -104,4 +102,10 @@ npm run hachi -- peek coder:execution-protocol
 
 # Load specific steps and assertions
 npm run hachi -- load coder:execution-protocol
+
+# Validate all .og roles and .claude/agents/*.md personas
+npm run lint:agents
+
+# Stage 6 offline HTML5 bundle verification gate (GATE-01..04)
+node scripts/verify-gate.mjs <output.html> --playwright --spec <stage2.json>
 ```

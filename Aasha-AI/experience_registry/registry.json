@@ -1,6 +1,193 @@
 {
-  "version": "1.0.0",
-  "last_updated": "2026-12-05T18:59:44.253017+00:00",
+  "version": "1.1.0",
+  "last_updated": "2026-12-06T02:55:00+05:30",
+  "discovery_policy": {
+    "always_discover_before_build": true,
+    "grow_on_every_build": true,
+    "never_default_to_existing_only": true,
+    "llm_provider_policy": "openrouter_or_9router_only_no_gemini",
+    "max_bundle_bytes": 20971520
+  },
+  "resource_layers": {
+    "layer_1_sim": {
+      "name": "Science, Math & Vocational Simulation Repositories (Clone & Adapt First)",
+      "growing_catalog": true,
+      "repositories": [
+        {
+          "id": "L1-PHET",
+          "name": "PhET Interactive Simulations",
+          "repo": "https://github.com/phetsims",
+          "license": "GPL-3.0 / MIT",
+          "isolation": "CLEANROOM_EXTRACT_OR_CHIPPER_OFFLINE_HTML",
+          "offline_hook": "chipper standalone *_adapted-from-phet.html via file:// with babel multilingual bundles",
+          "modules": ["neuron", "lasers", "circuit-construction-kit-dc", "projectile-motion", "fractions-intro", "scenery", "dot", "axon", "babel"]
+        },
+        {
+          "id": "L1-H5P",
+          "name": "H5P Interactive Widgets",
+          "repo": "https://github.com/h5p",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["interactive-video", "drag-and-drop", "image-hotspots", "branching-scenario", "course-presentation", "arithmetic-quiz", "flashcards"]
+        },
+        {
+          "id": "L1-CIRCUITJS1",
+          "name": "Paul Falstad CircuitJS1",
+          "repo": "https://github.com/pfalstad/circuitjs1",
+          "license": "GPL-2.0",
+          "isolation": "CLEANROOM_EXTRACT_ONLY",
+          "modules": ["analog-digital-circuits", "ncvet-electronics-presets"]
+        },
+        {
+          "id": "L1-JSXGRAPH",
+          "name": "JSXGraph",
+          "repo": "https://github.com/jsxgraph/jsxgraph",
+          "license": "LGPL / MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["euclidean-geometry", "calculus-graphing"]
+        },
+        {
+          "id": "L1-PERSEUS",
+          "name": "Khan Perseus",
+          "repo": "https://github.com/Khan/perseus",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["number-lines", "fraction-widgets", "step-by-step-math"]
+        }
+      ]
+    },
+    "layer_2_2d_game_physics": {
+      "name": "2D Game Builders & Physics Engines (Lightweight, Single-File Friendly)",
+      "growing_catalog": true,
+      "repositories": [
+        {
+          "id": "L2-GDEVELOP",
+          "name": "GDevelop",
+          "repo": "https://github.com/4ian/GDevelop",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["platformer", "top-down-physics", "drag-and-drop", "pathfinding", "tweening", "cc0-templates"]
+        },
+        {
+          "id": "L2-PHASER",
+          "name": "Phaser",
+          "repo": "https://github.com/phaserjs/phaser",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["arcade-physics", "matter-physics", "particle-emitters", "sprite-atlases", "tilemaps"]
+        },
+        {
+          "id": "L2-PIXIJS",
+          "name": "PixiJS",
+          "repo": "https://github.com/pixijs/pixijs",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["webgl-2d", "canvas2d-fallback", "sprites-shaders"]
+        },
+        {
+          "id": "L2-MATTERJS",
+          "name": "Matter.js",
+          "repo": "https://github.com/liabru/matter-js",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["rigid-body", "springs", "pendulums", "newtons-cradle", "inclined-planes", "pulleys"]
+        },
+        {
+          "id": "L2-PLANCKJS",
+          "name": "Planck.js",
+          "repo": "https://github.com/piqnt/planck.js",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["box2d-mechanics", "constraints"]
+        },
+        {
+          "id": "L2-EXCALIBUR",
+          "name": "Excalibur.js",
+          "repo": "https://github.com/excaliburjs/Excalibur",
+          "license": "BSD-2-Clause",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["ts-2d-engine", "collision-solvers", "camera-scene-management"]
+        }
+      ]
+    },
+    "layer_3_3d_webgl": {
+      "name": "3D WebGL & Visual Scene Engines",
+      "growing_catalog": true,
+      "repositories": [
+        {
+          "id": "L3-THREEJS",
+          "name": "Three.js + Three-stdlib",
+          "repo": "https://github.com/mrdoob/three.js",
+          "extras_repo": "https://github.com/pmndrs/three-stdlib",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["OrbitControls", "GLTFLoader", "DracoLoader", "examples/jsm", "AashaAssetVaultPacker"]
+        },
+        {
+          "id": "L3-PLAYCANVAS",
+          "name": "PlayCanvas Engine",
+          "repo": "https://github.com/playcanvas/engine",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["webgl2-webgpu", "pbr-materials", "spatial-audio", "mobile-webview-opt"]
+        },
+        {
+          "id": "L3-BABYLONJS",
+          "name": "Babylon.js",
+          "repo": "https://github.com/BabylonJS/Babylon.js",
+          "license": "Apache-2.0",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["webgl2-webgpu", "pbr-materials", "rigid-body-physics", "spatial-audio"]
+        }
+      ]
+    },
+    "layer_4_diagram_animation": {
+      "name": "Visual & Interactive Diagram/Animation Makers",
+      "growing_catalog": true,
+      "repositories": [
+        {
+          "id": "L4-LOTTIE",
+          "name": "Lottie-Web",
+          "repo": "https://github.com/airbnb/lottie-web",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["keyframe-vector-animations", "timeline-scrubbed-explainers"]
+        },
+        {
+          "id": "L4-GSAP",
+          "name": "GSAP",
+          "repo": "https://github.com/greensock/GSAP",
+          "license": "Standard No-Charge (verify commercial/bundle terms)",
+          "isolation": "LICENSE_REVIEW_BEFORE_BUNDLE",
+          "modules": ["timeline-scrubbing", "step-by-step-explainers"]
+        },
+        {
+          "id": "L4-EXCALIDRAW",
+          "name": "Excalidraw",
+          "repo": "https://github.com/excalidraw/excalidraw",
+          "license": "MIT",
+          "isolation": "PERMISSIVE_WRAP",
+          "modules": ["infinite-canvas-whiteboard", "shape-diagram-libraries"]
+        },
+        {
+          "id": "L4-TLDRAW",
+          "name": "tldraw",
+          "repo": "https://github.com/tldraw/tldraw",
+          "license": "tldraw License (verify before commercial/bundle)",
+          "isolation": "LICENSE_REVIEW_BEFORE_BUNDLE",
+          "modules": ["infinite-canvas-whiteboard", "concept-mapping"]
+        },
+        {
+          "id": "L4-KENNEY",
+          "name": "Kenney.nl Open Game Assets",
+          "repo": "https://kenney.nl/assets",
+          "license": "CC0",
+          "isolation": "LOCAL_ASSET_VAULT_CC0",
+          "modules": ["2d-sprites", "ui-buttons", "isometric-tiles", "3d-glb-models", "sound-effects"]
+        }
+      ]
+    }
+  },
   "foundations": [
     {
       "id": "F01",
