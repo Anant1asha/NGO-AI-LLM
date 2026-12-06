@@ -9,6 +9,7 @@ import {
   renderK12ArenaLauncherCard,
   wireHitlReviewQueueHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
+import { enqueueK12TeasTelemetry } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -532,7 +533,114 @@ try {
     perseus_accuracy_pct: 80
   });
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (7/7)");
+  // 8. Readiness strip TEAS telemetry attributes, outbox badge, and #k12-sync-teas-btn flush
+  const teasSyncState = { k12TeasOutbox: [] };
+  enqueueK12TeasTelemetry(teasSyncState, {
+    chapterId: "NCERT-G06-MATH-FRACTIONS",
+    studentId: "student-kabir",
+    scorePct: 100,
+    perseusCorrect: 4,
+    perseusTotal: 4,
+    hintsUsed: 0,
+    elapsedSec: 25
+  });
+  enqueueK12TeasTelemetry(teasSyncState, {
+    chapterId: "NCERT-G10-SCI-ELECTRICITY",
+    studentId: "student-meera",
+    scorePct: 60,
+    perseusCorrect: 2,
+    perseusTotal: 6,
+    hintsUsed: 1,
+    elapsedSec: 50
+  });
+  assert.equal(teasSyncState.k12TeasOutbox.length, 2);
+
+  const teasPanelHtml = renderHitlReviewQueuePanel(
+    hitlQueueRes.chapters,
+    hitlQueueRes.reviews,
+    "",
+    teasSyncState,
+    teasStats
+  );
+  assert.ok(!teasPanelHtml.includes("http://") && !teasPanelHtml.includes("https://"), "TEAS readiness strip must have zero external URLs when apiBase is empty");
+  assert.ok(teasPanelHtml.includes('id="k12-readiness-summary-strip"'), "Expected #k12-readiness-summary-strip");
+  assert.ok(teasPanelHtml.includes('data-teas-events="3"'), 'Expected data-teas-events="3"');
+  assert.ok(teasPanelHtml.includes('data-teas-avg-score="80"'), 'Expected data-teas-avg-score="80"');
+  assert.ok(teasPanelHtml.includes('data-teas-perseus-acc="80"'), 'Expected data-teas-perseus-acc="80"');
+  assert.ok(teasPanelHtml.includes('id="k12-teas-outbox-badge"'), "Expected #k12-teas-outbox-badge");
+  assert.ok(teasPanelHtml.includes('data-teas-outbox-count="2"'), 'Expected data-teas-outbox-count="2"');
+  assert.ok(teasPanelHtml.includes('id="k12-sync-teas-btn"'), "Expected #k12-sync-teas-btn");
+  assert.ok(teasPanelHtml.includes("Sync Telemetry Outbox"), "Expected Sync Telemetry Outbox button label");
+
+  const reloadedWithTeas = await loadHitlReviewsIntoPwa(fetch, base);
+  assert.equal(reloadedWithTeas.ok, true);
+  assert.ok(reloadedWithTeas.html.includes('data-teas-events="3"'));
+  assert.ok(reloadedWithTeas.html.includes('data-teas-avg-score="80"'));
+  assert.ok(reloadedWithTeas.html.includes('data-teas-perseus-acc="80"'));
+  assert.ok(reloadedWithTeas.html.includes('id="k12-teas-outbox-badge"'));
+  assert.ok(reloadedWithTeas.html.includes('data-teas-outbox-count="0"'));
+  assert.ok(reloadedWithTeas.html.includes('id="k12-sync-teas-btn"'));
+  assert.ok(reloadedWithTeas.html.includes("Sync Telemetry Outbox"));
+
+  let teasSyncClickHandler = null;
+  let teasSyncCallback = null;
+  const teasOutboxBadgeEl = {
+    attrs: { "data-teas-outbox-count": "2" },
+    textContent: "TEAS Outbox: 2",
+    setAttribute(k, v) {
+      this.attrs[k] = String(v);
+    },
+    getAttribute(k) {
+      return this.attrs[k] ?? null;
+    }
+  };
+  const syncTeasBtn = {
+    id: "k12-sync-teas-btn",
+    classList: { contains: () => false },
+    getAttribute: (attr) => (attr === "id" ? "k12-sync-teas-btn" : null),
+    addEventListener: (ev, fn) => {
+      if (ev === "click") teasSyncClickHandler = fn;
+    }
+  };
+  const teasSyncMockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: (sel) => {
+      if (sel === "#k12-sync-teas-btn") return syncTeasBtn;
+      if (sel === "#k12-teas-outbox-badge") return teasOutboxBadgeEl;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel && sel.includes("k12-sync-teas-btn") ? [syncTeasBtn] : [])
+  };
+  const teasSyncWired = wireHitlReviewQueueHandlers(
+    teasSyncMockRoot,
+    base,
+    fetch,
+    (res) => {
+      teasSyncCallback = res;
+    },
+    teasSyncState
+  );
+  assert.equal(teasSyncWired, true);
+  assert.equal(typeof teasSyncClickHandler, "function", "#k12-sync-teas-btn click handler must be wired");
+  await teasSyncClickHandler();
+  assert.ok(teasSyncCallback, "Expected onUpdated callback after clicking #k12-sync-teas-btn");
+  assert.equal(teasSyncCallback.action, "sync-teas-telemetry");
+  assert.equal(teasSyncCallback.ok, true);
+  assert.equal(teasSyncCallback.synced, 2);
+  assert.equal(teasSyncCallback.remaining, 0);
+  assert.equal(teasSyncState.k12TeasOutbox.length, 0);
+
+  const postTeasSyncStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(postTeasSyncStatsRes.status, 200);
+  const postTeasSyncStats = await postTeasSyncStatsRes.json();
+  assert.deepEqual(postTeasSyncStats.teas_telemetry, {
+    total_events: 5,
+    unique_students: 4,
+    avg_score_pct: 80,
+    perseus_accuracy_pct: 70
+  });
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (8/8)");
 } finally {
   await app.close();
 }

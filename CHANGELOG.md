@@ -1021,3 +1021,7 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added SQLite table `k12_teas_telemetry`, `POST /api/k12-curriculum/:chapterId/teas-telemetry`, and `teas_telemetry` stats aggregation in `GET /api/k12-curriculum/stats` (`Aasha-AI/server/server.js`).
 - Added `enqueueK12TeasTelemetry` and `syncK12TeasTelemetryWithServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`.
 - Extended `tests/test_k12_curriculum_http.mjs` (7/7) & `tests/test_hitl_sync_replay_http.mjs`; verified `aasha_continuous_loop.mjs --once --16-stage` and Merkle `6d1b4fa5ed5b937092e242e2344032dfecff1e503a1768727b654f9b6aad338a`.
+
+## [2026-12-06] PWA TEAS Telemetry Readiness Strip & Sync Outbox Button
+- Added `teas_telemetry` aggregation in `computeK12ReadinessStats`, `#k12-teas-outbox-badge`, and `#k12-sync-teas-btn` (`Sync Telemetry Outbox`) inside `#k12-readiness-summary-strip` (`Aasha-AI/aasha-student-pwa/src/app.js`), wired to `syncK12TeasTelemetryWithServer`.
+- Extended `tests/test_k12_curriculum_http.mjs` (8/8) and verified `aasha_continuous_loop.mjs --once --16-stage`, `test_audit_k12_ecosystem.mjs`, and Merkle `e1ed58719e3f06056fe70e28254692cb2f2bebc73a15bf31c45412c125a4b65c`.
