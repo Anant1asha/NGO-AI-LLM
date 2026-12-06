@@ -2,10 +2,11 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
-COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund --build-from-source
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund --build-from-source
 
 # Run as the unprivileged node user; keep writable data outside the app directory.
 FROM node:22-bookworm-slim AS runtime
@@ -15,7 +16,13 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json server.js ./
-RUN mkdir -p /data /work && chown node:node /data /work
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+    && rm -rf /app/node_modules/node-gyp /app/node_modules/tar /app/node_modules/sqlite3/node_modules/tar \
+    && mkdir -p /data /work \
+    && chown node:node /data /work
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

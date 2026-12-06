@@ -30,7 +30,7 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --omit=dev --no-audit --no-fund --build-from-source
+        run: npm ci --omit=dev --no-audit --no-fund --build-from-source
 
       - name: Run tests
         run: npm test
