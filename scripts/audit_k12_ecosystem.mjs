@@ -16,6 +16,7 @@ const REQUIRED_ARENA_TOKENS = [
 const REQUIRED_SW_ROUTES = [
   '/api/k12-curriculum',
   '/api/k12-curriculum/stats',
+  '/api/k12-curriculum/teas-telemetry/export-pack',
   '/api/hitl-arena/reviews',
 ];
 

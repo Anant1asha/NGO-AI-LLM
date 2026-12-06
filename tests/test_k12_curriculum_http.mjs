@@ -425,6 +425,7 @@ try {
   }
   assert.ok(PRECACHE_ASSETS.includes("/api/hitl-arena/reviews"), "sw.js PRECACHE_ASSETS missing /api/hitl-arena/reviews");
   assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/stats"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/stats");
+  assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/teas-telemetry/export-pack"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/teas-telemetry/export-pack");
   for (const route of expectedRoutes) {
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }

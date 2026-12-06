@@ -120,6 +120,34 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
             self.assertEqual(len(chapters), 28)
             self.assertTrue(all("perseus_ready" in c and "sim_ready" in c for c in chapters))
 
+    def test_g4_07_teacher_k12_teas_telemetry_panel_and_zero_external_urls(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_bytes = html_path.read_bytes()
+        html_text = html_bytes.decode("utf-8")
+
+        # <= 20 MiB ceiling
+        self.assertGreater(len(html_bytes), 0)
+        self.assertLessEqual(len(html_bytes), OFFLINE_BUNDLE_CEILING_BYTES)
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # #teacher-k12-teas-telemetry-panel & TEAS telemetry controls
+        self.assertIn('id="teacher-k12-teas-telemetry-panel"', html_text)
+        self.assertIn("aasha.k12.teas.pack.v1", html_text)
+        self.assertIn("AASHA_K12_TEAS_TELEMETRY", html_text)
+        self.assertIn("/api/k12-curriculum/teas-telemetry/export-pack", html_text)
+        self.assertIn("Total Events", html_text)
+        self.assertIn("Avg Score %", html_text)
+        self.assertIn("Perseus Accuracy %", html_text)
+        for band in ("G1-G5", "G6-G8", "G9-G10", "G11-G12"):
+            self.assertIn(band, html_text)
+        self.assertIn("28 Chapters", html_text)
+        self.assertIn("exportTeasPackJson", html_text)
+        self.assertIn("syncFromCentreServer", html_text)
+
 
 if __name__ == "__main__":
     unittest.main()

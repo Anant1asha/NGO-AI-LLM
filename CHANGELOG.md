@@ -1035,3 +1035,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Re-exported `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, and `importK12TeasPackToServer` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added `#k12-export-teas-pack-btn` (`Export Signed TEAS Pack`), `#k12-import-teas-pack-btn` (`Import Signed TEAS Pack`), and `#k12-import-teas-pack-input` in `#k12-readiness-summary-strip` + click handlers in `wireHitlReviewQueueHandlers`.
 - Extended `tests/test_k12_curriculum_http.mjs` (10/10) and verified `aasha_continuous_loop.mjs --once --16-stage`, `test_audit_k12_ecosystem.mjs`, and Merkle `4ea616ff13143becfb3a194ef3597a05486104d826022ddd1e378633af38882d`.
+
+## [2026-12-07] Teacher Co-Pilot TEAS Mastery Panel & /api/k12-curriculum/teas-telemetry/export-pack SW Pre-Cache
+- Added offline-first `#teacher-k12-teas-telemetry-panel` (28-chapter TEAS telemetry stats, `AASHA_K12_TEAS_TELEMETRY` `localStorage`, `aasha.k12.teas.pack.v1` JSON export/sync) in `phase_g4_knowledge_graph_and_teacher_copilot.py` & `Teacher_Facilitator_CoPilot_v5.html`.
+- Pre-cached `/api/k12-curriculum/teas-telemetry/export-pack` in `sw.js` & `sw_cache_manifest.json` (32 SW routes, Merkle `46d5496412bddaa429e3ff797f01b8679a5cca61cf14b87d19228ee0b4f61fe9`).
+- Extended `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (7/7), `scripts/audit_k12_ecosystem.mjs` (32 routes), `tests/test_audit_k12_ecosystem.mjs`, and `tests/test_k12_curriculum_http.mjs` (10/10).
