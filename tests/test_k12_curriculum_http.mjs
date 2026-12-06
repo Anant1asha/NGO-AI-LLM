@@ -640,7 +640,56 @@ try {
     perseus_accuracy_pct: 70
   });
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (8/8)");
+  // 9. TEAS Telemetry export-pack, tamper rejection, and import-pack
+  const exportTeasRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/export-pack`);
+  assert.equal(exportTeasRes.status, 200);
+  const exportTeasPack = await exportTeasRes.json();
+  assert.equal(exportTeasPack.schema_version, "aasha.k12.teas.pack.v1");
+  assert.equal(exportTeasPack.center_id, "CENTER-UP-GN-01");
+  assert.equal(exportTeasPack.total_events, 5);
+  assert.equal(exportTeasPack.avg_score_pct, 80);
+  assert.equal(exportTeasPack.events.length, 5);
+  assert.match(exportTeasPack.pack_sha256, /^[a-f0-9]{64}$/);
+  assert.ok(exportTeasPack.exported_at_utc);
+
+  // Filtered export-pack by centerId and chapterId
+  const filteredExportRes = await fetch(
+    `${base}/api/k12-curriculum/teas-telemetry/export-pack?centerId=CENTER-UP-GN-02&chapterId=NCERT-G01-HIN-VARNAMALA`
+  );
+  assert.equal(filteredExportRes.status, 200);
+  const filteredExportPack = await filteredExportRes.json();
+  assert.equal(filteredExportPack.center_id, "CENTER-UP-GN-02");
+  assert.equal(filteredExportPack.total_events, 3);
+  assert.equal(filteredExportPack.avg_score_pct, 80);
+  assert.ok(filteredExportPack.events.every((e) => e.chapterId === "NCERT-G01-HIN-VARNAMALA"));
+
+  // Tamper rejection: modified payload with original pack_sha256 -> 400 INVALID_TEAS_PACK_SHA256
+  const tamperedPack = {
+    ...exportTeasPack,
+    avg_score_pct: 99,
+  };
+  const tamperRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(tamperedPack),
+  });
+  assert.equal(tamperRes.status, 400);
+  const tamperJson = await tamperRes.json();
+  assert.equal(tamperJson.error, "INVALID_TEAS_PACK_SHA256");
+
+  // Valid import-pack
+  const importTeasRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(exportTeasPack),
+  });
+  assert.equal(importTeasRes.status, 200);
+  const importTeasJson = await importTeasRes.json();
+  assert.equal(importTeasJson.status, "ok");
+  assert.equal(importTeasJson.imported, 5);
+  assert.equal(importTeasJson.verified_sha256, exportTeasPack.pack_sha256);
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (9/9)");
 } finally {
   await app.close();
 }

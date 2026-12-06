@@ -1025,3 +1025,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 ## [2026-12-06] PWA TEAS Telemetry Readiness Strip & Sync Outbox Button
 - Added `teas_telemetry` aggregation in `computeK12ReadinessStats`, `#k12-teas-outbox-badge`, and `#k12-sync-teas-btn` (`Sync Telemetry Outbox`) inside `#k12-readiness-summary-strip` (`Aasha-AI/aasha-student-pwa/src/app.js`), wired to `syncK12TeasTelemetryWithServer`.
 - Extended `tests/test_k12_curriculum_http.mjs` (8/8) and verified `aasha_continuous_loop.mjs --once --16-stage`, `test_audit_k12_ecosystem.mjs`, and Merkle `e1ed58719e3f06056fe70e28254692cb2f2bebc73a15bf31c45412c125a4b65c`.
+
+## [2026-12-06] Sneakernet TEAS Telemetry Pack Export & Tamper-Verified Import
+- Added `GET /api/k12-curriculum/teas-telemetry/export-pack` (`aasha.k12.teas.pack.v1` + `pack_sha256`) and `POST /api/k12-curriculum/teas-telemetry/import-pack` (400 `INVALID_TEAS_PACK_SHA256` tamper guard + SQLite upsert) in `Aasha-AI/server/server.js`.
+- Added `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, and `importK12TeasPackToServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`.
+- Extended `tests/test_k12_curriculum_http.mjs` (9/9) & `tests/test_hitl_sync_replay_http.mjs`; verified `aasha_continuous_loop.mjs --once --16-stage` and Merkle `98d821e0183ecbb1c21f4d99baa1da99d1cb1fca8e44c5e2de37258b1df98437`.

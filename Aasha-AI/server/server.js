@@ -8323,6 +8323,194 @@ export function buildServer() {
     };
   });
 
+  app.get('/api/k12-curriculum/teas-telemetry/export-pack', async (request) => {
+    const query = request.query || {};
+    const centerId = String(query.centerId || query.center_id || 'CENTER-UP-GN-01').trim() || 'CENTER-UP-GN-01';
+    const chapterFilter = String(query.chapterId || query.chapter_id || '').trim().toUpperCase();
+
+    const events = chapterFilter
+      ? db.prepare(`
+          SELECT event_id AS eventId,
+                 chapter_id AS chapterId,
+                 student_id AS studentId,
+                 score_pct AS scorePct,
+                 perseus_correct AS perseusCorrect,
+                 perseus_total AS perseusTotal,
+                 hints_used AS hintsUsed,
+                 elapsed_sec AS elapsedSec,
+                 event_sha256 AS eventSha256,
+                 recorded_at AS recordedAt
+          FROM k12_teas_telemetry
+          WHERE chapter_id = ?
+          ORDER BY recorded_at ASC, event_id ASC
+        `).all(chapterFilter)
+      : db.prepare(`
+          SELECT event_id AS eventId,
+                 chapter_id AS chapterId,
+                 student_id AS studentId,
+                 score_pct AS scorePct,
+                 perseus_correct AS perseusCorrect,
+                 perseus_total AS perseusTotal,
+                 hints_used AS hintsUsed,
+                 elapsed_sec AS elapsedSec,
+                 event_sha256 AS eventSha256,
+                 recorded_at AS recordedAt
+          FROM k12_teas_telemetry
+          ORDER BY recorded_at ASC, event_id ASC
+        `).all();
+
+    const total_events = events.length;
+    const avg_score_pct = total_events > 0
+      ? Math.round((events.reduce((acc, e) => acc + Number(e.scorePct || 0), 0) / total_events) * 100) / 100
+      : 0;
+
+    const canonicalPayload = {
+      schema_version: 'aasha.k12.teas.pack.v1',
+      center_id: centerId,
+      total_events,
+      avg_score_pct,
+      events,
+    };
+    const pack_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    const exported_at_utc = new Date().toISOString();
+
+    return {
+      ...canonicalPayload,
+      exported_at_utc,
+      pack_sha256,
+    };
+  });
+
+  app.post('/api/k12-curriculum/teas-telemetry/import-pack', async (request, reply) => {
+    const body = request.body || {};
+    const canonicalPayload = {
+      schema_version: body.schema_version,
+      center_id: body.center_id,
+      total_events: body.total_events,
+      avg_score_pct: body.avg_score_pct,
+      events: body.events,
+    };
+    const verified_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    if (!body.pack_sha256 || String(body.pack_sha256).trim() !== verified_sha256) {
+      return reply.code(400).send({ error: 'INVALID_TEAS_PACK_SHA256' });
+    }
+    if (body.schema_version !== 'aasha.k12.teas.pack.v1' || !Array.isArray(body.events)) {
+      return reply.code(400).send({ error: 'INVALID_TEAS_PACK' });
+    }
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+    const validChapterIds = new Set(
+      chapters.map((ch) => String(ch.chapter_id || '').trim().toUpperCase()).filter(Boolean)
+    );
+
+    const entriesToUpsert = [];
+    for (const item of body.events) {
+      const cid = String(item?.chapterId || item?.chapter_id || '').trim().toUpperCase();
+      if (!/^[A-Z0-9-]+$/.test(cid)) {
+        return reply.code(400).send({ error: 'INVALID_CHAPTER_ID', chapterId: cid });
+      }
+      if (!validChapterIds.has(cid)) {
+        return reply.code(404).send({ error: 'CHAPTER_NOT_FOUND', chapterId: cid });
+      }
+
+      const studentId = String(item?.studentId ?? item?.student_id ?? '').trim();
+      const rawScore = item?.scorePct ?? item?.score_pct;
+      const scorePct = (rawScore === undefined || rawScore === null || rawScore === '') ? NaN : Number(rawScore);
+      if (!studentId || !Number.isFinite(scorePct) || scorePct < 0 || scorePct > 100) {
+        return reply.code(400).send({ error: 'INVALID_TEAS_TELEMETRY_INPUT', chapterId: cid });
+      }
+
+      const rawPerseusCorrect = item?.perseusCorrect ?? item?.perseus_correct ?? 0;
+      const rawPerseusTotal = item?.perseusTotal ?? item?.perseus_total ?? 0;
+      const rawHintsUsed = item?.hintsUsed ?? item?.hints_used ?? 0;
+      const rawElapsedSec = item?.elapsedSec ?? item?.elapsed_sec ?? 0;
+
+      const perseusCorrect = Number.isFinite(Number(rawPerseusCorrect)) ? Math.max(0, Math.trunc(Number(rawPerseusCorrect))) : 0;
+      const perseusTotal = Number.isFinite(Number(rawPerseusTotal)) ? Math.max(0, Math.trunc(Number(rawPerseusTotal))) : 0;
+      const hintsUsed = Number.isFinite(Number(rawHintsUsed)) ? Math.max(0, Math.trunc(Number(rawHintsUsed))) : 0;
+      const elapsedSec = Number.isFinite(Number(rawElapsedSec)) ? Math.max(0, Number(rawElapsedSec)) : 0;
+
+      const canonicalEvent = JSON.stringify({
+        chapter_id: cid,
+        elapsed_sec: elapsedSec,
+        hints_used: hintsUsed,
+        perseus_correct: perseusCorrect,
+        perseus_total: perseusTotal,
+        schema_version: 'aasha.k12.teas_telemetry.v1',
+        score_pct: scorePct,
+        student_id: studentId,
+      });
+      const eventSha256 = crypto.createHash('sha256').update(canonicalEvent, 'utf-8').digest('hex');
+      const eventId = String(item?.eventId || item?.event_id || '').trim() || `teas_${crypto.randomUUID()}`;
+      const recordedAt = item?.recordedAt || item?.recorded_at
+        ? String(item.recordedAt || item.recorded_at)
+        : new Date().toISOString();
+
+      entriesToUpsert.push({
+        eventId,
+        chapterId: cid,
+        studentId,
+        scorePct,
+        perseusCorrect,
+        perseusTotal,
+        hintsUsed,
+        elapsedSec,
+        eventSha256,
+        recordedAt,
+      });
+    }
+
+    if (entriesToUpsert.length > 0) {
+      const upsertStmt = db.prepare(`
+        INSERT INTO k12_teas_telemetry (
+          event_id, chapter_id, student_id, score_pct,
+          perseus_correct, perseus_total, hints_used, elapsed_sec,
+          event_sha256, recorded_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(event_id) DO UPDATE SET
+          chapter_id = excluded.chapter_id,
+          student_id = excluded.student_id,
+          score_pct = excluded.score_pct,
+          perseus_correct = excluded.perseus_correct,
+          perseus_total = excluded.perseus_total,
+          hints_used = excluded.hints_used,
+          elapsed_sec = excluded.elapsed_sec,
+          event_sha256 = excluded.event_sha256,
+          recorded_at = excluded.recorded_at
+      `);
+      const tx = db.transaction((items) => {
+        for (const entry of items) {
+          upsertStmt.run(
+            entry.eventId,
+            entry.chapterId,
+            entry.studentId,
+            entry.scorePct,
+            entry.perseusCorrect,
+            entry.perseusTotal,
+            entry.hintsUsed,
+            entry.elapsedSec,
+            entry.eventSha256,
+            entry.recordedAt
+          );
+        }
+      });
+      tx(entriesToUpsert);
+    }
+
+    return {
+      status: 'ok',
+      imported: entriesToUpsert.length,
+      verified_sha256,
+    };
+  });
+
   app.post('/api/k12-curriculum/:chapterId/teas-telemetry', async (request, reply) => {
     const cid = String(request.params.chapterId || '').trim().toUpperCase();
     if (!/^[A-Z0-9-]+$/.test(cid)) {
