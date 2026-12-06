@@ -15,6 +15,11 @@ const {
   verifySignedHitlReviewPack,
   exportHitlReviewPackFromServer,
   importHitlReviewPackToServer,
+  enqueueK12TeasTelemetry,
+  syncK12TeasTelemetryWithServer,
+  verifySignedK12TeasPack,
+  exportK12TeasPackFromServer,
+  importK12TeasPackToServer,
 } = await import('../Aasha-AI/aasha-student-pwa/src/sync.js');
 
 const app = buildServer();
@@ -309,6 +314,183 @@ try {
     await freshApp.close();
     fs.rmSync(freshDbDir, { recursive: true, force: true });
     process.env.AASHA_DB_PATH = prevDbEnv;
+  }
+
+  // 12. enqueueK12TeasTelemetry + syncK12TeasTelemetryWithServer (offline retention, partial failure retention, live flush)
+  const teasState = {};
+  const teasLen1 = enqueueK12TeasTelemetry(teasState, {
+    eventId: 'teas_ev_01',
+    chapterId: 'NCERT-G06-MATH-FRACTIONS',
+    studentId: 'stu_ananya_01',
+    scorePct: 85,
+    perseusCorrect: 4,
+    perseusTotal: 5,
+    hintsUsed: 1,
+    elapsedSec: 120,
+  });
+  assert.equal(teasLen1, 1);
+
+  const teasLen2 = enqueueK12TeasTelemetry(teasState, {
+    eventId: 'teas_ev_02',
+    chapterId: 'NCERT-G10-SCI-ELECTRICITY',
+    studentId: 'stu_ananya_01',
+    scorePct: 90,
+    perseusCorrect: 9,
+    perseusTotal: 10,
+    hintsUsed: 0,
+    elapsedSec: 95,
+  });
+  assert.equal(teasLen2, 2);
+
+  const teasLen3 = enqueueK12TeasTelemetry(teasState, {
+    eventId: 'teas_ev_bad',
+    chapterId: 'NCERT-G99-DOES-NOT-EXIST',
+    studentId: 'stu_ananya_01',
+    scorePct: 40,
+    perseusCorrect: 2,
+    perseusTotal: 5,
+    hintsUsed: 3,
+    elapsedSec: 65,
+  });
+  assert.equal(teasLen3, 3);
+  assert.equal(teasState.k12TeasOutbox.length, 3);
+  assert.equal(teasState.k12TeasOutbox[0].eventId, 'teas_ev_01');
+  assert.equal(teasState.k12TeasOutbox[0].scorePct, 85);
+  assert.ok(teasState.k12TeasOutbox[0].queuedAt);
+
+  // Offline failure retention
+  const teasOfflineSync = await syncK12TeasTelemetryWithServer(teasState, base, offlineFetch);
+  assert.equal(teasOfflineSync.ok, false);
+  assert.equal(teasOfflineSync.synced, 0);
+  assert.equal(teasOfflineSync.failed, 3);
+  assert.equal(teasOfflineSync.remaining, 3);
+  assert.equal(teasState.k12TeasOutbox.length, 3);
+  assert.equal(teasState.lastTeasSyncAt, undefined);
+
+  // Partial failure retention against buildServer()
+  const teasPartialSync = await syncK12TeasTelemetryWithServer(teasState, base, fetch);
+  assert.equal(teasPartialSync.ok, false);
+  assert.equal(teasPartialSync.synced, 2);
+  assert.equal(teasPartialSync.failed, 1);
+  assert.equal(teasPartialSync.remaining, 1);
+  assert.ok(teasState.lastTeasSyncAt);
+  assert.equal(teasState.k12TeasOutbox.length, 1);
+  assert.equal(teasState.k12TeasOutbox[0].chapterId, 'NCERT-G99-DOES-NOT-EXIST');
+
+  // Live flush against buildServer()
+  const teasLiveState = {};
+  enqueueK12TeasTelemetry(teasLiveState, {
+    eventId: 'teas_ev_live_01',
+    chapterId: 'NCERT-G07-SCI-ELECTRIC',
+    studentId: 'stu_ravi_02',
+    scorePct: 100,
+    perseusCorrect: 5,
+    perseusTotal: 5,
+    hintsUsed: 0,
+    elapsedSec: 60,
+  });
+  const teasLiveSync = await syncK12TeasTelemetryWithServer(teasLiveState, base, fetch);
+  assert.equal(teasLiveSync.ok, true);
+  assert.equal(teasLiveSync.synced, 1);
+  assert.equal(teasLiveSync.failed, 0);
+  assert.equal(teasLiveSync.remaining, 0);
+  assert.equal(teasLiveState.k12TeasOutbox.length, 0);
+  assert.ok(teasLiveState.lastTeasSyncAt);
+
+  // 13. verifySignedK12TeasPack validation & rejection of malformed/missing pack_sha256
+  const validTeasPackCheck = verifySignedK12TeasPack({
+    schema_version: 'aasha.k12.teas.pack.v1',
+    pack_sha256: 'a'.repeat(64),
+    events: [{ eventId: 'teas_ev_01', chapterId: 'NCERT-G06-MATH-FRACTIONS', scorePct: 85 }],
+  });
+  assert.equal(validTeasPackCheck.valid, true);
+  assert.equal(validTeasPackCheck.totalEvents, 1);
+  assert.equal(validTeasPackCheck.reason, undefined);
+
+  const missingTeasHashCheck = verifySignedK12TeasPack({
+    schema_version: 'aasha.k12.teas.pack.v1',
+    events: [],
+  });
+  assert.equal(missingTeasHashCheck.valid, false);
+  assert.ok(missingTeasHashCheck.reason);
+
+  const malformedTeasHashCheck = verifySignedK12TeasPack({
+    schema_version: 'aasha.k12.teas.pack.v1',
+    pack_sha256: 'not-a-valid-64-char-sha256',
+    events: [],
+  });
+  assert.equal(malformedTeasHashCheck.valid, false);
+  assert.ok(malformedTeasHashCheck.reason);
+
+  const wrongTeasSchemaCheck = verifySignedK12TeasPack({
+    schema_version: 'aasha.k12.teas.pack.v0',
+    pack_sha256: 'b'.repeat(64),
+    events: [],
+  });
+  assert.equal(wrongTeasSchemaCheck.valid, false);
+  assert.ok(wrongTeasSchemaCheck.reason);
+
+  const badTeasEventsCheck = verifySignedK12TeasPack({
+    schema_version: 'aasha.k12.teas.pack.v1',
+    pack_sha256: 'c'.repeat(64),
+    events: 'not-an-array',
+  });
+  assert.equal(badTeasEventsCheck.valid, false);
+  assert.ok(badTeasEventsCheck.reason);
+
+  // 14. exportK12TeasPackFromServer against buildServer()
+  const exportedTeasAll = await exportK12TeasPackFromServer(base, fetch);
+  assert.equal(exportedTeasAll.ok, true);
+  assert.equal(exportedTeasAll.verification.valid, true);
+  assert.equal(exportedTeasAll.pack.schema_version, 'aasha.k12.teas.pack.v1');
+  assert.match(exportedTeasAll.pack.pack_sha256, /^[0-9a-f]{64}$/i);
+  assert.ok(Array.isArray(exportedTeasAll.pack.events));
+  assert.equal(exportedTeasAll.verification.totalEvents, exportedTeasAll.pack.events.length);
+  assert.ok(exportedTeasAll.pack.events.length >= 3);
+
+  const exportedTeasChapter = await exportK12TeasPackFromServer(base, fetch, {
+    centerId: 'CENTER-UP-GN-01',
+    chapterId: 'NCERT-G06-MATH-FRACTIONS',
+  });
+  assert.equal(exportedTeasChapter.ok, true);
+  assert.equal(exportedTeasChapter.verification.valid, true);
+  assert.ok(Array.isArray(exportedTeasChapter.pack.events));
+  assert.ok(exportedTeasChapter.pack.events.every((ev) => ev.chapterId === 'NCERT-G06-MATH-FRACTIONS'));
+
+  // 15. importK12TeasPackToServer client rejection, tamper 400 rejection, and valid fresh-DB import
+  const invalidTeasClientRes = await importK12TeasPackToServer(
+    { schema_version: 'aasha.k12.teas.pack.v1', events: [] },
+    base,
+    fetch
+  );
+  assert.equal(invalidTeasClientRes.ok, false);
+  assert.equal(invalidTeasClientRes.imported, 0);
+  assert.ok(invalidTeasClientRes.reason);
+
+  const tamperedTeasPack = {
+    ...exportedTeasAll.pack,
+    events: exportedTeasAll.pack.events.map((ev, i) => (i === 0 ? { ...ev, scorePct: 12 } : ev)),
+  };
+  const tamperTeasRes = await importK12TeasPackToServer(tamperedTeasPack, base, fetch);
+  assert.equal(tamperTeasRes.ok, false);
+  assert.equal(tamperTeasRes.status, 400);
+  assert.equal(tamperTeasRes.error, 'INVALID_TEAS_PACK_SHA256');
+
+  const freshTeasDbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aasha-teas-import-fresh-'));
+  const prevTeasDbEnv = process.env.AASHA_DB_PATH;
+  process.env.AASHA_DB_PATH = path.join(freshTeasDbDir, 'fresh_teas.db');
+  const freshTeasApp = buildServer();
+  const freshTeasBase = await freshTeasApp.listen({ port: 0, host: '127.0.0.1' });
+  try {
+    const validTeasImportRes = await importK12TeasPackToServer(exportedTeasAll.pack, freshTeasBase, fetch);
+    assert.equal(validTeasImportRes.ok, true);
+    assert.equal(validTeasImportRes.status, 200);
+    assert.equal(validTeasImportRes.imported, exportedTeasAll.pack.events.length);
+    assert.equal(validTeasImportRes.verified_sha256, exportedTeasAll.pack.pack_sha256);
+  } finally {
+    await freshTeasApp.close();
+    fs.rmSync(freshTeasDbDir, { recursive: true, force: true });
+    process.env.AASHA_DB_PATH = prevTeasDbEnv;
   }
 
   console.log('✅ HITL Sync Replay & Batch Upsert HTTP Test PASSED');

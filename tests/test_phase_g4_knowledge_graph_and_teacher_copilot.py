@@ -104,8 +104,8 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
         index_path = self.repo_root / "HITL_REVIEW_QUEUE" / "K12_CURRICULUM_INDEX.json"
         index_data = json.loads(index_path.read_text(encoding="utf-8"))
         chapters = index_data["chapters"]
-        self.assertEqual(len(chapters), 24)
-        self.assertEqual(summary["k12_hitl_review_queue"]["total_chapters"], 24)
+        self.assertEqual(len(chapters), 28)
+        self.assertEqual(summary["k12_hitl_review_queue"]["total_chapters"], 28)
         for ch in chapters:
             cid = ch["chapter_id"]
             self.assertIn(f'data-chapter-id="{cid}"', html_text)
@@ -117,7 +117,7 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
             synth = OfflineTeacherCoPilotPackSynthesizer(tmp_dir)
             chapters, source_mode = synth.load_k12_hitl_chapters()
             self.assertEqual(source_mode, "fallback")
-            self.assertEqual(len(chapters), 24)
+            self.assertEqual(len(chapters), 28)
             self.assertTrue(all("perseus_ready" in c and "sim_ready" in c for c in chapters))
 
 

@@ -61,14 +61,14 @@
   },
   "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
   "human_approval_required": false,
-  "lamport_epoch": 166,
+  "lamport_epoch": 172,
   "vector_clock": {
-    "plane_1_drive": 166,
+    "plane_1_drive": 172,
     "plane_2_colab": 1,
     "plane_3_local_ide": 1
   },
   "git_commit_sha": "f5ba5b2b146ba5160778dace9dfb2d3b98193598",
-  "last_updated_utc": "2026-12-05T15:33:17Z",
-  "k12_chapters_count": 24,
-  "sw_merkle_root_sha256": "69fc7a6a91e3490f441583e55b2281cb44b84e18154e90593c9af9f42bd082a9"
+  "last_updated_utc": "2026-12-06T15:07:12Z",
+  "k12_chapters_count": 28,
+  "sw_merkle_root_sha256": "98d821e0183ecbb1c21f4d99baa1da99d1cb1fca8e44c5e2de37258b1df98437"
 }

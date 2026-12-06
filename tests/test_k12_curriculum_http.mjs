@@ -9,6 +9,7 @@ import {
   renderK12ArenaLauncherCard,
   wireHitlReviewQueueHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
+import { enqueueK12TeasTelemetry } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -36,6 +37,13 @@ const NEW_G08_G10_ROUTES = [
   "/hitl-arena/NCERT-G10-BIO-HEREDITY"
 ];
 
+const NEW_FLN_ROUTES = [
+  "/hitl-arena/NCERT-G01-HIN-VARNAMALA",
+  "/hitl-arena/NCERT-G03-EVS-WATER",
+  "/hitl-arena/NCERT-G04-MATH-MULTIPLICATION",
+  "/hitl-arena/NCERT-G05-EVS-PLANTS"
+];
+
 const app = buildServer();
 const base = await app.listen({ port: 0, host: "127.0.0.1" });
 try {
@@ -44,7 +52,7 @@ try {
   assert.equal(idxRes.status, 200);
   const idxJson = await idxRes.json();
   assert.equal(idxJson.status, "ok");
-  assert.equal(idxJson.total_chapters, 24);
+  assert.equal(idxJson.total_chapters, 28);
   assert.equal(idxJson.all_passed, true);
   assert.deepEqual(idxJson.grades_covered, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
@@ -53,13 +61,14 @@ try {
   assert.equal(initialStatsRes.status, 200);
   const initialStats = await initialStatsRes.json();
   assert.equal(initialStats.status, "ok");
-  assert.equal(initialStats.total_chapters, 24);
+  assert.equal(initialStats.total_chapters, 28);
   assert.deepEqual(initialStats.grades_covered, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   assert.equal(initialStats.grade_bands["G11-G12"], 6);
   const bandSum = Object.values(initialStats.grade_bands).reduce((acc, n) => acc + n, 0);
-  assert.equal(bandSum, 24);
+  assert.equal(bandSum, 28);
   assert.equal(initialStats.perseus_ready_count, 19);
-  assert.deepEqual(initialStats.hitl_counts, { approved: 0, needs_revision: 0, pending: 24 });
+  assert.deepEqual(initialStats.hitl_counts, { approved: 0, needs_revision: 0, pending: 28 });
+  assert.deepEqual(initialStats.teas_telemetry, { total_events: 0, unique_students: 0, avg_score_pct: 0, perseus_accuracy_pct: 0 });
 
   // 2. Serve prototype-grade offline HTML5 Arena bundle for Class 6 Fractions
   const htmlRes = await fetch(`${base}/hitl-arena/NCERT-G06-MATH-FRACTIONS`);
@@ -82,7 +91,7 @@ try {
   // 4. Student PWA E2E: loadK12CurriculumIntoPwa -> launch G10 bundle & verify grade-band filter UI
   const pwaRes = await loadK12CurriculumIntoPwa(fetch, base);
   assert.equal(pwaRes.ok, true);
-  assert.equal(pwaRes.chapters.length, 24);
+  assert.equal(pwaRes.chapters.length, 28);
   assert.ok(pwaRes.html.includes('id="k12-arena-launcher-card"'));
   assert.ok(pwaRes.html.includes('/hitl-arena/NCERT-G10-SCI-ELECTRICITY'));
   assert.ok(pwaRes.html.includes('id="k12-chapter-count-badge"'));
@@ -127,7 +136,7 @@ try {
   assert.equal(seniorChapters.every((c) => c.grade >= 11 && c.grade <= 12), true);
 
   const seniorHtml = renderK12ArenaLauncherCard(pwaRes.chapters, "", "G11-G12");
-  assert.ok(seniorHtml.includes("6 / 24 Chapters"));
+  assert.ok(seniorHtml.includes("6 / 28 Chapters"));
   assert.ok(seniorHtml.includes("/hitl-arena/NCERT-G11-PHY-KINEMATICS"));
   assert.ok(seniorHtml.includes("/hitl-arena/NCERT-G12-CS-ALGORITHMS"));
   assert.ok(!seniorHtml.includes("/hitl-arena/NCERT-G01-MATH-COUNT"));
@@ -155,7 +164,7 @@ try {
 
   const hitlQueueRes = await loadHitlReviewsIntoPwa(fetch, base);
   assert.equal(hitlQueueRes.ok, true);
-  assert.equal(hitlQueueRes.chapters.length, 24);
+  assert.equal(hitlQueueRes.chapters.length, 28);
   assert.ok(hitlQueueRes.reviews.some((r) => r.chapterId === "NCERT-G11-PHY-KINEMATICS" && r.decision === "APPROVED"));
   const kinematicsCh = hitlQueueRes.chapters.find((c) => c.chapter_id === "NCERT-G11-PHY-KINEMATICS");
   assert.equal(kinematicsCh.hitlStatus, "APPROVED");
@@ -170,7 +179,7 @@ try {
   assert.ok(!offlineQueueHtml.includes("http://") && !offlineQueueHtml.includes("https://"), "HITL review queue panel must have zero external URLs when apiBase is empty");
   assert.ok(offlineQueueHtml.includes('data-approved-count="1"'), "Expected approvedCount = 1");
   assert.ok(offlineQueueHtml.includes('data-needs-revision-count="0"'), "Expected needsRevisionCount = 0");
-  assert.ok(offlineQueueHtml.includes('data-pending-count="23"'), "Expected pendingCount = 23");
+  assert.ok(offlineQueueHtml.includes('data-pending-count="27"'), "Expected pendingCount = 27");
   assert.ok(offlineQueueHtml.includes('id="hitl-outbox-count-badge"'), "Expected #hitl-outbox-count-badge");
   assert.ok(offlineQueueHtml.includes('data-outbox-count="0"'), "Expected data-outbox-count=\"0\"");
   assert.ok(offlineQueueHtml.includes('id="hitl-sync-queued-btn"'), "Expected #hitl-sync-queued-btn");
@@ -179,17 +188,17 @@ try {
   assert.ok(offlineQueueHtml.includes('class="hitl-revision-btn"'));
   assert.ok(offlineQueueHtml.includes('class="hitl-notes-input"'));
 
-  // Verify computeK12ReadinessStats (24 total chapters, G11-G12 === 6, HITL count accuracy)
+  // Verify computeK12ReadinessStats (28 total chapters, G11-G12 === 6, HITL count accuracy)
   assert.equal(typeof computeK12ReadinessStats, "function", "computeK12ReadinessStats must be exported from app.js");
   const readinessStats = computeK12ReadinessStats(hitlQueueRes.chapters, hitlQueueRes.reviews);
   const readinessTotal = readinessStats.totalChapters ?? readinessStats.total_chapters;
-  assert.equal(readinessTotal, 24, "Expected computeK12ReadinessStats total chapters === 24");
+  assert.equal(readinessTotal, 28, "Expected computeK12ReadinessStats total chapters === 28");
   const readinessBands = readinessStats.gradeBands ?? readinessStats.grade_bands;
   assert.equal(readinessBands?.["G11-G12"], 6, "Expected computeK12ReadinessStats G11-G12 === 6");
   const readinessHitl = readinessStats.hitlCounts ?? readinessStats.hitl_counts ?? readinessStats;
   assert.equal(readinessHitl.approved ?? readinessHitl.approvedCount, 1, "Expected computeK12ReadinessStats approved === 1");
   assert.equal(readinessHitl.needs_revision ?? readinessHitl.needsRevision ?? readinessHitl.needsRevisionCount, 0, "Expected computeK12ReadinessStats needs_revision === 0");
-  assert.equal(readinessHitl.pending ?? readinessHitl.pendingCount, 23, "Expected computeK12ReadinessStats pending === 23");
+  assert.equal(readinessHitl.pending ?? readinessHitl.pendingCount, 27, "Expected computeK12ReadinessStats pending === 27");
 
   // Verify #k12-readiness-summary-strip in both loadHitlReviewsIntoPwa and renderHitlReviewQueuePanel
   for (const [label, html] of [
@@ -197,7 +206,7 @@ try {
     ["renderHitlReviewQueuePanel", offlineQueueHtml]
   ]) {
     assert.ok(html.includes('id="k12-readiness-summary-strip"'), `Expected #k12-readiness-summary-strip in ${label}`);
-    assert.ok(html.includes('data-total-chapters="24"'), `Expected data-total-chapters="24" in ${label}`);
+    assert.ok(html.includes('data-total-chapters="28"'), `Expected data-total-chapters="28" in ${label}`);
     for (const band of ["G1-G5", "G6-G8", "G9-G10", "G11-G12"]) {
       assert.ok(html.includes(band), `Expected grade band ${band} in ${label} #k12-readiness-summary-strip`);
     }
@@ -341,10 +350,10 @@ try {
   assert.equal(postStatsRes.status, 200);
   const postStats = await postStatsRes.json();
   assert.equal(postStats.status, "ok");
-  assert.equal(postStats.total_chapters, 24);
+  assert.equal(postStats.total_chapters, 28);
   assert.equal(postStats.grade_bands["G11-G12"], 6);
-  assert.equal(Object.values(postStats.grade_bands).reduce((acc, n) => acc + n, 0), 24);
-  assert.deepEqual(postStats.hitl_counts, { approved: 2, needs_revision: 2, pending: 20 });
+  assert.equal(Object.values(postStats.grade_bands).reduce((acc, n) => acc + n, 0), 28);
+  assert.deepEqual(postStats.hitl_counts, { approved: 2, needs_revision: 2, pending: 24 });
 
 
   assert.ok(offlineQueueHtml.includes('id="hitl-export-pack-btn"'), "Expected #hitl-export-pack-btn");
@@ -402,7 +411,8 @@ try {
     "/api/hitl-arena/reviews",
     ...k12Index.chapters.map((ch) => `/hitl-arena/${ch.chapter_id}`),
     ...NEW_G11_G12_ROUTES,
-    ...NEW_G08_G10_ROUTES
+    ...NEW_G08_G10_ROUTES,
+    ...NEW_FLN_ROUTES
   ];
   assert.ok(Array.isArray(swManifest.assets), "sw_cache_manifest.json missing assets array");
   if (Array.isArray(swManifest.k12_curriculum_routes)) {
@@ -418,11 +428,268 @@ try {
   for (const route of expectedRoutes) {
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }
-  for (const route of [...NEW_G11_G12_ROUTES, ...NEW_G08_G10_ROUTES]) {
+  for (const route of [...NEW_G11_G12_ROUTES, ...NEW_G08_G10_ROUTES, ...NEW_FLN_ROUTES]) {
     assert.ok(K12_HITL_ARENA_ROUTES.includes(route), `sw.js K12_HITL_ARENA_ROUTES missing route ${route}`);
   }
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue & Offline Arena HTTP Test PASSED (6/6)");
+  // 7. TEAS Telemetry POST & stats enrichment
+  const teas1Res = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-aarav",
+      scorePct: 90,
+      perseusCorrect: 4,
+      perseusTotal: 5,
+      hintsUsed: 1,
+      elapsedSec: 42.5
+    })
+  });
+  assert.equal(teas1Res.status, 200);
+  const teas1 = await teas1Res.json();
+  assert.equal(teas1.status, "ok");
+  assert.ok(teas1.eventId && typeof teas1.eventId === "string");
+  assert.equal(teas1.chapterId, "NCERT-G01-HIN-VARNAMALA");
+  assert.equal(teas1.studentId, "student-aarav");
+  assert.equal(teas1.scorePct, 90);
+  assert.match(teas1.eventSha256, /^[a-f0-9]{64}$/);
+  assert.ok(teas1.recordedAt);
+
+  const teas2Res = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-diya",
+      scorePct: 70,
+      perseusCorrect: 2,
+      perseusTotal: 3,
+      hintsUsed: 2,
+      elapsedSec: 60
+    })
+  });
+  assert.equal(teas2Res.status, 200);
+
+  const teas3Res = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-aarav",
+      scorePct: 80,
+      perseusCorrect: 2,
+      perseusTotal: 2,
+      hintsUsed: 0,
+      elapsedSec: 30
+    })
+  });
+  assert.equal(teas3Res.status, 200);
+
+  // 400 invalid chapterId format
+  const teasBadId = await fetch(`${base}/api/k12-curriculum/..%2Fetc/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: 80 })
+  });
+  assert.equal(teasBadId.status, 400);
+
+  // 400 empty studentId
+  const teasBadStudent = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "   ", scorePct: 80 })
+  });
+  assert.equal(teasBadStudent.status, 400);
+
+  // 400 invalid scorePct (< 0 and > 100)
+  const teasBadScoreLow = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: -5 })
+  });
+  assert.equal(teasBadScoreLow.status, 400);
+
+  const teasBadScoreHigh = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: 105 })
+  });
+  assert.equal(teasBadScoreHigh.status, 400);
+
+  // 404 missing chapterId in K12_CURRICULUM_INDEX.json
+  const teasNotFound = await fetch(`${base}/api/k12-curriculum/NCERT-G99-MISSING/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: 85 })
+  });
+  assert.equal(teasNotFound.status, 404);
+
+  // Verify GET /api/k12-curriculum/stats reflects TEAS telemetry counts & accuracy
+  const teasStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(teasStatsRes.status, 200);
+  const teasStats = await teasStatsRes.json();
+  assert.deepEqual(teasStats.teas_telemetry, {
+    total_events: 3,
+    unique_students: 2,
+    avg_score_pct: 80,
+    perseus_accuracy_pct: 80
+  });
+
+  // 8. Readiness strip TEAS telemetry attributes, outbox badge, and #k12-sync-teas-btn flush
+  const teasSyncState = { k12TeasOutbox: [] };
+  enqueueK12TeasTelemetry(teasSyncState, {
+    chapterId: "NCERT-G06-MATH-FRACTIONS",
+    studentId: "student-kabir",
+    scorePct: 100,
+    perseusCorrect: 4,
+    perseusTotal: 4,
+    hintsUsed: 0,
+    elapsedSec: 25
+  });
+  enqueueK12TeasTelemetry(teasSyncState, {
+    chapterId: "NCERT-G10-SCI-ELECTRICITY",
+    studentId: "student-meera",
+    scorePct: 60,
+    perseusCorrect: 2,
+    perseusTotal: 6,
+    hintsUsed: 1,
+    elapsedSec: 50
+  });
+  assert.equal(teasSyncState.k12TeasOutbox.length, 2);
+
+  const teasPanelHtml = renderHitlReviewQueuePanel(
+    hitlQueueRes.chapters,
+    hitlQueueRes.reviews,
+    "",
+    teasSyncState,
+    teasStats
+  );
+  assert.ok(!teasPanelHtml.includes("http://") && !teasPanelHtml.includes("https://"), "TEAS readiness strip must have zero external URLs when apiBase is empty");
+  assert.ok(teasPanelHtml.includes('id="k12-readiness-summary-strip"'), "Expected #k12-readiness-summary-strip");
+  assert.ok(teasPanelHtml.includes('data-teas-events="3"'), 'Expected data-teas-events="3"');
+  assert.ok(teasPanelHtml.includes('data-teas-avg-score="80"'), 'Expected data-teas-avg-score="80"');
+  assert.ok(teasPanelHtml.includes('data-teas-perseus-acc="80"'), 'Expected data-teas-perseus-acc="80"');
+  assert.ok(teasPanelHtml.includes('id="k12-teas-outbox-badge"'), "Expected #k12-teas-outbox-badge");
+  assert.ok(teasPanelHtml.includes('data-teas-outbox-count="2"'), 'Expected data-teas-outbox-count="2"');
+  assert.ok(teasPanelHtml.includes('id="k12-sync-teas-btn"'), "Expected #k12-sync-teas-btn");
+  assert.ok(teasPanelHtml.includes("Sync Telemetry Outbox"), "Expected Sync Telemetry Outbox button label");
+
+  const reloadedWithTeas = await loadHitlReviewsIntoPwa(fetch, base);
+  assert.equal(reloadedWithTeas.ok, true);
+  assert.ok(reloadedWithTeas.html.includes('data-teas-events="3"'));
+  assert.ok(reloadedWithTeas.html.includes('data-teas-avg-score="80"'));
+  assert.ok(reloadedWithTeas.html.includes('data-teas-perseus-acc="80"'));
+  assert.ok(reloadedWithTeas.html.includes('id="k12-teas-outbox-badge"'));
+  assert.ok(reloadedWithTeas.html.includes('data-teas-outbox-count="0"'));
+  assert.ok(reloadedWithTeas.html.includes('id="k12-sync-teas-btn"'));
+  assert.ok(reloadedWithTeas.html.includes("Sync Telemetry Outbox"));
+
+  let teasSyncClickHandler = null;
+  let teasSyncCallback = null;
+  const teasOutboxBadgeEl = {
+    attrs: { "data-teas-outbox-count": "2" },
+    textContent: "TEAS Outbox: 2",
+    setAttribute(k, v) {
+      this.attrs[k] = String(v);
+    },
+    getAttribute(k) {
+      return this.attrs[k] ?? null;
+    }
+  };
+  const syncTeasBtn = {
+    id: "k12-sync-teas-btn",
+    classList: { contains: () => false },
+    getAttribute: (attr) => (attr === "id" ? "k12-sync-teas-btn" : null),
+    addEventListener: (ev, fn) => {
+      if (ev === "click") teasSyncClickHandler = fn;
+    }
+  };
+  const teasSyncMockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: (sel) => {
+      if (sel === "#k12-sync-teas-btn") return syncTeasBtn;
+      if (sel === "#k12-teas-outbox-badge") return teasOutboxBadgeEl;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel && sel.includes("k12-sync-teas-btn") ? [syncTeasBtn] : [])
+  };
+  const teasSyncWired = wireHitlReviewQueueHandlers(
+    teasSyncMockRoot,
+    base,
+    fetch,
+    (res) => {
+      teasSyncCallback = res;
+    },
+    teasSyncState
+  );
+  assert.equal(teasSyncWired, true);
+  assert.equal(typeof teasSyncClickHandler, "function", "#k12-sync-teas-btn click handler must be wired");
+  await teasSyncClickHandler();
+  assert.ok(teasSyncCallback, "Expected onUpdated callback after clicking #k12-sync-teas-btn");
+  assert.equal(teasSyncCallback.action, "sync-teas-telemetry");
+  assert.equal(teasSyncCallback.ok, true);
+  assert.equal(teasSyncCallback.synced, 2);
+  assert.equal(teasSyncCallback.remaining, 0);
+  assert.equal(teasSyncState.k12TeasOutbox.length, 0);
+
+  const postTeasSyncStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(postTeasSyncStatsRes.status, 200);
+  const postTeasSyncStats = await postTeasSyncStatsRes.json();
+  assert.deepEqual(postTeasSyncStats.teas_telemetry, {
+    total_events: 5,
+    unique_students: 4,
+    avg_score_pct: 80,
+    perseus_accuracy_pct: 70
+  });
+
+  // 9. TEAS Telemetry export-pack, tamper rejection, and import-pack
+  const exportTeasRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/export-pack`);
+  assert.equal(exportTeasRes.status, 200);
+  const exportTeasPack = await exportTeasRes.json();
+  assert.equal(exportTeasPack.schema_version, "aasha.k12.teas.pack.v1");
+  assert.equal(exportTeasPack.center_id, "CENTER-UP-GN-01");
+  assert.equal(exportTeasPack.total_events, 5);
+  assert.equal(exportTeasPack.avg_score_pct, 80);
+  assert.equal(exportTeasPack.events.length, 5);
+  assert.match(exportTeasPack.pack_sha256, /^[a-f0-9]{64}$/);
+  assert.ok(exportTeasPack.exported_at_utc);
+
+  // Filtered export-pack by centerId and chapterId
+  const filteredExportRes = await fetch(
+    `${base}/api/k12-curriculum/teas-telemetry/export-pack?centerId=CENTER-UP-GN-02&chapterId=NCERT-G01-HIN-VARNAMALA`
+  );
+  assert.equal(filteredExportRes.status, 200);
+  const filteredExportPack = await filteredExportRes.json();
+  assert.equal(filteredExportPack.center_id, "CENTER-UP-GN-02");
+  assert.equal(filteredExportPack.total_events, 3);
+  assert.equal(filteredExportPack.avg_score_pct, 80);
+  assert.ok(filteredExportPack.events.every((e) => e.chapterId === "NCERT-G01-HIN-VARNAMALA"));
+
+  // Tamper rejection: modified payload with original pack_sha256 -> 400 INVALID_TEAS_PACK_SHA256
+  const tamperedPack = {
+    ...exportTeasPack,
+    avg_score_pct: 99,
+  };
+  const tamperRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(tamperedPack),
+  });
+  assert.equal(tamperRes.status, 400);
+  const tamperJson = await tamperRes.json();
+  assert.equal(tamperJson.error, "INVALID_TEAS_PACK_SHA256");
+
+  // Valid import-pack
+  const importTeasRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(exportTeasPack),
+  });
+  assert.equal(importTeasRes.status, 200);
+  const importTeasJson = await importTeasRes.json();
+  assert.equal(importTeasJson.status, "ok");
+  assert.equal(importTeasJson.imported, 5);
+  assert.equal(importTeasJson.verified_sha256, exportTeasPack.pack_sha256);
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (9/9)");
 } finally {
   await app.close();
 }

@@ -84,6 +84,10 @@ FALLBACK_K12_CURRICULUM_CHAPTERS: Tuple[Dict[str, Any], ...] = (
     {"chapter_id": "NCERT-G09-ECON-PALAMPUR", "subject": "economics", "grade": 9, "topic": "The Story of Village Palampur and Factors of Production", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G09-ECON-PALAMPUR_Arena.html"},
     {"chapter_id": "NCERT-G10-CHEM-ACIDS-BASES", "subject": "chemistry", "grade": 10, "topic": "Acids, Bases, Salts and the pH Scale", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G10-CHEM-ACIDS-BASES_Arena.html"},
     {"chapter_id": "NCERT-G10-BIO-HEREDITY", "subject": "biology", "grade": 10, "topic": "Heredity and Mendelian Genetics", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G10-BIO-HEREDITY_Arena.html"},
+    {"chapter_id": "NCERT-G01-HIN-VARNAMALA", "subject": "hindi", "grade": 1, "topic": "Swar and Vyanjan Phonics (Sarangi)", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G01-HIN-VARNAMALA_Arena.html"},
+    {"chapter_id": "NCERT-G03-EVS-WATER", "subject": "evs", "grade": 3, "topic": "Water O' Water and Conservation", "tier": "TIER_1_OSS_REPO", "engine": "Sugarizer", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G03-EVS-WATER_Arena.html"},
+    {"chapter_id": "NCERT-G04-MATH-MULTIPLICATION", "subject": "math", "grade": 4, "topic": "Multiplication and Equal Groups", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G04-MATH-MULTIPLICATION_Arena.html"},
+    {"chapter_id": "NCERT-G05-EVS-PLANTS", "subject": "evs", "grade": 5, "topic": "Seeds, Germination and Dispersal", "tier": "TIER_1_OSS_REPO", "engine": "Sugarizer", "ok": True, "perseus_ready": True, "sim_ready": True, "hitl_bundle": "NCERT-G05-EVS-PLANTS_Arena.html"},
 )
 
 

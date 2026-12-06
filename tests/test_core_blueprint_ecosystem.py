@@ -10,7 +10,7 @@ from aasha.orchestrator.aasha_colab_v2_runner import run_colab_v2_cycle
 from aasha.orchestrator.atomic_state_store import atomic_write_state, read_state_with_retry
 from aasha.orchestrator.design_agent import build_chapter_design_spec, select_simulation_tier
 from aasha.orchestrator.ncert_ingestion_pipeline import ingest_and_compile_ncert_chapter
-from aasha.orchestrator.perseus_widget_engine import import_perseus_question_json, lint_perseus_item, render_offline_math_html
+from aasha.orchestrator.perseus_widget_engine import import_perseus_question_json, lint_all_k12_perseus_questions, lint_perseus_item, render_offline_math_html
 from aasha.orchestrator.k12_batch_curriculum_compiler import DEFAULT_K12_CHAPTER_SPECS, compile_all_k12_chapters
 from aasha.orchestrator.k12_curriculum_matrix import CHAPTER_QA_BANK, resolve_nep_stage
 from aasha.orchestrator.ncert_curriculum_scraper_bank import NCERT_CHAPTER_BANK
@@ -103,7 +103,7 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
 
     def test_k12_batch_curriculum_compiler_all_12_grades(self) -> None:
-        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 24)
+        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 28)
         for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS:
             self.assertIn(cid, CHAPTER_QA_BANK)
             self.assertEqual(len(CHAPTER_QA_BANK[cid][0]["hints_en"]), 4)
@@ -230,6 +230,77 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
                 self.assertEqual(q["m_en"][q["correct_index"]], "")
                 self.assertEqual(q["m_hi"][q["correct_index"]], "")
                 self.assertTrue(q["numeric_widget"]["enabled"])
+
+    def test_grade_1_to_5_fln_expansion_lle_perseus_and_sim_params(self) -> None:
+        new_chapters = [
+            "NCERT-G01-HIN-VARNAMALA",
+            "NCERT-G03-EVS-WATER",
+            "NCERT-G04-MATH-MULTIPLICATION",
+            "NCERT-G05-EVS-PLANTS",
+        ]
+        spec_ids = {cid for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS}
+        for cid in new_chapters:
+            self.assertIn(cid, spec_ids)
+            self.assertIn(cid, NCERT_CHAPTER_BANK)
+            mat = NCERT_CHAPTER_BANK[cid]
+            self.assertGreaterEqual(len(mat.get("lle_vocab", {})), 8)
+            for word, entry in mat["lle_vocab"].items():
+                self.assertEqual(len(entry), 3)
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[0]))
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[1]))
+            self.assertIn("sim_params", mat)
+            self.assertIn("min", mat["sim_params"])
+            self.assertIn("max", mat["sim_params"])
+
+            self.assertIn(cid, CHAPTER_QA_BANK)
+            qa_items = CHAPTER_QA_BANK[cid]
+            self.assertGreaterEqual(len(qa_items), 2)
+            for q in qa_items:
+                self.assertEqual(len(q["hints_en"]), 4)
+                self.assertEqual(len(q["hints_hi"]), 4)
+                self.assertEqual(q["m_en"][q["correct_index"]], "")
+                self.assertEqual(q["m_hi"][q["correct_index"]], "")
+                self.assertTrue(q["numeric_widget"]["enabled"])
+                self.assertIsInstance(q["numeric_widget"]["target"], (int, float))
+
+    def test_perseus_linter_passes_all_28_chapters(self) -> None:
+        saved_test_entry = CHAPTER_QA_BANK.pop("NCERT-G09-MATH-POLYNOMIALS-TEST", None)
+        try:
+            report = lint_all_k12_perseus_questions()
+        finally:
+            if saved_test_entry is not None:
+                CHAPTER_QA_BANK["NCERT-G09-MATH-POLYNOMIALS-TEST"] = saved_test_entry
+        self.assertTrue(report["ok"], msg=f"Linter errors: {report['errors']}")
+        self.assertEqual(report["chapters_checked"], 28)
+        self.assertGreaterEqual(report["questions_checked"], 56)
+        self.assertEqual(report["errors"], [])
+
+        broken = lint_all_k12_perseus_questions(
+            {
+                "BROKEN-CH": [
+                    {
+                        "id": "Q-BAD",
+                        "en": "Test?",
+                        "hi": "परीक्षण?",
+                        "options_en": ["A", "B"],
+                        "options_hi": ["A", "B"],
+                        "correct_index": 0,
+                        "hints_en": ["H1: one", "H2: two", "H3: three"],
+                        "hints_hi": ["H1: एक", "H2: दो", "H3: तीन", "H4: चार"],
+                        "m_en": ["", ""],
+                        "m_hi": ["", "गलत"],
+                        "numeric_widget": {"enabled": True, "target": "nan", "tolerance": -1},
+                    }
+                ]
+            }
+        )
+        self.assertFalse(broken["ok"])
+        self.assertEqual(broken["chapters_checked"], 1)
+        self.assertEqual(broken["questions_checked"], 1)
+        self.assertTrue(any("INVALID_HINTS_EN_COUNT" in e for e in broken["errors"]))
+        self.assertTrue(any("EMPTY_M_EN_FOR_WRONG_OPTION" in e for e in broken["errors"]))
+        self.assertTrue(any("INVALID_NUMERIC_TARGET" in e for e in broken["errors"]))
+        self.assertTrue(any("INVALID_NUMERIC_TOLERANCE" in e for e in broken["errors"]))
 
 if __name__ == "__main__":
     unittest.main()

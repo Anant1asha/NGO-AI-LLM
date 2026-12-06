@@ -8,7 +8,9 @@ and KaTeX-compatible synchronous offline math typesetting (zero CDN fonts).
 from __future__ import annotations
 
 import html
+import json
 import re
+import sys
 from typing import Any, Dict, List
 
 
@@ -118,3 +120,99 @@ def import_perseus_question_json(item: Dict[str, Any], chapter_id: str = "PERSEU
         "m_hi": ["" if i == correct_idx else "भ्रम जांच: मध्यवर्ती चरण सत्यापित करें।" for i in range(len(options_en))],
         "lint_errors": lint_errors,
     }
+
+
+def lint_all_k12_perseus_questions(
+    qa_bank: Dict[str, List[Dict[str, Any]]] | None = None,
+) -> Dict[str, Any]:
+    """
+    Validates every chapter's CHAPTER_QA_BANK items across all K-12 chapters:
+      - H1->H4 progressive hints (hints_en / hints_hi)
+      - Non-empty misconception feedback (m_en / m_hi) for wrong options and "" for correct_index
+      - Valid numeric_widget target/tolerance fields when present/enabled
+    Returns { ok, chapters_checked, questions_checked, errors }.
+    """
+    if qa_bank is None:
+        from aasha.orchestrator.k12_curriculum_matrix import CHAPTER_QA_BANK
+
+        qa_bank = CHAPTER_QA_BANK
+
+    errors: List[str] = []
+    chapters_checked = 0
+    questions_checked = 0
+
+    if not qa_bank:
+        errors.append("EMPTY_QA_BANK")
+
+    for chapter_id, questions in qa_bank.items():
+        chapters_checked += 1
+        if not questions:
+            errors.append(f"{chapter_id}:EMPTY_CHAPTER_QUESTIONS")
+            continue
+
+        for idx, q in enumerate(questions):
+            questions_checked += 1
+            qid = str(q.get("id") or f"idx-{idx}")
+            prefix = f"{chapter_id}:{qid}"
+
+            if not str(q.get("en") or "").strip():
+                errors.append(f"{prefix}:EMPTY_EN_PROMPT")
+            if not str(q.get("hi") or "").strip():
+                errors.append(f"{prefix}:EMPTY_HI_PROMPT")
+
+            opts_en = q.get("options_en") or []
+            opts_hi = q.get("options_hi") or []
+            c_idx = q.get("correct_index")
+            if not opts_en or len(opts_en) != len(opts_hi):
+                errors.append(f"{prefix}:OPTIONS_LENGTH_MISMATCH")
+            if not isinstance(c_idx, int) or isinstance(c_idx, bool) or not (0 <= c_idx < len(opts_en)):
+                errors.append(f"{prefix}:INVALID_CORRECT_INDEX")
+
+            for key in ("hints_en", "hints_hi"):
+                hints = q.get(key) or []
+                if len(hints) != 4:
+                    errors.append(f"{prefix}:INVALID_{key.upper()}_COUNT:{len(hints)}")
+                for h_idx, hint in enumerate(hints[:4]):
+                    h_str = str(hint or "").strip()
+                    expected_prefix = f"H{h_idx + 1}:"
+                    if not h_str.startswith(expected_prefix) or len(h_str) <= len(expected_prefix):
+                        errors.append(f"{prefix}:INVALID_{key.upper()}_STEP:{expected_prefix}")
+
+            for key in ("m_en", "m_hi"):
+                msgs = q.get(key) or []
+                if len(msgs) != len(opts_en):
+                    errors.append(f"{prefix}:INVALID_{key.upper()}_LENGTH:{len(msgs)}")
+                elif isinstance(c_idx, int) and not isinstance(c_idx, bool) and 0 <= c_idx < len(msgs):
+                    for m_idx, msg in enumerate(msgs):
+                        m_str = str(msg or "").strip()
+                        if m_idx == c_idx:
+                            if m_str != "":
+                                errors.append(f"{prefix}:NON_EMPTY_{key.upper()}_FOR_CORRECT_INDEX")
+                        else:
+                            if not m_str:
+                                errors.append(f"{prefix}:EMPTY_{key.upper()}_FOR_WRONG_OPTION:{m_idx}")
+
+            nw = q.get("numeric_widget")
+            if nw is not None:
+                if not isinstance(nw, dict):
+                    errors.append(f"{prefix}:INVALID_NUMERIC_WIDGET_TYPE")
+                elif nw.get("enabled"):
+                    target = nw.get("target")
+                    tolerance = nw.get("tolerance")
+                    if not isinstance(target, (int, float)) or isinstance(target, bool):
+                        errors.append(f"{prefix}:INVALID_NUMERIC_TARGET")
+                    if not isinstance(tolerance, (int, float)) or isinstance(tolerance, bool) or tolerance < 0:
+                        errors.append(f"{prefix}:INVALID_NUMERIC_TOLERANCE")
+
+    return {
+        "ok": len(errors) == 0,
+        "chapters_checked": chapters_checked,
+        "questions_checked": questions_checked,
+        "errors": errors,
+    }
+
+
+if __name__ == "__main__":
+    report = lint_all_k12_perseus_questions()
+    print(json.dumps(report, indent=2))
+    sys.exit(0 if report["ok"] else 1)

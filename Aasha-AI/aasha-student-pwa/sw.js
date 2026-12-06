@@ -86,7 +86,11 @@ export const K12_HITL_ARENA_ROUTES = [
   "/hitl-arena/NCERT-G08-GEO-RESOURCES",
   "/hitl-arena/NCERT-G09-ECON-PALAMPUR",
   "/hitl-arena/NCERT-G10-CHEM-ACIDS-BASES",
-  "/hitl-arena/NCERT-G10-BIO-HEREDITY"
+  "/hitl-arena/NCERT-G10-BIO-HEREDITY",
+  "/hitl-arena/NCERT-G01-HIN-VARNAMALA",
+  "/hitl-arena/NCERT-G03-EVS-WATER",
+  "/hitl-arena/NCERT-G04-MATH-MULTIPLICATION",
+  "/hitl-arena/NCERT-G05-EVS-PLANTS"
 ];
 
 export const PRECACHE_ASSETS = [
