@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -39,7 +39,7 @@ export function renderStore(state) {
   `;
 }
 
-export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer };
+export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer };
 
 export function renderTeacherCohortDashboard(cohortSummary = {}) {
   const {
@@ -10355,6 +10355,9 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
         <span>TEAS Telemetry: ${resolvedStats.teas_telemetry.total_events} Events • Avg ${resolvedStats.teas_telemetry.avg_score_pct}% • Perseus ${resolvedStats.teas_telemetry.perseus_accuracy_pct}%</span>
         <span id="k12-teas-outbox-badge" data-teas-outbox-count="${teasOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Telemetry Queued: ${teasOutboxCount}</span>
         <button type="button" id="k12-sync-teas-btn" data-action="k12-sync-teas" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Telemetry Outbox</button>
+        <button type="button" id="k12-export-teas-pack-btn" data-action="k12-export-teas-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed TEAS Pack</button>
+        <textarea id="k12-import-teas-pack-input" rows="2" placeholder="Paste signed TEAS telemetry pack JSON..." aria-label="Signed TEAS telemetry pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
+        <button type="button" id="k12-import-teas-pack-btn" data-action="k12-import-teas-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed TEAS Pack</button>
       </div>
       <div class="hitl-pack-import-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
         <textarea id="hitl-import-pack-input" rows="2" placeholder="Paste signed HITL review pack JSON..." aria-label="Signed HITL review pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
@@ -10562,6 +10565,53 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
       }
       if (typeof onUpdated === "function") {
         onUpdated({ action: "sync-teas-telemetry", ...syncResult, teasQueuedCount });
+      }
+    });
+  }
+
+  const exportTeasPackBtn = findEl("#k12-export-teas-pack-btn");
+  if (exportTeasPackBtn && typeof exportTeasPackBtn.addEventListener === "function") {
+    exportTeasPackBtn.addEventListener("click", async () => {
+      const exportResult = await exportK12TeasPackFromServer(base, fetchFn);
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "export-teas-pack", ...exportResult });
+      }
+    });
+  }
+
+  const importTeasPackBtn = findEl("#k12-import-teas-pack-btn");
+  if (importTeasPackBtn && typeof importTeasPackBtn.addEventListener === "function") {
+    importTeasPackBtn.addEventListener("click", async () => {
+      const inputEl = findEl("#k12-import-teas-pack-input");
+      const rawValue = inputEl && "value" in inputEl ? String(inputEl.value || "").trim() : "";
+      let pack = null;
+      let parseError = null;
+      if (!rawValue) {
+        parseError = "EMPTY_PACK_INPUT";
+      } else {
+        try {
+          pack = JSON.parse(rawValue);
+        } catch (err) {
+          parseError = err?.message || "INVALID_JSON";
+        }
+      }
+
+      if (parseError) {
+        if (typeof onUpdated === "function") {
+          onUpdated({
+            action: "import-teas-pack",
+            ok: false,
+            reason: "INVALID_JSON",
+            imported: 0,
+            error: parseError
+          });
+        }
+        return;
+      }
+
+      const importResult = await importK12TeasPackToServer(pack, base, fetchFn);
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "import-teas-pack", ...importResult });
       }
     });
   }

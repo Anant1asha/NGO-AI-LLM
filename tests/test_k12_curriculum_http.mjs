@@ -689,7 +689,66 @@ try {
   assert.equal(importTeasJson.imported, 5);
   assert.equal(importTeasJson.verified_sha256, exportTeasPack.pack_sha256);
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (9/9)");
+  // 10. Readiness strip signed TEAS pack export/import UI & wireHitlReviewQueueHandlers wiring
+  assert.ok(!teasPanelHtml.includes("http://") && !teasPanelHtml.includes("https://"), "Readiness strip TEAS pack controls must have zero external URLs when apiBase is empty");
+  assert.ok(teasPanelHtml.includes('id="k12-export-teas-pack-btn"'), "Expected #k12-export-teas-pack-btn in #k12-readiness-summary-strip");
+  assert.ok(teasPanelHtml.includes("Export Signed TEAS Pack"), "Expected Export Signed TEAS Pack button label");
+  assert.ok(teasPanelHtml.includes('id="k12-import-teas-pack-btn"'), "Expected #k12-import-teas-pack-btn in #k12-readiness-summary-strip");
+  assert.ok(teasPanelHtml.includes("Import Signed TEAS Pack"), "Expected Import Signed TEAS Pack button label");
+  assert.ok(teasPanelHtml.includes('id="k12-import-teas-pack-input"'), "Expected #k12-import-teas-pack-input in #k12-readiness-summary-strip");
+
+  let exportTeasPackClick = null;
+  let importTeasPackClick = null;
+  let teasPackCallback = null;
+  const teasPackInputEl = { value: "" };
+  const exportTeasPackBtnEl = {
+    id: "k12-export-teas-pack-btn",
+    classList: { contains: () => false },
+    getAttribute: (a) => (a === "id" ? "k12-export-teas-pack-btn" : null),
+    addEventListener: (ev, fn) => { if (ev === "click") exportTeasPackClick = fn; }
+  };
+  const importTeasPackBtnEl = {
+    id: "k12-import-teas-pack-btn",
+    classList: { contains: () => false },
+    getAttribute: (a) => (a === "id" ? "k12-import-teas-pack-btn" : null),
+    addEventListener: (ev, fn) => { if (ev === "click") importTeasPackClick = fn; }
+  };
+  const teasPackMockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: (sel) => {
+      if (sel === "#k12-export-teas-pack-btn") return exportTeasPackBtnEl;
+      if (sel === "#k12-import-teas-pack-btn") return importTeasPackBtnEl;
+      if (sel === "#k12-import-teas-pack-input") return teasPackInputEl;
+      return null;
+    },
+    querySelectorAll: () => []
+  };
+  const teasPackWired = wireHitlReviewQueueHandlers(
+    teasPackMockRoot,
+    base,
+    fetch,
+    (res) => { teasPackCallback = res; },
+    teasSyncState
+  );
+  assert.equal(teasPackWired, true);
+  assert.equal(typeof exportTeasPackClick, "function", "#k12-export-teas-pack-btn handler must be wired");
+  assert.equal(typeof importTeasPackClick, "function", "#k12-import-teas-pack-btn handler must be wired");
+
+  await exportTeasPackClick();
+  assert.equal(teasPackCallback?.action, "export-teas-pack");
+  assert.equal(teasPackCallback?.ok, true);
+  assert.equal(teasPackCallback?.verification?.valid, true);
+  assert.ok(teasPackCallback?.pack && Array.isArray(teasPackCallback.pack.events), "Expected exported signed TEAS pack");
+
+  const exportedTeasSha = teasPackCallback.pack.pack_sha256;
+  teasPackInputEl.value = JSON.stringify(teasPackCallback.pack);
+  await importTeasPackClick();
+  assert.equal(teasPackCallback?.action, "import-teas-pack");
+  assert.equal(teasPackCallback?.ok, true);
+  assert.ok(teasPackCallback?.imported >= 1, "Expected imported >= 1 for signed TEAS pack import");
+  assert.equal(teasPackCallback?.verified_sha256, exportedTeasSha);
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (10/10)");
 } finally {
   await app.close();
 }

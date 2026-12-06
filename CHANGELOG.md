@@ -1030,3 +1030,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `GET /api/k12-curriculum/teas-telemetry/export-pack` (`aasha.k12.teas.pack.v1` + `pack_sha256`) and `POST /api/k12-curriculum/teas-telemetry/import-pack` (400 `INVALID_TEAS_PACK_SHA256` tamper guard + SQLite upsert) in `Aasha-AI/server/server.js`.
 - Added `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, and `importK12TeasPackToServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`.
 - Extended `tests/test_k12_curriculum_http.mjs` (9/9) & `tests/test_hitl_sync_replay_http.mjs`; verified `aasha_continuous_loop.mjs --once --16-stage` and Merkle `98d821e0183ecbb1c21f4d99baa1da99d1cb1fca8e44c5e2de37258b1df98437`.
+
+## [2026-12-07] PWA Signed TEAS Pack Export/Import UI Controls
+- Re-exported `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, and `importK12TeasPackToServer` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added `#k12-export-teas-pack-btn` (`Export Signed TEAS Pack`), `#k12-import-teas-pack-btn` (`Import Signed TEAS Pack`), and `#k12-import-teas-pack-input` in `#k12-readiness-summary-strip` + click handlers in `wireHitlReviewQueueHandlers`.
+- Extended `tests/test_k12_curriculum_http.mjs` (10/10) and verified `aasha_continuous_loop.mjs --once --16-stage`, `test_audit_k12_ecosystem.mjs`, and Merkle `4ea616ff13143becfb3a194ef3597a05486104d826022ddd1e378633af38882d`.

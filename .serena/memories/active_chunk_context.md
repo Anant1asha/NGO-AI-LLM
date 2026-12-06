@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-06T15:07:12Z
+- **Updated**: 2026-12-06T19:28:19Z
 - **Branch**: `aios/v2-bootstrap`
-- **Sneakernet TEAS Pack**: `GET /api/k12-curriculum/teas-telemetry/export-pack` + `POST /api/k12-curriculum/teas-telemetry/import-pack` (`server.js`) + `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, `importK12TeasPackToServer` (`sync.js`).
-- **PWA SW Precache & CI**: `sw.js` & `sw_cache_manifest.json` Merkle `98d821e0183ecbb1c21f4d99baa1da99d1cb1fca8e44c5e2de37258b1df98437` (54 assets, 31 SW routes); 28/28 K-12 bundles.
+- **PWA TEAS Pack UI**: `app.js` (`#k12-export-teas-pack-btn`, `#k12-import-teas-pack-btn`, `#k12-import-teas-pack-input`, `wireHitlReviewQueueHandlers` `export-teas-pack` / `import-teas-pack`).
+- **PWA SW Precache & CI**: `sw.js` & `sw_cache_manifest.json` Merkle `4ea616ff13143becfb3a194ef3597a05486104d826022ddd1e378633af38882d` (54 assets, 31 SW routes); 28/28 K-12 bundles.
