@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-06T03:13:51Z
+- **Updated**: 2026-12-06T07:04:55Z
 - **Branch**: `aios/v2-bootstrap`
-- **K-12 Curriculum**: 28/28 NCERT chapters (`G01`–`G12`, including 9 Foundational `G01`–`G05` FLN modules) compiled in `HITL_REVIEW_QUEUE/` (`~1.10 MB` each, `<= 20 MiB`, `0` external URLs).
-- **PWA SW Precache & CI**: `sw.js` & `sw_cache_manifest.json` Merkle `5a409b37f3383a5fab90dc113ba2cf689893d6b079e7e2dc0905703dcafe6700` (54 assets, 31 SW routes); `aasha_continuous_loop.mjs` enforces 28-chapter CI & Perseus linter gates.
+- **K-12 TEAS Telemetry Bridge**: `k12_teas_telemetry` SQLite + `POST /api/k12-curriculum/:chapterId/teas-telemetry` + `GET /api/k12-curriculum/stats` `teas_telemetry` (`server.js`) + `enqueueK12TeasTelemetry` / `syncK12TeasTelemetryWithServer` (`sync.js`).
+- **PWA SW Precache & CI**: `sw.js` & `sw_cache_manifest.json` Merkle `6d1b4fa5ed5b937092e242e2344032dfecff1e503a1768727b654f9b6aad338a` (54 assets, 31 SW routes); 28/28 K-12 bundles.

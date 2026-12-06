@@ -7882,6 +7882,21 @@ export function buildServer() {
     )
   `);
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS k12_teas_telemetry (
+      event_id TEXT PRIMARY KEY,
+      chapter_id TEXT NOT NULL,
+      student_id TEXT NOT NULL,
+      score_pct REAL NOT NULL,
+      perseus_correct INTEGER DEFAULT 0,
+      perseus_total INTEGER DEFAULT 0,
+      hints_used INTEGER DEFAULT 0,
+      elapsed_sec REAL DEFAULT 0,
+      event_sha256 TEXT NOT NULL,
+      recorded_at TEXT NOT NULL
+    )
+  `);
+
   app.post('/api/hitl-arena/:chapterId/review', async (request, reply) => {
     const cid = String(request.params.chapterId || '').trim().toUpperCase();
     if (!/^[A-Z0-9-]+$/.test(cid)) {
@@ -8272,6 +8287,26 @@ export function buildServer() {
       ? data.grades_covered
       : [...new Set(chapters.map((ch) => Number(ch.grade || 0)).filter((g) => g > 0))].sort((a, b) => a - b);
 
+    const teasAgg = db.prepare(`
+      SELECT
+        COUNT(*) AS total_events,
+        COUNT(DISTINCT student_id) AS unique_students,
+        AVG(score_pct) AS avg_score_pct,
+        COALESCE(SUM(perseus_correct), 0) AS sum_perseus_correct,
+        COALESCE(SUM(perseus_total), 0) AS sum_perseus_total
+      FROM k12_teas_telemetry
+    `).get();
+    const total_events = Number(teasAgg?.total_events || 0);
+    const unique_students = Number(teasAgg?.unique_students || 0);
+    const avg_score_pct = total_events > 0
+      ? Math.round(Number(teasAgg.avg_score_pct || 0) * 100) / 100
+      : 0;
+    const sumPerseusTotal = Number(teasAgg?.sum_perseus_total || 0);
+    const sumPerseusCorrect = Number(teasAgg?.sum_perseus_correct || 0);
+    const perseus_accuracy_pct = sumPerseusTotal > 0
+      ? Math.round((sumPerseusCorrect / sumPerseusTotal) * 10000) / 100
+      : 0;
+
     return {
       status: 'ok',
       total_chapters: chapters.length,
@@ -8279,6 +8314,87 @@ export function buildServer() {
       grade_bands,
       perseus_ready_count,
       hitl_counts,
+      teas_telemetry: {
+        total_events,
+        unique_students,
+        avg_score_pct,
+        perseus_accuracy_pct,
+      },
+    };
+  });
+
+  app.post('/api/k12-curriculum/:chapterId/teas-telemetry', async (request, reply) => {
+    const cid = String(request.params.chapterId || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]+$/.test(cid)) {
+      return reply.code(400).send({ error: 'INVALID_CHAPTER_ID' });
+    }
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const data = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const chapters = Array.isArray(data.chapters) ? data.chapters : [];
+    const matched = chapters.find((ch) => String(ch.chapter_id || '').toUpperCase() === cid);
+    if (!matched) {
+      return reply.code(404).send({ error: 'CHAPTER_NOT_FOUND', chapterId: cid });
+    }
+
+    const body = request.body || {};
+    const studentId = String(body.studentId ?? body.student_id ?? '').trim();
+    const rawScore = body.scorePct ?? body.score_pct;
+    const scorePct = (rawScore === undefined || rawScore === null || rawScore === '') ? NaN : Number(rawScore);
+
+    if (!studentId || !Number.isFinite(scorePct) || scorePct < 0 || scorePct > 100) {
+      return reply.code(400).send({ error: 'INVALID_TEAS_TELEMETRY_INPUT' });
+    }
+
+    const rawPerseusCorrect = body.perseusCorrect ?? body.perseus_correct ?? 0;
+    const rawPerseusTotal = body.perseusTotal ?? body.perseus_total ?? 0;
+    const rawHintsUsed = body.hintsUsed ?? body.hints_used ?? 0;
+    const rawElapsedSec = body.elapsedSec ?? body.elapsed_sec ?? 0;
+
+    const perseusCorrect = Number.isFinite(Number(rawPerseusCorrect)) ? Math.max(0, Math.trunc(Number(rawPerseusCorrect))) : 0;
+    const perseusTotal = Number.isFinite(Number(rawPerseusTotal)) ? Math.max(0, Math.trunc(Number(rawPerseusTotal))) : 0;
+    const hintsUsed = Number.isFinite(Number(rawHintsUsed)) ? Math.max(0, Math.trunc(Number(rawHintsUsed))) : 0;
+    const elapsedSec = Number.isFinite(Number(rawElapsedSec)) ? Math.max(0, Number(rawElapsedSec)) : 0;
+
+    const canonical = JSON.stringify({
+      chapter_id: cid,
+      elapsed_sec: elapsedSec,
+      hints_used: hintsUsed,
+      perseus_correct: perseusCorrect,
+      perseus_total: perseusTotal,
+      schema_version: 'aasha.k12.teas_telemetry.v1',
+      score_pct: scorePct,
+      student_id: studentId,
+    });
+    const eventSha256 = crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
+    const eventId = `teas_${crypto.randomUUID()}`;
+    const recordedAt = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO k12_teas_telemetry (
+        event_id, chapter_id, student_id, score_pct,
+        perseus_correct, perseus_total, hints_used, elapsed_sec,
+        event_sha256, recorded_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      eventId, cid, studentId, scorePct,
+      perseusCorrect, perseusTotal, hintsUsed, elapsedSec,
+      eventSha256, recordedAt
+    );
+
+    return {
+      status: 'ok',
+      eventId,
+      chapterId: cid,
+      studentId,
+      scorePct,
+      eventSha256,
+      recordedAt,
     };
   });
 

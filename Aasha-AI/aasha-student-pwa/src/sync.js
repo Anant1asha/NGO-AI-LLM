@@ -428,3 +428,97 @@ export async function importHitlReviewPackToServer(pack, baseUrl = "", fetchFn =
     };
   }
 }
+
+export function enqueueK12TeasTelemetry(state, event = {}) {
+  if (!state || typeof state !== "object") return 0;
+  state.k12TeasOutbox = Array.isArray(state.k12TeasOutbox) ? state.k12TeasOutbox : [];
+
+  const toNum = (val, fallback = 0) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const entry = {
+    eventId: String(
+      event?.eventId ||
+        event?.event_id ||
+        event?.id ||
+        `teas_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+    ).trim(),
+    chapterId: String(event?.chapterId || event?.chapter_id || "").trim(),
+    studentId: String(event?.studentId || event?.student_id || state?.studentId || "student_local_01").trim(),
+    scorePct: toNum(event?.scorePct ?? event?.score_pct ?? event?.score, 0),
+    perseusCorrect: toNum(event?.perseusCorrect ?? event?.perseus_correct, 0),
+    perseusTotal: toNum(event?.perseusTotal ?? event?.perseus_total, 0),
+    hintsUsed: toNum(event?.hintsUsed ?? event?.hints_used, 0),
+    elapsedSec: toNum(event?.elapsedSec ?? event?.elapsed_sec, 0),
+    queuedAt: String(event?.queuedAt || event?.queued_at || new Date().toISOString())
+  };
+
+  state.k12TeasOutbox.push(entry);
+  return state.k12TeasOutbox.length;
+}
+
+export async function syncK12TeasTelemetryWithServer(state, baseUrl = "", fetchFn = globalThis.fetch) {
+  const outbox = Array.isArray(state?.k12TeasOutbox) ? [...state.k12TeasOutbox] : [];
+  if (outbox.length === 0) {
+    return { ok: true, synced: 0, failed: 0, remaining: 0, results: [] };
+  }
+
+  const base = String(baseUrl || "").trim().replace(/\/+$/, "");
+  const remaining = [];
+  const results = [];
+  let synced = 0;
+  let failed = 0;
+
+  for (const item of outbox) {
+    const chapterId = String(item?.chapterId || item?.chapter_id || "").trim();
+    const eventId = String(item?.eventId || item?.event_id || item?.id || "").trim();
+
+    try {
+      if (!chapterId) throw new Error("MISSING_CHAPTER_ID");
+      if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+
+      const res = await fetchFn(`${base}/api/k12-curriculum/${encodeURIComponent(chapterId)}/teas-telemetry`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventId,
+          chapterId,
+          studentId: item?.studentId,
+          scorePct: item?.scorePct,
+          perseusCorrect: item?.perseusCorrect,
+          perseusTotal: item?.perseusTotal,
+          hintsUsed: item?.hintsUsed,
+          elapsedSec: item?.elapsedSec,
+          queuedAt: item?.queuedAt
+        })
+      });
+      if (!res || !res.ok) {
+        throw new Error(`HTTP_${res ? res.status : "ERROR"}`);
+      }
+      const data = typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+      synced += 1;
+      results.push({ eventId, chapterId, ok: true, ...data });
+    } catch (err) {
+      remaining.push(item);
+      failed += 1;
+      results.push({ eventId, chapterId, ok: false, error: err?.message || "SYNC_FAILED" });
+    }
+  }
+
+  if (state && typeof state === "object") {
+    state.k12TeasOutbox = remaining;
+    if (synced > 0) {
+      state.lastTeasSyncAt = new Date().toISOString();
+    }
+  }
+
+  return {
+    ok: remaining.length === 0,
+    synced,
+    failed,
+    remaining: remaining.length,
+    results
+  };
+}

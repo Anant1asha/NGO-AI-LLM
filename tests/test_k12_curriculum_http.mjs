@@ -67,6 +67,7 @@ try {
   assert.equal(bandSum, 28);
   assert.equal(initialStats.perseus_ready_count, 19);
   assert.deepEqual(initialStats.hitl_counts, { approved: 0, needs_revision: 0, pending: 28 });
+  assert.deepEqual(initialStats.teas_telemetry, { total_events: 0, unique_students: 0, avg_score_pct: 0, perseus_accuracy_pct: 0 });
 
   // 2. Serve prototype-grade offline HTML5 Arena bundle for Class 6 Fractions
   const htmlRes = await fetch(`${base}/hitl-arena/NCERT-G06-MATH-FRACTIONS`);
@@ -430,7 +431,108 @@ try {
     assert.ok(K12_HITL_ARENA_ROUTES.includes(route), `sw.js K12_HITL_ARENA_ROUTES missing route ${route}`);
   }
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue & Offline Arena HTTP Test PASSED (6/6)");
+  // 7. TEAS Telemetry POST & stats enrichment
+  const teas1Res = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-aarav",
+      scorePct: 90,
+      perseusCorrect: 4,
+      perseusTotal: 5,
+      hintsUsed: 1,
+      elapsedSec: 42.5
+    })
+  });
+  assert.equal(teas1Res.status, 200);
+  const teas1 = await teas1Res.json();
+  assert.equal(teas1.status, "ok");
+  assert.ok(teas1.eventId && typeof teas1.eventId === "string");
+  assert.equal(teas1.chapterId, "NCERT-G01-HIN-VARNAMALA");
+  assert.equal(teas1.studentId, "student-aarav");
+  assert.equal(teas1.scorePct, 90);
+  assert.match(teas1.eventSha256, /^[a-f0-9]{64}$/);
+  assert.ok(teas1.recordedAt);
+
+  const teas2Res = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-diya",
+      scorePct: 70,
+      perseusCorrect: 2,
+      perseusTotal: 3,
+      hintsUsed: 2,
+      elapsedSec: 60
+    })
+  });
+  assert.equal(teas2Res.status, 200);
+
+  const teas3Res = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-aarav",
+      scorePct: 80,
+      perseusCorrect: 2,
+      perseusTotal: 2,
+      hintsUsed: 0,
+      elapsedSec: 30
+    })
+  });
+  assert.equal(teas3Res.status, 200);
+
+  // 400 invalid chapterId format
+  const teasBadId = await fetch(`${base}/api/k12-curriculum/..%2Fetc/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: 80 })
+  });
+  assert.equal(teasBadId.status, 400);
+
+  // 400 empty studentId
+  const teasBadStudent = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "   ", scorePct: 80 })
+  });
+  assert.equal(teasBadStudent.status, 400);
+
+  // 400 invalid scorePct (< 0 and > 100)
+  const teasBadScoreLow = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: -5 })
+  });
+  assert.equal(teasBadScoreLow.status, 400);
+
+  const teasBadScoreHigh = await fetch(`${base}/api/k12-curriculum/NCERT-G01-HIN-VARNAMALA/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: 105 })
+  });
+  assert.equal(teasBadScoreHigh.status, 400);
+
+  // 404 missing chapterId in K12_CURRICULUM_INDEX.json
+  const teasNotFound = await fetch(`${base}/api/k12-curriculum/NCERT-G99-MISSING/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studentId: "student-aarav", scorePct: 85 })
+  });
+  assert.equal(teasNotFound.status, 404);
+
+  // Verify GET /api/k12-curriculum/stats reflects TEAS telemetry counts & accuracy
+  const teasStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(teasStatsRes.status, 200);
+  const teasStats = await teasStatsRes.json();
+  assert.deepEqual(teasStats.teas_telemetry, {
+    total_events: 3,
+    unique_students: 2,
+    avg_score_pct: 80,
+    perseus_accuracy_pct: 80
+  });
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (7/7)");
 } finally {
   await app.close();
 }
