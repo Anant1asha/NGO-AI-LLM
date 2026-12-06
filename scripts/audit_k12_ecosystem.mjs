@@ -42,8 +42,8 @@ export async function auditK12Ecosystem(repoRoot = path.resolve(path.dirname(fil
     try {
       indexData = JSON.parse(fs.readFileSync(indexPath, 'utf-8'));
       chapters = Array.isArray(indexData.chapters) ? indexData.chapters : [];
-      if (chapters.length !== 24) {
-        failures.push(`Expected 24 chapters in K12_CURRICULUM_INDEX.json, found ${chapters.length}`);
+      if (chapters.length !== 28) {
+        failures.push(`Expected 28 chapters in K12_CURRICULUM_INDEX.json, found ${chapters.length}`);
       }
       if (indexData.all_passed !== true) {
         failures.push(`Expected K12_CURRICULUM_INDEX.json all_passed === true, got ${indexData.all_passed}`);
@@ -59,7 +59,7 @@ export async function auditK12Ecosystem(repoRoot = path.resolve(path.dirname(fil
     }
   }
 
-  // 2. Verify all 24 HITL_REVIEW_QUEUE/NCERT-*_Arena.html files
+  // 2. Verify all 28 HITL_REVIEW_QUEUE/NCERT-*_Arena.html files
   let chaptersChecked = 0;
   for (const chapter of chapters) {
     const bundleName = chapter.hitl_bundle || `${chapter.chapter_id}_Arena.html`;

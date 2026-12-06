@@ -1011,3 +1011,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Wired `scripts/audit_k12_ecosystem.mjs`, `src/aasha/orchestrator/perseus_widget_engine.py`, `test_k12_curriculum_http.mjs`, `test_hitl_review_http.mjs`, and `test_hitl_sync_replay_http.mjs` directly into `scripts/aasha_continuous_loop.mjs`.
 - Extended `tests/test_audit_k12_ecosystem.mjs` to assert loop CI gate integration.
 - Verified `aasha_continuous_loop.mjs --once --16-stage`, Merkle (`21dfb21afbd71478d726a48acb22b308b047e2fec53150009092124a3e06709a`), and `test_audit_k12_ecosystem.mjs`.
+
+## [2026-12-06] Grade 1-5 FLN Expansion (28 K-12 Chapters) & Full SW/CI Parity
+- Expanded NCERT K-12 coverage from 24 to 28 chapters (`NCERT-G01-HIN-VARNAMALA`, `NCERT-G03-EVS-WATER`, `NCERT-G04-MATH-MULTIPLICATION`, `NCERT-G05-EVS-PLANTS`) with 8-layer LLE Devanagari phonics, Perseus `numeric_widget` items, and interactive simulations.
+- Updated `FALLBACK_K12_CURRICULUM_CHAPTERS` and `Teacher_Facilitator_CoPilot_v5.html` to 28 chapters.
+- Pre-cached all 28 `/hitl-arena/<chapterId>` routes in `sw.js` & `sw_cache_manifest.json` (Merkle `5a409b37f3383a5fab90dc113ba2cf689893d6b079e7e2dc0905703dcafe6700`) and verified `aasha_continuous_loop.mjs --once --16-stage`.

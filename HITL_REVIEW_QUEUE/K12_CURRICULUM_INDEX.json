@@ -1,6 +1,6 @@
 {
   "schema_version": "aasha.k12.curriculum.index.v1",
-  "total_chapters": 24,
+  "total_chapters": 28,
   "all_passed": true,
   "grades_covered": [
     1,
@@ -280,6 +280,50 @@
       "bytes": 1104426,
       "ok": true,
       "hitl_bundle": "NCERT-G10-BIO-HEREDITY_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G01-HIN-VARNAMALA",
+      "subject": "hindi",
+      "grade": 1,
+      "topic": "Swar and Vyanjan Phonics (Sarangi)",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1102930,
+      "ok": true,
+      "hitl_bundle": "NCERT-G01-HIN-VARNAMALA_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G03-EVS-WATER",
+      "subject": "evs",
+      "grade": 3,
+      "topic": "Water O' Water and Conservation",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "Sugarizer",
+      "bytes": 1103500,
+      "ok": true,
+      "hitl_bundle": "NCERT-G03-EVS-WATER_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G04-MATH-MULTIPLICATION",
+      "subject": "math",
+      "grade": 4,
+      "topic": "Multiplication and Equal Groups",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "GCompris",
+      "bytes": 1102188,
+      "ok": true,
+      "hitl_bundle": "NCERT-G04-MATH-MULTIPLICATION_Arena.html"
+    },
+    {
+      "chapter_id": "NCERT-G05-EVS-PLANTS",
+      "subject": "evs",
+      "grade": 5,
+      "topic": "Seeds, Germination and Dispersal",
+      "tier": "TIER_1_OSS_REPO",
+      "engine": "Sugarizer",
+      "bytes": 1103859,
+      "ok": true,
+      "hitl_bundle": "NCERT-G05-EVS-PLANTS_Arena.html"
     }
   ]
 }

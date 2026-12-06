@@ -1,5 +1,5 @@
 # Active Chunk Context
-- **Updated**: 2026-12-05T23:05:42Z
+- **Updated**: 2026-12-06T03:13:51Z
 - **Branch**: `aios/v2-bootstrap`
-- **Automated Loop CI Gates**: `aasha_continuous_loop.mjs` now enforces `audit_k12_ecosystem.mjs`, `perseus_widget_engine.py`, `test_k12_curriculum_http.mjs`, `test_hitl_review_http.mjs`, and `test_hitl_sync_replay_http.mjs` on every run.
-- **PWA SW Precache**: `sw.js` & `sw_cache_manifest.json` Merkle `21dfb21afbd71478d726a48acb22b308b047e2fec53150009092124a3e06709a` (54 assets, 24 `/hitl-arena/<chapterId>` routes).
+- **K-12 Curriculum**: 28/28 NCERT chapters (`G01`–`G12`, including 9 Foundational `G01`–`G05` FLN modules) compiled in `HITL_REVIEW_QUEUE/` (`~1.10 MB` each, `<= 20 MiB`, `0` external URLs).
+- **PWA SW Precache & CI**: `sw.js` & `sw_cache_manifest.json` Merkle `5a409b37f3383a5fab90dc113ba2cf689893d6b079e7e2dc0905703dcafe6700` (54 assets, 31 SW routes); `aasha_continuous_loop.mjs` enforces 28-chapter CI & Perseus linter gates.

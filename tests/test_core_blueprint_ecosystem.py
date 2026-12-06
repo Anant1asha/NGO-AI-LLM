@@ -103,7 +103,7 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
 
 
     def test_k12_batch_curriculum_compiler_all_12_grades(self) -> None:
-        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 24)
+        self.assertEqual(len(DEFAULT_K12_CHAPTER_SPECS), 28)
         for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS:
             self.assertIn(cid, CHAPTER_QA_BANK)
             self.assertEqual(len(CHAPTER_QA_BANK[cid][0]["hints_en"]), 4)
@@ -231,7 +231,39 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
                 self.assertEqual(q["m_hi"][q["correct_index"]], "")
                 self.assertTrue(q["numeric_widget"]["enabled"])
 
-    def test_perseus_linter_passes_all_24_chapters(self) -> None:
+    def test_grade_1_to_5_fln_expansion_lle_perseus_and_sim_params(self) -> None:
+        new_chapters = [
+            "NCERT-G01-HIN-VARNAMALA",
+            "NCERT-G03-EVS-WATER",
+            "NCERT-G04-MATH-MULTIPLICATION",
+            "NCERT-G05-EVS-PLANTS",
+        ]
+        spec_ids = {cid for cid, _, _, _ in DEFAULT_K12_CHAPTER_SPECS}
+        for cid in new_chapters:
+            self.assertIn(cid, spec_ids)
+            self.assertIn(cid, NCERT_CHAPTER_BANK)
+            mat = NCERT_CHAPTER_BANK[cid]
+            self.assertGreaterEqual(len(mat.get("lle_vocab", {})), 8)
+            for word, entry in mat["lle_vocab"].items():
+                self.assertEqual(len(entry), 3)
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[0]))
+                self.assertTrue(any("\u0900" <= ch <= "\u097f" for ch in entry[1]))
+            self.assertIn("sim_params", mat)
+            self.assertIn("min", mat["sim_params"])
+            self.assertIn("max", mat["sim_params"])
+
+            self.assertIn(cid, CHAPTER_QA_BANK)
+            qa_items = CHAPTER_QA_BANK[cid]
+            self.assertGreaterEqual(len(qa_items), 2)
+            for q in qa_items:
+                self.assertEqual(len(q["hints_en"]), 4)
+                self.assertEqual(len(q["hints_hi"]), 4)
+                self.assertEqual(q["m_en"][q["correct_index"]], "")
+                self.assertEqual(q["m_hi"][q["correct_index"]], "")
+                self.assertTrue(q["numeric_widget"]["enabled"])
+                self.assertIsInstance(q["numeric_widget"]["target"], (int, float))
+
+    def test_perseus_linter_passes_all_28_chapters(self) -> None:
         saved_test_entry = CHAPTER_QA_BANK.pop("NCERT-G09-MATH-POLYNOMIALS-TEST", None)
         try:
             report = lint_all_k12_perseus_questions()
@@ -239,8 +271,8 @@ class TestCoreBlueprintEcosystem(unittest.TestCase):
             if saved_test_entry is not None:
                 CHAPTER_QA_BANK["NCERT-G09-MATH-POLYNOMIALS-TEST"] = saved_test_entry
         self.assertTrue(report["ok"], msg=f"Linter errors: {report['errors']}")
-        self.assertEqual(report["chapters_checked"], 24)
-        self.assertGreaterEqual(report["questions_checked"], 48)
+        self.assertEqual(report["chapters_checked"], 28)
+        self.assertGreaterEqual(report["questions_checked"], 56)
         self.assertEqual(report["errors"], [])
 
         broken = lint_all_k12_perseus_questions(
