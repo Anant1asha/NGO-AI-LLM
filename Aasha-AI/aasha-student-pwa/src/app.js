@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer, enqueueRemediationCompletion, syncRemediationCompletionsWithServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -10390,7 +10390,7 @@ export function renderK12RemediationDrawer(worksheetData = null, chapterId = "")
 
   const practiceHtml = practiceItems.length
     ? `<ol class="k12-guided-practice-list" style="margin:6px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:6px;">${practiceItems
-        .map((item) => {
+        .map((item, idx) => {
           const promptEn = String(item?.prompt_en || "").trim();
           const promptHi = String(item?.prompt_hi || "").trim();
           const answer = String(item?.answer || "").trim();
@@ -10398,6 +10398,7 @@ export function renderK12RemediationDrawer(worksheetData = null, chapterId = "")
             <li class="k12-guided-practice-item" style="background:#ffffff;border:1px solid #fed7aa;border-radius:6px;padding:8px;">
               ${promptEn ? `<div class="k12-practice-en" style="font-weight:600;color:#0f172a;">${escapeHitlHtml(promptEn)}</div>` : ""}
               ${promptHi ? `<div class="k12-practice-hi" style="color:#334155;margin-top:2px;">${escapeHitlHtml(promptHi)}</div>` : ""}
+              <input class="k12-remediation-answer-input" data-item-index="${idx}" data-expected-answer="${escapeHitlHtml(answer)}" type="text" placeholder="Your answer..." style="margin-top:6px;width:100%;max-width:280px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.82rem;" />
               ${answer ? `<div class="k12-practice-answer" style="margin-top:4px;font-size:0.8rem;color:#166534;font-weight:700;">Answer: ${escapeHitlHtml(answer)}</div>` : ""}
             </li>
           `.trim();
@@ -10410,7 +10411,7 @@ export function renderK12RemediationDrawer(worksheetData = null, chapterId = "")
         : `<p style="margin:6px 0 0 0;color:#64748b;">No guided practice items available offline for this chapter.</p>`);
 
   return `
-    <div id="k12-remediation-drawer" data-chapter-id="${escapeHitlHtml(resolvedChapterId)}" data-worksheet-id="${escapeHitlHtml(wsId)}" style="width:100%;margin-top:8px;padding:12px;border:1px solid #fecaca;border-radius:8px;background:#fff7ed;color:#1e293b;font-size:0.85rem;">
+    <div id="k12-remediation-drawer" data-chapter-id="${escapeHitlHtml(resolvedChapterId)}" data-worksheet-id="${escapeHitlHtml(wsId)}" data-node-id="${escapeHitlHtml(conceptNode)}" style="width:100%;margin-top:8px;padding:12px;border:1px solid #fecaca;border-radius:8px;background:#fff7ed;color:#1e293b;font-size:0.85rem;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <div>
           <strong style="color:#991b1b;">Remediation Worksheet${wsId ? `: ${escapeHitlHtml(wsId)}` : ""}</strong>
@@ -10426,8 +10427,89 @@ export function renderK12RemediationDrawer(worksheetData = null, chapterId = "")
         <strong>Guided Practice:</strong>
         ${practiceHtml}
       </div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="k12-remediation-submit-btn" data-chapter-id="${escapeHitlHtml(resolvedChapterId)}" data-worksheet-id="${escapeHitlHtml(wsId)}" data-node-id="${escapeHitlHtml(conceptNode)}" style="min-height:40px;padding:6px 14px;border:1px solid #15803d;border-radius:8px;background:#166534;color:#ffffff;font-size:0.82rem;font-weight:700;cursor:pointer;">Check Practice &amp; Submit Mastery</button>
+        <div id="k12-remediation-feedback" style="font-size:0.82rem;font-weight:600;color:#0f172a;"></div>
+      </div>
     </div>
   `.trim();
+}
+
+export function evaluateRemediationPractice(guidedItems = [], userAnswers = []) {
+  const items = Array.isArray(guidedItems) ? guidedItems : [];
+  const answers = Array.isArray(userAnswers) ? userAnswers : [];
+  const totalCount = items.length;
+  let correctCount = 0;
+
+  for (let i = 0; i < totalCount; i += 1) {
+    const expected = String(items[i]?.answer ?? "").trim().toLowerCase();
+    const actual = String(answers[i] ?? "").trim().toLowerCase();
+    if (expected !== "" && actual === expected) {
+      correctCount += 1;
+    }
+  }
+
+  const postScorePct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+  const masteryCleared = postScorePct >= 75;
+  return { correctCount, totalCount, postScorePct, masteryCleared };
+}
+
+export async function submitRemediationCompletion(
+  { studentId = "student-pwa", exportId, nodeId, postScorePct, attempts = 1 } = {},
+  apiBase = "",
+  fetchFn = globalThis.fetch,
+  syncState = null
+) {
+  const base = String(apiBase || "").trim().replace(/\/+$/, "");
+  const payload = {
+    studentId: String(studentId || "student-pwa").trim() || "student-pwa",
+    exportId: String(exportId || "").trim(),
+    nodeId: String(nodeId || "").trim(),
+    postScorePct: Number(postScorePct ?? 0),
+    attempts: Math.max(1, Number(attempts ?? 1) || 1),
+  };
+
+  try {
+    if (typeof fetchFn !== "function") {
+      throw new Error("OFFLINE_NO_FETCH");
+    }
+    const res = await fetchFn(`${base}/api/student/remediation-completion`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) {
+      if (res?.status === 409) {
+        return {
+          ok: false,
+          queuedOffline: false,
+          status: 409,
+          error: data?.error || "DUPLICATE_REMEDIATION_COMPLETION",
+          ...data,
+        };
+      }
+      throw new Error(data?.error || `HTTP_${res?.status || "ERROR"}`);
+    }
+    return {
+      ok: true,
+      queuedOffline: false,
+      ...data,
+    };
+  } catch (err) {
+    const queuedCount =
+      syncState && typeof syncState === "object"
+        ? enqueueRemediationCompletion(syncState, payload)
+        : 0;
+    return {
+      ok: false,
+      queuedOffline: queuedCount > 0,
+      queuedCount,
+      ...payload,
+      masteryCleared: payload.postScorePct >= 75,
+      error: err?.message || "OFFLINE_QUEUED",
+    };
+  }
 }
 
 export function renderK12ReadinessSummaryStrip(stats = null, syncStateOrOutbox = null, lowMasteryData = null) {
@@ -10939,7 +11021,7 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
   return true;
 }
 
-export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null) {
+export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null, syncState = null) {
   if (!rootEl || typeof rootEl.querySelectorAll !== "function") return false;
   const base = String(apiBase || "").trim();
   const findEl = (selector) => (
@@ -10962,6 +11044,85 @@ export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document
         }
       });
     }
+  };
+
+  const wireSubmitButton = (host, chapterId = "", worksheetData = null) => {
+    const submitBtn =
+      (host && typeof host.querySelector === "function" ? host.querySelector("#k12-remediation-submit-btn") : null) ||
+      findEl("#k12-remediation-submit-btn");
+    if (!submitBtn || typeof submitBtn.addEventListener !== "function") return;
+    submitBtn.addEventListener("click", async () => {
+      const inputs = Array.from(
+        (host && typeof host.querySelectorAll === "function" ? host.querySelectorAll(".k12-remediation-answer-input") : null) ||
+          rootEl.querySelectorAll(".k12-remediation-answer-input") ||
+          []
+      );
+      const userAnswers = inputs.map((inp) => String(inp?.value ?? ""));
+      const ws = worksheetData?.worksheet || worksheetData || null;
+      const guidedItems = Array.isArray(ws?.guided_practice_items)
+        ? ws.guided_practice_items
+        : inputs.map((inp) => ({
+            answer: String(
+              (typeof inp?.getAttribute === "function" ? inp.getAttribute("data-expected-answer") : "") || ""
+            ).trim(),
+          }));
+
+      const evalResult = evaluateRemediationPractice(guidedItems, userAnswers);
+      const resolvedChapterId = String(
+        (typeof submitBtn.getAttribute === "function" ? submitBtn.getAttribute("data-chapter-id") : "") || chapterId || ""
+      ).trim();
+      const worksheetId = String(
+        (typeof submitBtn.getAttribute === "function" ? submitBtn.getAttribute("data-worksheet-id") : "") ||
+          ws?.worksheet_id ||
+          ws?.worksheetId ||
+          resolvedChapterId
+      ).trim();
+      const nodeId = String(
+        (typeof submitBtn.getAttribute === "function" ? submitBtn.getAttribute("data-node-id") : "") ||
+          ws?.target_concept_node ||
+          resolvedChapterId
+      ).trim();
+      const studentId = String(
+        (typeof rootEl.getAttribute === "function" ? rootEl.getAttribute("data-student-id") : "") || "student-pwa"
+      ).trim();
+
+      const submitResult = await submitRemediationCompletion(
+        {
+          studentId,
+          exportId: worksheetId || resolvedChapterId || "REM-WS",
+          nodeId: nodeId || resolvedChapterId || "NODE",
+          postScorePct: evalResult.postScorePct,
+          attempts: 1,
+        },
+        base,
+        fetchFn,
+        syncState
+      );
+
+      const feedbackEl =
+        (host && typeof host.querySelector === "function" ? host.querySelector("#k12-remediation-feedback") : null) ||
+        findEl("#k12-remediation-feedback");
+      if (feedbackEl) {
+        const msg = submitResult.ok
+          ? `Score: ${evalResult.postScorePct}% (${evalResult.correctCount}/${evalResult.totalCount}) - ${submitResult.masteryCleared ? "Mastery Cleared!" : "Keep Practicing"} (+${submitResult.xpEarned ?? 0} XP)`
+          : submitResult.queuedOffline
+            ? `Score: ${evalResult.postScorePct}% (${evalResult.correctCount}/${evalResult.totalCount}) - Queued offline for sync.`
+            : `Score: ${evalResult.postScorePct}% (${evalResult.correctCount}/${evalResult.totalCount}) - ${submitResult.error || "Submission failed"}`;
+        if ("textContent" in feedbackEl) feedbackEl.textContent = msg;
+        else if ("innerHTML" in feedbackEl) feedbackEl.innerHTML = msg;
+      }
+
+      if (typeof onUpdated === "function") {
+        onUpdated({
+          action: "submit-remediation-completion",
+          chapterId: resolvedChapterId,
+          worksheetId,
+          nodeId,
+          ...evalResult,
+          ...submitResult,
+        });
+      }
+    });
   };
 
   const rawLinks = rootEl.querySelectorAll(".k12-remediation-link");
@@ -10992,6 +11153,7 @@ export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document
         host.innerHTML = drawerHtml;
       }
       wireCloseButton(host, chapterId);
+      wireSubmitButton(host, chapterId, worksheetData);
 
       if (typeof onUpdated === "function") {
         onUpdated({
@@ -11006,6 +11168,7 @@ export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document
 
   const existingHost = findEl("#k12-remediation-drawer-host");
   wireCloseButton(existingHost, "");
+  wireSubmitButton(existingHost, "", null);
 
   return true;
 }

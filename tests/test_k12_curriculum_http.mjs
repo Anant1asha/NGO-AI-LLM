@@ -13,10 +13,12 @@ import {
   renderK12ArenaLauncherCard,
   renderK12ReadinessSummaryStrip,
   renderK12RemediationDrawer,
+  evaluateRemediationPractice,
+  submitRemediationCompletion,
   wireHitlReviewQueueHandlers,
   wireK12ReadinessRemediationHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
-import { enqueueK12TeasTelemetry } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
+import { enqueueK12TeasTelemetry, syncRemediationCompletionsWithServer } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -1006,7 +1008,129 @@ try {
   closeClickHandler();
   assert.equal(mockDrawerHost.innerHTML, "", "Expected #k12-remediation-drawer-close to clear host");
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (13/13)");
+  // 14. Remediation Guided Practice Evaluation, Live Completion Submission & Offline Outbox Replay
+  const practiceItems14 = fetchedWs.worksheet.guided_practice_items;
+  assert.ok(drawerHtml.includes('class="k12-remediation-answer-input"'), "Expected .k12-remediation-answer-input in drawer HTML");
+  assert.ok(drawerHtml.includes('id="k12-remediation-submit-btn"'), "Expected #k12-remediation-submit-btn in drawer HTML");
+  assert.ok(drawerHtml.includes('id="k12-remediation-feedback"'), "Expected #k12-remediation-feedback in drawer HTML");
+
+  const evalPass = evaluateRemediationPractice(
+    practiceItems14,
+    practiceItems14.map((item) => `  ${String(item.answer || "").toUpperCase()}  `)
+  );
+  assert.equal(evalPass.totalCount, practiceItems14.length);
+  assert.equal(evalPass.correctCount, practiceItems14.length);
+  assert.equal(evalPass.postScorePct, 100);
+  assert.equal(evalPass.masteryCleared, true);
+
+  const evalFail = evaluateRemediationPractice(
+    practiceItems14,
+    practiceItems14.map(() => "__wrong_answer__")
+  );
+  assert.equal(evalFail.correctCount, 0);
+  assert.equal(evalFail.postScorePct, 0);
+  assert.equal(evalFail.masteryCleared, false);
+
+  const runSuffix14 = `${process.pid}-${Date.now()}`;
+  const liveSubmit = await submitRemediationCompletion(
+    {
+      studentId: `student-pwa-${runSuffix14}`,
+      exportId: fetchedWs.worksheet.worksheet_id,
+      nodeId: fetchedWs.worksheet.target_concept_node || "COUNTING-01",
+      postScorePct: evalPass.postScorePct,
+      attempts: 1,
+    },
+    base,
+    fetch,
+    null
+  );
+  assert.equal(liveSubmit.ok, true);
+  assert.equal(liveSubmit.status, "ok");
+  assert.equal(liveSubmit.masteryCleared, true);
+  assert.equal(liveSubmit.xpEarned, 35);
+  assert.match(liveSubmit.completion_sha256, /^[a-f0-9]{64}$/);
+
+  // Wire #k12-remediation-submit-btn click handling inside wireK12ReadinessRemediationHandlers
+  let submitClickHandler14 = null;
+  let submitCallback14 = null;
+  const feedbackEl14 = { textContent: "" };
+  const inputEls14 = practiceItems14.map((item, idx) => ({
+    value: ` ${item.answer} `,
+    getAttribute: (attr) => (attr === "data-item-index" ? String(idx) : attr === "data-expected-answer" ? String(item.answer) : null),
+  }));
+  const submitBtnEl14 = {
+    getAttribute: (attr) => {
+      if (attr === "data-chapter-id") return "NCERT-G01-MATH-COUNT";
+      if (attr === "data-worksheet-id") return fetchedWs.worksheet.worksheet_id;
+      if (attr === "data-node-id") return `${fetchedWs.worksheet.target_concept_node || "COUNTING"}-BTN`;
+      return null;
+    },
+    addEventListener: (evt, fn) => {
+      if (evt === "click") submitClickHandler14 = fn;
+    },
+  };
+  const submitHostEl14 = {
+    innerHTML: "",
+    querySelector: (sel) => {
+      if (sel === "#k12-remediation-submit-btn") return submitBtnEl14;
+      if (sel === "#k12-remediation-feedback") return feedbackEl14;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel === ".k12-remediation-answer-input" ? inputEls14 : []),
+  };
+  const submitRootEl14 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? `student-btn-${runSuffix14}` : null),
+    querySelector: (sel) => {
+      if (sel === "#k12-remediation-drawer-host") return submitHostEl14;
+      if (sel === "#k12-remediation-submit-btn") return submitBtnEl14;
+      if (sel === "#k12-remediation-feedback") return feedbackEl14;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel === ".k12-remediation-answer-input" ? inputEls14 : []),
+  };
+  wireK12ReadinessRemediationHandlers(submitRootEl14, base, fetch, (res) => {
+    submitCallback14 = res;
+  });
+  assert.equal(typeof submitClickHandler14, "function", "#k12-remediation-submit-btn click handler must be wired");
+  await submitClickHandler14();
+  assert.equal(submitCallback14?.action, "submit-remediation-completion");
+  assert.equal(submitCallback14?.ok, true);
+  assert.equal(submitCallback14?.masteryCleared, true);
+  assert.equal(submitCallback14?.xpEarned, 35);
+  assert.ok(feedbackEl14.textContent.includes("100%"), "Expected score percentage in #k12-remediation-feedback");
+  assert.ok(feedbackEl14.textContent.includes("Mastery Cleared"), "Expected Mastery Cleared in #k12-remediation-feedback");
+
+  // Offline outbox queuing + syncRemediationCompletionsWithServer replay
+  const offlineRemediationState = { remediationOutbox: [], syncedRemediations: [] };
+  const offlineSubmit = await submitRemediationCompletion(
+    {
+      studentId: `student-offline-${runSuffix14}`,
+      exportId: fetchedWs.worksheet.worksheet_id,
+      nodeId: `${fetchedWs.worksheet.target_concept_node || "COUNTING"}-OFFLINE`,
+      postScorePct: 100,
+      attempts: 1,
+    },
+    base,
+    async () => {
+      throw new Error("OFFLINE_SIMULATED");
+    },
+    offlineRemediationState
+  );
+  assert.equal(offlineSubmit.ok, false);
+  assert.equal(offlineSubmit.queuedOffline, true);
+  assert.equal(offlineRemediationState.remediationOutbox.length, 1);
+
+  const replayResult = await syncRemediationCompletionsWithServer(offlineRemediationState, base, fetch);
+  assert.equal(replayResult.ok, true);
+  assert.equal(replayResult.syncedCount, 1);
+  assert.equal(replayResult.remainingCount, 0);
+  assert.equal(offlineRemediationState.remediationOutbox.length, 0);
+  assert.equal(offlineRemediationState.syncedRemediations.length, 1);
+  assert.equal(offlineRemediationState.syncedRemediations[0].masteryCleared, true);
+  assert.equal(offlineRemediationState.syncedRemediations[0].xpEarned, 35);
+  assert.match(offlineRemediationState.syncedRemediations[0].completion_sha256, /^[a-f0-9]{64}$/);
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (14/14)");
 } finally {
   await app.close();
 }
