@@ -1789,3 +1789,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `enqueueRemediationCompletion` and `syncRemediationCompletionsWithServer` (`200`/`409` idempotent flush) in `Aasha-AI/aasha-student-pwa/src/sync.js`.
 - Enhanced `#k12-remediation-drawer` in `Aasha-AI/aasha-student-pwa/src/app.js` with `.k12-remediation-answer-input`, `#k12-remediation-submit-btn`, `#k12-remediation-feedback`, `evaluateRemediationPractice`, and `submitRemediationCompletion` (`POST /api/student/remediation-completion` with offline outbox fallback).
 - Added Section 14 in `tests/test_k12_curriculum_http.mjs` (`14/14` HTTP tests) and updated `sw_cache_manifest.json` (`Merkle=672b546f65c86044a90d522d4df125f3d5b313b44f5373291676f7638fae440a`).
+
+## [2026-12-08] Universal Kids School Book to Pre-Embedded HTML5 Module Compiler
+- Created `src/aasha/orchestrator/book_to_html_compiler.py` (`compile_book_to_html_modules` + CLI) transforming any kids' PDF (`pypdf`/`pdfplumber`) or raw textbook text into gate-verified (`<= 20 MiB`, `0` external URLs, `qa/run_qa.js` 28/28) pre-embedded Learn + Arena HTML5 modules.
+- Extended `design_agent.py` (`custom_material` merge) and upgraded `g77_pdf_job_worker_runner.py` to compile via `book_to_html_compiler.py` with full `defaults_expanded_v2.json` WM count.
+- Wired `POST /api/studio/pdf-compile-job`, `POST /api/studio/pdf-compile-job/:jobId/execute`, and `GET /api/studio/pdf-compile-job/:jobId/html` in `Aasha-AI/server/server.js`, verified by `test_book_to_html_compiler.py` (`2/2`) and `test_studio_book_compile_http.mjs` (`3/3`).
