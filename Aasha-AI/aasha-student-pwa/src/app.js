@@ -10285,6 +10285,151 @@ export async function fetchLowMasteryChapters(apiBase = "", threshold = 70, fetc
   }
 }
 
+export async function fetchRemediationWorksheet(chapterId, apiBase = "", fetchFn = globalThis.fetch) {
+  const cid = String(chapterId || "").trim();
+  const base = String(apiBase || "").trim();
+  const offlineFallback = {
+    ok: false,
+    chapterId: cid,
+    worksheet: null,
+    bilingualRemediationSteps: [],
+  };
+  if (!cid || globalThis.navigator?.onLine === false || typeof fetchFn !== "function") {
+    return offlineFallback;
+  }
+
+  let teacherData = null;
+  try {
+    const res = await fetchFn(`${base}/api/teacher/remediation-worksheet/${encodeURIComponent(cid)}`);
+    if (res && res.ok && typeof res.json === "function") {
+      teacherData = await res.json();
+      const directWs =
+        teacherData?.worksheet && typeof teacherData.worksheet === "object"
+          ? teacherData.worksheet
+          : (teacherData?.worksheet_id ? teacherData : null);
+      if (directWs) {
+        return {
+          ok: true,
+          ...teacherData,
+          chapterId: String(teacherData?.chapterId || teacherData?.chapter_id || cid).trim(),
+          worksheet: directWs,
+          bilingualRemediationSteps: Array.isArray(teacherData?.bilingualRemediationSteps)
+            ? teacherData.bilingualRemediationSteps
+            : [],
+        };
+      }
+    }
+  } catch {
+    // Fall through to k12-curriculum/remediation-worksheets fallback
+  }
+
+  try {
+    const wsRes = await fetchFn(`${base}/api/k12-curriculum/remediation-worksheets`);
+    if (wsRes && wsRes.ok && typeof wsRes.json === "function") {
+      const wsListData = await wsRes.json();
+      const worksheets = Array.isArray(wsListData?.worksheets) ? wsListData.worksheets : [];
+      const matched =
+        worksheets.find((w) => String(w?.chapter_id || w?.chapterId || "").trim() === cid) || null;
+      if (matched) {
+        return {
+          ok: true,
+          chapterId: cid,
+          worksheet: matched,
+          bilingualRemediationSteps: Array.isArray(teacherData?.bilingualRemediationSteps)
+            ? teacherData.bilingualRemediationSteps
+            : [],
+          strugglingNodes: Array.isArray(teacherData?.strugglingNodes)
+            ? teacherData.strugglingNodes
+            : [],
+        };
+      }
+    }
+  } catch {
+    // Fall through to fallback
+  }
+
+  if (teacherData && typeof teacherData === "object") {
+    return {
+      ok: true,
+      ...teacherData,
+      chapterId: String(teacherData?.chapterId || teacherData?.chapter_id || cid).trim(),
+      worksheet: null,
+      bilingualRemediationSteps: Array.isArray(teacherData?.bilingualRemediationSteps)
+        ? teacherData.bilingualRemediationSteps
+        : [],
+    };
+  }
+
+  return offlineFallback;
+}
+
+export function renderK12RemediationDrawer(worksheetData = null, chapterId = "") {
+  const ws =
+    worksheetData && typeof worksheetData === "object"
+      ? (worksheetData.worksheet && typeof worksheetData.worksheet === "object"
+          ? worksheetData.worksheet
+          : (worksheetData.worksheet_id ? worksheetData : null))
+      : null;
+  const resolvedChapterId = String(
+    chapterId ||
+      ws?.chapter_id ||
+      ws?.chapterId ||
+      worksheetData?.chapterId ||
+      worksheetData?.chapter_id ||
+      ""
+  ).trim();
+  const wsId = String(ws?.worksheet_id || ws?.worksheetId || "").trim();
+  const conceptNode = String(ws?.target_concept_node || "").trim();
+  const misconception = String(ws?.misconception_addressed || "").trim();
+  const explanationEn = String(ws?.bilingual_explanation_en || "").trim();
+  const explanationHi = String(ws?.bilingual_explanation_hi || "").trim();
+  const practiceItems = Array.isArray(ws?.guided_practice_items) ? ws.guided_practice_items : [];
+  const fallbackSteps = Array.isArray(worksheetData?.bilingualRemediationSteps)
+    ? worksheetData.bilingualRemediationSteps
+    : [];
+
+  const practiceHtml = practiceItems.length
+    ? `<ol class="k12-guided-practice-list" style="margin:6px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:6px;">${practiceItems
+        .map((item) => {
+          const promptEn = String(item?.prompt_en || "").trim();
+          const promptHi = String(item?.prompt_hi || "").trim();
+          const answer = String(item?.answer || "").trim();
+          return `
+            <li class="k12-guided-practice-item" style="background:#ffffff;border:1px solid #fed7aa;border-radius:6px;padding:8px;">
+              ${promptEn ? `<div class="k12-practice-en" style="font-weight:600;color:#0f172a;">${escapeHitlHtml(promptEn)}</div>` : ""}
+              ${promptHi ? `<div class="k12-practice-hi" style="color:#334155;margin-top:2px;">${escapeHitlHtml(promptHi)}</div>` : ""}
+              ${answer ? `<div class="k12-practice-answer" style="margin-top:4px;font-size:0.8rem;color:#166534;font-weight:700;">Answer: ${escapeHitlHtml(answer)}</div>` : ""}
+            </li>
+          `.trim();
+        })
+        .join("")}</ol>`
+    : (fallbackSteps.length
+        ? `<ul class="k12-bilingual-steps-list" style="margin:6px 0 0 18px;padding:0;">${fallbackSteps
+            .map((step) => `<li>${escapeHitlHtml(step?.lang_en || "")}${step?.lang_hi ? ` / ${escapeHitlHtml(step.lang_hi)}` : ""}</li>`)
+            .join("")}</ul>`
+        : `<p style="margin:6px 0 0 0;color:#64748b;">No guided practice items available offline for this chapter.</p>`);
+
+  return `
+    <div id="k12-remediation-drawer" data-chapter-id="${escapeHitlHtml(resolvedChapterId)}" data-worksheet-id="${escapeHitlHtml(wsId)}" style="width:100%;margin-top:8px;padding:12px;border:1px solid #fecaca;border-radius:8px;background:#fff7ed;color:#1e293b;font-size:0.85rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="color:#991b1b;">Remediation Worksheet${wsId ? `: ${escapeHitlHtml(wsId)}` : ""}</strong>
+          ${resolvedChapterId ? `<span style="margin-left:8px;color:#475569;font-size:0.78rem;">Chapter: ${escapeHitlHtml(resolvedChapterId)}</span>` : ""}
+          ${conceptNode ? `<span style="margin-left:8px;color:#475569;font-size:0.78rem;">Node: ${escapeHitlHtml(conceptNode)}</span>` : ""}
+        </div>
+        <button type="button" id="k12-remediation-drawer-close" data-action="k12-close-remediation-drawer" style="min-width:44px;min-height:44px;padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#1e293b;font-size:0.8rem;font-weight:700;cursor:pointer;">Close</button>
+      </div>
+      ${misconception ? `<div class="k12-remediation-misconception" style="margin-bottom:6px;"><strong>Misconception:</strong> ${escapeHitlHtml(misconception)}</div>` : ""}
+      ${explanationEn ? `<div class="k12-remediation-en" style="margin-bottom:4px;"><strong>EN:</strong> ${escapeHitlHtml(explanationEn)}</div>` : ""}
+      ${explanationHi ? `<div class="k12-remediation-hi" style="margin-bottom:8px;"><strong>HI:</strong> ${escapeHitlHtml(explanationHi)}</div>` : ""}
+      <div>
+        <strong>Guided Practice:</strong>
+        ${practiceHtml}
+      </div>
+    </div>
+  `.trim();
+}
+
 export function renderK12ReadinessSummaryStrip(stats = null, syncStateOrOutbox = null, lowMasteryData = null) {
   const fallbackStats = computeK12ReadinessStats([], []);
   const resolvedStats = stats && typeof stats === "object" ? {
@@ -10333,6 +10478,7 @@ export function renderK12ReadinessSummaryStrip(stats = null, syncStateOrOutbox =
         <button type="button" id="k12-export-teas-pack-btn" data-action="k12-export-teas-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed TEAS Pack</button>
         <textarea id="k12-import-teas-pack-input" rows="2" placeholder="Paste signed TEAS telemetry pack JSON..." aria-label="Signed TEAS telemetry pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
         <button type="button" id="k12-import-teas-pack-btn" data-action="k12-import-teas-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed TEAS Pack</button>
+        <div id="k12-remediation-drawer-host" style="width:100%;flex-basis:100%;"></div>
       </div>
   `.trim();
 }
@@ -10751,6 +10897,8 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
     });
   }
 
+  wireK12ReadinessRemediationHandlers(rootEl, base, fetchFn, onUpdated);
+
   const importTeasPackBtn = findEl("#k12-import-teas-pack-btn");
   if (importTeasPackBtn && typeof importTeasPackBtn.addEventListener === "function") {
     importTeasPackBtn.addEventListener("click", async () => {
@@ -10787,6 +10935,77 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
       }
     });
   }
+
+  return true;
+}
+
+export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null) {
+  if (!rootEl || typeof rootEl.querySelectorAll !== "function") return false;
+  const base = String(apiBase || "").trim();
+  const findEl = (selector) => (
+    typeof rootEl.querySelector === "function"
+      ? rootEl.querySelector(selector)
+      : (rootEl.querySelectorAll(selector)?.[0] || null)
+  );
+
+  const wireCloseButton = (host, chapterId = "") => {
+    const closeBtn =
+      (host && typeof host.querySelector === "function" ? host.querySelector("#k12-remediation-drawer-close") : null) ||
+      findEl("#k12-remediation-drawer-close");
+    if (closeBtn && typeof closeBtn.addEventListener === "function") {
+      closeBtn.addEventListener("click", () => {
+        if (host && "innerHTML" in host) {
+          host.innerHTML = "";
+        }
+        if (typeof onUpdated === "function") {
+          onUpdated({ action: "close-remediation-drawer", chapterId });
+        }
+      });
+    }
+  };
+
+  const rawLinks = rootEl.querySelectorAll(".k12-remediation-link");
+  const links = Array.from(rawLinks || []).filter((el) => {
+    if (!el) return false;
+    if (el.classList && typeof el.classList.contains === "function") {
+      if (el.classList.contains("hitl-approve-btn") || el.classList.contains("hitl-revision-btn")) {
+        return false;
+      }
+    }
+    return true;
+  });
+  links.forEach((link) => {
+    if (!link || typeof link.addEventListener !== "function") return;
+    link.addEventListener("click", async (event) => {
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      const chapterId = String(
+        (typeof link.getAttribute === "function" ? link.getAttribute("data-chapter-id") : "") || ""
+      ).trim();
+      if (!chapterId) return;
+
+      const worksheetData = await fetchRemediationWorksheet(chapterId, base, fetchFn);
+      const host = findEl("#k12-remediation-drawer-host");
+      const drawerHtml = renderK12RemediationDrawer(worksheetData, chapterId);
+      if (host && "innerHTML" in host) {
+        host.innerHTML = drawerHtml;
+      }
+      wireCloseButton(host, chapterId);
+
+      if (typeof onUpdated === "function") {
+        onUpdated({
+          action: "open-remediation-drawer",
+          chapterId,
+          drawerHtml,
+          ...worksheetData,
+        });
+      }
+    });
+  });
+
+  const existingHost = findEl("#k12-remediation-drawer-host");
+  wireCloseButton(existingHost, "");
 
   return true;
 }

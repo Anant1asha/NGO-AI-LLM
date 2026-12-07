@@ -523,16 +523,36 @@ export function buildServer() {
       GROUP BY COALESCE(node_id, 'general')
       ORDER BY strugglingCount DESC
     `).all(chapterId);
+    const wsPath = path.resolve(__dirname, '..', 'experience_registry', 'remediation_worksheets_v1.json');
+    let worksheet = null;
+    try {
+      if (fs.existsSync(wsPath)) {
+        const wsData = JSON.parse(fs.readFileSync(wsPath, 'utf-8'));
+        const worksheets = Array.isArray(wsData.worksheets) ? wsData.worksheets : [];
+        const targetCid = String(chapterId || '').trim().toLowerCase();
+        worksheet = worksheets.find((w) => String(w?.chapter_id || '').trim().toLowerCase() === targetCid) || null;
+      }
+    } catch (_) {}
+    const defaultSteps = [
+      {
+        lang_en: 'Identify common partitions before combining terms.',
+        lang_hi: 'पदों को जोड़ने से पहले समान भागों (हर) की पहचान करें।'
+      }
+    ];
+    const bilingualRemediationSteps = worksheet
+      ? [
+          {
+            lang_en: worksheet.bilingual_explanation_en || defaultSteps[0].lang_en,
+            lang_hi: worksheet.bilingual_explanation_hi || defaultSteps[0].lang_hi,
+          }
+        ]
+      : defaultSteps;
     return {
       status: 'ok',
       chapterId,
       strugglingNodes,
-      bilingualRemediationSteps: [
-        {
-          lang_en: 'Identify common partitions before combining terms.',
-          lang_hi: 'पदों को जोड़ने से पहले समान भागों (हर) की पहचान करें।'
-        }
-      ],
+      worksheet,
+      bilingualRemediationSteps,
       under_20mib: true,
       zero_external_urls: true
     };
@@ -8680,6 +8700,16 @@ export function buildServer() {
       eventSha256,
       recordedAt,
     };
+  });
+
+  app.get('/api/k12-curriculum/remediation-worksheets', async (_request, _reply) => {
+    const wsPath = path.resolve(__dirname, '..', 'experience_registry', 'remediation_worksheets_v1.json');
+    try {
+      if (fs.existsSync(wsPath)) {
+        return JSON.parse(fs.readFileSync(wsPath, 'utf-8'));
+      }
+    } catch (_) {}
+    return { schema_version: '1.0.0', total_worksheets: 0, worksheets: [] };
   });
 
   app.get('/api/k12-curriculum', async (_request, reply) => {

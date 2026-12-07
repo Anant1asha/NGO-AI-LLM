@@ -3,6 +3,7 @@ import {
   buildHitlReviewPayload,
   computeK12ReadinessStats,
   fetchLowMasteryChapters,
+  fetchRemediationWorksheet,
   filterK12ChaptersByBand,
   loadHitlReviewsIntoPwa,
   loadK12CurriculumIntoPwa,
@@ -11,7 +12,9 @@ import {
   renderHitlReviewQueuePanel,
   renderK12ArenaLauncherCard,
   renderK12ReadinessSummaryStrip,
-  wireHitlReviewQueueHandlers
+  renderK12RemediationDrawer,
+  wireHitlReviewQueueHandlers,
+  wireK12ReadinessRemediationHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import { enqueueK12TeasTelemetry } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
@@ -907,7 +910,103 @@ try {
   assert.equal(statsIntoPwa.lowMastery.total_flagged, lowMasteryJson.total_flagged);
   assert.ok(statsIntoPwa.html.includes(`data-low-mastery-count="${lowMasteryJson.total_flagged}"`));
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (12/12)");
+  // 13. Bilingual Remediation Worksheets API, fetchRemediationWorksheet, renderK12RemediationDrawer & click wiring
+  const wsListRes = await fetch(`${base}/api/k12-curriculum/remediation-worksheets`);
+  assert.equal(wsListRes.status, 200);
+  const wsListJson = await wsListRes.json();
+  assert.equal(wsListJson.total_worksheets, 12);
+  assert.ok(Array.isArray(wsListJson.worksheets) && wsListJson.worksheets.length === 12);
+
+  const teacherWsRes = await fetch(`${base}/api/teacher/remediation-worksheet/NCERT-G01-MATH-COUNT`);
+  assert.equal(teacherWsRes.status, 200);
+  const teacherWsJson = await teacherWsRes.json();
+  assert.ok(teacherWsJson.worksheet, "Expected worksheet in /api/teacher/remediation-worksheet/NCERT-G01-MATH-COUNT");
+  assert.equal(teacherWsJson.worksheet.worksheet_id, "REM-WS-G01-COUNT-04");
+
+  const fetchedWs = await fetchRemediationWorksheet("NCERT-G01-MATH-COUNT", base, fetch);
+  assert.equal(fetchedWs.ok, true);
+  assert.equal(fetchedWs.chapterId, "NCERT-G01-MATH-COUNT");
+  assert.equal(fetchedWs.worksheet?.worksheet_id, "REM-WS-G01-COUNT-04");
+
+  const offlineWs = await fetchRemediationWorksheet("NCERT-G01-MATH-COUNT", base, async () => {
+    throw new Error("OFFLINE");
+  });
+  assert.deepEqual(offlineWs, {
+    ok: false,
+    chapterId: "NCERT-G01-MATH-COUNT",
+    worksheet: null,
+    bilingualRemediationSteps: []
+  });
+
+  const drawerHtml = renderK12RemediationDrawer(fetchedWs, "NCERT-G01-MATH-COUNT");
+  assert.ok(!drawerHtml.includes("http://") && !drawerHtml.includes("https://"), "Remediation drawer must have zero external URLs");
+  assert.ok(drawerHtml.includes('id="k12-remediation-drawer"'), "Expected #k12-remediation-drawer");
+  assert.ok(drawerHtml.includes('id="k12-remediation-drawer-close"'), "Expected #k12-remediation-drawer-close");
+  assert.ok(drawerHtml.includes("REM-WS-G01-COUNT-04"), "Expected REM-WS-G01-COUNT-04 in drawer HTML");
+  assert.ok(
+    drawerHtml.includes(fetchedWs.worksheet.misconception_addressed),
+    "Expected misconception_addressed in drawer HTML"
+  );
+  assert.ok(
+    drawerHtml.includes(fetchedWs.worksheet.bilingual_explanation_en),
+    "Expected bilingual_explanation_en in drawer HTML"
+  );
+  assert.ok(
+    drawerHtml.includes(fetchedWs.worksheet.bilingual_explanation_hi),
+    "Expected bilingual_explanation_hi in drawer HTML"
+  );
+  assert.ok(
+    Array.isArray(fetchedWs.worksheet.guided_practice_items) && fetchedWs.worksheet.guided_practice_items.length > 0,
+    "Expected non-empty guided_practice_items"
+  );
+  for (const item of fetchedWs.worksheet.guided_practice_items) {
+    assert.ok(drawerHtml.includes(item.prompt_en), "Expected guided_practice_items prompt_en in drawer HTML");
+    assert.ok(drawerHtml.includes(item.prompt_hi), "Expected guided_practice_items prompt_hi in drawer HTML");
+    assert.ok(drawerHtml.includes(item.answer), "Expected guided_practice_items answer in drawer HTML");
+  }
+
+  // Verify #k12-remediation-drawer-host in readiness strip and click wiring for .k12-remediation-link & #k12-remediation-drawer-close
+  assert.ok(stripWithLowMasteryHtml.includes('id="k12-remediation-drawer-host"'), "Expected #k12-remediation-drawer-host in readiness strip");
+  let linkClickHandler = null;
+  let closeClickHandler = null;
+  const mockCloseBtn = {
+    addEventListener: (evt, fn) => {
+      if (evt === "click") closeClickHandler = fn;
+    }
+  };
+  const mockDrawerHost = {
+    innerHTML: "",
+    querySelector: (sel) => (sel === "#k12-remediation-drawer-close" ? mockCloseBtn : null)
+  };
+  const mockRemediationLink = {
+    getAttribute: (attr) => (attr === "data-chapter-id" ? "NCERT-G01-MATH-COUNT" : null),
+    addEventListener: (evt, fn) => {
+      if (evt === "click") linkClickHandler = fn;
+    }
+  };
+  const remediationMockRoot = {
+    querySelector: (sel) => {
+      if (sel === "#k12-remediation-drawer-host") return mockDrawerHost;
+      if (sel === "#k12-remediation-drawer-close") return mockCloseBtn;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel === ".k12-remediation-link" ? [mockRemediationLink] : [])
+  };
+  let drawerCallback = null;
+  const remediationWired = wireK12ReadinessRemediationHandlers(remediationMockRoot, base, fetch, (res) => {
+    drawerCallback = res;
+  });
+  assert.equal(remediationWired, true);
+  assert.equal(typeof linkClickHandler, "function", ".k12-remediation-link click handler must be wired");
+  await linkClickHandler({ preventDefault: () => {} });
+  assert.ok(mockDrawerHost.innerHTML.includes('id="k12-remediation-drawer"'), "Expected #k12-remediation-drawer rendered in host");
+  assert.ok(mockDrawerHost.innerHTML.includes("REM-WS-G01-COUNT-04"), "Expected REM-WS-G01-COUNT-04 rendered in host");
+  assert.equal(drawerCallback?.action, "open-remediation-drawer");
+  assert.equal(typeof closeClickHandler, "function", "#k12-remediation-drawer-close click handler must be wired");
+  closeClickHandler();
+  assert.equal(mockDrawerHost.innerHTML, "", "Expected #k12-remediation-drawer-close to clear host");
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (13/13)");
 } finally {
   await app.close();
 }

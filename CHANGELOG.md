@@ -1055,3 +1055,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Wired `fetchLowMasteryChapters` (`GET /api/k12-curriculum/teas-telemetry/low-mastery?threshold=70`) into `Aasha-AI/aasha-student-pwa/src/app.js` `#k12-readiness-summary-strip` with `#k12-low-mastery-badge` and clickable `.k12-remediation-link` pills.
 - Expanded `generate_offline_remediation_worksheets` in `phase_g45_teacher_remediation_worksheet_and_cohort_export.py` from 3 to 12 bilingual (EN/HI, 0 external URLs) worksheets covering 5 FLN (`G01`–`G05`) and 4 Grade 11–12 STEM chapters, regenerating `remediation_worksheets_v1.json` and `Teacher_Facilitator_CoPilot_v5.html`.
 - Updated `sw_cache_manifest.json` (`Merkle=1a57487f56a60ea663b3c2d5156cec3017d3e67ef23c67bac9fbcde1ba54094a`), `test_k12_curriculum_http.mjs` (`12/12`), `test_phase_g45_teacher_remediation_worksheet_and_cohort_export.py`, and `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`9/9`).
+
+## [2026-12-07] Student PWA Offline Remediation Drawer & Server Remediation Worksheet Catalog
+- Enhanced `GET /api/teacher/remediation-worksheet/:chapterId` in `Aasha-AI/server/server.js` to return matched `worksheet` and bilingual steps from `remediation_worksheets_v1.json`, and added `GET /api/k12-curriculum/remediation-worksheets`.
+- Pre-cached `/api/k12-curriculum/remediation-worksheets` in `Aasha-AI/aasha-student-pwa/sw.js` (`34` SW routes) and updated `scripts/audit_k12_ecosystem.mjs` & `tests/test_audit_k12_ecosystem.mjs`.
+- Added `fetchRemediationWorksheet`, `renderK12RemediationDrawer` (`#k12-remediation-drawer`), and `wireK12ReadinessRemediationHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`, plus Section 13 in `tests/test_k12_curriculum_http.mjs` (`13/13` HTTP tests).

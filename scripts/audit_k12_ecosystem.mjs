@@ -18,6 +18,7 @@ const REQUIRED_SW_ROUTES = [
   '/api/k12-curriculum/stats',
   '/api/k12-curriculum/teas-telemetry/export-pack',
   '/api/k12-curriculum/teas-telemetry/low-mastery',
+  '/api/k12-curriculum/remediation-worksheets',
   '/api/hitl-arena/reviews',
 ];
 
