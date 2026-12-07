@@ -8,9 +8,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = process.env.AASHA_DB_PATH || path.join(__dirname, 'aasha_local.db');
+const dbPath = process.env.AASHA_DB_PATH || process.env.DB_PATH || path.join(__dirname, 'aasha_local.db');
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
+const REDEEM_AUTH_MAX_FAILURES = 5;
+const REDEEM_AUTH_WINDOW_MS = 15 * 60 * 1000;
+const redeemAuthFailures = new Map();
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS students (
@@ -129,6 +132,8 @@ export function buildServer() {
   const app = Fastify({ logger: false });
   app.register(cors, { origin: true });
 
+  app.get('/healthz', async () => ({ status: 'ok', service: 'aasha-centre-server' }));
+
   app.get('/api/health', async () => ({
     status: 'ok',
     service: 'aasha-centre-server',
@@ -202,39 +207,75 @@ export function buildServer() {
   app.post('/api/student/:id/redeem', async (req, reply) => {
     const { id } = req.params;
     const { itemId, staffPin } = req.body || {};
+    const authKey = req.ip;
+    const nowMs = Date.now();
+    const authState = redeemAuthFailures.get(authKey);
+
+    if (authState && nowMs < authState.windowStartedAt + REDEEM_AUTH_WINDOW_MS
+      && authState.failures >= REDEEM_AUTH_MAX_FAILURES) {
+      const retryAfter = Math.ceil((authState.windowStartedAt + REDEEM_AUTH_WINDOW_MS - nowMs) / 1000);
+      reply.header('retry-after', String(retryAfter));
+      return reply.code(429).send({ error: 'AUTH_RATE_LIMITED', retryAfterSeconds: retryAfter });
+    }
+    if (authState && nowMs >= authState.windowStartedAt + REDEEM_AUTH_WINDOW_MS) {
+      redeemAuthFailures.delete(authKey);
+    }
+
     const expectedPin = process.env.AASHA_STAFF_PIN || '1080';
     if (String(staffPin || '') !== expectedPin) {
-      return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required (1080)' });
+      const current = redeemAuthFailures.get(authKey);
+      const windowStartedAt = current?.windowStartedAt ?? nowMs;
+      const failures = nowMs >= windowStartedAt + REDEEM_AUTH_WINDOW_MS
+        ? 1
+        : (current?.failures ?? 0) + 1;
+      redeemAuthFailures.set(authKey, { failures, windowStartedAt });
+      if (failures >= REDEEM_AUTH_MAX_FAILURES) {
+        const retryAfter = Math.ceil((windowStartedAt + REDEEM_AUTH_WINDOW_MS - nowMs) / 1000);
+        reply.header('retry-after', String(retryAfter));
+        return reply.code(429).send({ error: 'AUTH_RATE_LIMITED', retryAfterSeconds: retryAfter });
+      }
+      return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required' });
     }
-    const item = db.prepare('SELECT * FROM store_items WHERE item_id = ?').get(itemId);
-    if (!item || item.stock_qty <= 0) {
-      return reply.code(400).send({ error: 'ITEM_UNAVAILABLE' });
-    }
-    const bal = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id) || { balance: 0 };
-    if (bal.balance < item.cost_coins) {
-      return reply.code(400).send({ error: 'INSUFFICIENT_COINS', balance: bal.balance, required: item.cost_coins });
-    }
-    const now = new Date().toISOString();
-    const redemptionId = crypto.randomUUID();
-    const tx = db.transaction(() => {
+    redeemAuthFailures.delete(authKey);
+
+    const result = db.transaction(() => {
+      const item = db.prepare('SELECT * FROM store_items WHERE item_id = ?').get(itemId);
+      if (!item || item.stock_qty <= 0) return { error: 'ITEM_UNAVAILABLE', statusCode: 400 };
+
+      const balance = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id);
+      const currentBalance = Number(balance?.balance || 0);
+      if (currentBalance < item.cost_coins) {
+        return {
+          error: 'INSUFFICIENT_COINS',
+          statusCode: 400,
+          balance: currentBalance,
+          required: item.cost_coins
+        };
+      }
+
+      const updatedAt = new Date().toISOString();
+      const redemptionId = crypto.randomUUID();
       db.prepare('UPDATE token_balances SET balance = balance - ?, updated_at = ? WHERE student_id = ?')
-        .run(item.cost_coins, now, id);
-      db.prepare('UPDATE store_items SET stock_qty = stock_qty - 1 WHERE item_id = ?')
+        .run(item.cost_coins, updatedAt, id);
+      db.prepare('UPDATE store_items SET stock_qty = stock_qty - 1 WHERE item_id = ? AND stock_qty > 0')
         .run(itemId);
       db.prepare(`
         INSERT INTO token_transactions (tx_id, student_id, delta, reason, chapter_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(crypto.randomUUID(), id, -item.cost_coins, `redeem:${itemId}`, null, now);
+      `).run(crypto.randomUUID(), id, -item.cost_coins, `redeem:${itemId}`, null, updatedAt);
       db.prepare(`
         INSERT INTO redemptions (redemption_id, student_id, item_id, cost_coins, staff_pin_verified, redeemed_at)
         VALUES (?, ?, ?, ?, 1, ?)
-      `).run(redemptionId, id, itemId, item.cost_coins, now);
-    });
-    tx();
-    const updated = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id);
-    return { status: 'redeemed', redemptionId, item, balance: updated.balance };
-  });
+      `).run(redemptionId, id, itemId, item.cost_coins, updatedAt);
+      return { item, redemptionId, balance: currentBalance - item.cost_coins };
+    }).immediate();
 
+    if (result.error) {
+      const { error, statusCode, ...details } = result;
+      return reply.code(statusCode).send({ error, ...details });
+    }
+    return { status: 'redeemed', ...result };
+  });
   // Phase D: Centre Facilitator Cohort & Store Inventory Dashboard API
   app.get('/api/teacher/cohort-summary', async () => {
     const students = db.prepare(`
@@ -8645,4 +8686,17 @@ export function buildServer() {
 
 
 
+}
+
+const isDirectRun = process.argv[1]
+  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  const app = buildServer();
+  const port = Number(process.env.PORT || 3000);
+  const host = process.env.HOST || '0.0.0.0';
+  app.listen({ port, host }).catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
 }

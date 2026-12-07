@@ -1,4 +1,5 @@
-# Multi-stage Production Dockerfile for Anantasha AASHA Server
+# syntax=docker/dockerfile:1
+# Multi-stage production image; compiler toolchain stays out of the runtime.
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
@@ -6,20 +7,21 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
 
-COPY Aasha-AI/server/package.json ./
-RUN npm install --omit=dev --no-audit --no-fund --build-from-source
+COPY Aasha-AI/server/package.json Aasha-AI/server/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --omit=dev --no-audit --no-fund
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
     DB_PATH=/data/offline_sync.db \
+    AASHA_DB_PATH=/data/offline_sync.db \
     JOB_WORK_ROOT=/work
 
 WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node Aasha-AI/server/package.json Aasha-AI/server/server.js ./
-
-RUN mkdir -p /data /work && chown -R node:node /data /work
+RUN install -d -o node -g node /data /work
 USER node
 
 EXPOSE 3000

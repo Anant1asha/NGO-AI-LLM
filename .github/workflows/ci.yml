@@ -19,6 +19,12 @@ jobs:
       - name: Install Aasha-AI dependencies
         run: npm --prefix Aasha-AI ci --no-audit --no-fund || npm --prefix Aasha-AI install --no-audit --no-fund
 
+      - name: Install server dependencies
+        run: npm --prefix Aasha-AI/server ci --no-audit --no-fund
+
+      - name: Server API Tests
+        run: npm --prefix Aasha-AI/server test
+
       - name: Secret Hygiene Scan
         run: node scripts/lint_staged_secrets.mjs
 
