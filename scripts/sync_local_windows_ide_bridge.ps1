@@ -1,52 +1,42 @@
 <#
 .SYNOPSIS
   Plane 3 (Local Windows Workstation & IDE) <-> Plane 1 (Google Drive) <-> GitHub Bridge Script.
-  Fetches verified .bundle files from H:\Other computers\My Laptop\NGO AI LLM\ (never syncing live .git/ over Drive)
-  and pushes to origin/aios/v2-bootstrap (and optionally main/master).
+  Fetches verified .bundle files from H:\Other computers\My Laptop\NGO AI LLM\ (never syncing live .git/ or LOCK/cache.journal over Drive)
+  and pushes to origin/aios/v2-bootstrap (and optionally master on NGO-AI-LLM).
 #>
 param(
   [ValidateSet("PullFromDrive", "PushToDriveAndGitHub", "FullBidirectionalSync")]
   [string]$Direction = "FullBidirectionalSync",
-  [string]$WorkspaceRoot = "$PWD",
-  [string]$DriveFolder = "",
+  [string]$WorkspaceRoot = "c:\Users\Ritik\Downloads\NGO AI LLM",
+  [string]$DriveFolder = "H:\Other computers\My Laptop\NGO AI LLM",
   [switch]$PushTrunk
 )
 
 $ErrorActionPreference = "Stop"
 $TargetBranch = "aios/v2-bootstrap"
-
-if (-not $DriveFolder) {
-  $Candidates = @(
-    "H:\Other computers\My Laptop\NGO AI LLM",
-    "G:\Other computers\My Laptop\NGO AI LLM",
-    "G:\My Drive\NGO AI LLM",
-    "$env:USERPROFILE\Google Drive\NGO AI LLM",
-    "$env:USERPROFILE\My Drive\NGO AI LLM"
-  )
-  foreach ($c in $Candidates) {
-    if (Test-Path $c) { $DriveFolder = $c; break }
-  }
-}
+$ProdBranch = "master"
 
 Set-Location $WorkspaceRoot
 git checkout -B $TargetBranch
 
 if ($Direction -in @("PullFromDrive", "FullBidirectionalSync")) {
   if ($DriveFolder -and (Test-Path $DriveFolder)) {
-    $FullBundle = Join-Path $DriveFolder "aasha_aios_v2_bootstrap_full.bundle"
-    if (Test-Path $FullBundle) {
-      Write-Host "==> [1/4] Verifying & fetching full Drive bundle from $FullBundle ..."
-      git bundle verify $FullBundle
-      git fetch $FullBundle "${TargetBranch}:refs/remotes/drive/${TargetBranch}"
-      git merge --ff-only "refs/remotes/drive/${TargetBranch}"
-    }
-
     $DeltaBundles = Get-ChildItem -Path $DriveFolder -Filter "aasha_aios_v2_bootstrap_delta_*.bundle" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime
     foreach ($db in $DeltaBundles) {
-      Write-Host "==> [1b/4] Verifying & fetching delta bundle $($db.FullName) ..."
+      Write-Host "==> [1/4] Verifying & fetching delta bundle $($db.FullName) ..."
       git bundle verify $db.FullName
-      git fetch $db.FullName "${TargetBranch}:refs/remotes/drive/${TargetBranch}"
-      git merge --ff-only "refs/remotes/drive/${TargetBranch}"
+      git fetch $db.FullName "refs/heads/${TargetBranch}:refs/remotes/bundle/aios-v2-bootstrap"
+      git merge --no-edit bundle/aios-v2-bootstrap
+    }
+
+    if (-not $DeltaBundles) {
+      $FullBundle = Join-Path $DriveFolder "aasha_aios_v2_bootstrap_full.bundle"
+      if (Test-Path $FullBundle) {
+        Write-Host "==> [1/4] Verifying & fetching full Drive bundle from $FullBundle ..."
+        git bundle verify $FullBundle
+        git fetch $FullBundle "refs/heads/${TargetBranch}:refs/remotes/bundle/aios-v2-bootstrap"
+        git merge --no-edit bundle/aios-v2-bootstrap
+      }
     }
   } else {
     Write-Warning "Drive folder not found ($DriveFolder); skipping bundle fetch."
@@ -58,15 +48,17 @@ if ($Direction -in @("PullFromDrive", "FullBidirectionalSync")) {
 }
 
 if ($Direction -in @("PushToDriveAndGitHub", "FullBidirectionalSync")) {
-  Write-Host "==> [3/4] Running SEC-001 secret scanner & pushing strictly to origin/$TargetBranch ..."
+  Write-Host "==> [3/4] Running pre-bundle gates & pushing to origin/$TargetBranch ..."
   node scripts/lint_staged_secrets.mjs
+  node scripts/lint_superbrain_parity.mjs
+  node scripts/lint_workflows.mjs
   git push origin $TargetBranch
   if ($PushTrunk) {
-    Write-Host "==> [3b/4] Pushing $TargetBranch to main/master..."
-    git push origin "${TargetBranch}:main"
+    Write-Host "==> [3b/4] Pushing $TargetBranch to $ProdBranch (NGO-AI-LLM trunk)..."
+    git push origin "${TargetBranch}:${ProdBranch}"
   }
 
-  Write-Host "==> [4/4] Rebuilding .bundle & dropping ONLY .bundle + report files to Google Drive (never .git/) ..."
+  Write-Host "==> [4/4] Rebuilding .bundle & dropping ONLY .bundle + report files to Google Drive (never .git/ or LOCK/cache.journal) ..."
   git bundle create aasha_aios_v2_bootstrap_full.bundle $TargetBranch
   git bundle verify aasha_aios_v2_bootstrap_full.bundle
   if ($DriveFolder -and (Test-Path $DriveFolder)) {
