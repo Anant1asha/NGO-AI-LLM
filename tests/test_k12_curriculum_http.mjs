@@ -426,6 +426,7 @@ try {
   assert.ok(PRECACHE_ASSETS.includes("/api/hitl-arena/reviews"), "sw.js PRECACHE_ASSETS missing /api/hitl-arena/reviews");
   assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/stats"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/stats");
   assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/teas-telemetry/export-pack"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/teas-telemetry/export-pack");
+  assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/teas-telemetry/low-mastery"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/teas-telemetry/low-mastery");
   for (const route of expectedRoutes) {
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }
@@ -810,7 +811,38 @@ try {
     perseus_accuracy_pct: 75
   });
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (11/11)");
+  // 12. Low-mastery TEAS telemetry detection & remediation worksheet join
+  const lowMasteryPostRes = await fetch(`${base}/api/k12-curriculum/NCERT-G06-MATH-FRACTIONS/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-meera",
+      scorePct: 40,
+      perseusCorrect: 1,
+      perseusTotal: 4,
+      hintsUsed: 3,
+      elapsedSec: 95
+    })
+  });
+  assert.equal(lowMasteryPostRes.status, 200);
+
+  const lowMasteryRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/low-mastery?threshold=70`);
+  assert.equal(lowMasteryRes.status, 200);
+  const lowMasteryJson = await lowMasteryRes.json();
+  assert.equal(lowMasteryJson.schema_version, "aasha.k12.teas_low_mastery.v1");
+  assert.equal(lowMasteryJson.threshold, 70);
+  assert.ok(lowMasteryJson.total_flagged >= 1, `Expected total_flagged >= 1, got ${lowMasteryJson.total_flagged}`);
+  assert.ok(Array.isArray(lowMasteryJson.chapters) && lowMasteryJson.chapters.length === lowMasteryJson.total_flagged);
+  const flaggedFractions = lowMasteryJson.chapters.find((c) => c.chapter_id === "NCERT-G06-MATH-FRACTIONS");
+  assert.ok(flaggedFractions, "Expected NCERT-G06-MATH-FRACTIONS in low-mastery chapters");
+  assert.equal(flaggedFractions.needs_remediation, true);
+  assert.equal(flaggedFractions.avg_score_pct, 70);
+  assert.equal(flaggedFractions.perseus_accuracy_pct, 62.5);
+  assert.equal(flaggedFractions.worksheet_id, "REM-WS-G06-FRACTIONS-01");
+  assert.equal(flaggedFractions.subject, "math");
+  assert.equal(flaggedFractions.grade, 6);
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (12/12)");
 } finally {
   await app.close();
 }

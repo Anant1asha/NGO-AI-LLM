@@ -293,5 +293,192 @@ console.log(JSON.stringify({
         self.assertIn("60% (1 events)", out["chartHtml"])
         self.assertIn("offline", out["syncStatus"].lower())
 
+    def test_g4_09_teacher_teas_multicentre_and_remediation_drilldown(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required UI elements for multi-centre comparison, filters, and remediation drilldown
+        for elem_id in (
+            "teasBandFilter",
+            "teasLowMasteryOnly",
+            "teasCenterComparisonGrid",
+            "teasRemediationDrilldownList",
+        ):
+            self.assertIn(f'id="{elem_id}"', html_text)
+        for band in ("ALL", "G1-G5", "G6-G8", "G9-G10", "G11-G12"):
+            self.assertIn(f'value="{band}"', html_text)
+        self.assertIn("REMEDIATION_WORKSHEETS", html_text)
+        self.assertIn("REM-WS-G06-FRACTIONS-01", html_text)
+
+        # Fallback to [] when remediation_worksheets_v1.json is absent
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            synth = OfflineTeacherCoPilotPackSynthesizer(tmp_dir)
+            self.assertEqual(synth.load_remediation_worksheets(), [])
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : '',
+    checked: false,
+    style: {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const downloads = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({
+    href: '',
+    download: '',
+    click() { downloads.push(this.download); },
+  }),
+};
+
+class Blob {
+  constructor(parts, opts) { this.parts = parts; this.opts = opts; }
+}
+const URL = {
+  createObjectURL: () => 'blob:mock-local',
+  revokeObjectURL: () => {},
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob,
+  URL,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+const pack = {
+  schema_version: 'aasha.k12.teas.pack.v1',
+  events: [
+    { eventId: 'm-1', center_id: 'CENTER-UP-GN-01', grade: 6, chapterId: 'NCERT-G06-MATH-CH07-FRACTIONS', studentId: 'S1', recordedAt: '2026-12-02T10:00:00Z', scorePct: 55, perseusCorrect: 2, perseusTotal: 5 },
+    { eventId: 'm-2', center_id: 'CENTER-UP-GN-01', grade: 10, chapterId: 'NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW', studentId: 'S2', recordedAt: '2026-12-02T10:05:00Z', scorePct: 85, perseusCorrect: 8, perseusTotal: 10 },
+    { eventId: 'm-3', center_id: 'CENTER-UP-LKO-02', grade: 6, chapterId: 'NCERT-G06-MATH-CH07-FRACTIONS', studentId: 'S3', recordedAt: '2026-12-02T10:10:00Z', scorePct: 65, perseusCorrect: 3, perseusTotal: 5 },
+    { eventId: 'm-4', center_id: 'CENTER-UP-LKO-02', grade: 3, chapterId: 'NCERT-G03-EVS-WATER', studentId: 'S4', recordedAt: '2026-12-02T10:15:00Z', scorePct: 50, perseusCorrect: 1, perseusTotal: 4 }
+  ]
+};
+panel.importTeasPackPayload(pack);
+
+const centers = panel.computeCenterComparison(panel.getFilteredEvents());
+const lowChapters = panel.computeLowMasteryChapters(panel.getFilteredEvents(), 70);
+
+// Test Grade-Band Filter
+elements.teasBandFilter.value = 'G1-G5';
+const bandFiltered = panel.getFilteredEvents();
+elements.teasBandFilter.value = 'ALL';
+
+// Test Low-Mastery Toggle
+elements.teasLowMasteryOnly.checked = true;
+const lowFiltered = panel.getFilteredEvents();
+elements.teasLowMasteryOnly.checked = false;
+
+const exported = panel.exportRemediationForChapter('NCERT-G06-MATH-CH07-FRACTIONS');
+
+console.log(JSON.stringify({
+  worksheetsCount: sandbox.REMEDIATION_WORKSHEETS.length,
+  centers,
+  lowChapters,
+  centerGridHtml: elements.teasCenterComparisonGrid.innerHTML,
+  drilldownHtml: elements.teasRemediationDrilldownList.innerHTML,
+  bandFilteredCount: bandFiltered.length,
+  lowFilteredCount: lowFiltered.length,
+  exported,
+  downloads
+}));
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertGreaterEqual(out["worksheetsCount"], 3)
+        self.assertEqual(len(out["centers"]), 2)
+        self.assertEqual(out["centers"][0]["center_id"], "CENTER-UP-GN-01")
+        self.assertEqual(out["centers"][0]["totalEvents"], 2)
+        self.assertEqual(out["centers"][0]["avgScorePct"], 70)
+        self.assertEqual(out["centers"][0]["lowMasteryChapters"], ["NCERT-G06-MATH-CH07-FRACTIONS"])
+        self.assertEqual(out["centers"][1]["center_id"], "CENTER-UP-LKO-02")
+        self.assertEqual(out["centers"][1]["lowMasteryCount"], 2)
+
+        self.assertEqual(len(out["lowChapters"]), 2)
+        self.assertEqual(out["lowChapters"][0]["chapter_id"], "NCERT-G03-EVS-WATER")
+        self.assertFalse(out["lowChapters"][0]["has_worksheet"])
+        self.assertEqual(out["lowChapters"][1]["chapter_id"], "NCERT-G06-MATH-CH07-FRACTIONS")
+        self.assertTrue(out["lowChapters"][1]["has_worksheet"])
+        self.assertEqual(out["lowChapters"][1]["worksheet"]["worksheet_id"], "REM-WS-G06-FRACTIONS-01")
+
+        self.assertIn("CENTER-UP-GN-01", out["centerGridHtml"])
+        self.assertIn("CENTER-UP-LKO-02", out["centerGridHtml"])
+        self.assertIn("REM-WS-G06-FRACTIONS-01", out["drilldownHtml"])
+        self.assertIn("Fallback Guidance", out["drilldownHtml"])
+
+        self.assertEqual(out["bandFilteredCount"], 1)
+        self.assertEqual(out["lowFilteredCount"], 3)
+
+        self.assertEqual(out["exported"]["schema_version"], "aasha.k12.remediation.pack.v1")
+        self.assertEqual(out["exported"]["chapter_id"], "NCERT-G06-MATH-CH07-FRACTIONS")
+        self.assertEqual(out["exported"]["matched_worksheet"]["worksheet_id"], "REM-WS-G06-FRACTIONS-01")
+        self.assertEqual(out["downloads"], ["aasha_remediation_NCERT-G06-MATH-CH07-FRACTIONS.json"])
+
 if __name__ == "__main__":
     unittest.main()

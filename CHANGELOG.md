@@ -1045,3 +1045,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added offline inline SVG `#teasGradeBandChart` inside `#teacher-k12-teas-telemetry-panel` in `Teacher_Facilitator_CoPilot_v5.html` displaying `G1-G5`, `G6-G8`, `G9-G10`, and `G11-G12` average score % and event counts.
 - Added sneakernet TEAS pack drag-and-drop & file picker import (`#teasDropZone`, `#teasImportPackInput`, `#teasImportPackBtn`, `#teasPushImportToServerBtn`) with `TeasTelemetryPanel.importTeasPackPayload`, deduplication into `AASHA_K12_TEAS_TELEMETRY`, and `POST /api/k12-curriculum/teas-telemetry/import-pack` sync.
 - Added `test_g4_08_teacher_teas_pack_import_and_grade_band_chart` (`8/8` G4 tests) and end-to-end TEAS pack roundtrip HTTP test in `tests/test_k12_curriculum_http.mjs` (`11/11` HTTP assertions).
+
+## [2026-12-07] Teacher Co-Pilot Multi-Centre Cohort Comparison, Low-Mastery Remediation Drill-Down & Server Endpoint
+- Added `#teasBandFilter`, `#teasLowMasteryOnly` (`< 70%`), `#teasCenterComparisonGrid`, `#teasRemediationDrilldownList`, embedded `REMEDIATION_WORKSHEETS`, and `exportRemediationForChapter(chapterId)` in `Teacher_Facilitator_CoPilot_v5.html` (`0` external URLs).
+- Added `GET /api/k12-curriculum/teas-telemetry/low-mastery` in `Aasha-AI/server/server.js` joining SQLite `k12_teas_telemetry` with `K12_CURRICULUM_INDEX.json` and `remediation_worksheets_v1.json`.
+- Pre-cached `/api/k12-curriculum/teas-telemetry/low-mastery` in `sw.js` & `sw_cache_manifest.json` (`33` SW routes); added `test_g4_09_teacher_teas_multicentre_and_remediation_drilldown` (`9/9` G4 tests) and Section 12 in `tests/test_k12_curriculum_http.mjs` (`12/12` HTTP tests).

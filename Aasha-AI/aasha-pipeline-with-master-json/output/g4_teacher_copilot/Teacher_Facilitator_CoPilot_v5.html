@@ -52,6 +52,20 @@
   #teasImportPackInput { font-size:0.8rem; color:#cbd5e1; }
   #teasImportPackBtn { background:#0ea5e9; color:#f8fafc; }
   #teasPushImportToServerBtn { background:#14b8a6; color:#0f172a; }
+  .teas-toggle-label { display:inline-flex; align-items:center; gap:6px; font-size:0.86rem; color:#e2e8f0; background:#0f172a; border:1px solid #475569; border-radius:6px; padding:6px 10px; cursor:pointer; }
+  .teas-subpanel { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:12px; }
+  .teas-subpanel-title { font-size:0.86rem; font-weight:700; color:#e2e8f0; margin-bottom:8px; }
+  .teas-center-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  .teas-center-card { background:#1e293b; border:1px solid #334155; border-radius:8px; padding:10px 12px; }
+  .teas-center-card-title { font-size:0.9rem; font-weight:700; color:#2dd4bf; margin-bottom:6px; }
+  .teas-center-card-meta { font-size:0.8rem; color:#cbd5e1; line-height:1.45; }
+  .teas-remediation-list { display:grid; gap:10px; }
+  .teas-remediation-card { background:#1e293b; border:1px solid #475569; border-left:4px solid #f59e0b; border-radius:8px; padding:12px; }
+  .teas-remediation-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+  .teas-remediation-badge { font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:999px; background:#334155; color:#fde68a; }
+  .teas-remediation-guidance { font-size:0.82rem; color:#cbd5e1; margin:6px 0; line-height:1.45; }
+  .teas-remediation-export-btn { cursor:pointer; border:none; border-radius:6px; padding:7px 12px; font-weight:600; background:#0284c7; color:#f8fafc; min-height:34px; }
+  .teas-empty-state { font-size:0.82rem; color:#94a3b8; }
 </style>
 </head>
 <body>
@@ -175,6 +189,19 @@
           <option value="NCERT-G05-EVS-PLANTS">NCERT-G05-EVS-PLANTS (G5)</option>
         </select>
       </label>
+      <label for="teasBandFilter">Grade Band:
+        <select id="teasBandFilter" onchange="TeasTelemetryPanel.render()">
+          <option value="ALL">All Bands</option>
+          <option value="G1-G5">G1-G5</option>
+          <option value="G6-G8">G6-G8</option>
+          <option value="G9-G10">G9-G10</option>
+          <option value="G11-G12">G11-G12</option>
+        </select>
+      </label>
+      <label for="teasLowMasteryOnly" class="teas-toggle-label">
+        <input id="teasLowMasteryOnly" type="checkbox" onchange="TeasTelemetryPanel.render()" />
+        Low-Mastery Only (&lt; 70%)
+      </label>
       <button type="button" id="teasRefreshSnapshotBtn" onclick="TeasTelemetryPanel.refreshFromLocalStorage()">Inspect Offline Snapshot</button>
       <button type="button" id="teasExportPackBtn" onclick="TeasTelemetryPanel.exportTeasPackJson()">Export TEAS Pack (v1)</button>
       <button type="button" id="teasSyncServerBtn" onclick="TeasTelemetryPanel.syncFromCentreServer()">Sync from Centre Server</button>
@@ -204,6 +231,18 @@
         </svg>
       </div>
     </div>
+    <div class="teas-subpanel">
+      <div class="teas-subpanel-title">Multi-Centre Cohort Comparison (per Center ID)</div>
+      <div id="teasCenterComparisonGrid" class="teas-center-grid">
+        <div class="teas-empty-state">No center cohort events yet.</div>
+      </div>
+    </div>
+    <div class="teas-subpanel">
+      <div class="teas-subpanel-title">Low-Mastery Remediation Drilldown (&lt; 70% Avg Score)</div>
+      <div id="teasRemediationDrilldownList" class="teas-remediation-list">
+        <div class="teas-empty-state">No low-mastery chapters (&lt; 70%) in current filter.</div>
+      </div>
+    </div>
     <div id="teasDropZone" class="teas-import-zone">
       <div class="teas-import-hint">Sneakernet TEAS Pack Import: drag &amp; drop <code>aasha_k12_teas_pack_v1.json</code> here or choose a file.</div>
       <div class="teas-import-controls">
@@ -227,6 +266,7 @@ var WE=[{"step":1,"title":"Cross-Grade Prerequisite Bridge"}];
 var WM={"fraction": "भिन्न (fraction)", "fractions": "भिन्न (fractions)", "numerator": "अंश (numerator)", "denominator": "हर (denominator)", "equivalent": "समतुल्य (equivalent)", "perimeter": "परिमाप (perimeter)", "area": "क्षेत्रफल (area)", "polynomial": "बहुपद (polynomial)", "percentage": "प्रतिशत (percentage)", "ratio": "अनुपात (ratio)", "proportion": "समानुपात (proportion)", "equation": "समीकरण (equation)", "variable": "चर (variable)", "constant": "अचर (constant)", "integer": "पूर्णांक (integer)", "triangle": "त्रिभुज (triangle)", "rectangle": "आयत (rectangle)", "square": "वर्ग (square)", "circle": "वृत्त (circle)", "angle": "कोण (angle)", "concept_term_001": "अवधारणा_पद_001 (concept_term_001)", "concept_term_002": "अवधारणा_पद_002 (concept_term_002)", "concept_term_003": "अवधारणा_पद_003 (concept_term_003)", "concept_term_004": "अवधारणा_पद_004 (concept_term_004)", "concept_term_005": "अवधारणा_पद_005 (concept_term_005)"};
 var CONN={"therefore": "इसलिए (therefore)", "because": "क्योंकि (because)", "however": "हालांकि (however)", "for example": "उदाहरण के लिए (for example)", "in other words": "दूसरे शब्दों में (in other words)", "first": "सबसे पहले (first)", "next": "इसके बाद (next)", "finally": "अंत में (finally)", "remember": "याद रखें (remember)", "notice that": "ध्यान दें कि (notice that)", "connector_phrase_01": "संयोजक_वाक्यांश_01 (connector_phrase_01)", "connector_phrase_02": "संयोजक_वाक्यांश_02 (connector_phrase_02)", "connector_phrase_03": "संयोजक_वाक्यांश_03 (connector_phrase_03)", "connector_phrase_04": "संयोजक_वाक्यांश_04 (connector_phrase_04)", "connector_phrase_05": "संयोजक_वाक्यांश_05 (connector_phrase_05)"};
 var K12_HITL_CHAPTERS=[{"chapter_id": "NCERT-G01-MATH-COUNT", "grade": 1, "subject": "math", "topic": "Counting and Numbers", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1100612, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G01-MATH-COUNT_Arena.html"}, {"chapter_id": "NCERT-G02-MATH-PATTERNS", "grade": 2, "subject": "math", "topic": "Patterns and Skip Counting", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1099557, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G02-MATH-PATTERNS_Arena.html"}, {"chapter_id": "NCERT-G03-MATH-FAIR-SHARE", "grade": 3, "subject": "math", "topic": "Fair Share Halves and Quarters", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1099670, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G03-MATH-FAIR-SHARE_Arena.html"}, {"chapter_id": "NCERT-G04-MATH-FRACTIONS", "grade": 4, "subject": "math", "topic": "Fractions", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1100904, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G04-MATH-FRACTIONS_Arena.html"}, {"chapter_id": "NCERT-G05-MATH-AREA-BOUNDARY", "grade": 5, "subject": "math", "topic": "Area and Its Boundary", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1099838, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G05-MATH-AREA-BOUNDARY_Arena.html"}, {"chapter_id": "NCERT-G06-MATH-FRACTIONS", "grade": 6, "subject": "math", "topic": "Fractions and Equivalence", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "bytes": 1100602, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G06-MATH-FRACTIONS_Arena.html"}, {"chapter_id": "NCERT-G07-SCI-ELECTRIC", "grade": 7, "subject": "science", "topic": "Electric Current and Its Effects", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "bytes": 1104140, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G07-SCI-ELECTRIC_Arena.html"}, {"chapter_id": "NCERT-G08-MATH-COMPARING-QUANTITIES", "grade": 8, "subject": "math", "topic": "Comparing Quantities and Compound Interest", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "bytes": 1101037, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G08-MATH-COMPARING-QUANTITIES_Arena.html"}, {"chapter_id": "NCERT-G09-BIO-HEART-3D", "grade": 9, "subject": "biology", "topic": "Human Heart 3D Anatomy", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1103580, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G09-BIO-HEART-3D_Arena.html"}, {"chapter_id": "NCERT-G10-SCI-ELECTRICITY", "grade": 10, "subject": "science", "topic": "Electricity and Ohm's Law", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1100078, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G10-SCI-ELECTRICITY_Arena.html"}, {"chapter_id": "NCERT-G11-CHEM-BONDING", "grade": 11, "subject": "chemistry", "topic": "Chemical Bonding and Molecular Structure", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1102998, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G11-CHEM-BONDING_Arena.html"}, {"chapter_id": "NCERT-G12-PHY-ELECTROSTATICS", "grade": 12, "subject": "physics", "topic": "Electrostatics and Gauss Law", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1102748, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G12-PHY-ELECTROSTATICS_Arena.html"}, {"chapter_id": "NCERT-G06-SCI-MAGNETS", "grade": 6, "subject": "science", "topic": "Fun with Magnets", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "bytes": 1107176, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G06-SCI-MAGNETS_Arena.html"}, {"chapter_id": "NCERT-G08-SCI-FORCE-PRESSURE", "grade": 8, "subject": "science", "topic": "Force and Pressure", "tier": "TIER_1_OSS_REPO", "engine": "Matter.js", "bytes": 1103149, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G08-SCI-FORCE-PRESSURE_Arena.html"}, {"chapter_id": "NCERT-G09-MATH-LINEAR-EQ", "grade": 9, "subject": "math", "topic": "Linear Equations in Two Variables", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "bytes": 1101750, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G09-MATH-LINEAR-EQ_Arena.html"}, {"chapter_id": "NCERT-G10-MATH-QUADRATICS", "grade": 10, "subject": "math", "topic": "Quadratic Equations", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "bytes": 1102044, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G10-MATH-QUADRATICS_Arena.html"}, {"chapter_id": "NCERT-G11-PHY-KINEMATICS", "grade": 11, "subject": "physics", "topic": "Motion in a Straight Line and Projectile Kinematics", "tier": "TIER_1_OSS_REPO", "engine": "Matter.js", "bytes": 1103180, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G11-PHY-KINEMATICS_Arena.html"}, {"chapter_id": "NCERT-G11-MATH-TRIGONOMETRY", "grade": 11, "subject": "math", "topic": "Trigonometric Functions and Unit Circle", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "bytes": 1102789, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G11-MATH-TRIGONOMETRY_Arena.html"}, {"chapter_id": "NCERT-G12-MATH-CALCULUS", "grade": 12, "subject": "math", "topic": "Derivatives and Integrals", "tier": "TIER_1_OSS_REPO", "engine": "JSXGraph", "bytes": 1101236, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G12-MATH-CALCULUS_Arena.html"}, {"chapter_id": "NCERT-G12-CS-ALGORITHMS", "grade": 12, "subject": "computer_science", "topic": "Searching, Sorting and Complexity", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1103697, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G12-CS-ALGORITHMS_Arena.html"}, {"chapter_id": "NCERT-G08-GEO-RESOURCES", "grade": 8, "subject": "geography", "topic": "Resources and Sustainable Conservation", "tier": "TIER_2_PHET_HTML5", "engine": "PhET-HTML5-Wrapped", "bytes": 1103941, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G08-GEO-RESOURCES_Arena.html"}, {"chapter_id": "NCERT-G09-ECON-PALAMPUR", "grade": 9, "subject": "economics", "topic": "The Story of Village Palampur and Factors of Production", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1105950, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G09-ECON-PALAMPUR_Arena.html"}, {"chapter_id": "NCERT-G10-CHEM-ACIDS-BASES", "grade": 10, "subject": "chemistry", "topic": "Acids, Bases, Salts and the pH Scale", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1103226, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G10-CHEM-ACIDS-BASES_Arena.html"}, {"chapter_id": "NCERT-G10-BIO-HEREDITY", "grade": 10, "subject": "biology", "topic": "Heredity and Mendelian Genetics", "tier": "TIER_3_THREEJS_DRACO", "engine": "Three.js + Draco-GLB + WebAudio", "bytes": 1104426, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G10-BIO-HEREDITY_Arena.html"}, {"chapter_id": "NCERT-G01-HIN-VARNAMALA", "grade": 1, "subject": "hindi", "topic": "Swar and Vyanjan Phonics (Sarangi)", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1102930, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G01-HIN-VARNAMALA_Arena.html"}, {"chapter_id": "NCERT-G03-EVS-WATER", "grade": 3, "subject": "evs", "topic": "Water O' Water and Conservation", "tier": "TIER_1_OSS_REPO", "engine": "Sugarizer", "bytes": 1103500, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G03-EVS-WATER_Arena.html"}, {"chapter_id": "NCERT-G04-MATH-MULTIPLICATION", "grade": 4, "subject": "math", "topic": "Multiplication and Equal Groups", "tier": "TIER_1_OSS_REPO", "engine": "GCompris", "bytes": 1102188, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G04-MATH-MULTIPLICATION_Arena.html"}, {"chapter_id": "NCERT-G05-EVS-PLANTS", "grade": 5, "subject": "evs", "topic": "Seeds, Germination and Dispersal", "tier": "TIER_1_OSS_REPO", "engine": "Sugarizer", "bytes": 1103859, "ok": true, "perseus_ready": true, "sim_ready": true, "hitl_bundle": "NCERT-G05-EVS-PLANTS_Arena.html"}];
+var REMEDIATION_WORKSHEETS=[{"worksheet_id": "REM-WS-G06-FRACTIONS-01", "chapter_id": "NCERT-G06-MATH-CH07-FRACTIONS", "target_concept_node": "G6_CH07_N4_LIKE_UNLIKE_ADD", "misconception_addressed": "Adding denominators directly (e.g., 1/2 + 1/3 = 2/5) instead of finding equivalent common partitions.", "bilingual_explanation_en": "Before adding two unlike fractions, convert them into equivalent fractions with the same denominator (equal unit partitions).", "bilingual_explanation_hi": "असमान हर वाले भिन्नों को जोड़ने से पहले, उन्हें समान हर (बराबर भागों) वाले समतुल्य भिन्नों में बदलें।", "guided_practice_items": [{"prompt_en": "Convert 1/2 and 1/3 to sixths, then add.", "prompt_hi": "1/2 और 1/3 को छठे भाग (sixths) में बदलें और जोड़ें।", "answer": "3/6 + 2/6 = 5/6"}, {"prompt_en": "Find 2/3 + 1/6 using fraction strips.", "prompt_hi": "भिन्न पट्टियों (fraction strips) का उपयोग करके 2/3 + 1/6 ज्ञात करें।", "answer": "4/6 + 1/6 = 5/6"}]}, {"worksheet_id": "REM-WS-LPG-SAFETY-02", "chapter_id": "Chapter3_LPG_Learning", "target_concept_node": "node_lpg_safety", "misconception_addressed": "Operating electrical switches when an LPG leak is suspected.", "bilingual_explanation_en": "Never flip electrical switches during a suspected gas leak; even a tiny spark can ignite accumulated vapor. Open doors/windows and shut the regulator valve first.", "bilingual_explanation_hi": "गैस रिसाव का संदेह होने पर कभी भी बिजली के स्विच न छुएँ; एक छोटी सी चिंगारी भी आग लगा सकती है। पहले दरवाज़े-खिड़कियाँ खोलें और रेगुलेटर बंद करें।", "guided_practice_items": [{"prompt_en": "What is the first action when smelling LPG?", "prompt_hi": "एलपीजी की गंध आने पर सबसे पहला कदम क्या होना चाहिए?", "answer": "Turn off regulator & open windows without touching switches."}]}, {"worksheet_id": "REM-WS-NCVET-DEHYDRATOR-03", "chapter_id": "NCVET_PSSCIVE_L4_Food_SolarDehydrator", "target_concept_node": "TLN-02", "misconception_addressed": "Setting excessive drying temperature (>80 C) causing outer case hardening.", "bilingual_explanation_en": "Maintain 50-60 C with steady airflow so inner moisture diffuses outward without sealing the surface skin.", "bilingual_explanation_hi": "नियंत्रित हवा के प्रवाह के साथ 50-60 डिग्री सेल्सियस तापमान बनाए रखें ताकि बाहरी परत सख्त हुए बिना अंदर की नमी बाहर निकल सके।", "guided_practice_items": [{"prompt_en": "Why does 85 C cause spoilage inside thick fruit slices?", "prompt_hi": "85 डिग्री सेल्सियस पर फलों के मोटे टुकड़े अंदर से खराब क्यों हो जाते हैं?", "answer": "Case hardening seals moisture inside."}]}];
 var _weCheckRendered = true;
 
 function shuffle(arr) {
@@ -475,6 +515,30 @@ var TeasTelemetryPanel = {
     var el = typeof document !== 'undefined' ? document.getElementById('teasChapterFilter') : null;
     return el && el.value ? String(el.value) : 'ALL';
   },
+  getBandFilter: function() {
+    var el = typeof document !== 'undefined' ? document.getElementById('teasBandFilter') : null;
+    return el && el.value ? String(el.value) : 'ALL';
+  },
+  isLowMasteryOnly: function() {
+    var el = typeof document !== 'undefined' ? document.getElementById('teasLowMasteryOnly') : null;
+    return Boolean(el && el.checked);
+  },
+  getGradeBand: function(grade) {
+    var g = Number(grade || 0);
+    if (g >= 1 && g <= 5) return 'G1-G5';
+    if (g >= 6 && g <= 8) return 'G6-G8';
+    if (g >= 9 && g <= 10) return 'G9-G10';
+    if (g >= 11 && g <= 12) return 'G11-G12';
+    return '';
+  },
+  escapeHtml: function(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
   resolveChapterGrade: function(chapterId) {
     var cid = String(chapterId || '').toUpperCase();
     for (var i = 0; i < K12_HITL_CHAPTERS.length; i++) {
@@ -486,12 +550,23 @@ var TeasTelemetryPanel = {
     return m ? Number(m[1]) : 0;
   },
   getFilteredEvents: function() {
-    var filter = this.getChapterFilter();
-    if (filter === 'ALL') return this.events.slice();
+    var chapterFilter = this.getChapterFilter();
+    var bandFilter = this.getBandFilter();
+    var lowOnly = this.isLowMasteryOnly();
     var out = [];
     for (var i = 0; i < this.events.length; i++) {
       var ev = this.events[i] || {};
-      if (String(ev.chapterId || ev.chapter_id || '') === filter) out.push(ev);
+      var cid = String(ev.chapterId || ev.chapter_id || '');
+      if (chapterFilter !== 'ALL' && cid !== chapterFilter) continue;
+      if (bandFilter !== 'ALL') {
+        var g = Number(ev.grade || this.resolveChapterGrade(cid) || 0);
+        if (this.getGradeBand(g) !== bandFilter) continue;
+      }
+      if (lowOnly) {
+        var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+        if (evScore >= 70) continue;
+      }
+      out.push(ev);
     }
     return out;
   },
@@ -635,6 +710,8 @@ var TeasTelemetryPanel = {
     setTxt('teasBandG9G10', m.gradeBands['G9-G10']);
     setTxt('teasBandG11G12', m.gradeBands['G11-G12']);
     this.renderGradeBandChart(m);
+    this.renderCenterComparison(filtered);
+    this.renderRemediationDrilldown(filtered);
     var previewEl = document.getElementById('teasSnapshotPreview');
     if (previewEl) {
       if (filtered.length === 0) {
@@ -783,6 +860,247 @@ var TeasTelemetryPanel = {
       );
     }
     chartEl.innerHTML = '<svg viewBox="0 0 640 165" role="img" aria-label="Grade-Band Mastery Bar Chart"><rect x="0" y="0" width="640" height="165" fill="#0f172a" rx="6"></rect>' + rows.join('') + '</svg>';
+  },
+  computeCenterComparison: function(events) {
+    var list = Array.isArray(events) ? events : [];
+    var byCenter = {};
+    var defaultCenter = this.getCenterId();
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i] || {};
+      var cid = String(ev.center_id || ev.centerId || defaultCenter || 'UNASSIGNED').trim() || 'UNASSIGNED';
+      if (!byCenter[cid]) {
+        byCenter[cid] = {
+          center_id: cid,
+          totalEvents: 0,
+          scoreSum: 0,
+          pCorrect: 0,
+          pTotal: 0,
+          chapterScores: {}
+        };
+      }
+      var bucket = byCenter[cid];
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      bucket.totalEvents++;
+      bucket.scoreSum += evScore;
+      bucket.pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      bucket.pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var chId = String(ev.chapterId || ev.chapter_id || '').trim();
+      if (chId) {
+        if (!bucket.chapterScores[chId]) bucket.chapterScores[chId] = { sum: 0, count: 0 };
+        bucket.chapterScores[chId].sum += evScore;
+        bucket.chapterScores[chId].count++;
+      }
+    }
+    var centerIds = Object.keys(byCenter).sort();
+    var out = [];
+    for (var j = 0; j < centerIds.length; j++) {
+      var b = byCenter[centerIds[j]];
+      var lowChapters = [];
+      var chKeys = Object.keys(b.chapterScores).sort();
+      for (var k = 0; k < chKeys.length; k++) {
+        var chStat = b.chapterScores[chKeys[k]];
+        var chAvg = chStat.count > 0 ? (chStat.sum / chStat.count) : 0;
+        if (chAvg < 70) lowChapters.push(chKeys[k]);
+      }
+      out.push({
+        center_id: b.center_id,
+        totalEvents: b.totalEvents,
+        avgScorePct: b.totalEvents > 0 ? Math.round((b.scoreSum / b.totalEvents) * 100) / 100 : 0,
+        perseusAccuracyPct: b.pTotal > 0 ? Math.round((b.pCorrect / b.pTotal) * 10000) / 100 : 0,
+        lowMasteryChapters: lowChapters,
+        lowMasteryCount: lowChapters.length
+      });
+    }
+    return out;
+  },
+  renderCenterComparison: function(events) {
+    if (typeof document === 'undefined') return;
+    var gridEl = document.getElementById('teasCenterComparisonGrid');
+    if (!gridEl) return;
+    var centers = this.computeCenterComparison(events);
+    if (centers.length === 0) {
+      gridEl.innerHTML = '<div class="teas-empty-state">No center cohort events yet.</div>';
+      return;
+    }
+    var html = [];
+    for (var i = 0; i < centers.length; i++) {
+      var c = centers[i];
+      var safeId = this.escapeHtml(c.center_id);
+      var lowText = c.lowMasteryChapters.length > 0 ? this.escapeHtml(c.lowMasteryChapters.join(', ')) : 'None';
+      html.push(
+        '<div class="teas-center-card" data-center-id="' + safeId + '">' +
+        '<div class="teas-center-card-title">' + safeId + '</div>' +
+        '<div class="teas-center-card-meta">' +
+        '<div>Events: <strong>' + c.totalEvents + '</strong></div>' +
+        '<div>Avg Score: <strong>' + c.avgScorePct + '%</strong></div>' +
+        '<div>Perseus Accuracy: <strong>' + c.perseusAccuracyPct + '%</strong></div>' +
+        '<div>Low-Mastery (&lt;70%): <strong>' + c.lowMasteryCount + '</strong> (' + lowText + ')</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+    gridEl.innerHTML = html.join('');
+  },
+  findRemediationWorksheet: function(chapterId) {
+    var cid = String(chapterId || '').trim().toUpperCase();
+    var list = Array.isArray(REMEDIATION_WORKSHEETS) ? REMEDIATION_WORKSHEETS : [];
+    for (var i = 0; i < list.length; i++) {
+      var ws = list[i];
+      if (ws && String(ws.chapter_id || '').trim().toUpperCase() === cid) {
+        return ws;
+      }
+    }
+    return null;
+  },
+  computeLowMasteryChapters: function(events, threshold) {
+    var limit = (threshold !== undefined && threshold !== null) ? Number(threshold) : 70;
+    var list = Array.isArray(events) ? events : [];
+    var byChapter = {};
+    var defaultCenter = this.getCenterId();
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i] || {};
+      var cid = String(ev.chapterId || ev.chapter_id || '').trim();
+      if (!cid) continue;
+      if (!byChapter[cid]) {
+        byChapter[cid] = {
+          chapter_id: cid,
+          grade: Number(ev.grade || this.resolveChapterGrade(cid) || 0),
+          count: 0,
+          scoreSum: 0,
+          pCorrect: 0,
+          pTotal: 0,
+          centers: {}
+        };
+      }
+      var b = byChapter[cid];
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      b.count++;
+      b.scoreSum += evScore;
+      b.pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      b.pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var centerId = String(ev.center_id || ev.centerId || defaultCenter || 'UNASSIGNED').trim() || 'UNASSIGNED';
+      b.centers[centerId] = true;
+    }
+    var keys = Object.keys(byChapter);
+    var out = [];
+    for (var j = 0; j < keys.length; j++) {
+      var st = byChapter[keys[j]];
+      var avgScore = st.count > 0 ? Math.round((st.scoreSum / st.count) * 100) / 100 : 0;
+      if (avgScore < limit) {
+        var ws = this.findRemediationWorksheet(st.chapter_id);
+        var fallbackEn = 'Review foundational prerequisite concepts and conduct a 5-minute guided practice session for ' + st.chapter_id + '.';
+        var fallbackHi = st.chapter_id + ' के लिए मूलभूत अवधारणाओं की समीक्षा करें और 5-मिनट का मार्गदर्शित अभ्यास सत्र कराएं।';
+        out.push({
+          chapter_id: st.chapter_id,
+          grade: st.grade,
+          event_count: st.count,
+          avg_score_pct: avgScore,
+          perseus_accuracy_pct: st.pTotal > 0 ? Math.round((st.pCorrect / st.pTotal) * 10000) / 100 : 0,
+          centers: Object.keys(st.centers).sort(),
+          threshold_pct: limit,
+          worksheet: ws,
+          has_worksheet: Boolean(ws),
+          guidance_en: ws && ws.bilingual_explanation_en ? ws.bilingual_explanation_en : fallbackEn,
+          guidance_hi: ws && ws.bilingual_explanation_hi ? ws.bilingual_explanation_hi : fallbackHi
+        });
+      }
+    }
+    out.sort(function(a, b) {
+      if (a.avg_score_pct !== b.avg_score_pct) return a.avg_score_pct - b.avg_score_pct;
+      return a.chapter_id < b.chapter_id ? -1 : (a.chapter_id > b.chapter_id ? 1 : 0);
+    });
+    return out;
+  },
+  renderRemediationDrilldown: function(events) {
+    if (typeof document === 'undefined') return;
+    var listEl = document.getElementById('teasRemediationDrilldownList');
+    if (!listEl) return;
+    var chapters = this.computeLowMasteryChapters(events, 70);
+    if (chapters.length === 0) {
+      listEl.innerHTML = '<div class="teas-empty-state">No low-mastery chapters (&lt; 70%) in current filter.</div>';
+      return;
+    }
+    var html = [];
+    for (var i = 0; i < chapters.length; i++) {
+      var ch = chapters[i];
+      var safeCid = this.escapeHtml(ch.chapter_id);
+      var badge = ch.worksheet && ch.worksheet.worksheet_id
+        ? this.escapeHtml(ch.worksheet.worksheet_id)
+        : 'Fallback Guidance';
+      var misconception = ch.worksheet && ch.worksheet.misconception_addressed
+        ? '<div><strong>Misconception:</strong> ' + this.escapeHtml(ch.worksheet.misconception_addressed) + '</div>'
+        : '';
+      html.push(
+        '<div class="teas-remediation-card" data-chapter-id="' + safeCid + '">' +
+        '<div class="teas-remediation-top">' +
+        '<div><strong>' + safeCid + '</strong> (G' + ch.grade + ') &middot; Avg: <strong>' + ch.avg_score_pct + '%</strong> (' + ch.event_count + ' events)</div>' +
+        '<span class="teas-remediation-badge">' + badge + '</span>' +
+        '</div>' +
+        '<div class="teas-remediation-guidance">' +
+        misconception +
+        '<div><strong>EN:</strong> ' + this.escapeHtml(ch.guidance_en) + '</div>' +
+        '<div><strong>HI:</strong> ' + this.escapeHtml(ch.guidance_hi) + '</div>' +
+        '</div>' +
+        '<button type="button" class="teas-remediation-export-btn" onclick="TeasTelemetryPanel.exportRemediationForChapter(\'' + safeCid + '\')">Export Remediation JSON</button>' +
+        '</div>'
+      );
+    }
+    listEl.innerHTML = html.join('');
+  },
+  exportRemediationForChapter: function(chapterId) {
+    var cid = String(chapterId || '').trim();
+    var filtered = this.getFilteredEvents();
+    var lowList = this.computeLowMasteryChapters(filtered, 70);
+    var matched = null;
+    for (var i = 0; i < lowList.length; i++) {
+      if (lowList[i].chapter_id === cid) {
+        matched = lowList[i];
+        break;
+      }
+    }
+    if (!matched) {
+      var allLow = this.computeLowMasteryChapters(this.events, 101);
+      for (var j = 0; j < allLow.length; j++) {
+        if (allLow[j].chapter_id === cid) {
+          matched = allLow[j];
+          break;
+        }
+      }
+    }
+    var ws = matched ? matched.worksheet : this.findRemediationWorksheet(cid);
+    var fallbackEn = 'Review foundational prerequisite concepts and conduct a 5-minute guided practice session for ' + cid + '.';
+    var fallbackHi = cid + ' के लिए मूलभूत अवधारणाओं की समीक्षा करें और 5-मिनट का मार्गदर्शित अभ्यास सत्र कराएं।';
+    var payload = {
+      schema_version: 'aasha.k12.remediation.pack.v1',
+      center_id: this.getCenterId(),
+      chapter_id: cid,
+      exported_at_utc: new Date().toISOString(),
+      avg_score_pct: matched ? matched.avg_score_pct : 0,
+      event_count: matched ? matched.event_count : 0,
+      threshold_pct: 70,
+      matched_worksheet: ws || null,
+      guidance_en: ws && ws.bilingual_explanation_en ? ws.bilingual_explanation_en : fallbackEn,
+      guidance_hi: ws && ws.bilingual_explanation_hi ? ws.bilingual_explanation_hi : fallbackHi
+    };
+    var safeFileId = cid.replace(/[^a-zA-Z0-9._-]/g, '_') || 'chapter';
+    var filename = 'aasha_remediation_' + safeFileId + '.json';
+    var jsonText = JSON.stringify(payload, null, 2);
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
+      var blob = new Blob([jsonText], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (statusEl) {
+      statusEl.textContent = 'Exported remediation pack ' + filename + '.';
+    }
+    return payload;
   }
 };
 

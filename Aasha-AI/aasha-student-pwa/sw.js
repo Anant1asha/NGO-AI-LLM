@@ -106,6 +106,7 @@ export const PRECACHE_ASSETS = [
   "/api/k12-curriculum",
   "/api/k12-curriculum/stats",
   "/api/k12-curriculum/teas-telemetry/export-pack",
+  "/api/k12-curriculum/teas-telemetry/low-mastery",
   "/api/hitl-arena/reviews",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,

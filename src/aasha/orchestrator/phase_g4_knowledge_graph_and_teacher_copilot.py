@@ -334,6 +334,24 @@ class OfflineTeacherCoPilotPackSynthesizer:
             )
         return normalized, source_mode
 
+    def load_remediation_worksheets(self) -> List[Dict[str, Any]]:
+        """
+        Reads `Aasha-AI/experience_registry/remediation_worksheets_v1.json` if present,
+        returning the `worksheets` list (or `[]` if absent or malformed).
+        """
+        ws_path = self.repo_root / "Aasha-AI" / "experience_registry" / "remediation_worksheets_v1.json"
+        if not ws_path.is_file():
+            return []
+        try:
+            parsed = json.loads(ws_path.read_text(encoding="utf-8"))
+            if isinstance(parsed, dict) and isinstance(parsed.get("worksheets"), list):
+                return [dict(item) for item in parsed["worksheets"] if isinstance(item, dict)]
+            if isinstance(parsed, list):
+                return [dict(item) for item in parsed if isinstance(item, dict)]
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            return []
+        return []
+
     @staticmethod
     def _render_hitl_queue_cards_html(chapters: Sequence[Dict[str, Any]]) -> str:
         cards: List[str] = []
@@ -369,6 +387,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
     def build_teacher_copilot_html_and_manifest(self) -> Dict[str, Any]:
         dag = CrossGradeKnowledgeGraphDistiller.distill_cross_grade_dag()
         k12_chapters, k12_source_mode = self.load_k12_hitl_chapters()
+        remediation_worksheets = self.load_remediation_worksheets()
         sample_diagnoses = [
             self.twin_engine.diagnose_learner_gap(
                 "ANON-COHORT-UP-01",
@@ -474,6 +493,20 @@ class OfflineTeacherCoPilotPackSynthesizer:
   #teasImportPackInput {{ font-size:0.8rem; color:#cbd5e1; }}
   #teasImportPackBtn {{ background:#0ea5e9; color:#f8fafc; }}
   #teasPushImportToServerBtn {{ background:#14b8a6; color:#0f172a; }}
+  .teas-toggle-label {{ display:inline-flex; align-items:center; gap:6px; font-size:0.86rem; color:#e2e8f0; background:#0f172a; border:1px solid #475569; border-radius:6px; padding:6px 10px; cursor:pointer; }}
+  .teas-subpanel {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:12px; }}
+  .teas-subpanel-title {{ font-size:0.86rem; font-weight:700; color:#e2e8f0; margin-bottom:8px; }}
+  .teas-center-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }}
+  .teas-center-card {{ background:#1e293b; border:1px solid #334155; border-radius:8px; padding:10px 12px; }}
+  .teas-center-card-title {{ font-size:0.9rem; font-weight:700; color:#2dd4bf; margin-bottom:6px; }}
+  .teas-center-card-meta {{ font-size:0.8rem; color:#cbd5e1; line-height:1.45; }}
+  .teas-remediation-list {{ display:grid; gap:10px; }}
+  .teas-remediation-card {{ background:#1e293b; border:1px solid #475569; border-left:4px solid #f59e0b; border-radius:8px; padding:12px; }}
+  .teas-remediation-top {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }}
+  .teas-remediation-badge {{ font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:999px; background:#334155; color:#fde68a; }}
+  .teas-remediation-guidance {{ font-size:0.82rem; color:#cbd5e1; margin:6px 0; line-height:1.45; }}
+  .teas-remediation-export-btn {{ cursor:pointer; border:none; border-radius:6px; padding:7px 12px; font-weight:600; background:#0284c7; color:#f8fafc; min-height:34px; }}
+  .teas-empty-state {{ font-size:0.82rem; color:#94a3b8; }}
 </style>
 </head>
 <body>
@@ -532,6 +565,19 @@ class OfflineTeacherCoPilotPackSynthesizer:
           {chapter_options_html}
         </select>
       </label>
+      <label for="teasBandFilter">Grade Band:
+        <select id="teasBandFilter" onchange="TeasTelemetryPanel.render()">
+          <option value="ALL">All Bands</option>
+          <option value="G1-G5">G1-G5</option>
+          <option value="G6-G8">G6-G8</option>
+          <option value="G9-G10">G9-G10</option>
+          <option value="G11-G12">G11-G12</option>
+        </select>
+      </label>
+      <label for="teasLowMasteryOnly" class="teas-toggle-label">
+        <input id="teasLowMasteryOnly" type="checkbox" onchange="TeasTelemetryPanel.render()" />
+        Low-Mastery Only (&lt; 70%)
+      </label>
       <button type="button" id="teasRefreshSnapshotBtn" onclick="TeasTelemetryPanel.refreshFromLocalStorage()">Inspect Offline Snapshot</button>
       <button type="button" id="teasExportPackBtn" onclick="TeasTelemetryPanel.exportTeasPackJson()">Export TEAS Pack (v1)</button>
       <button type="button" id="teasSyncServerBtn" onclick="TeasTelemetryPanel.syncFromCentreServer()">Sync from Centre Server</button>
@@ -561,6 +607,18 @@ class OfflineTeacherCoPilotPackSynthesizer:
         </svg>
       </div>
     </div>
+    <div class="teas-subpanel">
+      <div class="teas-subpanel-title">Multi-Centre Cohort Comparison (per Center ID)</div>
+      <div id="teasCenterComparisonGrid" class="teas-center-grid">
+        <div class="teas-empty-state">No center cohort events yet.</div>
+      </div>
+    </div>
+    <div class="teas-subpanel">
+      <div class="teas-subpanel-title">Low-Mastery Remediation Drilldown (&lt; 70% Avg Score)</div>
+      <div id="teasRemediationDrilldownList" class="teas-remediation-list">
+        <div class="teas-empty-state">No low-mastery chapters (&lt; 70%) in current filter.</div>
+      </div>
+    </div>
     <div id="teasDropZone" class="teas-import-zone">
       <div class="teas-import-hint">Sneakernet TEAS Pack Import: drag &amp; drop <code>aasha_k12_teas_pack_v1.json</code> here or choose a file.</div>
       <div class="teas-import-controls">
@@ -584,6 +642,7 @@ var WE=[{{"step":1,"title":"Cross-Grade Prerequisite Bridge"}}];
 var WM={json.dumps(wm_subset, ensure_ascii=False)};
 var CONN={json.dumps(conn_subset, ensure_ascii=False)};
 var K12_HITL_CHAPTERS={json.dumps(k12_chapters, ensure_ascii=False)};
+var REMEDIATION_WORKSHEETS={json.dumps(remediation_worksheets, ensure_ascii=False)};
 var _weCheckRendered = true;
 
 function shuffle(arr) {{
@@ -832,6 +891,30 @@ var TeasTelemetryPanel = {{
     var el = typeof document !== 'undefined' ? document.getElementById('teasChapterFilter') : null;
     return el && el.value ? String(el.value) : 'ALL';
   }},
+  getBandFilter: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('teasBandFilter') : null;
+    return el && el.value ? String(el.value) : 'ALL';
+  }},
+  isLowMasteryOnly: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('teasLowMasteryOnly') : null;
+    return Boolean(el && el.checked);
+  }},
+  getGradeBand: function(grade) {{
+    var g = Number(grade || 0);
+    if (g >= 1 && g <= 5) return 'G1-G5';
+    if (g >= 6 && g <= 8) return 'G6-G8';
+    if (g >= 9 && g <= 10) return 'G9-G10';
+    if (g >= 11 && g <= 12) return 'G11-G12';
+    return '';
+  }},
+  escapeHtml: function(str) {{
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }},
   resolveChapterGrade: function(chapterId) {{
     var cid = String(chapterId || '').toUpperCase();
     for (var i = 0; i < K12_HITL_CHAPTERS.length; i++) {{
@@ -843,12 +926,23 @@ var TeasTelemetryPanel = {{
     return m ? Number(m[1]) : 0;
   }},
   getFilteredEvents: function() {{
-    var filter = this.getChapterFilter();
-    if (filter === 'ALL') return this.events.slice();
+    var chapterFilter = this.getChapterFilter();
+    var bandFilter = this.getBandFilter();
+    var lowOnly = this.isLowMasteryOnly();
     var out = [];
     for (var i = 0; i < this.events.length; i++) {{
       var ev = this.events[i] || {{}};
-      if (String(ev.chapterId || ev.chapter_id || '') === filter) out.push(ev);
+      var cid = String(ev.chapterId || ev.chapter_id || '');
+      if (chapterFilter !== 'ALL' && cid !== chapterFilter) continue;
+      if (bandFilter !== 'ALL') {{
+        var g = Number(ev.grade || this.resolveChapterGrade(cid) || 0);
+        if (this.getGradeBand(g) !== bandFilter) continue;
+      }}
+      if (lowOnly) {{
+        var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+        if (evScore >= 70) continue;
+      }}
+      out.push(ev);
     }}
     return out;
   }},
@@ -992,6 +1086,8 @@ var TeasTelemetryPanel = {{
     setTxt('teasBandG9G10', m.gradeBands['G9-G10']);
     setTxt('teasBandG11G12', m.gradeBands['G11-G12']);
     this.renderGradeBandChart(m);
+    this.renderCenterComparison(filtered);
+    this.renderRemediationDrilldown(filtered);
     var previewEl = document.getElementById('teasSnapshotPreview');
     if (previewEl) {{
       if (filtered.length === 0) {{
@@ -1140,6 +1236,247 @@ var TeasTelemetryPanel = {{
       );
     }}
     chartEl.innerHTML = '<svg viewBox="0 0 640 165" role="img" aria-label="Grade-Band Mastery Bar Chart"><rect x="0" y="0" width="640" height="165" fill="#0f172a" rx="6"></rect>' + rows.join('') + '</svg>';
+  }},
+  computeCenterComparison: function(events) {{
+    var list = Array.isArray(events) ? events : [];
+    var byCenter = {{}};
+    var defaultCenter = this.getCenterId();
+    for (var i = 0; i < list.length; i++) {{
+      var ev = list[i] || {{}};
+      var cid = String(ev.center_id || ev.centerId || defaultCenter || 'UNASSIGNED').trim() || 'UNASSIGNED';
+      if (!byCenter[cid]) {{
+        byCenter[cid] = {{
+          center_id: cid,
+          totalEvents: 0,
+          scoreSum: 0,
+          pCorrect: 0,
+          pTotal: 0,
+          chapterScores: {{}}
+        }};
+      }}
+      var bucket = byCenter[cid];
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      bucket.totalEvents++;
+      bucket.scoreSum += evScore;
+      bucket.pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      bucket.pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var chId = String(ev.chapterId || ev.chapter_id || '').trim();
+      if (chId) {{
+        if (!bucket.chapterScores[chId]) bucket.chapterScores[chId] = {{ sum: 0, count: 0 }};
+        bucket.chapterScores[chId].sum += evScore;
+        bucket.chapterScores[chId].count++;
+      }}
+    }}
+    var centerIds = Object.keys(byCenter).sort();
+    var out = [];
+    for (var j = 0; j < centerIds.length; j++) {{
+      var b = byCenter[centerIds[j]];
+      var lowChapters = [];
+      var chKeys = Object.keys(b.chapterScores).sort();
+      for (var k = 0; k < chKeys.length; k++) {{
+        var chStat = b.chapterScores[chKeys[k]];
+        var chAvg = chStat.count > 0 ? (chStat.sum / chStat.count) : 0;
+        if (chAvg < 70) lowChapters.push(chKeys[k]);
+      }}
+      out.push({{
+        center_id: b.center_id,
+        totalEvents: b.totalEvents,
+        avgScorePct: b.totalEvents > 0 ? Math.round((b.scoreSum / b.totalEvents) * 100) / 100 : 0,
+        perseusAccuracyPct: b.pTotal > 0 ? Math.round((b.pCorrect / b.pTotal) * 10000) / 100 : 0,
+        lowMasteryChapters: lowChapters,
+        lowMasteryCount: lowChapters.length
+      }});
+    }}
+    return out;
+  }},
+  renderCenterComparison: function(events) {{
+    if (typeof document === 'undefined') return;
+    var gridEl = document.getElementById('teasCenterComparisonGrid');
+    if (!gridEl) return;
+    var centers = this.computeCenterComparison(events);
+    if (centers.length === 0) {{
+      gridEl.innerHTML = '<div class="teas-empty-state">No center cohort events yet.</div>';
+      return;
+    }}
+    var html = [];
+    for (var i = 0; i < centers.length; i++) {{
+      var c = centers[i];
+      var safeId = this.escapeHtml(c.center_id);
+      var lowText = c.lowMasteryChapters.length > 0 ? this.escapeHtml(c.lowMasteryChapters.join(', ')) : 'None';
+      html.push(
+        '<div class="teas-center-card" data-center-id="' + safeId + '">' +
+        '<div class="teas-center-card-title">' + safeId + '</div>' +
+        '<div class="teas-center-card-meta">' +
+        '<div>Events: <strong>' + c.totalEvents + '</strong></div>' +
+        '<div>Avg Score: <strong>' + c.avgScorePct + '%</strong></div>' +
+        '<div>Perseus Accuracy: <strong>' + c.perseusAccuracyPct + '%</strong></div>' +
+        '<div>Low-Mastery (&lt;70%): <strong>' + c.lowMasteryCount + '</strong> (' + lowText + ')</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }}
+    gridEl.innerHTML = html.join('');
+  }},
+  findRemediationWorksheet: function(chapterId) {{
+    var cid = String(chapterId || '').trim().toUpperCase();
+    var list = Array.isArray(REMEDIATION_WORKSHEETS) ? REMEDIATION_WORKSHEETS : [];
+    for (var i = 0; i < list.length; i++) {{
+      var ws = list[i];
+      if (ws && String(ws.chapter_id || '').trim().toUpperCase() === cid) {{
+        return ws;
+      }}
+    }}
+    return null;
+  }},
+  computeLowMasteryChapters: function(events, threshold) {{
+    var limit = (threshold !== undefined && threshold !== null) ? Number(threshold) : 70;
+    var list = Array.isArray(events) ? events : [];
+    var byChapter = {{}};
+    var defaultCenter = this.getCenterId();
+    for (var i = 0; i < list.length; i++) {{
+      var ev = list[i] || {{}};
+      var cid = String(ev.chapterId || ev.chapter_id || '').trim();
+      if (!cid) continue;
+      if (!byChapter[cid]) {{
+        byChapter[cid] = {{
+          chapter_id: cid,
+          grade: Number(ev.grade || this.resolveChapterGrade(cid) || 0),
+          count: 0,
+          scoreSum: 0,
+          pCorrect: 0,
+          pTotal: 0,
+          centers: {{}}
+        }};
+      }}
+      var b = byChapter[cid];
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      b.count++;
+      b.scoreSum += evScore;
+      b.pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      b.pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var centerId = String(ev.center_id || ev.centerId || defaultCenter || 'UNASSIGNED').trim() || 'UNASSIGNED';
+      b.centers[centerId] = true;
+    }}
+    var keys = Object.keys(byChapter);
+    var out = [];
+    for (var j = 0; j < keys.length; j++) {{
+      var st = byChapter[keys[j]];
+      var avgScore = st.count > 0 ? Math.round((st.scoreSum / st.count) * 100) / 100 : 0;
+      if (avgScore < limit) {{
+        var ws = this.findRemediationWorksheet(st.chapter_id);
+        var fallbackEn = 'Review foundational prerequisite concepts and conduct a 5-minute guided practice session for ' + st.chapter_id + '.';
+        var fallbackHi = st.chapter_id + ' के लिए मूलभूत अवधारणाओं की समीक्षा करें और 5-मिनट का मार्गदर्शित अभ्यास सत्र कराएं।';
+        out.push({{
+          chapter_id: st.chapter_id,
+          grade: st.grade,
+          event_count: st.count,
+          avg_score_pct: avgScore,
+          perseus_accuracy_pct: st.pTotal > 0 ? Math.round((st.pCorrect / st.pTotal) * 10000) / 100 : 0,
+          centers: Object.keys(st.centers).sort(),
+          threshold_pct: limit,
+          worksheet: ws,
+          has_worksheet: Boolean(ws),
+          guidance_en: ws && ws.bilingual_explanation_en ? ws.bilingual_explanation_en : fallbackEn,
+          guidance_hi: ws && ws.bilingual_explanation_hi ? ws.bilingual_explanation_hi : fallbackHi
+        }});
+      }}
+    }}
+    out.sort(function(a, b) {{
+      if (a.avg_score_pct !== b.avg_score_pct) return a.avg_score_pct - b.avg_score_pct;
+      return a.chapter_id < b.chapter_id ? -1 : (a.chapter_id > b.chapter_id ? 1 : 0);
+    }});
+    return out;
+  }},
+  renderRemediationDrilldown: function(events) {{
+    if (typeof document === 'undefined') return;
+    var listEl = document.getElementById('teasRemediationDrilldownList');
+    if (!listEl) return;
+    var chapters = this.computeLowMasteryChapters(events, 70);
+    if (chapters.length === 0) {{
+      listEl.innerHTML = '<div class="teas-empty-state">No low-mastery chapters (&lt; 70%) in current filter.</div>';
+      return;
+    }}
+    var html = [];
+    for (var i = 0; i < chapters.length; i++) {{
+      var ch = chapters[i];
+      var safeCid = this.escapeHtml(ch.chapter_id);
+      var badge = ch.worksheet && ch.worksheet.worksheet_id
+        ? this.escapeHtml(ch.worksheet.worksheet_id)
+        : 'Fallback Guidance';
+      var misconception = ch.worksheet && ch.worksheet.misconception_addressed
+        ? '<div><strong>Misconception:</strong> ' + this.escapeHtml(ch.worksheet.misconception_addressed) + '</div>'
+        : '';
+      html.push(
+        '<div class="teas-remediation-card" data-chapter-id="' + safeCid + '">' +
+        '<div class="teas-remediation-top">' +
+        '<div><strong>' + safeCid + '</strong> (G' + ch.grade + ') &middot; Avg: <strong>' + ch.avg_score_pct + '%</strong> (' + ch.event_count + ' events)</div>' +
+        '<span class="teas-remediation-badge">' + badge + '</span>' +
+        '</div>' +
+        '<div class="teas-remediation-guidance">' +
+        misconception +
+        '<div><strong>EN:</strong> ' + this.escapeHtml(ch.guidance_en) + '</div>' +
+        '<div><strong>HI:</strong> ' + this.escapeHtml(ch.guidance_hi) + '</div>' +
+        '</div>' +
+        '<button type="button" class="teas-remediation-export-btn" onclick="TeasTelemetryPanel.exportRemediationForChapter(\\'' + safeCid + '\\')">Export Remediation JSON</button>' +
+        '</div>'
+      );
+    }}
+    listEl.innerHTML = html.join('');
+  }},
+  exportRemediationForChapter: function(chapterId) {{
+    var cid = String(chapterId || '').trim();
+    var filtered = this.getFilteredEvents();
+    var lowList = this.computeLowMasteryChapters(filtered, 70);
+    var matched = null;
+    for (var i = 0; i < lowList.length; i++) {{
+      if (lowList[i].chapter_id === cid) {{
+        matched = lowList[i];
+        break;
+      }}
+    }}
+    if (!matched) {{
+      var allLow = this.computeLowMasteryChapters(this.events, 101);
+      for (var j = 0; j < allLow.length; j++) {{
+        if (allLow[j].chapter_id === cid) {{
+          matched = allLow[j];
+          break;
+        }}
+      }}
+    }}
+    var ws = matched ? matched.worksheet : this.findRemediationWorksheet(cid);
+    var fallbackEn = 'Review foundational prerequisite concepts and conduct a 5-minute guided practice session for ' + cid + '.';
+    var fallbackHi = cid + ' के लिए मूलभूत अवधारणाओं की समीक्षा करें और 5-मिनट का मार्गदर्शित अभ्यास सत्र कराएं।';
+    var payload = {{
+      schema_version: 'aasha.k12.remediation.pack.v1',
+      center_id: this.getCenterId(),
+      chapter_id: cid,
+      exported_at_utc: new Date().toISOString(),
+      avg_score_pct: matched ? matched.avg_score_pct : 0,
+      event_count: matched ? matched.event_count : 0,
+      threshold_pct: 70,
+      matched_worksheet: ws || null,
+      guidance_en: ws && ws.bilingual_explanation_en ? ws.bilingual_explanation_en : fallbackEn,
+      guidance_hi: ws && ws.bilingual_explanation_hi ? ws.bilingual_explanation_hi : fallbackHi
+    }};
+    var safeFileId = cid.replace(/[^a-zA-Z0-9._-]/g, '_') || 'chapter';
+    var filename = 'aasha_remediation_' + safeFileId + '.json';
+    var jsonText = JSON.stringify(payload, null, 2);
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {{
+      var blob = new Blob([jsonText], {{ type: 'application/json' }});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }}
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (statusEl) {{
+      statusEl.textContent = 'Exported remediation pack ' + filename + '.';
+    }}
+    return payload;
   }}
 }};
 
