@@ -149,5 +149,149 @@ class TestPhaseG4KnowledgeGraphAndTeacherCoPilot(unittest.TestCase):
         self.assertIn("syncFromCentreServer", html_text)
 
 
+    def test_g4_08_teacher_teas_pack_import_and_grade_band_chart(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required UI elements
+        for elem_id in (
+            "teasGradeBandChart",
+            "teasDropZone",
+            "teasImportPackInput",
+            "teasImportPackBtn",
+            "teasPushImportToServerBtn",
+        ):
+            self.assertIn(f'id="{elem_id}"', html_text)
+        self.assertIn("/api/k12-curriculum/teas-telemetry/import-pack", html_text)
+
+        # Extract inline script and test TeasTelemetryPanel in Node vm
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    value: id === 'teasChapterFilter' ? 'ALL' : '',
+    style: {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+const badRes = panel.importTeasPackPayload({ schema_version: 'wrong.v0', events: [] });
+const pack1 = {
+  schema_version: 'aasha.k12.teas.pack.v1',
+  events: [
+    { eventId: 'ev-1', grade: 3, chapterId: 'NCERT-G03-MATH-CH01', studentId: 'S1', recordedAt: '2026-12-01T10:00:00Z', scorePct: 80, perseusCorrect: 4, perseusTotal: 5 },
+    { event_id: 'ev-2', grade: 7, chapterId: 'NCERT-G07-SCI-CH01', studentId: 'S2', recordedAt: '2026-12-01T10:05:00Z', scorePct: 90, perseusCorrect: 9, perseusTotal: 10 },
+    { grade: 10, chapterId: 'NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW', studentId: 'S3', recordedAt: '2026-12-01T10:10:00Z', scorePct: 70, perseusCorrect: 7, perseusTotal: 10 },
+    { grade: 12, chapterId: 'NCERT-G12-MATH-CH01', studentId: 'S4', recordedAt: '2026-12-01T10:15:00Z', scorePct: 60, perseusCorrect: 3, perseusTotal: 5 }
+  ]
+};
+const res1 = panel.importTeasPackPayload(pack1);
+
+// Re-import with 2 duplicates (one by eventId, one by composite chapterId+studentId+recordedAt) and 1 new event
+const pack2 = {
+  schema_version: 'aasha.k12.teas.pack.v1',
+  events: [
+    { eventId: 'ev-1', grade: 3, chapterId: 'NCERT-G03-MATH-CH01', studentId: 'S1', recordedAt: '2026-12-01T10:00:00Z', scorePct: 80 },
+    { grade: 10, chapterId: 'NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW', studentId: 'S3', recordedAt: '2026-12-01T10:10:00Z', scorePct: 70 },
+    { eventId: 'ev-5', grade: 4, chapterId: 'NCERT-G04-MATH-CH01', studentId: 'S5', recordedAt: '2026-12-01T10:20:00Z', scorePct: 100, perseusCorrect: 5, perseusTotal: 5 }
+  ]
+};
+const res2 = panel.importTeasPackPayload(pack2);
+
+panel.pushImportedPackToServer();
+
+console.log(JSON.stringify({
+  badRes,
+  res1,
+  res2,
+  storedCount: JSON.parse(storageMap['AASHA_K12_TEAS_TELEMETRY']).length,
+  hasLastImportedPack: Boolean(panel.lastImportedPack),
+  chartHtml: elements.teasGradeBandChart.innerHTML,
+  totalEventsText: elements.teasTotalEvents.textContent,
+  syncStatus: elements.teasSyncStatus.textContent
+}));
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(out["badRes"], {"ok": False, "error": "INVALID_TEAS_PACK"})
+        self.assertEqual(out["res1"], {"ok": True, "importedCount": 4, "totalCount": 4})
+        self.assertEqual(out["res2"], {"ok": True, "importedCount": 1, "totalCount": 5})
+        self.assertEqual(out["storedCount"], 5)
+        self.assertTrue(out["hasLastImportedPack"])
+        self.assertEqual(out["totalEventsText"], "5")
+        self.assertIn("<svg", out["chartHtml"])
+        self.assertIn("G1-G5", out["chartHtml"])
+        self.assertIn("90% (2 events)", out["chartHtml"])
+        self.assertIn("90% (1 events)", out["chartHtml"])
+        self.assertIn("70% (1 events)", out["chartHtml"])
+        self.assertIn("60% (1 events)", out["chartHtml"])
+        self.assertIn("offline", out["syncStatus"].lower())
+
 if __name__ == "__main__":
     unittest.main()

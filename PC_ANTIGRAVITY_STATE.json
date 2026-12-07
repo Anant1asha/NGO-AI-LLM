@@ -65,9 +65,9 @@
   },
   "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
   "human_approval_required": false,
-  "lamport_epoch": 174,
+  "lamport_epoch": 175,
   "vector_clock": {
-    "plane_1_drive": 174,
+    "plane_1_drive": 175,
     "plane_2_colab": 1,
     "plane_3_local_ide": 1
   },
@@ -78,7 +78,7 @@
     "dirty_count": 0,
     "dirty_files_sample": []
   },
-  "last_updated_utc": "2026-12-06T22:38:14Z",
-  "k12_chapters_count": 28,
-  "sw_merkle_root_sha256": "46d5496412bddaa429e3ff797f01b8679a5cca61cf14b87d19228ee0b4f61fe9"
+  "last_updated_utc": "2026-12-07T03:16:39Z",
+  "sw_merkle_root": "49ce9ec1eae786591a36b39e49c40867a9e8cd70e5784a7e5d7be16519351e3d",
+  "last_verified_objective": "Teacher Co-Pilot TEAS Pack Drag-and-Drop Import, Grade-Band Mastery Bar Chart & K-12 TEAS Pack HTTP Roundtrip"
 }

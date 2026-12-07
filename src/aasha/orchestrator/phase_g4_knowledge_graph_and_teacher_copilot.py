@@ -27,6 +27,11 @@ import hashlib
 import html as html_lib
 import json
 import pathlib
+import sys
+
+_SRC_DIR = str(pathlib.Path(__file__).resolve().parents[2])
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 from dataclasses import dataclass, asdict
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -458,6 +463,17 @@ class OfflineTeacherCoPilotPackSynthesizer:
   #teasRefreshSnapshotBtn {{ background:#334155; color:#f8fafc; }}
   #teasExportPackBtn {{ background:#0284c7; color:#f8fafc; }}
   #teasSyncServerBtn {{ background:#0f766e; color:#f8fafc; }}
+  .teas-chart-box {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:12px; }}
+  .teas-chart-title {{ font-size:0.84rem; font-weight:600; color:#94a3b8; margin-bottom:8px; }}
+  .teas-grade-band-chart svg {{ width:100%; height:auto; display:block; }}
+  .teas-import-zone {{ border:2px dashed #334155; border-radius:8px; padding:12px; margin-bottom:12px; background:#0f172a; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; transition:border-color 0.15s ease, background 0.15s ease; }}
+  .teas-import-zone.drag-over {{ border-color:#2dd4bf; background:#134e4a; }}
+  .teas-import-hint {{ font-size:0.82rem; color:#cbd5e1; }}
+  .teas-import-controls {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }}
+  .teas-import-controls button {{ cursor:pointer; border:none; border-radius:6px; padding:8px 12px; font-weight:600; min-height:36px; }}
+  #teasImportPackInput {{ font-size:0.8rem; color:#cbd5e1; }}
+  #teasImportPackBtn {{ background:#0ea5e9; color:#f8fafc; }}
+  #teasPushImportToServerBtn {{ background:#14b8a6; color:#0f172a; }}
 </style>
 </head>
 <body>
@@ -532,6 +548,26 @@ class OfflineTeacherCoPilotPackSynthesizer:
       <div class="teas-band-chip"><span>G6-G8</span><strong id="teasBandG6G8">0</strong></div>
       <div class="teas-band-chip"><span>G9-G10</span><strong id="teasBandG9G10">0</strong></div>
       <div class="teas-band-chip"><span>G11-G12</span><strong id="teasBandG11G12">0</strong></div>
+    </div>
+    <div class="teas-chart-box">
+      <div class="teas-chart-title">Grade-Band Mastery Bar Chart (Avg Score % &amp; Event Count)</div>
+      <div id="teasGradeBandChart" class="teas-grade-band-chart">
+        <svg viewBox="0 0 640 165" role="img" aria-label="Grade-Band Mastery Bar Chart">
+          <rect x="0" y="0" width="640" height="165" fill="#0f172a" rx="6"></rect>
+          <text x="16" y="33" fill="#cbd5e1" font-size="12">G1-G5</text><rect x="90" y="20" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="33" fill="#94a3b8" font-size="12">0% (0 events)</text>
+          <text x="16" y="69" fill="#cbd5e1" font-size="12">G6-G8</text><rect x="90" y="56" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="69" fill="#94a3b8" font-size="12">0% (0 events)</text>
+          <text x="16" y="105" fill="#cbd5e1" font-size="12">G9-G10</text><rect x="90" y="92" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="105" fill="#94a3b8" font-size="12">0% (0 events)</text>
+          <text x="16" y="141" fill="#cbd5e1" font-size="12">G11-G12</text><rect x="90" y="128" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="141" fill="#94a3b8" font-size="12">0% (0 events)</text>
+        </svg>
+      </div>
+    </div>
+    <div id="teasDropZone" class="teas-import-zone">
+      <div class="teas-import-hint">Sneakernet TEAS Pack Import: drag &amp; drop <code>aasha_k12_teas_pack_v1.json</code> here or choose a file.</div>
+      <div class="teas-import-controls">
+        <input id="teasImportPackInput" type="file" accept=".json,application/json" onchange="if (this.files && this.files[0]) TeasTelemetryPanel.handleImportFile(this.files[0]);" />
+        <button type="button" id="teasImportPackBtn" onclick="TeasTelemetryPanel.triggerFileImport()">Import TEAS Pack</button>
+        <button type="button" id="teasPushImportToServerBtn" onclick="TeasTelemetryPanel.pushImportedPackToServer()">Push Imported Pack to Server</button>
+      </div>
     </div>
     <pre id="teasSnapshotPreview" class="teas-snapshot-box">Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).</pre>
   </section>
@@ -751,9 +787,41 @@ function saveTeasTelemetryEvents(events) {{
 
 var TeasTelemetryPanel = {{
   events: [],
+  lastImportedPack: null,
   init: function() {{
     this.events = loadTeasTelemetryEvents();
+    this.bindDropZone();
     this.render();
+  }},
+  bindDropZone: function() {{
+    if (typeof document === 'undefined') return;
+    var dz = document.getElementById('teasDropZone');
+    if (!dz || dz._teasBound || typeof dz.addEventListener !== 'function') return;
+    dz._teasBound = true;
+    var self = this;
+    dz.addEventListener('dragover', function(e) {{
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (dz.classList && typeof dz.classList.add === 'function') dz.classList.add('drag-over');
+    }});
+    dz.addEventListener('dragleave', function() {{
+      if (dz.classList && typeof dz.classList.remove === 'function') dz.classList.remove('drag-over');
+    }});
+    dz.addEventListener('drop', function(e) {{
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (dz.classList && typeof dz.classList.remove === 'function') dz.classList.remove('drag-over');
+      var files = e && e.dataTransfer ? e.dataTransfer.files : null;
+      if (files && files[0]) self.handleImportFile(files[0]);
+    }});
+  }},
+  triggerFileImport: function() {{
+    if (typeof document === 'undefined') return;
+    var inp = document.getElementById('teasImportPackInput');
+    if (!inp) return;
+    if (inp.files && inp.files[0]) {{
+      this.handleImportFile(inp.files[0]);
+    }} else if (typeof inp.click === 'function') {{
+      inp.click();
+    }}
   }},
   getCenterId: function() {{
     var el = typeof document !== 'undefined' ? document.getElementById('teasCenterIdInput') : null;
@@ -791,18 +859,36 @@ var TeasTelemetryPanel = {{
     var pTotal = 0;
     var chaptersSeen = {{}};
     var bands = {{ 'G1-G5': 0, 'G6-G8': 0, 'G9-G10': 0, 'G11-G12': 0 }};
+    var bandStats = {{
+      'G1-G5': {{ count: 0, scoreSum: 0, avgScorePct: 0 }},
+      'G6-G8': {{ count: 0, scoreSum: 0, avgScorePct: 0 }},
+      'G9-G10': {{ count: 0, scoreSum: 0, avgScorePct: 0 }},
+      'G11-G12': {{ count: 0, scoreSum: 0, avgScorePct: 0 }}
+    }};
     for (var i = 0; i < events.length; i++) {{
       var ev = events[i] || {{}};
-      scoreSum += Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      scoreSum += evScore;
       pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
       pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
       var cid = String(ev.chapterId || ev.chapter_id || '');
       if (cid) chaptersSeen[cid] = true;
       var g = Number(ev.grade || this.resolveChapterGrade(cid) || 0);
-      if (g >= 1 && g <= 5) bands['G1-G5']++;
-      else if (g >= 6 && g <= 8) bands['G6-G8']++;
-      else if (g >= 9 && g <= 10) bands['G9-G10']++;
-      else if (g >= 11 && g <= 12) bands['G11-G12']++;
+      var bandKey = null;
+      if (g >= 1 && g <= 5) bandKey = 'G1-G5';
+      else if (g >= 6 && g <= 8) bandKey = 'G6-G8';
+      else if (g >= 9 && g <= 10) bandKey = 'G9-G10';
+      else if (g >= 11 && g <= 12) bandKey = 'G11-G12';
+      if (bandKey) {{
+        bands[bandKey]++;
+        bandStats[bandKey].count++;
+        bandStats[bandKey].scoreSum += evScore;
+      }}
+    }}
+    var bandKeys = ['G1-G5', 'G6-G8', 'G9-G10', 'G11-G12'];
+    for (var b = 0; b < bandKeys.length; b++) {{
+      var bk = bandKeys[b];
+      bandStats[bk].avgScorePct = bandStats[bk].count > 0 ? Math.round((bandStats[bk].scoreSum / bandStats[bk].count) * 100) / 100 : 0;
     }}
     var avgScorePct = total > 0 ? Math.round((scoreSum / total) * 100) / 100 : 0;
     var perseusAccuracyPct = pTotal > 0 ? Math.round((pCorrect / pTotal) * 10000) / 100 : 0;
@@ -811,7 +897,8 @@ var TeasTelemetryPanel = {{
       avgScorePct: avgScorePct,
       perseusAccuracyPct: perseusAccuracyPct,
       activeChaptersCount: Object.keys(chaptersSeen).length,
-      gradeBands: bands
+      gradeBands: bands,
+      gradeBandStats: bandStats
     }};
   }},
   refreshFromLocalStorage: function() {{
@@ -904,6 +991,7 @@ var TeasTelemetryPanel = {{
     setTxt('teasBandG6G8', m.gradeBands['G6-G8']);
     setTxt('teasBandG9G10', m.gradeBands['G9-G10']);
     setTxt('teasBandG11G12', m.gradeBands['G11-G12']);
+    this.renderGradeBandChart(m);
     var previewEl = document.getElementById('teasSnapshotPreview');
     if (previewEl) {{
       if (filtered.length === 0) {{
@@ -920,6 +1008,138 @@ var TeasTelemetryPanel = {{
         }}, null, 2);
       }}
     }}
+  }},
+  getEventDedupKey: function(ev) {{
+    var e = ev || {{}};
+    var eid = e.eventId !== undefined ? e.eventId : e.event_id;
+    if (eid !== undefined && eid !== null && String(eid).trim() !== '') {{
+      return 'id:' + String(eid).trim();
+    }}
+    var cid = String(e.chapterId || e.chapter_id || '');
+    var sid = String(e.studentId || e.student_id || e.anonLearnerHash || e.anon_learner_hash || '');
+    var rec = String(e.recordedAt || e.recorded_at || e.timestamp || '');
+    if (cid || sid || rec) {{
+      return 'cmp:' + cid + '|' + sid + '|' + rec;
+    }}
+    return 'json:' + JSON.stringify(e);
+  }},
+  importTeasPackPayload: function(packObj) {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (!packObj || typeof packObj !== 'object' || packObj.schema_version !== 'aasha.k12.teas.pack.v1' || !Array.isArray(packObj.events)) {{
+      if (statusEl) statusEl.textContent = 'Invalid TEAS pack: expected schema_version aasha.k12.teas.pack.v1 and events array.';
+      return {{ ok: false, error: 'INVALID_TEAS_PACK' }};
+    }}
+    var existing = loadTeasTelemetryEvents();
+    if (existing.length === 0 && Array.isArray(this.events) && this.events.length > 0) {{
+      existing = this.events.slice();
+    }}
+    var seen = {{}};
+    var merged = [];
+    for (var i = 0; i < existing.length; i++) {{
+      var ex = existing[i];
+      var exKey = this.getEventDedupKey(ex);
+      if (!seen[exKey]) {{
+        seen[exKey] = true;
+        merged.push(ex);
+      }}
+    }}
+    var importedCount = 0;
+    for (var j = 0; j < packObj.events.length; j++) {{
+      var ev = packObj.events[j];
+      if (!ev || typeof ev !== 'object') continue;
+      var evKey = this.getEventDedupKey(ev);
+      if (!seen[evKey]) {{
+        seen[evKey] = true;
+        merged.push(ev);
+        importedCount++;
+      }}
+    }}
+    this.events = merged;
+    this.lastImportedPack = packObj;
+    saveTeasTelemetryEvents(this.events);
+    this.render();
+    if (statusEl) {{
+      statusEl.textContent = 'Imported ' + importedCount + ' new TEAS event(s) into offline localStorage (total: ' + merged.length + ').';
+    }}
+    return {{ ok: true, importedCount: importedCount, totalCount: merged.length }};
+  }},
+  handleImportFile: function(file) {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (!file) return Promise.resolve({{ ok: false, error: 'NO_FILE' }});
+    var self = this;
+    var processText = function(txt) {{
+      try {{
+        var parsed = JSON.parse(String(txt || ''));
+        return self.importTeasPackPayload(parsed);
+      }} catch (err) {{
+        if (statusEl) statusEl.textContent = 'Failed to parse TEAS pack JSON: ' + (err && err.message ? err.message : 'invalid JSON');
+        return {{ ok: false, error: 'INVALID_JSON' }};
+      }}
+    }};
+    if (typeof file.text === 'function') {{
+      return file.text().then(processText).catch(function() {{
+        if (statusEl) statusEl.textContent = 'Failed to read selected TEAS pack file.';
+        return {{ ok: false, error: 'READ_FAILED' }};
+      }});
+    }}
+    if (typeof FileReader !== 'undefined') {{
+      return new Promise(function(resolve) {{
+        var reader = new FileReader();
+        reader.onload = function(ev) {{
+          resolve(processText(ev && ev.target ? ev.target.result : ''));
+        }};
+        reader.onerror = function() {{
+          if (statusEl) statusEl.textContent = 'Failed to read selected TEAS pack file.';
+          resolve({{ ok: false, error: 'READ_FAILED' }});
+        }};
+        reader.readAsText(file);
+      }});
+    }}
+    return Promise.resolve({{ ok: false, error: 'FILE_READER_UNAVAILABLE' }});
+  }},
+  pushImportedPackToServer: function() {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    var payload = this.lastImportedPack || this.buildTeasPackPayload();
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Centre Server import push skipped offline).';
+      return Promise.resolve({{ ok: false, offline: true }});
+    }}
+    return fetch('/api/k12-curriculum/teas-telemetry/import-pack', {{
+      method: 'POST',
+      headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify(payload)
+    }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      if (statusEl) statusEl.textContent = 'Pushed TEAS pack (' + (payload.events ? payload.events.length : 0) + ' event(s)) to local Centre Server.';
+      return {{ ok: true }};
+    }}).catch(function() {{
+      if (statusEl) statusEl.textContent = 'Centre Server unreachable; TEAS pack remains safely stored in offline localStorage (AASHA_K12_TEAS_TELEMETRY).';
+      return {{ ok: false, offline: true }};
+    }});
+  }},
+  renderGradeBandChart: function(m) {{
+    if (typeof document === 'undefined') return;
+    var chartEl = document.getElementById('teasGradeBandChart');
+    if (!chartEl) return;
+    var bandOrder = ['G1-G5', 'G6-G8', 'G9-G10', 'G11-G12'];
+    var colors = {{ 'G1-G5': '#38bdf8', 'G6-G8': '#2dd4bf', 'G9-G10': '#a78bfa', 'G11-G12': '#f59e0b' }};
+    var stats = (m && m.gradeBandStats) ? m.gradeBandStats : {{}};
+    var rows = [];
+    for (var i = 0; i < bandOrder.length; i++) {{
+      var band = bandOrder[i];
+      var st = stats[band] || {{ count: (m && m.gradeBands ? (m.gradeBands[band] || 0) : 0), avgScorePct: 0 }};
+      var pct = Math.max(0, Math.min(100, Number(st.avgScorePct || 0)));
+      var cnt = Number(st.count || 0);
+      var yBase = 20 + i * 36;
+      var barW = Math.round((pct / 100) * 400);
+      rows.push(
+        '<text x="16" y="' + (yBase + 13) + '" fill="#cbd5e1" font-size="12">' + band + '</text>' +
+        '<rect x="90" y="' + yBase + '" width="400" height="16" fill="#1e293b" rx="4"></rect>' +
+        '<rect x="90" y="' + yBase + '" width="' + barW + '" height="16" fill="' + colors[band] + '" rx="4" data-band="' + band + '" data-avg="' + pct + '" data-count="' + cnt + '"></rect>' +
+        '<text x="502" y="' + (yBase + 13) + '" fill="#e2e8f0" font-size="12">' + pct + '% (' + cnt + ' events)</text>'
+      );
+    }}
+    chartEl.innerHTML = '<svg viewBox="0 0 640 165" role="img" aria-label="Grade-Band Mastery Bar Chart"><rect x="0" y="0" width="640" height="165" fill="#0f172a" rx="6"></rect>' + rows.join('') + '</svg>';
   }}
 }};
 
@@ -1036,3 +1256,8 @@ def execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(
 ) -> Dict[str, Any]:
     synth = OfflineTeacherCoPilotPackSynthesizer(repo_root)
     return synth.build_teacher_copilot_html_and_manifest()
+
+if __name__ == "__main__":
+    _repo_root = pathlib.Path(__file__).resolve().parents[3]
+    _summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(_repo_root)
+    print(json.dumps({"status": _summary["status"], "html_rel_path": _summary["teacher_copilot_bundle"]["html_rel_path"]}, indent=2))

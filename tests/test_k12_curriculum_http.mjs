@@ -749,7 +749,68 @@ try {
   assert.ok(teasPackCallback?.imported >= 1, "Expected imported >= 1 for signed TEAS pack import");
   assert.equal(teasPackCallback?.verified_sha256, exportedTeasSha);
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (10/10)");
+  // 11. Full TEAS pack roundtrip: POST teas-telemetry -> GET export-pack -> POST import-pack (valid & tampered pack_sha256) -> GET stats
+  const roundtripPostRes = await fetch(`${base}/api/k12-curriculum/NCERT-G11-PHY-KINEMATICS/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-rohan",
+      scorePct: 100,
+      perseusCorrect: 4,
+      perseusTotal: 4,
+      hintsUsed: 0,
+      elapsedSec: 20
+    })
+  });
+  assert.equal(roundtripPostRes.status, 200);
+  const roundtripPostJson = await roundtripPostRes.json();
+  assert.equal(roundtripPostJson.status, "ok");
+  assert.equal(roundtripPostJson.chapterId, "NCERT-G11-PHY-KINEMATICS");
+
+  const roundtripExportRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/export-pack`);
+  assert.equal(roundtripExportRes.status, 200);
+  const roundtripPack = await roundtripExportRes.json();
+  assert.equal(roundtripPack.schema_version, "aasha.k12.teas.pack.v1");
+  assert.equal(roundtripPack.total_events, 6);
+  assert.equal(roundtripPack.events.length, 6);
+  assert.ok(roundtripPack.events.some((e) => e.eventId === roundtripPostJson.eventId && e.studentId === "student-rohan"));
+  assert.match(roundtripPack.pack_sha256, /^[a-f0-9]{64}$/);
+
+  const tamperedShaPack = {
+    ...roundtripPack,
+    pack_sha256: "0".repeat(64)
+  };
+  const tamperedShaRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(tamperedShaPack)
+  });
+  assert.equal(tamperedShaRes.status, 400);
+  const tamperedShaJson = await tamperedShaRes.json();
+  assert.equal(tamperedShaJson.error, "INVALID_TEAS_PACK_SHA256");
+
+  const roundtripImportRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(roundtripPack)
+  });
+  assert.equal(roundtripImportRes.status, 200);
+  const roundtripImportJson = await roundtripImportRes.json();
+  assert.equal(roundtripImportJson.status, "ok");
+  assert.equal(roundtripImportJson.imported, 6);
+  assert.equal(roundtripImportJson.verified_sha256, roundtripPack.pack_sha256);
+
+  const roundtripStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(roundtripStatsRes.status, 200);
+  const roundtripStats = await roundtripStatsRes.json();
+  assert.deepEqual(roundtripStats.teas_telemetry, {
+    total_events: 6,
+    unique_students: 5,
+    avg_score_pct: 83.33,
+    perseus_accuracy_pct: 75
+  });
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (11/11)");
 } finally {
   await app.close();
 }

@@ -1040,3 +1040,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added offline-first `#teacher-k12-teas-telemetry-panel` (28-chapter TEAS telemetry stats, `AASHA_K12_TEAS_TELEMETRY` `localStorage`, `aasha.k12.teas.pack.v1` JSON export/sync) in `phase_g4_knowledge_graph_and_teacher_copilot.py` & `Teacher_Facilitator_CoPilot_v5.html`.
 - Pre-cached `/api/k12-curriculum/teas-telemetry/export-pack` in `sw.js` & `sw_cache_manifest.json` (32 SW routes, Merkle `46d5496412bddaa429e3ff797f01b8679a5cca61cf14b87d19228ee0b4f61fe9`).
 - Extended `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (7/7), `scripts/audit_k12_ecosystem.mjs` (32 routes), `tests/test_audit_k12_ecosystem.mjs`, and `tests/test_k12_curriculum_http.mjs` (10/10).
+
+## [2026-12-07] Teacher Co-Pilot TEAS Pack Drag-and-Drop Import & Grade-Band Mastery Chart
+- Added offline inline SVG `#teasGradeBandChart` inside `#teacher-k12-teas-telemetry-panel` in `Teacher_Facilitator_CoPilot_v5.html` displaying `G1-G5`, `G6-G8`, `G9-G10`, and `G11-G12` average score % and event counts.
+- Added sneakernet TEAS pack drag-and-drop & file picker import (`#teasDropZone`, `#teasImportPackInput`, `#teasImportPackBtn`, `#teasPushImportToServerBtn`) with `TeasTelemetryPanel.importTeasPackPayload`, deduplication into `AASHA_K12_TEAS_TELEMETRY`, and `POST /api/k12-curriculum/teas-telemetry/import-pack` sync.
+- Added `test_g4_08_teacher_teas_pack_import_and_grade_band_chart` (`8/8` G4 tests) and end-to-end TEAS pack roundtrip HTTP test in `tests/test_k12_curriculum_http.mjs` (`11/11` HTTP assertions).
