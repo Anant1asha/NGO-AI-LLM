@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aasha-aios-api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - PYTHONPATH=/app/src:/app
+    volumes:
+      - .:/app
+      - aasha_node_modules:/app/node_modules
+      - aasha_server_node_modules:/app/Aasha-AI/server/node_modules
+    restart: unless-stopped
+
+  builder-qa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles:
+      - qa
+    environment:
+      - PYTHONPATH=/app/src:/app
+    volumes:
+      - .:/app
+      - aasha_node_modules:/app/node_modules
+      - aasha_server_node_modules:/app/Aasha-AI/server/node_modules
+    command: >
+      sh -c "node scripts/aasha_continuous_loop.mjs --once --16-stage &&
+             node --loader ./tests/esm_offline_server_loader.mjs tests/test_k12_curriculum_http.mjs &&
+             node tests/test_phase_fg_offline_pwa_sw_precache.mjs &&
+             node tests/test_audit_k12_ecosystem.mjs"
+
+volumes:
+  aasha_node_modules:
+  aasha_server_node_modules:
