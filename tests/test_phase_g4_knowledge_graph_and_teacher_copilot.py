@@ -404,7 +404,7 @@ const pack = {
     { eventId: 'm-1', center_id: 'CENTER-UP-GN-01', grade: 6, chapterId: 'NCERT-G06-MATH-CH07-FRACTIONS', studentId: 'S1', recordedAt: '2026-12-02T10:00:00Z', scorePct: 55, perseusCorrect: 2, perseusTotal: 5 },
     { eventId: 'm-2', center_id: 'CENTER-UP-GN-01', grade: 10, chapterId: 'NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW', studentId: 'S2', recordedAt: '2026-12-02T10:05:00Z', scorePct: 85, perseusCorrect: 8, perseusTotal: 10 },
     { eventId: 'm-3', center_id: 'CENTER-UP-LKO-02', grade: 6, chapterId: 'NCERT-G06-MATH-CH07-FRACTIONS', studentId: 'S3', recordedAt: '2026-12-02T10:10:00Z', scorePct: 65, perseusCorrect: 3, perseusTotal: 5 },
-    { eventId: 'm-4', center_id: 'CENTER-UP-LKO-02', grade: 3, chapterId: 'NCERT-G03-EVS-WATER', studentId: 'S4', recordedAt: '2026-12-02T10:15:00Z', scorePct: 50, perseusCorrect: 1, perseusTotal: 4 }
+    { eventId: 'm-4', center_id: 'CENTER-UP-LKO-02', grade: 2, chapterId: 'NCERT-G02-MATH-PATTERNS', studentId: 'S4', recordedAt: '2026-12-02T10:15:00Z', scorePct: 50, perseusCorrect: 1, perseusTotal: 4 }
   ]
 };
 panel.importTeasPackPayload(pack);
@@ -451,7 +451,7 @@ console.log(JSON.stringify({
             )
             out = json.loads(proc.stdout.strip())
 
-        self.assertGreaterEqual(out["worksheetsCount"], 3)
+        self.assertEqual(out["worksheetsCount"], 12)
         self.assertEqual(len(out["centers"]), 2)
         self.assertEqual(out["centers"][0]["center_id"], "CENTER-UP-GN-01")
         self.assertEqual(out["centers"][0]["totalEvents"], 2)
@@ -461,7 +461,7 @@ console.log(JSON.stringify({
         self.assertEqual(out["centers"][1]["lowMasteryCount"], 2)
 
         self.assertEqual(len(out["lowChapters"]), 2)
-        self.assertEqual(out["lowChapters"][0]["chapter_id"], "NCERT-G03-EVS-WATER")
+        self.assertEqual(out["lowChapters"][0]["chapter_id"], "NCERT-G02-MATH-PATTERNS")
         self.assertFalse(out["lowChapters"][0]["has_worksheet"])
         self.assertEqual(out["lowChapters"][1]["chapter_id"], "NCERT-G06-MATH-CH07-FRACTIONS")
         self.assertTrue(out["lowChapters"][1]["has_worksheet"])

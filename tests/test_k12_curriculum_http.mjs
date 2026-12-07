@@ -2,11 +2,15 @@ import {
   K12_GRADE_BANDS,
   buildHitlReviewPayload,
   computeK12ReadinessStats,
+  fetchLowMasteryChapters,
   filterK12ChaptersByBand,
   loadHitlReviewsIntoPwa,
   loadK12CurriculumIntoPwa,
+  loadK12StatsIntoPwa,
+  refreshK12ReadinessStrip,
   renderHitlReviewQueuePanel,
   renderK12ArenaLauncherCard,
+  renderK12ReadinessSummaryStrip,
   wireHitlReviewQueueHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import { enqueueK12TeasTelemetry } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
@@ -841,6 +845,67 @@ try {
   assert.equal(flaggedFractions.worksheet_id, "REM-WS-G06-FRACTIONS-01");
   assert.equal(flaggedFractions.subject, "math");
   assert.equal(flaggedFractions.grade, 6);
+
+  // Verify fetchLowMasteryChapters (online + offline fallback) and renderK12ReadinessSummaryStrip
+  const fetchedLowMastery = await fetchLowMasteryChapters(base, 70);
+  assert.equal(fetchedLowMastery.ok, true);
+  assert.equal(fetchedLowMastery.total_flagged, lowMasteryJson.total_flagged);
+  assert.ok(fetchedLowMastery.chapters.some((c) => c.chapter_id === "NCERT-G06-MATH-FRACTIONS"));
+
+  const offlineLowMastery = await fetchLowMasteryChapters(base, 70, async () => {
+    throw new Error("OFFLINE");
+  });
+  assert.deepEqual(offlineLowMastery, { ok: false, total_flagged: 0, chapters: [] });
+
+  const stripWithLowMasteryHtml = renderK12ReadinessSummaryStrip(roundtripStats, null, lowMasteryJson);
+  assert.ok(!stripWithLowMasteryHtml.includes("http://") && !stripWithLowMasteryHtml.includes("https://"), "Readiness strip must have zero external URLs");
+  assert.ok(stripWithLowMasteryHtml.includes('id="k12-low-mastery-badge"'), "Expected #k12-low-mastery-badge");
+  assert.ok(
+    stripWithLowMasteryHtml.includes(`data-low-mastery-count="${lowMasteryJson.total_flagged}"`),
+    `Expected data-low-mastery-count="${lowMasteryJson.total_flagged}"`
+  );
+  assert.ok(stripWithLowMasteryHtml.includes('id="k12-low-mastery-links"'), "Expected #k12-low-mastery-links");
+  assert.ok(stripWithLowMasteryHtml.includes('class="k12-remediation-link"'), "Expected .k12-remediation-link");
+  assert.ok(stripWithLowMasteryHtml.includes('data-chapter-id="NCERT-G06-MATH-FRACTIONS"'), "Expected data-chapter-id on remediation link");
+  assert.ok(stripWithLowMasteryHtml.includes('data-worksheet-id="REM-WS-G06-FRACTIONS-01"'), "Expected data-worksheet-id on remediation link");
+  assert.ok(stripWithLowMasteryHtml.includes('href="#k12-chapter-NCERT-G06-MATH-FRACTIONS"'), "Expected href=#k12-chapter-NCERT-G06-MATH-FRACTIONS");
+
+  const singleFlaggedStripHtml = renderK12ReadinessSummaryStrip(roundtripStats, null, {
+    ...lowMasteryJson,
+    total_flagged: 1,
+    chapters: [flaggedFractions]
+  });
+  assert.ok(singleFlaggedStripHtml.includes('id="k12-low-mastery-badge"'));
+  assert.ok(singleFlaggedStripHtml.includes('data-low-mastery-count="1"'), 'Expected data-low-mastery-count="1"');
+  assert.ok(singleFlaggedStripHtml.includes('class="k12-remediation-link"'));
+  assert.ok(singleFlaggedStripHtml.includes('data-worksheet-id="REM-WS-G06-FRACTIONS-01"'));
+
+  const stripDefaultHtml = renderK12ReadinessSummaryStrip(roundtripStats);
+  assert.ok(stripDefaultHtml.includes('data-low-mastery-count="0"'), "Expected backward-compatible data-low-mastery-count=0 when lowMasteryData omitted");
+
+  const lowMasteryBadgeEl = {
+    attrs: {},
+    textContent: "",
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+  };
+  const lowMasteryLinksEl = { innerHTML: "" };
+  const mockStripRoot = {
+    querySelector: (sel) => {
+      if (sel === "#k12-low-mastery-badge") return lowMasteryBadgeEl;
+      if (sel === "#k12-low-mastery-links") return lowMasteryLinksEl;
+      return null;
+    }
+  };
+  const refreshedStrip = await refreshK12ReadinessStrip(mockStripRoot, base, fetch);
+  assert.equal(refreshedStrip.ok, true);
+  assert.equal(lowMasteryBadgeEl.attrs["data-low-mastery-count"], String(lowMasteryJson.total_flagged));
+  assert.ok(lowMasteryBadgeEl.textContent.includes(`Needs Remediation: ${lowMasteryJson.total_flagged}`));
+  assert.ok(lowMasteryLinksEl.innerHTML.includes('data-worksheet-id="REM-WS-G06-FRACTIONS-01"'));
+
+  const statsIntoPwa = await loadK12StatsIntoPwa(fetch, base, 70);
+  assert.equal(statsIntoPwa.ok, true);
+  assert.equal(statsIntoPwa.lowMastery.total_flagged, lowMasteryJson.total_flagged);
+  assert.ok(statsIntoPwa.html.includes(`data-low-mastery-count="${lowMasteryJson.total_flagged}"`));
 
   console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (12/12)");
 } finally {

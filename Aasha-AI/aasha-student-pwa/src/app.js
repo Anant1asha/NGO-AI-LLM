@@ -10237,7 +10237,107 @@ export function computeK12ReadinessStats(chapters = [], reviews = [], telemetryE
   };
 }
 
-export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null, stats = null) {
+function buildLowMasteryLinksHtml(lowMasteryData = null) {
+  const lowChapters = Array.isArray(lowMasteryData?.chapters) ? lowMasteryData.chapters : [];
+  const lowCount = Number.isFinite(Number(lowMasteryData?.total_flagged))
+    ? Number(lowMasteryData.total_flagged)
+    : lowChapters.length;
+  const lowLinksHtml = lowChapters.map((ch) => {
+    const cid = String(ch?.chapter_id || ch?.chapterId || "").trim();
+    const shortId = cid.replace(/^NCERT-/i, "") || cid;
+    const avgScore = Number.isFinite(Number(ch?.avg_score_pct)) ? Number(ch.avg_score_pct) : 0;
+    const wsId = String(ch?.worksheet_id || ch?.worksheetId || "").trim();
+    const label = wsId ? `${shortId} (${avgScore}% • ${wsId})` : `${shortId} (${avgScore}%)`;
+    return `<a class="k12-remediation-link" data-chapter-id="${escapeHitlHtml(cid)}" data-worksheet-id="${escapeHitlHtml(wsId)}" href="#k12-chapter-${escapeHitlHtml(cid)}" style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.75rem;font-weight:700;text-decoration:none;">${escapeHitlHtml(label)}</a>`;
+  }).join("");
+  return { lowCount, lowLinksHtml };
+}
+
+export async function fetchLowMasteryChapters(apiBase = "", threshold = 70, fetchFn = globalThis.fetch) {
+  const base = String(apiBase || "").trim();
+  const numericThreshold = Number.isFinite(Number(threshold)) ? Number(threshold) : 70;
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return { ok: false, total_flagged: 0, chapters: [] };
+    }
+    if (typeof fetchFn !== "function") {
+      return { ok: false, total_flagged: 0, chapters: [] };
+    }
+    const res = await fetchFn(
+      `${base}/api/k12-curriculum/teas-telemetry/low-mastery?threshold=${encodeURIComponent(numericThreshold)}`
+    );
+    if (!res || !res.ok || typeof res.json !== "function") {
+      return { ok: false, total_flagged: 0, chapters: [] };
+    }
+    const data = await res.json();
+    const chapters = Array.isArray(data?.chapters) ? data.chapters : [];
+    const total_flagged = Number.isFinite(Number(data?.total_flagged))
+      ? Number(data.total_flagged)
+      : chapters.length;
+    return {
+      ok: true,
+      ...data,
+      total_flagged,
+      chapters,
+    };
+  } catch {
+    return { ok: false, total_flagged: 0, chapters: [] };
+  }
+}
+
+export function renderK12ReadinessSummaryStrip(stats = null, syncStateOrOutbox = null, lowMasteryData = null) {
+  const fallbackStats = computeK12ReadinessStats([], []);
+  const resolvedStats = stats && typeof stats === "object" ? {
+    total_chapters: Number.isFinite(Number(stats.total_chapters)) ? Number(stats.total_chapters) : fallbackStats.total_chapters,
+    grade_bands: {
+      "G1-G5": Number.isFinite(Number(stats.grade_bands?.["G1-G5"])) ? Number(stats.grade_bands["G1-G5"]) : fallbackStats.grade_bands["G1-G5"],
+      "G6-G8": Number.isFinite(Number(stats.grade_bands?.["G6-G8"])) ? Number(stats.grade_bands["G6-G8"]) : fallbackStats.grade_bands["G6-G8"],
+      "G9-G10": Number.isFinite(Number(stats.grade_bands?.["G9-G10"])) ? Number(stats.grade_bands["G9-G10"]) : fallbackStats.grade_bands["G9-G10"],
+      "G11-G12": Number.isFinite(Number(stats.grade_bands?.["G11-G12"])) ? Number(stats.grade_bands["G11-G12"]) : fallbackStats.grade_bands["G11-G12"],
+    },
+    perseus_ready_count: Number.isFinite(Number(stats.perseus_ready_count)) ? Number(stats.perseus_ready_count) : fallbackStats.perseus_ready_count,
+    hitl_counts: {
+      approved: Number.isFinite(Number(stats.hitl_counts?.approved)) ? Number(stats.hitl_counts.approved) : fallbackStats.hitl_counts.approved,
+      needs_revision: Number.isFinite(Number(stats.hitl_counts?.needs_revision)) ? Number(stats.hitl_counts.needs_revision) : fallbackStats.hitl_counts.needs_revision,
+      pending: Number.isFinite(Number(stats.hitl_counts?.pending)) ? Number(stats.hitl_counts.pending) : fallbackStats.hitl_counts.pending,
+    },
+    teas_telemetry: {
+      total_events: Number.isFinite(Number(stats.teas_telemetry?.total_events)) ? Number(stats.teas_telemetry.total_events) : fallbackStats.teas_telemetry.total_events,
+      unique_students: Number.isFinite(Number(stats.teas_telemetry?.unique_students)) ? Number(stats.teas_telemetry.unique_students) : fallbackStats.teas_telemetry.unique_students,
+      avg_score_pct: Number.isFinite(Number(stats.teas_telemetry?.avg_score_pct)) ? Number(stats.teas_telemetry.avg_score_pct) : fallbackStats.teas_telemetry.avg_score_pct,
+      perseus_accuracy_pct: Number.isFinite(Number(stats.teas_telemetry?.perseus_accuracy_pct)) ? Number(stats.teas_telemetry.perseus_accuracy_pct) : fallbackStats.teas_telemetry.perseus_accuracy_pct,
+    },
+  } : fallbackStats;
+
+  const teasOutboxCount = typeof syncStateOrOutbox === "number"
+    ? syncStateOrOutbox
+    : (Array.isArray(syncStateOrOutbox?.k12TeasOutbox) ? syncStateOrOutbox.k12TeasOutbox.length : 0);
+  const { lowCount, lowLinksHtml } = buildLowMasteryLinksHtml(lowMasteryData);
+  const badgeBg = lowCount > 0 ? "#fee2e2" : "#dcfce7";
+  const badgeColor = lowCount > 0 ? "#991b1b" : "#166534";
+
+  return `
+      <div id="k12-readiness-summary-strip" data-total-chapters="${resolvedStats.total_chapters}" data-perseus-ready="${resolvedStats.perseus_ready_count}" data-teas-events="${resolvedStats.teas_telemetry.total_events}" data-teas-avg-score="${resolvedStats.teas_telemetry.avg_score_pct}" data-teas-perseus-acc="${resolvedStats.teas_telemetry.perseus_accuracy_pct}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;margin-bottom:12px;font-size:0.8rem;color:#1e293b;">
+        <span style="font-weight:700;">K-12 Chapters: ${resolvedStats.total_chapters}</span>
+        <span>G1-G5: ${resolvedStats.grade_bands["G1-G5"]}</span>
+        <span>G6-G8: ${resolvedStats.grade_bands["G6-G8"]}</span>
+        <span>G9-G10: ${resolvedStats.grade_bands["G9-G10"]}</span>
+        <span>G11-G12: ${resolvedStats.grade_bands["G11-G12"]}</span>
+        <span style="font-weight:700;color:#0f766e;">Perseus Ready: ${resolvedStats.perseus_ready_count}</span>
+        <span>HITL Ready: ${resolvedStats.hitl_counts.approved} Approved / ${resolvedStats.hitl_counts.needs_revision} Revision / ${resolvedStats.hitl_counts.pending} Pending</span>
+        <span>TEAS Telemetry: ${resolvedStats.teas_telemetry.total_events} Events • Avg ${resolvedStats.teas_telemetry.avg_score_pct}% • Perseus ${resolvedStats.teas_telemetry.perseus_accuracy_pct}%</span>
+        <span id="k12-low-mastery-badge" data-low-mastery-count="${lowCount}" style="padding:4px 10px;border-radius:999px;background:${badgeBg};color:${badgeColor};font-size:0.8rem;font-weight:700;">Needs Remediation: ${lowCount}</span>
+        <span id="k12-low-mastery-links" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">${lowLinksHtml}</span>
+        <span id="k12-teas-outbox-badge" data-teas-outbox-count="${teasOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Telemetry Queued: ${teasOutboxCount}</span>
+        <button type="button" id="k12-sync-teas-btn" data-action="k12-sync-teas" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Telemetry Outbox</button>
+        <button type="button" id="k12-export-teas-pack-btn" data-action="k12-export-teas-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed TEAS Pack</button>
+        <textarea id="k12-import-teas-pack-input" rows="2" placeholder="Paste signed TEAS telemetry pack JSON..." aria-label="Signed TEAS telemetry pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
+        <button type="button" id="k12-import-teas-pack-btn" data-action="k12-import-teas-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed TEAS Pack</button>
+      </div>
+  `.trim();
+}
+
+export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null, stats = null, lowMasteryData = null) {
   const outboxCount = Array.isArray(syncState?.hitlReviewOutbox) ? syncState.hitlReviewOutbox.length : 0;
   const teasOutboxCount = Array.isArray(syncState?.k12TeasOutbox) ? syncState.k12TeasOutbox.length : 0;
   const chapterList = Array.isArray(chapters) ? chapters : [];
@@ -10344,21 +10444,7 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
           <button type="button" id="hitl-export-pack-btn" data-action="hitl-export-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed HITL Pack</button>
         </div>
       </header>
-      <div id="k12-readiness-summary-strip" data-total-chapters="${resolvedStats.total_chapters}" data-perseus-ready="${resolvedStats.perseus_ready_count}" data-teas-events="${resolvedStats.teas_telemetry.total_events}" data-teas-avg-score="${resolvedStats.teas_telemetry.avg_score_pct}" data-teas-perseus-acc="${resolvedStats.teas_telemetry.perseus_accuracy_pct}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;margin-bottom:12px;font-size:0.8rem;color:#1e293b;">
-        <span style="font-weight:700;">K-12 Chapters: ${resolvedStats.total_chapters}</span>
-        <span>G1-G5: ${resolvedStats.grade_bands["G1-G5"]}</span>
-        <span>G6-G8: ${resolvedStats.grade_bands["G6-G8"]}</span>
-        <span>G9-G10: ${resolvedStats.grade_bands["G9-G10"]}</span>
-        <span>G11-G12: ${resolvedStats.grade_bands["G11-G12"]}</span>
-        <span style="font-weight:700;color:#0f766e;">Perseus Ready: ${resolvedStats.perseus_ready_count}</span>
-        <span>HITL Ready: ${resolvedStats.hitl_counts.approved} Approved / ${resolvedStats.hitl_counts.needs_revision} Revision / ${resolvedStats.hitl_counts.pending} Pending</span>
-        <span>TEAS Telemetry: ${resolvedStats.teas_telemetry.total_events} Events • Avg ${resolvedStats.teas_telemetry.avg_score_pct}% • Perseus ${resolvedStats.teas_telemetry.perseus_accuracy_pct}%</span>
-        <span id="k12-teas-outbox-badge" data-teas-outbox-count="${teasOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Telemetry Queued: ${teasOutboxCount}</span>
-        <button type="button" id="k12-sync-teas-btn" data-action="k12-sync-teas" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Telemetry Outbox</button>
-        <button type="button" id="k12-export-teas-pack-btn" data-action="k12-export-teas-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed TEAS Pack</button>
-        <textarea id="k12-import-teas-pack-input" rows="2" placeholder="Paste signed TEAS telemetry pack JSON..." aria-label="Signed TEAS telemetry pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
-        <button type="button" id="k12-import-teas-pack-btn" data-action="k12-import-teas-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed TEAS Pack</button>
-      </div>
+      ${renderK12ReadinessSummaryStrip(resolvedStats, teasOutboxCount, lowMasteryData)}
       <div class="hitl-pack-import-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
         <textarea id="hitl-import-pack-input" rows="2" placeholder="Paste signed HITL review pack JSON..." aria-label="Signed HITL review pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
         <button type="button" id="hitl-import-pack-btn" data-action="hitl-import-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed HITL Pack</button>
@@ -10368,15 +10454,98 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
   `.trim();
 }
 
+export async function loadK12StatsIntoPwa(fetchFn = globalThis.fetch, apiBase = "", threshold = 70) {
+  const base = String(apiBase || "").trim();
+  const fallbackLowMastery = { ok: false, total_flagged: 0, chapters: [] };
+  try {
+    const [statsRes, lowMastery] = await Promise.all([
+      Promise.resolve()
+        .then(() => fetchFn(`${base}/api/k12-curriculum/stats`))
+        .catch(() => null),
+      fetchLowMasteryChapters(base, threshold, fetchFn),
+    ]);
+    let stats = null;
+    let ok = false;
+    if (statsRes && statsRes.ok && typeof statsRes.json === "function") {
+      try {
+        const statsData = await statsRes.json();
+        if (statsData && typeof statsData === "object" && statsData.grade_bands) {
+          stats = statsData;
+          ok = true;
+        }
+      } catch {
+        stats = null;
+      }
+    }
+    if (!stats) {
+      stats = computeK12ReadinessStats([], []);
+    }
+    return {
+      ok,
+      stats,
+      lowMastery: lowMastery || fallbackLowMastery,
+      html: renderK12ReadinessSummaryStrip(stats, null, lowMastery || fallbackLowMastery),
+    };
+  } catch {
+    const fallbackStats = computeK12ReadinessStats([], []);
+    return {
+      ok: false,
+      stats: fallbackStats,
+      lowMastery: fallbackLowMastery,
+      html: renderK12ReadinessSummaryStrip(fallbackStats, null, fallbackLowMastery),
+    };
+  }
+}
+
+export async function refreshK12ReadinessStrip(
+  rootEl = globalThis.document,
+  apiBase = "",
+  fetchFn = globalThis.fetch,
+  syncState = null,
+  threshold = 70
+) {
+  const base = String(apiBase || "").trim();
+  const { ok, stats, lowMastery } = await loadK12StatsIntoPwa(fetchFn, base, threshold);
+  const { lowCount, lowLinksHtml } = buildLowMasteryLinksHtml(lowMastery);
+  if (rootEl && (typeof rootEl.querySelector === "function" || typeof rootEl.querySelectorAll === "function")) {
+    const findEl = (selector) => (
+      typeof rootEl.querySelector === "function"
+        ? rootEl.querySelector(selector)
+        : (rootEl.querySelectorAll(selector)?.[0] || null)
+    );
+    const badgeEl = findEl("#k12-low-mastery-badge");
+    if (badgeEl) {
+      if (typeof badgeEl.setAttribute === "function") {
+        badgeEl.setAttribute("data-low-mastery-count", String(lowCount));
+      }
+      if ("textContent" in badgeEl) {
+        badgeEl.textContent = `Needs Remediation: ${lowCount}`;
+      }
+    }
+    const linksEl = findEl("#k12-low-mastery-links");
+    if (linksEl && "innerHTML" in linksEl) {
+      linksEl.innerHTML = lowLinksHtml;
+    }
+  }
+  return {
+    ok,
+    stats,
+    lowMastery,
+    html: renderK12ReadinessSummaryStrip(stats, syncState, lowMastery),
+  };
+}
+
 export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase = "") {
   const base = String(apiBase || "").trim();
+  const fallbackLowMastery = { ok: false, total_flagged: 0, chapters: [] };
   try {
-    const [currRes, revRes, statsRes] = await Promise.all([
+    const [currRes, revRes, statsRes, lowMastery] = await Promise.all([
       fetchFn(`${base}/api/k12-curriculum`),
       fetchFn(`${base}/api/hitl-arena/reviews`),
       Promise.resolve()
         .then(() => fetchFn(`${base}/api/k12-curriculum/stats`))
-        .catch(() => null)
+        .catch(() => null),
+      fetchLowMasteryChapters(base, 70, fetchFn).catch(() => fallbackLowMastery)
     ]);
     if (!currRes || !currRes.ok || !revRes || !revRes.ok) {
       const fallbackStats = computeK12ReadinessStats([], []);
@@ -10385,7 +10554,8 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
         chapters: [],
         reviews: [],
         stats: fallbackStats,
-        html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats)
+        lowMastery: lowMastery || fallbackLowMastery,
+        html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats, lowMastery || fallbackLowMastery)
       };
     }
     const [currData, revData] = await Promise.all([currRes.json(), revRes.json()]);
@@ -10410,7 +10580,8 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
       chapters,
       reviews,
       stats,
-      html: renderHitlReviewQueuePanel(chapters, reviews, base, null, stats)
+      lowMastery: lowMastery || fallbackLowMastery,
+      html: renderHitlReviewQueuePanel(chapters, reviews, base, null, stats, lowMastery || fallbackLowMastery)
     };
   } catch {
     const fallbackStats = computeK12ReadinessStats([], []);
@@ -10419,7 +10590,8 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
       chapters: [],
       reviews: [],
       stats: fallbackStats,
-      html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats)
+      lowMastery: fallbackLowMastery,
+      html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats, fallbackLowMastery)
     };
   }
 }
