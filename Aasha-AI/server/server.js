@@ -6,6 +6,10 @@ import zlib from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.AASHA_DB_PATH || path.join(__dirname, 'aasha_local.db');
@@ -2023,6 +2027,20 @@ export function buildServer() {
   });
 
   // Phase G76: Offline Teacher PDF Upload -> 7-Agent Orchestrator Job Queue Endpoints
+  const repoRootDir = path.resolve(__dirname, '../..');
+  const g77JobsRoot = path.join(repoRootDir, 'Aasha-AI/aasha-pipeline-with-master-json/output/g77_studio_jobs');
+
+  function resolveSafeJobDir(rawJobId) {
+    const safeId = String(rawJobId || '').replace(/[^A-Za-z0-9._-]/g, '_');
+    if (!safeId) throw new Error('Invalid jobId');
+    const resolved = path.resolve(g77JobsRoot, safeId);
+    const rootWithSep = path.resolve(g77JobsRoot) + path.sep;
+    if (!resolved.startsWith(rootWithSep)) {
+      throw new Error('Unsafe jobId path');
+    }
+    return resolved;
+  }
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_pdf_jobs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2033,9 +2051,21 @@ export function buildServer() {
       board TEXT NOT NULL DEFAULT 'NCERT',
       status TEXT NOT NULL DEFAULT 'QUEUED_FOR_7AGENT_ORCHESTRATOR',
       job_sha256 TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      input_path TEXT,
+      html_path TEXT,
+      modules_json TEXT,
+      exec_sha256 TEXT
     )
   `);
+  for (const colDef of [
+    'input_path TEXT',
+    'html_path TEXT',
+    'modules_json TEXT',
+    'exec_sha256 TEXT'
+  ]) {
+    try { db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`); } catch {}
+  }
 
   app.post('/api/studio/pdf-compile-job', async (request, reply) => {
     const body = request.body || {};
@@ -2051,16 +2081,42 @@ export function buildServer() {
     const jobSha256 = crypto.createHash('sha256')
       .update(`${jobId}|${pdfName}|${subject}|${grade}|${board}|${createdAt}`, 'utf-8')
       .digest('hex');
+
+    let savedInputPath = null;
+    const jobDir = resolveSafeJobDir(jobId);
+    fs.mkdirSync(jobDir, { recursive: true });
+    if (typeof body.pdfBase64 === 'string' && body.pdfBase64.trim()) {
+      const cleanedB64 = body.pdfBase64.replace(/^data:application\/pdf;base64,/i, '').trim();
+      savedInputPath = path.join(jobDir, 'input.pdf');
+      fs.writeFileSync(savedInputPath, Buffer.from(cleanedB64, 'base64'));
+    } else if (typeof body.bookText === 'string' && body.bookText.trim()) {
+      savedInputPath = path.join(jobDir, 'input.txt');
+      fs.writeFileSync(savedInputPath, body.bookText, 'utf-8');
+    }
+
     db.prepare(`
-      INSERT INTO studio_pdf_jobs (job_id, pdf_name, subject, grade, board, job_sha256, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(jobId, pdfName, subject, grade, board, jobSha256, createdAt);
-    return { status: 'ok', jobId, pdfName, subject, grade, board, queueStatus: 'QUEUED_FOR_7AGENT_ORCHESTRATOR', job_sha256: jobSha256 };
+      INSERT INTO studio_pdf_jobs (job_id, pdf_name, subject, grade, board, job_sha256, created_at, input_path)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(jobId, pdfName, subject, grade, board, jobSha256, createdAt, savedInputPath);
+
+    return {
+      status: 'ok',
+      jobId,
+      pdfName,
+      subject,
+      grade,
+      board,
+      queueStatus: 'QUEUED_FOR_7AGENT_ORCHESTRATOR',
+      inputSaved: Boolean(savedInputPath),
+      inputPath: savedInputPath,
+      job_sha256: jobSha256
+    };
   });
 
   app.get('/api/studio/pdf-compile-jobs', async () => {
     const jobs = db.prepare(`
-      SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status, job_sha256 AS jobSha256, created_at AS createdAt
+      SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status,
+             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath
       FROM studio_pdf_jobs
       ORDER BY id DESC
       LIMIT 25
@@ -2074,16 +2130,78 @@ export function buildServer() {
     if (!row) {
       return reply.code(404).send({ error: 'Job not found' });
     }
-    db.prepare(`UPDATE studio_pdf_jobs SET status = 'COMPILED_READY' WHERE job_id = ?`).run(jobId);
-    const exec_sha256 = crypto.createHash('sha256').update(`${jobId}|COMPILED_READY|${row.pdf_name}`, 'utf-8').digest('hex');
+
+    const jobDir = resolveSafeJobDir(jobId);
+    fs.mkdirSync(jobDir, { recursive: true });
+    const candidatePdf = path.join(jobDir, 'input.pdf');
+    const candidateTxt = path.join(jobDir, 'input.txt');
+    const inputFile = (row.input_path && fs.existsSync(row.input_path))
+      ? row.input_path
+      : (fs.existsSync(candidatePdf) ? candidatePdf : (fs.existsSync(candidateTxt) ? candidateTxt : null));
+
+    const compilerScript = path.join(repoRootDir, 'src/aasha/orchestrator/book_to_html_compiler.py');
+    const args = [
+      compilerScript,
+      '--title', String(row.pdf_name),
+      '--subject', String(row.subject),
+      '--grade', String(row.grade),
+      '--board', String(row.board),
+      '--output-dir', jobDir
+    ];
+    if (inputFile) {
+      args.push('--input', inputFile);
+    } else {
+      args.push('--text', `${row.board} Class ${row.grade} ${row.subject} — ${row.pdf_name}`);
+    }
+
+    const { stdout } = await execFileAsync('python3', args, {
+      cwd: repoRootDir,
+      env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
+      maxBuffer: 10 * 1024 * 1024
+    });
+    const compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
+    const htmlPath = compiled.html_path || compiled.arena_html || null;
+    const modules = Array.isArray(compiled.modules) ? compiled.modules : [];
+    const under20MiB = Boolean(compiled.under_20mib);
+    const zeroExternalUrls = Boolean(compiled.zero_external_urls);
+    const qaPassed = Boolean(compiled.qa_passed);
+    const exec_sha256 = crypto.createHash('sha256')
+      .update(`${jobId}|COMPILED_READY|${row.pdf_name}|${htmlPath || ''}`, 'utf-8')
+      .digest('hex');
+
+    db.prepare(`
+      UPDATE studio_pdf_jobs
+      SET status = 'COMPILED_READY', html_path = ?, modules_json = ?, exec_sha256 = ?
+      WHERE job_id = ?
+    `).run(htmlPath, JSON.stringify(modules), exec_sha256, jobId);
+
     return {
       status: 'ok',
       jobId,
-      jobStatus: 'COMPILED_READY',
-      pipelineRunner: 'src/aasha/orchestrator/g77_pdf_job_worker_runner.py',
-      within20MiBChildCap: true,
+      executionStatus: 'COMPILED_READY',
+      modules,
+      htmlPath,
+      under20MiB,
+      zeroExternalUrls,
+      qaPassed,
       exec_sha256
     };
+  });
+
+  app.get('/api/studio/pdf-compile-job/:jobId/html', async (request, reply) => {
+    const jobId = String(request.params.jobId || '').trim();
+    const row = db.prepare(`SELECT html_path FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
+    if (!row || !row.html_path || !fs.existsSync(row.html_path)) {
+      return reply.code(404).send({ error: 'Compiled HTML not found' });
+    }
+    const htmlBody = fs.readFileSync(row.html_path, 'utf-8');
+    if (typeof reply.header === 'function') {
+      reply.header('content-type', 'text/html; charset=utf-8');
+    }
+    if (typeof reply.type === 'function') {
+      return reply.type('text/html; charset=utf-8').send(htmlBody);
+    }
+    return reply.send(htmlBody);
   });
 
   // Phase G78: Offline Student Mastery & Compounding WM Hit Sync for Custom PDF Modules
