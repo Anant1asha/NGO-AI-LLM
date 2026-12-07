@@ -622,3 +622,121 @@ export async function importK12TeasPackToServer(pack, baseUrl = "", fetchFn = gl
     };
   }
 }
+
+export function enqueueRemediationCompletion(syncState, payload = {}) {
+  if (!syncState || typeof syncState !== "object") return 0;
+  syncState.remediationOutbox = Array.isArray(syncState.remediationOutbox) ? syncState.remediationOutbox : [];
+
+  const toNum = (val, fallback = 0) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const studentId = String(payload?.studentId || payload?.student_id || syncState?.studentId || "").trim();
+  const exportId = String(payload?.exportId || payload?.export_id || "").trim();
+  const nodeId = String(payload?.nodeId || payload?.node_id || "").trim();
+  const postScorePct = toNum(payload?.postScorePct ?? payload?.post_score_pct, 0);
+  const attempts = toNum(payload?.attempts, 1);
+  const queuedAt = String(payload?.queuedAt || payload?.queued_at || new Date().toISOString());
+
+  const entry = {
+    studentId,
+    exportId,
+    nodeId,
+    postScorePct,
+    attempts,
+    queuedAt
+  };
+
+  const dedupeKey = `${studentId}|${exportId}|${nodeId}`;
+  const existingIndex = syncState.remediationOutbox.findIndex(
+    (item) =>
+      `${String(item?.studentId || item?.student_id || "").trim()}|${String(item?.exportId || item?.export_id || "").trim()}|${String(item?.nodeId || item?.node_id || "").trim()}` ===
+      dedupeKey
+  );
+
+  if (existingIndex >= 0) {
+    syncState.remediationOutbox[existingIndex] = entry;
+  } else {
+    syncState.remediationOutbox.push(entry);
+  }
+  return syncState.remediationOutbox.length;
+}
+
+export async function syncRemediationCompletionsWithServer(syncState, apiBase = "", fetchFn = globalThis.fetch) {
+  const outbox = Array.isArray(syncState?.remediationOutbox) ? [...syncState.remediationOutbox] : [];
+  if (syncState && typeof syncState === "object") {
+    syncState.remediationOutbox = Array.isArray(syncState.remediationOutbox) ? syncState.remediationOutbox : [];
+    syncState.syncedRemediations = Array.isArray(syncState.syncedRemediations) ? syncState.syncedRemediations : [];
+  }
+  if (outbox.length === 0) {
+    return { ok: true, syncedCount: 0, remainingCount: 0 };
+  }
+
+  const base = String(apiBase || "").trim().replace(/\/+$/, "");
+  const remaining = [];
+  let syncedCount = 0;
+
+  for (const item of outbox) {
+    const studentId = String(item?.studentId || item?.student_id || "").trim();
+    const exportId = String(item?.exportId || item?.export_id || "").trim();
+    const nodeId = String(item?.nodeId || item?.node_id || "").trim();
+
+    try {
+      if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+
+      const res = await fetchFn(`${base}/api/student/remediation-completion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId,
+          exportId,
+          nodeId,
+          postScorePct: item?.postScorePct,
+          attempts: item?.attempts,
+          queuedAt: item?.queuedAt
+        })
+      });
+
+      if (!res) {
+        throw new Error("HTTP_ERROR");
+      }
+
+      const data = typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+      const isDuplicate409 =
+        res.status === 409 && (!data?.error || data.error === "DUPLICATE_REMEDIATION_COMPLETION");
+
+      if (!res.ok && !isDuplicate409) {
+        throw new Error(`HTTP_${res.status}`);
+      }
+
+      syncedCount += 1;
+      if (syncState && typeof syncState === "object") {
+        syncState.syncedRemediations.push({
+          ...item,
+          studentId,
+          exportId,
+          nodeId,
+          ...(data && typeof data === "object" ? data : {}),
+          status: isDuplicate409 ? "DUPLICATE_REMEDIATION_COMPLETION" : (data?.status || "ok"),
+          syncedAt: new Date().toISOString()
+        });
+      }
+    } catch (_err) {
+      remaining.push(item);
+    }
+  }
+
+  if (syncState && typeof syncState === "object") {
+    syncState.remediationOutbox = remaining;
+    if (syncedCount > 0) {
+      syncState.lastRemediationSyncAt = new Date().toISOString();
+    }
+  }
+
+  return {
+    ok: remaining.length === 0,
+    syncedCount,
+    remainingCount: remaining.length
+  };
+}

@@ -1784,3 +1784,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Enhanced `GET /api/teacher/remediation-worksheet/:chapterId` in `Aasha-AI/server/server.js` to return matched `worksheet` and bilingual steps from `remediation_worksheets_v1.json`, and added `GET /api/k12-curriculum/remediation-worksheets`.
 - Pre-cached `/api/k12-curriculum/remediation-worksheets` in `Aasha-AI/aasha-student-pwa/sw.js` (`34` SW routes) and updated `scripts/audit_k12_ecosystem.mjs` & `tests/test_audit_k12_ecosystem.mjs`.
 - Added `fetchRemediationWorksheet`, `renderK12RemediationDrawer` (`#k12-remediation-drawer`), and `wireK12ReadinessRemediationHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`, plus Section 13 in `tests/test_k12_curriculum_http.mjs` (`13/13` HTTP tests).
+
+## [2026-12-08] Interactive Remediation Practice Check & Offline Completion Outbox
+- Added `enqueueRemediationCompletion` and `syncRemediationCompletionsWithServer` (`200`/`409` idempotent flush) in `Aasha-AI/aasha-student-pwa/src/sync.js`.
+- Enhanced `#k12-remediation-drawer` in `Aasha-AI/aasha-student-pwa/src/app.js` with `.k12-remediation-answer-input`, `#k12-remediation-submit-btn`, `#k12-remediation-feedback`, `evaluateRemediationPractice`, and `submitRemediationCompletion` (`POST /api/student/remediation-completion` with offline outbox fallback).
+- Added Section 14 in `tests/test_k12_curriculum_http.mjs` (`14/14` HTTP tests) and updated `sw_cache_manifest.json` (`Merkle=672b546f65c86044a90d522d4df125f3d5b313b44f5373291676f7638fae440a`).
