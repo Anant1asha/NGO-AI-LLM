@@ -3,6 +3,7 @@ import * as path from 'path';
 import { IRAssembler, AgentProposalsInput } from '../canonical-ir/ir_assembler';
 import { validateCanonicalIR } from '../canonical-ir/canonical_ir_schema';
 import { V6Compiler } from './v6_compiler';
+import { evaluateQualityFloor } from './quality_floor_gate';
 
 // Full Agent Proposals for Class 7 Mathematics: Algebraic Expressions
 const betaProposal: AgentProposalsInput = {
@@ -288,6 +289,12 @@ export function compileBetaChapter() {
   const compiled = V6Compiler.compilePair(canonicalIR, { requireFullSourceCoverage: false });
   if (compiled.errors.length > 0) {
     console.error('ERROR: V6 Compilation Failed:', compiled.errors);
+    process.exit(1);
+  }
+  const floorReport = evaluateQualityFloor(compiled.learningHtml, { requireFullLLE: false });
+  console.log('   Quality Floor Gate:', floorReport.passed ? 'PASSED' : 'FAILED', `(${floorReport.score}/${floorReport.max_score})`);
+  if (!floorReport.passed) {
+    console.error('ERROR: Quality Floor Gate Failed — Rebuild Required:', floorReport.deficits);
     process.exit(1);
   }
   console.log('   Source coverage:', compiled.sourceCoverage.status, '(' + compiled.sourceCoverage.fully_covered + '/' + compiled.sourceCoverage.total_items + ' mapped); source PDF hash:', compiled.sourceCoverage.source_hash_status);

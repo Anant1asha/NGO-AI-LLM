@@ -1,0 +1,36 @@
+name: Anantasha CI
+
+on:
+  push:
+    branches: [main, "aios/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Aasha-AI dependencies
+        run: npm --prefix Aasha-AI ci --no-audit --no-fund || npm --prefix Aasha-AI install --no-audit --no-fund
+
+      - name: Secret Hygiene Scan
+        run: node scripts/lint_staged_secrets.mjs
+
+      - name: Laya 4-Layer Router Tests
+        env:
+          ALLOW_PAID_GEMINI_FALLBACK: "false"
+        run: npx --prefix Aasha-AI tsx Aasha-AI/tests/laya_router.test.ts
+
+      - name: Compile Beta Chapter & Quality Floor Gate
+        env:
+          ALLOW_PAID_GEMINI_FALLBACK: "false"
+        run: npx --prefix Aasha-AI tsx Aasha-AI/packages/v6-engine/compile_beta_chapter.ts
+
+      - name: L-Truth Benchmark Gate
+        run: node Aasha-AI/benchmarks/qa_ltruth_benchmark.js

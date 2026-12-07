@@ -1,0 +1,50 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/production.Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DB_PATH: /data/offline_sync.db
+      JOB_WORK_ROOT: /work
+      NINEROUTER_BASE_URL: ${NINEROUTER_BASE_URL:-http://host.docker.internal:20128/v1}
+      ALLOW_PAID_GEMINI_FALLBACK: ${ALLOW_PAID_GEMINI_FALLBACK:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      - aasha-api-data:/data
+      - ./Aasha-AI/aasha-pipeline-with-master-json/work:/work
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/healthz', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  builder-qa:
+    profiles: ["qa"]
+    build:
+      context: .
+      dockerfile: docker/development.Dockerfile
+    working_dir: /workspace
+    environment:
+      ALLOW_PAID_GEMINI_FALLBACK: "false"
+      NINEROUTER_BASE_URL: ${NINEROUTER_BASE_URL:-http://host.docker.internal:20128/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/workspace
+      - builder-node-modules:/workspace/Aasha-AI/node_modules
+    command: >
+      bash -c "npx --prefix Aasha-AI tsx Aasha-AI/tests/laya_router.test.ts &&
+               npx --prefix Aasha-AI tsx Aasha-AI/packages/v6-engine/compile_beta_chapter.ts &&
+               node Aasha-AI/benchmarks/qa_ltruth_benchmark.js"
+
+volumes:
+  aasha-api-data:
+  builder-node-modules:
