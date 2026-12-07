@@ -10678,6 +10678,7 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
         <button type="button" id="hitl-import-pack-btn" data-action="hitl-import-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed HITL Pack</button>
       </div>
       <div class="hitl-review-list">${rowsHtml || '<p style="margin:0;color:#64748b;">No chapters in HITL review queue.</p>'}</div>
+      <div id="studio-book-compiler-host">${renderBookCompilerStudioPanel([])}</div>
     </section>
   `.trim();
 }
@@ -11018,6 +11019,10 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
     });
   }
 
+  if (findEl("#studio-book-compile-btn")) {
+    wireBookCompilerStudioHandlers(rootEl, base, fetchFn);
+  }
+
   return true;
 }
 
@@ -11229,6 +11234,44 @@ function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
       </div>
     `.trim();
   }).join("");
+}
+
+export async function fetchStudioCompileJobs(apiBase = "", fetchFn = globalThis.fetch) {
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false || typeof fetchFn !== "function") {
+      return { ok: false, jobs: [] };
+    }
+    const res = await fetchFn(`${base}/api/studio/pdf-compile-jobs`);
+    if (!res || !res.ok) {
+      return { ok: false, jobs: [] };
+    }
+    const data = await res.json();
+    const jobs = Array.isArray(data?.jobs) ? data.jobs : (Array.isArray(data) ? data : []);
+    return { ok: true, jobs };
+  } catch {
+    return { ok: false, jobs: [] };
+  }
+}
+
+export async function loadStudioCompileJobsIntoPwa(
+  rootEl = globalThis.document,
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  const base = String(apiBase || "").trim();
+  const res = await fetchStudioCompileJobs(base, fetchFn);
+  if (rootEl && (typeof rootEl.querySelector === "function" || typeof rootEl.querySelectorAll === "function")) {
+    const hostEl =
+      typeof rootEl.querySelector === "function"
+        ? rootEl.querySelector("#studio-book-compiler-host")
+        : (rootEl.querySelectorAll("#studio-book-compiler-host")?.[0] || null);
+    if (hostEl && "innerHTML" in hostEl) {
+      hostEl.innerHTML = renderBookCompilerStudioPanel(res.jobs);
+    }
+    wireBookCompilerStudioHandlers(rootEl, base, fetchFn);
+  }
+  return res;
 }
 
 export function renderBookCompilerStudioPanel(jobs = []) {

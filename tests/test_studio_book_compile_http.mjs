@@ -3,7 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
-import { renderBookCompilerStudioPanel, submitBookCompileJob } from '../Aasha-AI/aasha-student-pwa/src/app.js';
+import {
+  fetchStudioCompileJobs,
+  loadStudioCompileJobsIntoPwa,
+  renderBookCompilerStudioPanel,
+  renderHitlReviewQueuePanel,
+  submitBookCompileJob,
+} from '../Aasha-AI/aasha-student-pwa/src/app.js';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aasha-studio-book-'));
 const dbPath = path.join(tmpDir, 'test_studio_book.db');
@@ -74,7 +80,76 @@ try {
   assert.equal(uiCompile.ok, true, JSON.stringify(uiCompile));
   assert.equal(uiCompile.executionStatus, 'COMPILED_READY');
   assert.ok(uiCompile.modules.length >= 2);
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (5/5)');
+
+  // 5. GET /api/studio/pdf-compile-jobs returns jobs with parsed modules
+  const jobsRes = await fetch(`${address}/api/studio/pdf-compile-jobs`);
+  assert.equal(jobsRes.status, 200);
+  const jobsData = await jobsRes.json();
+  assert.ok(Array.isArray(jobsData.jobs) && jobsData.jobs.length >= 2);
+  const compiledJob = jobsData.jobs.find((j) => j.jobId === created.jobId);
+  assert.ok(compiledJob, 'Expected created job in /api/studio/pdf-compile-jobs');
+  assert.ok(Array.isArray(compiledJob.modules) && compiledJob.modules.length >= 1);
+
+  // 6. fetchStudioCompileJobs, loadStudioCompileJobsIntoPwa, and renderHitlReviewQueuePanel mount
+  const fetchedJobs = await fetchStudioCompileJobs(address, fetch);
+  assert.equal(fetchedJobs.ok, true);
+  assert.ok(Array.isArray(fetchedJobs.jobs) && fetchedJobs.jobs.length >= 2);
+  assert.ok(Array.isArray(fetchedJobs.jobs[0].modules) && fetchedJobs.jobs[0].modules.length >= 1);
+
+  const offlineJobs = await fetchStudioCompileJobs(address, async () => {
+    throw new Error('OFFLINE');
+  });
+  assert.deepEqual(offlineJobs, { ok: false, jobs: [] });
+
+  const hitlHtml = renderHitlReviewQueuePanel([], [], address);
+  assert.ok(hitlHtml.includes('id="studio-book-compiler-host"'));
+  assert.ok(hitlHtml.includes('id="studio-book-compiler-panel"'));
+
+  const mockHostEl = { innerHTML: '' };
+  const mockRoot = {
+    querySelector: (sel) => (sel === '#studio-book-compiler-host' ? mockHostEl : null),
+  };
+  const loadedRes = await loadStudioCompileJobsIntoPwa(mockRoot, address, fetch);
+  assert.equal(loadedRes.ok, true);
+  assert.ok(mockHostEl.innerHTML.includes('id="studio-book-compiler-panel"'));
+  assert.ok(mockHostEl.innerHTML.includes(created.jobId));
+
+  // 7. POST /api/student/custom-pdf-mastery -> GET /api/student/custom-pdf-mastery/:studentId
+  const studentId = 'student-custom-book-1';
+  const chapterId = String(compiledJob.modules[0].chapter_id || compiledJob.modules[0].id || 'ch-1');
+  const masteryPostRes = await fetch(`${address}/api/student/custom-pdf-mastery`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      studentId,
+      jobId: created.jobId,
+      chapterId,
+      scorePct: 92,
+      wmTapHits: 3,
+    }),
+  });
+  assert.equal(masteryPostRes.status, 200);
+  const masteryPostData = await masteryPostRes.json();
+  assert.equal(masteryPostData.status, 'ok');
+  assert.equal(masteryPostData.studentId, studentId);
+  assert.equal(masteryPostData.jobId, created.jobId);
+  assert.equal(masteryPostData.chapterId, chapterId);
+  assert.equal(masteryPostData.scorePct, 92);
+  assert.equal(masteryPostData.wmTapHits, 3);
+  assert.equal(masteryPostData.coinsAwarded, 15);
+  assert.ok(masteryPostData.mastery_sha256);
+
+  const masteryGetRes = await fetch(`${address}/api/student/custom-pdf-mastery/${encodeURIComponent(studentId)}`);
+  assert.equal(masteryGetRes.status, 200);
+  const masteryGetData = await masteryGetRes.json();
+  assert.equal(masteryGetData.studentId, studentId);
+  assert.ok(Array.isArray(masteryGetData.entries) && masteryGetData.entries.length >= 1, JSON.stringify(masteryGetData));
+  assert.equal(masteryGetData.entries[0].jobId, created.jobId);
+  assert.equal(masteryGetData.entries[0].chapterId, chapterId);
+  assert.equal(masteryGetData.entries[0].scorePct, 92);
+  assert.equal(masteryGetData.entries[0].wmTapHits, 3);
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (7/7)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

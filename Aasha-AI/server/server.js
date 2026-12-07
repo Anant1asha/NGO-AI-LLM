@@ -2119,13 +2119,32 @@ export function buildServer() {
   });
 
   app.get('/api/studio/pdf-compile-jobs', async () => {
-    const jobs = db.prepare(`
+    const rows = db.prepare(`
       SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status,
-             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath
+             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath,
+             modules_json AS modulesJson, exec_sha256 AS execSha256
       FROM studio_pdf_jobs
       ORDER BY id DESC
       LIMIT 25
     `).all();
+    const jobs = rows.map((row) => {
+      let modules = [];
+      if (row.modulesJson) {
+        try {
+          const parsed = JSON.parse(row.modulesJson);
+          if (Array.isArray(parsed)) modules = parsed;
+        } catch {
+          modules = [];
+        }
+      }
+      const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+      const chaptersCompiled = arenaModules.length > 0 ? arenaModules.length : modules.length;
+      return {
+        ...row,
+        modules,
+        chaptersCompiled
+      };
+    });
     return { status: 'ok', count: jobs.length, jobs };
   });
 

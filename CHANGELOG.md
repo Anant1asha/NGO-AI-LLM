@@ -1075,3 +1075,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Upgraded `src/aasha/orchestrator/book_to_html_compiler.py` with `pdftoppm` + `tesseract` OCR fallback for scanned PDFs, `pypdf` embedded PDF figure extraction (`window.AASHA_BOOK_FIGURES`, base64 data URIs), multi-chapter splitting into separate `<= 20 MiB` per-chapter HTML5 files + `book_index.json`, compile-time `GEMINI_API_KEY` / `AASHA_9ROUTER_URL` enrichment with deterministic Perseus `numeric-input` offline fallback, and topic-matched `vendor_cache/AVR-*` widget embedding.
 - Guarded `studio_pdf_jobs` `ALTER TABLE` migrations with `PRAGMA table_info` (eliminating `duplicate column name` stderr noise) and added `?chapter=<n>` serving in `Aasha-AI/server/server.js`.
 - Added Teacher/Author Book-to-HTML5 Studio Uploader (`#studio-book-compiler-panel`, `renderBookCompilerStudioPanel`, `submitBookCompileJob`, `wireBookCompilerStudioHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## [2026-12-08] Mount Book-to-HTML5 Studio UI in Live PWA & Hydrate Compiled Chapter Jobs
+- Updated `GET /api/studio/pdf-compile-jobs` in `Aasha-AI/server/server.js` to return parsed `modules` and `chaptersCompiled`.
+- Mounted `#studio-book-compiler-host` (`renderBookCompilerStudioPanel`, `fetchStudioCompileJobs`, `loadStudioCompileJobsIntoPwa`, `wireBookCompilerStudioHandlers`) inside `renderHitlReviewQueuePanel` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Extended `tests/test_studio_book_compile_http.mjs` (`7/7`) covering `GET /api/studio/pdf-compile-jobs`, PWA job hydration, and `POST/GET /api/student/custom-pdf-mastery`.
