@@ -1,7 +1,7 @@
 {
   "Class5_Math_Ch01_Gamified.html": {
     "filename": "Class5_Math_Ch01_Gamified.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class5_Math_Ch01_Gamified.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class5_Math_Ch01_Gamified.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -27,7 +27,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (111987 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (113462 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -35,7 +35,7 @@
   },
   "Class5_Math_Ch02_Gamified.html": {
     "filename": "Class5_Math_Ch02_Gamified.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class5_Math_Ch02_Gamified.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class5_Math_Ch02_Gamified.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -61,7 +61,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (111958 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (113433 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -69,7 +69,7 @@
   },
   "Class6_Math_Ch01_Gamified.html": {
     "filename": "Class6_Math_Ch01_Gamified.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class6_Math_Ch01_Gamified.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class6_Math_Ch01_Gamified.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -95,7 +95,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (111837 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (113307 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -103,7 +103,7 @@
   },
   "Class6_Math_Ch02_Gamified.html": {
     "filename": "Class6_Math_Ch02_Gamified.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class6_Math_Ch02_Gamified.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class6_Math_Ch02_Gamified.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -129,7 +129,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (111742 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (113211 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -137,7 +137,7 @@
   },
   "Class8_Math_Ch01_Gamified.html": {
     "filename": "Class8_Math_Ch01_Gamified.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class8_Math_Ch01_Gamified.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class8_Math_Ch01_Gamified.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -163,7 +163,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (111781 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (113250 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -171,7 +171,7 @@
   },
   "Class8_Math_Ch02_Gamified.html": {
     "filename": "Class8_Math_Ch02_Gamified.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class8_Math_Ch02_Gamified.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\Class8_Math_Ch02_Gamified.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -197,7 +197,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (111757 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.11 MB) satisfies <= 40 MB ceiling (113226 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -205,7 +205,7 @@
   },
   "RationalNumbers_Class8_Gamified_v5_Enhanced_v6.html": {
     "filename": "RationalNumbers_Class8_Gamified_v5_Enhanced_v6.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\RationalNumbers_Class8_Gamified_v5_Enhanced_v6.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\RationalNumbers_Class8_Gamified_v5_Enhanced_v6.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -231,7 +231,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.09 MB) satisfies <= 40 MB ceiling (93117 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.09 MB) satisfies <= 40 MB ceiling (94736 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -239,7 +239,7 @@
   },
   "ExponentsPowers_Class8_Gamified_v5_Enhanced_v6.html": {
     "filename": "ExponentsPowers_Class8_Gamified_v5_Enhanced_v6.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\ExponentsPowers_Class8_Gamified_v5_Enhanced_v6.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\standalone_chapters\\ExponentsPowers_Class8_Gamified_v5_Enhanced_v6.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -265,7 +265,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.30 MB) satisfies <= 40 MB ceiling (314521 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.30 MB) satisfies <= 40 MB ceiling (319542 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -273,7 +273,7 @@
   },
   "RationalNumbers_Class8_AD.html": {
     "filename": "RationalNumbers_Class8_AD.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\chapters\\RationalNumbers_Class8_AD.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\chapters\\RationalNumbers_Class8_AD.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -307,7 +307,7 @@
   },
   "LinearEquations_Class8_v6.html": {
     "filename": "LinearEquations_Class8_v6.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\chapters\\LinearEquations_Class8_v6.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\chapters\\LinearEquations_Class8_v6.html",
     "finalScore": 100,
     "passedChecksCount": 13,
     "failedChecksCount": 0,
@@ -333,14 +333,14 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.06 MB) satisfies <= 40 MB ceiling (59315 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.06 MB) satisfies <= 40 MB ceiling (59842 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter."
     ],
     "failedChecks": []
   },
   "SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html": {
     "filename": "SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\chapters\\SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\chapters\\SquareCubeRoots_Class8_Gamified_v5_Enhanced_v6.html",
     "finalScore": 100,
     "passedChecksCount": 14,
     "failedChecksCount": 0,
@@ -366,7 +366,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.26 MB) satisfies <= 40 MB ceiling (269890 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.26 MB) satisfies <= 40 MB ceiling (274648 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter.",
       "Know-Stage Pedagogy: Every concept node follows proven Intro -> Concept Text -> Verification flow."
     ],
@@ -374,7 +374,7 @@
   },
   "AlgebraicExpressions_Class7_BETA_v6.html": {
     "filename": "AlgebraicExpressions_Class7_BETA_v6.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\chapters\\AlgebraicExpressions_Class7_BETA_v6.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\chapters\\AlgebraicExpressions_Class7_BETA_v6.html",
     "finalScore": 100,
     "passedChecksCount": 13,
     "failedChecksCount": 0,
@@ -400,14 +400,14 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.06 MB) satisfies <= 40 MB ceiling (57802 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.06 MB) satisfies <= 40 MB ceiling (58329 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter."
     ],
     "failedChecks": []
   },
   "quadratic_systems_lab_Class8_v6.html": {
     "filename": "quadratic_systems_lab_Class8_v6.html",
-    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\chapters\\quadratic_systems_lab_Class8_v6.html",
+    "filePath": "c:\\Users\\Ritik\\My Drive\\NGO AI LLM\\Aasha-AI\\chapters\\quadratic_systems_lab_Class8_v6.html",
     "finalScore": 100,
     "passedChecksCount": 13,
     "failedChecksCount": 0,
@@ -433,7 +433,7 @@
       "Rule #8: localStorage safely wrapped in bounds-checked try-catch blocks.",
       "Rule #9: exit() resets state immediately without modal dialogs.",
       "Rule #10: 100% Offline-First compliant. Zero external script or stylesheet CDN dependencies.",
-      "Rule #11: Air-Gapped Offline Bundle Size (0.04 MB) satisfies <= 40 MB ceiling (41218 <= 41943040 bytes).",
+      "Rule #11: Air-Gapped Offline Bundle Size (0.04 MB) satisfies <= 40 MB ceiling (41861 <= 41943040 bytes).",
       "Rule #12: Cleanroom License Isolation verified. Zero GPL-3.0 copyleft license contagion detected in core chapter."
     ],
     "failedChecks": []
