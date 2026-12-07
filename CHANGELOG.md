@@ -1754,3 +1754,33 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Added `GET /api/k12-curriculum/teas-telemetry/export-pack` (`aasha.k12.teas.pack.v1` + `pack_sha256`) and `POST /api/k12-curriculum/teas-telemetry/import-pack` (400 `INVALID_TEAS_PACK_SHA256` tamper guard + SQLite upsert) in `Aasha-AI/server/server.js`.
 - Added `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, and `importK12TeasPackToServer` in `Aasha-AI/aasha-student-pwa/src/sync.js`.
 - Extended `tests/test_k12_curriculum_http.mjs` (9/9) & `tests/test_hitl_sync_replay_http.mjs`; verified `aasha_continuous_loop.mjs --once --16-stage` and Merkle `98d821e0183ecbb1c21f4d99baa1da99d1cb1fca8e44c5e2de37258b1df98437`.
+
+## [2026-12-07] PWA Signed TEAS Pack Export/Import UI Controls
+- Re-exported `verifySignedK12TeasPack`, `exportK12TeasPackFromServer`, and `importK12TeasPackToServer` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added `#k12-export-teas-pack-btn` (`Export Signed TEAS Pack`), `#k12-import-teas-pack-btn` (`Import Signed TEAS Pack`), and `#k12-import-teas-pack-input` in `#k12-readiness-summary-strip` + click handlers in `wireHitlReviewQueueHandlers`.
+- Extended `tests/test_k12_curriculum_http.mjs` (10/10) and verified `aasha_continuous_loop.mjs --once --16-stage`, `test_audit_k12_ecosystem.mjs`, and Merkle `4ea616ff13143becfb3a194ef3597a05486104d826022ddd1e378633af38882d`.
+
+## [2026-12-07] Teacher Co-Pilot TEAS Mastery Panel & /api/k12-curriculum/teas-telemetry/export-pack SW Pre-Cache
+- Added offline-first `#teacher-k12-teas-telemetry-panel` (28-chapter TEAS telemetry stats, `AASHA_K12_TEAS_TELEMETRY` `localStorage`, `aasha.k12.teas.pack.v1` JSON export/sync) in `phase_g4_knowledge_graph_and_teacher_copilot.py` & `Teacher_Facilitator_CoPilot_v5.html`.
+- Pre-cached `/api/k12-curriculum/teas-telemetry/export-pack` in `sw.js` & `sw_cache_manifest.json` (32 SW routes, Merkle `46d5496412bddaa429e3ff797f01b8679a5cca61cf14b87d19228ee0b4f61fe9`).
+- Extended `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (7/7), `scripts/audit_k12_ecosystem.mjs` (32 routes), `tests/test_audit_k12_ecosystem.mjs`, and `tests/test_k12_curriculum_http.mjs` (10/10).
+
+## [2026-12-07] Teacher Co-Pilot TEAS Pack Drag-and-Drop Import & Grade-Band Mastery Chart
+- Added offline inline SVG `#teasGradeBandChart` inside `#teacher-k12-teas-telemetry-panel` in `Teacher_Facilitator_CoPilot_v5.html` displaying `G1-G5`, `G6-G8`, `G9-G10`, and `G11-G12` average score % and event counts.
+- Added sneakernet TEAS pack drag-and-drop & file picker import (`#teasDropZone`, `#teasImportPackInput`, `#teasImportPackBtn`, `#teasPushImportToServerBtn`) with `TeasTelemetryPanel.importTeasPackPayload`, deduplication into `AASHA_K12_TEAS_TELEMETRY`, and `POST /api/k12-curriculum/teas-telemetry/import-pack` sync.
+- Added `test_g4_08_teacher_teas_pack_import_and_grade_band_chart` (`8/8` G4 tests) and end-to-end TEAS pack roundtrip HTTP test in `tests/test_k12_curriculum_http.mjs` (`11/11` HTTP assertions).
+
+## [2026-12-07] Teacher Co-Pilot Multi-Centre Cohort Comparison, Low-Mastery Remediation Drill-Down & Server Endpoint
+- Added `#teasBandFilter`, `#teasLowMasteryOnly` (`< 70%`), `#teasCenterComparisonGrid`, `#teasRemediationDrilldownList`, embedded `REMEDIATION_WORKSHEETS`, and `exportRemediationForChapter(chapterId)` in `Teacher_Facilitator_CoPilot_v5.html` (`0` external URLs).
+- Added `GET /api/k12-curriculum/teas-telemetry/low-mastery` in `Aasha-AI/server/server.js` joining SQLite `k12_teas_telemetry` with `K12_CURRICULUM_INDEX.json` and `remediation_worksheets_v1.json`.
+- Pre-cached `/api/k12-curriculum/teas-telemetry/low-mastery` in `sw.js` & `sw_cache_manifest.json` (`33` SW routes); added `test_g4_09_teacher_teas_multicentre_and_remediation_drilldown` (`9/9` G4 tests) and Section 12 in `tests/test_k12_curriculum_http.mjs` (`12/12` HTTP tests).
+
+## [2026-12-07] Student PWA Low-Mastery Remediation Badges & 12-Worksheet FLN/STEM Coverage
+- Wired `fetchLowMasteryChapters` (`GET /api/k12-curriculum/teas-telemetry/low-mastery?threshold=70`) into `Aasha-AI/aasha-student-pwa/src/app.js` `#k12-readiness-summary-strip` with `#k12-low-mastery-badge` and clickable `.k12-remediation-link` pills.
+- Expanded `generate_offline_remediation_worksheets` in `phase_g45_teacher_remediation_worksheet_and_cohort_export.py` from 3 to 12 bilingual (EN/HI, 0 external URLs) worksheets covering 5 FLN (`G01`–`G05`) and 4 Grade 11–12 STEM chapters, regenerating `remediation_worksheets_v1.json` and `Teacher_Facilitator_CoPilot_v5.html`.
+- Updated `sw_cache_manifest.json` (`Merkle=1a57487f56a60ea663b3c2d5156cec3017d3e67ef23c67bac9fbcde1ba54094a`), `test_k12_curriculum_http.mjs` (`12/12`), `test_phase_g45_teacher_remediation_worksheet_and_cohort_export.py`, and `test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`9/9`).
+
+## [2026-12-07] Student PWA Offline Remediation Drawer & Server Remediation Worksheet Catalog
+- Enhanced `GET /api/teacher/remediation-worksheet/:chapterId` in `Aasha-AI/server/server.js` to return matched `worksheet` and bilingual steps from `remediation_worksheets_v1.json`, and added `GET /api/k12-curriculum/remediation-worksheets`.
+- Pre-cached `/api/k12-curriculum/remediation-worksheets` in `Aasha-AI/aasha-student-pwa/sw.js` (`34` SW routes) and updated `scripts/audit_k12_ecosystem.mjs` & `tests/test_audit_k12_ecosystem.mjs`.
+- Added `fetchRemediationWorksheet`, `renderK12RemediationDrawer` (`#k12-remediation-drawer`), and `wireK12ReadinessRemediationHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`, plus Section 13 in `tests/test_k12_curriculum_http.mjs` (`13/13` HTTP tests).

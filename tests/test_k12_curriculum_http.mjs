@@ -2,12 +2,19 @@ import {
   K12_GRADE_BANDS,
   buildHitlReviewPayload,
   computeK12ReadinessStats,
+  fetchLowMasteryChapters,
+  fetchRemediationWorksheet,
   filterK12ChaptersByBand,
   loadHitlReviewsIntoPwa,
   loadK12CurriculumIntoPwa,
+  loadK12StatsIntoPwa,
+  refreshK12ReadinessStrip,
   renderHitlReviewQueuePanel,
   renderK12ArenaLauncherCard,
-  wireHitlReviewQueueHandlers
+  renderK12ReadinessSummaryStrip,
+  renderK12RemediationDrawer,
+  wireHitlReviewQueueHandlers,
+  wireK12ReadinessRemediationHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import { enqueueK12TeasTelemetry } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
@@ -425,6 +432,8 @@ try {
   }
   assert.ok(PRECACHE_ASSETS.includes("/api/hitl-arena/reviews"), "sw.js PRECACHE_ASSETS missing /api/hitl-arena/reviews");
   assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/stats"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/stats");
+  assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/teas-telemetry/export-pack"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/teas-telemetry/export-pack");
+  assert.ok(PRECACHE_ASSETS.includes("/api/k12-curriculum/teas-telemetry/low-mastery"), "sw.js PRECACHE_ASSETS missing /api/k12-curriculum/teas-telemetry/low-mastery");
   for (const route of expectedRoutes) {
     assert.ok(PRECACHE_ASSETS.includes(route), `sw.js PRECACHE_ASSETS missing route ${route}`);
   }
@@ -689,7 +698,315 @@ try {
   assert.equal(importTeasJson.imported, 5);
   assert.equal(importTeasJson.verified_sha256, exportTeasPack.pack_sha256);
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (9/9)");
+  // 10. Readiness strip signed TEAS pack export/import UI & wireHitlReviewQueueHandlers wiring
+  assert.ok(!teasPanelHtml.includes("http://") && !teasPanelHtml.includes("https://"), "Readiness strip TEAS pack controls must have zero external URLs when apiBase is empty");
+  assert.ok(teasPanelHtml.includes('id="k12-export-teas-pack-btn"'), "Expected #k12-export-teas-pack-btn in #k12-readiness-summary-strip");
+  assert.ok(teasPanelHtml.includes("Export Signed TEAS Pack"), "Expected Export Signed TEAS Pack button label");
+  assert.ok(teasPanelHtml.includes('id="k12-import-teas-pack-btn"'), "Expected #k12-import-teas-pack-btn in #k12-readiness-summary-strip");
+  assert.ok(teasPanelHtml.includes("Import Signed TEAS Pack"), "Expected Import Signed TEAS Pack button label");
+  assert.ok(teasPanelHtml.includes('id="k12-import-teas-pack-input"'), "Expected #k12-import-teas-pack-input in #k12-readiness-summary-strip");
+
+  let exportTeasPackClick = null;
+  let importTeasPackClick = null;
+  let teasPackCallback = null;
+  const teasPackInputEl = { value: "" };
+  const exportTeasPackBtnEl = {
+    id: "k12-export-teas-pack-btn",
+    classList: { contains: () => false },
+    getAttribute: (a) => (a === "id" ? "k12-export-teas-pack-btn" : null),
+    addEventListener: (ev, fn) => { if (ev === "click") exportTeasPackClick = fn; }
+  };
+  const importTeasPackBtnEl = {
+    id: "k12-import-teas-pack-btn",
+    classList: { contains: () => false },
+    getAttribute: (a) => (a === "id" ? "k12-import-teas-pack-btn" : null),
+    addEventListener: (ev, fn) => { if (ev === "click") importTeasPackClick = fn; }
+  };
+  const teasPackMockRoot = {
+    getAttribute: () => "teacher-ravi",
+    querySelector: (sel) => {
+      if (sel === "#k12-export-teas-pack-btn") return exportTeasPackBtnEl;
+      if (sel === "#k12-import-teas-pack-btn") return importTeasPackBtnEl;
+      if (sel === "#k12-import-teas-pack-input") return teasPackInputEl;
+      return null;
+    },
+    querySelectorAll: () => []
+  };
+  const teasPackWired = wireHitlReviewQueueHandlers(
+    teasPackMockRoot,
+    base,
+    fetch,
+    (res) => { teasPackCallback = res; },
+    teasSyncState
+  );
+  assert.equal(teasPackWired, true);
+  assert.equal(typeof exportTeasPackClick, "function", "#k12-export-teas-pack-btn handler must be wired");
+  assert.equal(typeof importTeasPackClick, "function", "#k12-import-teas-pack-btn handler must be wired");
+
+  await exportTeasPackClick();
+  assert.equal(teasPackCallback?.action, "export-teas-pack");
+  assert.equal(teasPackCallback?.ok, true);
+  assert.equal(teasPackCallback?.verification?.valid, true);
+  assert.ok(teasPackCallback?.pack && Array.isArray(teasPackCallback.pack.events), "Expected exported signed TEAS pack");
+
+  const exportedTeasSha = teasPackCallback.pack.pack_sha256;
+  teasPackInputEl.value = JSON.stringify(teasPackCallback.pack);
+  await importTeasPackClick();
+  assert.equal(teasPackCallback?.action, "import-teas-pack");
+  assert.equal(teasPackCallback?.ok, true);
+  assert.ok(teasPackCallback?.imported >= 1, "Expected imported >= 1 for signed TEAS pack import");
+  assert.equal(teasPackCallback?.verified_sha256, exportedTeasSha);
+
+  // 11. Full TEAS pack roundtrip: POST teas-telemetry -> GET export-pack -> POST import-pack (valid & tampered pack_sha256) -> GET stats
+  const roundtripPostRes = await fetch(`${base}/api/k12-curriculum/NCERT-G11-PHY-KINEMATICS/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-rohan",
+      scorePct: 100,
+      perseusCorrect: 4,
+      perseusTotal: 4,
+      hintsUsed: 0,
+      elapsedSec: 20
+    })
+  });
+  assert.equal(roundtripPostRes.status, 200);
+  const roundtripPostJson = await roundtripPostRes.json();
+  assert.equal(roundtripPostJson.status, "ok");
+  assert.equal(roundtripPostJson.chapterId, "NCERT-G11-PHY-KINEMATICS");
+
+  const roundtripExportRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/export-pack`);
+  assert.equal(roundtripExportRes.status, 200);
+  const roundtripPack = await roundtripExportRes.json();
+  assert.equal(roundtripPack.schema_version, "aasha.k12.teas.pack.v1");
+  assert.equal(roundtripPack.total_events, 6);
+  assert.equal(roundtripPack.events.length, 6);
+  assert.ok(roundtripPack.events.some((e) => e.eventId === roundtripPostJson.eventId && e.studentId === "student-rohan"));
+  assert.match(roundtripPack.pack_sha256, /^[a-f0-9]{64}$/);
+
+  const tamperedShaPack = {
+    ...roundtripPack,
+    pack_sha256: "0".repeat(64)
+  };
+  const tamperedShaRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(tamperedShaPack)
+  });
+  assert.equal(tamperedShaRes.status, 400);
+  const tamperedShaJson = await tamperedShaRes.json();
+  assert.equal(tamperedShaJson.error, "INVALID_TEAS_PACK_SHA256");
+
+  const roundtripImportRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/import-pack`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(roundtripPack)
+  });
+  assert.equal(roundtripImportRes.status, 200);
+  const roundtripImportJson = await roundtripImportRes.json();
+  assert.equal(roundtripImportJson.status, "ok");
+  assert.equal(roundtripImportJson.imported, 6);
+  assert.equal(roundtripImportJson.verified_sha256, roundtripPack.pack_sha256);
+
+  const roundtripStatsRes = await fetch(`${base}/api/k12-curriculum/stats`);
+  assert.equal(roundtripStatsRes.status, 200);
+  const roundtripStats = await roundtripStatsRes.json();
+  assert.deepEqual(roundtripStats.teas_telemetry, {
+    total_events: 6,
+    unique_students: 5,
+    avg_score_pct: 83.33,
+    perseus_accuracy_pct: 75
+  });
+
+  // 12. Low-mastery TEAS telemetry detection & remediation worksheet join
+  const lowMasteryPostRes = await fetch(`${base}/api/k12-curriculum/NCERT-G06-MATH-FRACTIONS/teas-telemetry`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      studentId: "student-meera",
+      scorePct: 40,
+      perseusCorrect: 1,
+      perseusTotal: 4,
+      hintsUsed: 3,
+      elapsedSec: 95
+    })
+  });
+  assert.equal(lowMasteryPostRes.status, 200);
+
+  const lowMasteryRes = await fetch(`${base}/api/k12-curriculum/teas-telemetry/low-mastery?threshold=70`);
+  assert.equal(lowMasteryRes.status, 200);
+  const lowMasteryJson = await lowMasteryRes.json();
+  assert.equal(lowMasteryJson.schema_version, "aasha.k12.teas_low_mastery.v1");
+  assert.equal(lowMasteryJson.threshold, 70);
+  assert.ok(lowMasteryJson.total_flagged >= 1, `Expected total_flagged >= 1, got ${lowMasteryJson.total_flagged}`);
+  assert.ok(Array.isArray(lowMasteryJson.chapters) && lowMasteryJson.chapters.length === lowMasteryJson.total_flagged);
+  const flaggedFractions = lowMasteryJson.chapters.find((c) => c.chapter_id === "NCERT-G06-MATH-FRACTIONS");
+  assert.ok(flaggedFractions, "Expected NCERT-G06-MATH-FRACTIONS in low-mastery chapters");
+  assert.equal(flaggedFractions.needs_remediation, true);
+  assert.equal(flaggedFractions.avg_score_pct, 70);
+  assert.equal(flaggedFractions.perseus_accuracy_pct, 62.5);
+  assert.equal(flaggedFractions.worksheet_id, "REM-WS-G06-FRACTIONS-01");
+  assert.equal(flaggedFractions.subject, "math");
+  assert.equal(flaggedFractions.grade, 6);
+
+  // Verify fetchLowMasteryChapters (online + offline fallback) and renderK12ReadinessSummaryStrip
+  const fetchedLowMastery = await fetchLowMasteryChapters(base, 70);
+  assert.equal(fetchedLowMastery.ok, true);
+  assert.equal(fetchedLowMastery.total_flagged, lowMasteryJson.total_flagged);
+  assert.ok(fetchedLowMastery.chapters.some((c) => c.chapter_id === "NCERT-G06-MATH-FRACTIONS"));
+
+  const offlineLowMastery = await fetchLowMasteryChapters(base, 70, async () => {
+    throw new Error("OFFLINE");
+  });
+  assert.deepEqual(offlineLowMastery, { ok: false, total_flagged: 0, chapters: [] });
+
+  const stripWithLowMasteryHtml = renderK12ReadinessSummaryStrip(roundtripStats, null, lowMasteryJson);
+  assert.ok(!stripWithLowMasteryHtml.includes("http://") && !stripWithLowMasteryHtml.includes("https://"), "Readiness strip must have zero external URLs");
+  assert.ok(stripWithLowMasteryHtml.includes('id="k12-low-mastery-badge"'), "Expected #k12-low-mastery-badge");
+  assert.ok(
+    stripWithLowMasteryHtml.includes(`data-low-mastery-count="${lowMasteryJson.total_flagged}"`),
+    `Expected data-low-mastery-count="${lowMasteryJson.total_flagged}"`
+  );
+  assert.ok(stripWithLowMasteryHtml.includes('id="k12-low-mastery-links"'), "Expected #k12-low-mastery-links");
+  assert.ok(stripWithLowMasteryHtml.includes('class="k12-remediation-link"'), "Expected .k12-remediation-link");
+  assert.ok(stripWithLowMasteryHtml.includes('data-chapter-id="NCERT-G06-MATH-FRACTIONS"'), "Expected data-chapter-id on remediation link");
+  assert.ok(stripWithLowMasteryHtml.includes('data-worksheet-id="REM-WS-G06-FRACTIONS-01"'), "Expected data-worksheet-id on remediation link");
+  assert.ok(stripWithLowMasteryHtml.includes('href="#k12-chapter-NCERT-G06-MATH-FRACTIONS"'), "Expected href=#k12-chapter-NCERT-G06-MATH-FRACTIONS");
+
+  const singleFlaggedStripHtml = renderK12ReadinessSummaryStrip(roundtripStats, null, {
+    ...lowMasteryJson,
+    total_flagged: 1,
+    chapters: [flaggedFractions]
+  });
+  assert.ok(singleFlaggedStripHtml.includes('id="k12-low-mastery-badge"'));
+  assert.ok(singleFlaggedStripHtml.includes('data-low-mastery-count="1"'), 'Expected data-low-mastery-count="1"');
+  assert.ok(singleFlaggedStripHtml.includes('class="k12-remediation-link"'));
+  assert.ok(singleFlaggedStripHtml.includes('data-worksheet-id="REM-WS-G06-FRACTIONS-01"'));
+
+  const stripDefaultHtml = renderK12ReadinessSummaryStrip(roundtripStats);
+  assert.ok(stripDefaultHtml.includes('data-low-mastery-count="0"'), "Expected backward-compatible data-low-mastery-count=0 when lowMasteryData omitted");
+
+  const lowMasteryBadgeEl = {
+    attrs: {},
+    textContent: "",
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+  };
+  const lowMasteryLinksEl = { innerHTML: "" };
+  const mockStripRoot = {
+    querySelector: (sel) => {
+      if (sel === "#k12-low-mastery-badge") return lowMasteryBadgeEl;
+      if (sel === "#k12-low-mastery-links") return lowMasteryLinksEl;
+      return null;
+    }
+  };
+  const refreshedStrip = await refreshK12ReadinessStrip(mockStripRoot, base, fetch);
+  assert.equal(refreshedStrip.ok, true);
+  assert.equal(lowMasteryBadgeEl.attrs["data-low-mastery-count"], String(lowMasteryJson.total_flagged));
+  assert.ok(lowMasteryBadgeEl.textContent.includes(`Needs Remediation: ${lowMasteryJson.total_flagged}`));
+  assert.ok(lowMasteryLinksEl.innerHTML.includes('data-worksheet-id="REM-WS-G06-FRACTIONS-01"'));
+
+  const statsIntoPwa = await loadK12StatsIntoPwa(fetch, base, 70);
+  assert.equal(statsIntoPwa.ok, true);
+  assert.equal(statsIntoPwa.lowMastery.total_flagged, lowMasteryJson.total_flagged);
+  assert.ok(statsIntoPwa.html.includes(`data-low-mastery-count="${lowMasteryJson.total_flagged}"`));
+
+  // 13. Bilingual Remediation Worksheets API, fetchRemediationWorksheet, renderK12RemediationDrawer & click wiring
+  const wsListRes = await fetch(`${base}/api/k12-curriculum/remediation-worksheets`);
+  assert.equal(wsListRes.status, 200);
+  const wsListJson = await wsListRes.json();
+  assert.equal(wsListJson.total_worksheets, 12);
+  assert.ok(Array.isArray(wsListJson.worksheets) && wsListJson.worksheets.length === 12);
+
+  const teacherWsRes = await fetch(`${base}/api/teacher/remediation-worksheet/NCERT-G01-MATH-COUNT`);
+  assert.equal(teacherWsRes.status, 200);
+  const teacherWsJson = await teacherWsRes.json();
+  assert.ok(teacherWsJson.worksheet, "Expected worksheet in /api/teacher/remediation-worksheet/NCERT-G01-MATH-COUNT");
+  assert.equal(teacherWsJson.worksheet.worksheet_id, "REM-WS-G01-COUNT-04");
+
+  const fetchedWs = await fetchRemediationWorksheet("NCERT-G01-MATH-COUNT", base, fetch);
+  assert.equal(fetchedWs.ok, true);
+  assert.equal(fetchedWs.chapterId, "NCERT-G01-MATH-COUNT");
+  assert.equal(fetchedWs.worksheet?.worksheet_id, "REM-WS-G01-COUNT-04");
+
+  const offlineWs = await fetchRemediationWorksheet("NCERT-G01-MATH-COUNT", base, async () => {
+    throw new Error("OFFLINE");
+  });
+  assert.deepEqual(offlineWs, {
+    ok: false,
+    chapterId: "NCERT-G01-MATH-COUNT",
+    worksheet: null,
+    bilingualRemediationSteps: []
+  });
+
+  const drawerHtml = renderK12RemediationDrawer(fetchedWs, "NCERT-G01-MATH-COUNT");
+  assert.ok(!drawerHtml.includes("http://") && !drawerHtml.includes("https://"), "Remediation drawer must have zero external URLs");
+  assert.ok(drawerHtml.includes('id="k12-remediation-drawer"'), "Expected #k12-remediation-drawer");
+  assert.ok(drawerHtml.includes('id="k12-remediation-drawer-close"'), "Expected #k12-remediation-drawer-close");
+  assert.ok(drawerHtml.includes("REM-WS-G01-COUNT-04"), "Expected REM-WS-G01-COUNT-04 in drawer HTML");
+  assert.ok(
+    drawerHtml.includes(fetchedWs.worksheet.misconception_addressed),
+    "Expected misconception_addressed in drawer HTML"
+  );
+  assert.ok(
+    drawerHtml.includes(fetchedWs.worksheet.bilingual_explanation_en),
+    "Expected bilingual_explanation_en in drawer HTML"
+  );
+  assert.ok(
+    drawerHtml.includes(fetchedWs.worksheet.bilingual_explanation_hi),
+    "Expected bilingual_explanation_hi in drawer HTML"
+  );
+  assert.ok(
+    Array.isArray(fetchedWs.worksheet.guided_practice_items) && fetchedWs.worksheet.guided_practice_items.length > 0,
+    "Expected non-empty guided_practice_items"
+  );
+  for (const item of fetchedWs.worksheet.guided_practice_items) {
+    assert.ok(drawerHtml.includes(item.prompt_en), "Expected guided_practice_items prompt_en in drawer HTML");
+    assert.ok(drawerHtml.includes(item.prompt_hi), "Expected guided_practice_items prompt_hi in drawer HTML");
+    assert.ok(drawerHtml.includes(item.answer), "Expected guided_practice_items answer in drawer HTML");
+  }
+
+  // Verify #k12-remediation-drawer-host in readiness strip and click wiring for .k12-remediation-link & #k12-remediation-drawer-close
+  assert.ok(stripWithLowMasteryHtml.includes('id="k12-remediation-drawer-host"'), "Expected #k12-remediation-drawer-host in readiness strip");
+  let linkClickHandler = null;
+  let closeClickHandler = null;
+  const mockCloseBtn = {
+    addEventListener: (evt, fn) => {
+      if (evt === "click") closeClickHandler = fn;
+    }
+  };
+  const mockDrawerHost = {
+    innerHTML: "",
+    querySelector: (sel) => (sel === "#k12-remediation-drawer-close" ? mockCloseBtn : null)
+  };
+  const mockRemediationLink = {
+    getAttribute: (attr) => (attr === "data-chapter-id" ? "NCERT-G01-MATH-COUNT" : null),
+    addEventListener: (evt, fn) => {
+      if (evt === "click") linkClickHandler = fn;
+    }
+  };
+  const remediationMockRoot = {
+    querySelector: (sel) => {
+      if (sel === "#k12-remediation-drawer-host") return mockDrawerHost;
+      if (sel === "#k12-remediation-drawer-close") return mockCloseBtn;
+      return null;
+    },
+    querySelectorAll: (sel) => (sel === ".k12-remediation-link" ? [mockRemediationLink] : [])
+  };
+  let drawerCallback = null;
+  const remediationWired = wireK12ReadinessRemediationHandlers(remediationMockRoot, base, fetch, (res) => {
+    drawerCallback = res;
+  });
+  assert.equal(remediationWired, true);
+  assert.equal(typeof linkClickHandler, "function", ".k12-remediation-link click handler must be wired");
+  await linkClickHandler({ preventDefault: () => {} });
+  assert.ok(mockDrawerHost.innerHTML.includes('id="k12-remediation-drawer"'), "Expected #k12-remediation-drawer rendered in host");
+  assert.ok(mockDrawerHost.innerHTML.includes("REM-WS-G01-COUNT-04"), "Expected REM-WS-G01-COUNT-04 rendered in host");
+  assert.equal(drawerCallback?.action, "open-remediation-drawer");
+  assert.equal(typeof closeClickHandler, "function", "#k12-remediation-drawer-close click handler must be wired");
+  closeClickHandler();
+  assert.equal(mockDrawerHost.innerHTML, "", "Expected #k12-remediation-drawer-close to clear host");
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (13/13)");
 } finally {
   await app.close();
 }

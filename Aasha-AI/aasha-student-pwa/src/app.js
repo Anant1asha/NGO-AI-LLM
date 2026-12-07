@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -39,7 +39,7 @@ export function renderStore(state) {
   `;
 }
 
-export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer };
+export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer };
 
 export function renderTeacherCohortDashboard(cohortSummary = {}) {
   const {
@@ -10374,7 +10374,253 @@ export function computeK12ReadinessStats(chapters = [], reviews = [], telemetryE
   };
 }
 
-export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null, stats = null) {
+function buildLowMasteryLinksHtml(lowMasteryData = null) {
+  const lowChapters = Array.isArray(lowMasteryData?.chapters) ? lowMasteryData.chapters : [];
+  const lowCount = Number.isFinite(Number(lowMasteryData?.total_flagged))
+    ? Number(lowMasteryData.total_flagged)
+    : lowChapters.length;
+  const lowLinksHtml = lowChapters.map((ch) => {
+    const cid = String(ch?.chapter_id || ch?.chapterId || "").trim();
+    const shortId = cid.replace(/^NCERT-/i, "") || cid;
+    const avgScore = Number.isFinite(Number(ch?.avg_score_pct)) ? Number(ch.avg_score_pct) : 0;
+    const wsId = String(ch?.worksheet_id || ch?.worksheetId || "").trim();
+    const label = wsId ? `${shortId} (${avgScore}% • ${wsId})` : `${shortId} (${avgScore}%)`;
+    return `<a class="k12-remediation-link" data-chapter-id="${escapeHitlHtml(cid)}" data-worksheet-id="${escapeHitlHtml(wsId)}" href="#k12-chapter-${escapeHitlHtml(cid)}" style="display:inline-block;padding:3px 8px;border-radius:999px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.75rem;font-weight:700;text-decoration:none;">${escapeHitlHtml(label)}</a>`;
+  }).join("");
+  return { lowCount, lowLinksHtml };
+}
+
+export async function fetchLowMasteryChapters(apiBase = "", threshold = 70, fetchFn = globalThis.fetch) {
+  const base = String(apiBase || "").trim();
+  const numericThreshold = Number.isFinite(Number(threshold)) ? Number(threshold) : 70;
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return { ok: false, total_flagged: 0, chapters: [] };
+    }
+    if (typeof fetchFn !== "function") {
+      return { ok: false, total_flagged: 0, chapters: [] };
+    }
+    const res = await fetchFn(
+      `${base}/api/k12-curriculum/teas-telemetry/low-mastery?threshold=${encodeURIComponent(numericThreshold)}`
+    );
+    if (!res || !res.ok || typeof res.json !== "function") {
+      return { ok: false, total_flagged: 0, chapters: [] };
+    }
+    const data = await res.json();
+    const chapters = Array.isArray(data?.chapters) ? data.chapters : [];
+    const total_flagged = Number.isFinite(Number(data?.total_flagged))
+      ? Number(data.total_flagged)
+      : chapters.length;
+    return {
+      ok: true,
+      ...data,
+      total_flagged,
+      chapters,
+    };
+  } catch {
+    return { ok: false, total_flagged: 0, chapters: [] };
+  }
+}
+
+export async function fetchRemediationWorksheet(chapterId, apiBase = "", fetchFn = globalThis.fetch) {
+  const cid = String(chapterId || "").trim();
+  const base = String(apiBase || "").trim();
+  const offlineFallback = {
+    ok: false,
+    chapterId: cid,
+    worksheet: null,
+    bilingualRemediationSteps: [],
+  };
+  if (!cid || globalThis.navigator?.onLine === false || typeof fetchFn !== "function") {
+    return offlineFallback;
+  }
+
+  let teacherData = null;
+  try {
+    const res = await fetchFn(`${base}/api/teacher/remediation-worksheet/${encodeURIComponent(cid)}`);
+    if (res && res.ok && typeof res.json === "function") {
+      teacherData = await res.json();
+      const directWs =
+        teacherData?.worksheet && typeof teacherData.worksheet === "object"
+          ? teacherData.worksheet
+          : (teacherData?.worksheet_id ? teacherData : null);
+      if (directWs) {
+        return {
+          ok: true,
+          ...teacherData,
+          chapterId: String(teacherData?.chapterId || teacherData?.chapter_id || cid).trim(),
+          worksheet: directWs,
+          bilingualRemediationSteps: Array.isArray(teacherData?.bilingualRemediationSteps)
+            ? teacherData.bilingualRemediationSteps
+            : [],
+        };
+      }
+    }
+  } catch {
+    // Fall through to k12-curriculum/remediation-worksheets fallback
+  }
+
+  try {
+    const wsRes = await fetchFn(`${base}/api/k12-curriculum/remediation-worksheets`);
+    if (wsRes && wsRes.ok && typeof wsRes.json === "function") {
+      const wsListData = await wsRes.json();
+      const worksheets = Array.isArray(wsListData?.worksheets) ? wsListData.worksheets : [];
+      const matched =
+        worksheets.find((w) => String(w?.chapter_id || w?.chapterId || "").trim() === cid) || null;
+      if (matched) {
+        return {
+          ok: true,
+          chapterId: cid,
+          worksheet: matched,
+          bilingualRemediationSteps: Array.isArray(teacherData?.bilingualRemediationSteps)
+            ? teacherData.bilingualRemediationSteps
+            : [],
+          strugglingNodes: Array.isArray(teacherData?.strugglingNodes)
+            ? teacherData.strugglingNodes
+            : [],
+        };
+      }
+    }
+  } catch {
+    // Fall through to fallback
+  }
+
+  if (teacherData && typeof teacherData === "object") {
+    return {
+      ok: true,
+      ...teacherData,
+      chapterId: String(teacherData?.chapterId || teacherData?.chapter_id || cid).trim(),
+      worksheet: null,
+      bilingualRemediationSteps: Array.isArray(teacherData?.bilingualRemediationSteps)
+        ? teacherData.bilingualRemediationSteps
+        : [],
+    };
+  }
+
+  return offlineFallback;
+}
+
+export function renderK12RemediationDrawer(worksheetData = null, chapterId = "") {
+  const ws =
+    worksheetData && typeof worksheetData === "object"
+      ? (worksheetData.worksheet && typeof worksheetData.worksheet === "object"
+          ? worksheetData.worksheet
+          : (worksheetData.worksheet_id ? worksheetData : null))
+      : null;
+  const resolvedChapterId = String(
+    chapterId ||
+      ws?.chapter_id ||
+      ws?.chapterId ||
+      worksheetData?.chapterId ||
+      worksheetData?.chapter_id ||
+      ""
+  ).trim();
+  const wsId = String(ws?.worksheet_id || ws?.worksheetId || "").trim();
+  const conceptNode = String(ws?.target_concept_node || "").trim();
+  const misconception = String(ws?.misconception_addressed || "").trim();
+  const explanationEn = String(ws?.bilingual_explanation_en || "").trim();
+  const explanationHi = String(ws?.bilingual_explanation_hi || "").trim();
+  const practiceItems = Array.isArray(ws?.guided_practice_items) ? ws.guided_practice_items : [];
+  const fallbackSteps = Array.isArray(worksheetData?.bilingualRemediationSteps)
+    ? worksheetData.bilingualRemediationSteps
+    : [];
+
+  const practiceHtml = practiceItems.length
+    ? `<ol class="k12-guided-practice-list" style="margin:6px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:6px;">${practiceItems
+        .map((item) => {
+          const promptEn = String(item?.prompt_en || "").trim();
+          const promptHi = String(item?.prompt_hi || "").trim();
+          const answer = String(item?.answer || "").trim();
+          return `
+            <li class="k12-guided-practice-item" style="background:#ffffff;border:1px solid #fed7aa;border-radius:6px;padding:8px;">
+              ${promptEn ? `<div class="k12-practice-en" style="font-weight:600;color:#0f172a;">${escapeHitlHtml(promptEn)}</div>` : ""}
+              ${promptHi ? `<div class="k12-practice-hi" style="color:#334155;margin-top:2px;">${escapeHitlHtml(promptHi)}</div>` : ""}
+              ${answer ? `<div class="k12-practice-answer" style="margin-top:4px;font-size:0.8rem;color:#166534;font-weight:700;">Answer: ${escapeHitlHtml(answer)}</div>` : ""}
+            </li>
+          `.trim();
+        })
+        .join("")}</ol>`
+    : (fallbackSteps.length
+        ? `<ul class="k12-bilingual-steps-list" style="margin:6px 0 0 18px;padding:0;">${fallbackSteps
+            .map((step) => `<li>${escapeHitlHtml(step?.lang_en || "")}${step?.lang_hi ? ` / ${escapeHitlHtml(step.lang_hi)}` : ""}</li>`)
+            .join("")}</ul>`
+        : `<p style="margin:6px 0 0 0;color:#64748b;">No guided practice items available offline for this chapter.</p>`);
+
+  return `
+    <div id="k12-remediation-drawer" data-chapter-id="${escapeHitlHtml(resolvedChapterId)}" data-worksheet-id="${escapeHitlHtml(wsId)}" style="width:100%;margin-top:8px;padding:12px;border:1px solid #fecaca;border-radius:8px;background:#fff7ed;color:#1e293b;font-size:0.85rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="color:#991b1b;">Remediation Worksheet${wsId ? `: ${escapeHitlHtml(wsId)}` : ""}</strong>
+          ${resolvedChapterId ? `<span style="margin-left:8px;color:#475569;font-size:0.78rem;">Chapter: ${escapeHitlHtml(resolvedChapterId)}</span>` : ""}
+          ${conceptNode ? `<span style="margin-left:8px;color:#475569;font-size:0.78rem;">Node: ${escapeHitlHtml(conceptNode)}</span>` : ""}
+        </div>
+        <button type="button" id="k12-remediation-drawer-close" data-action="k12-close-remediation-drawer" style="min-width:44px;min-height:44px;padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#1e293b;font-size:0.8rem;font-weight:700;cursor:pointer;">Close</button>
+      </div>
+      ${misconception ? `<div class="k12-remediation-misconception" style="margin-bottom:6px;"><strong>Misconception:</strong> ${escapeHitlHtml(misconception)}</div>` : ""}
+      ${explanationEn ? `<div class="k12-remediation-en" style="margin-bottom:4px;"><strong>EN:</strong> ${escapeHitlHtml(explanationEn)}</div>` : ""}
+      ${explanationHi ? `<div class="k12-remediation-hi" style="margin-bottom:8px;"><strong>HI:</strong> ${escapeHitlHtml(explanationHi)}</div>` : ""}
+      <div>
+        <strong>Guided Practice:</strong>
+        ${practiceHtml}
+      </div>
+    </div>
+  `.trim();
+}
+
+export function renderK12ReadinessSummaryStrip(stats = null, syncStateOrOutbox = null, lowMasteryData = null) {
+  const fallbackStats = computeK12ReadinessStats([], []);
+  const resolvedStats = stats && typeof stats === "object" ? {
+    total_chapters: Number.isFinite(Number(stats.total_chapters)) ? Number(stats.total_chapters) : fallbackStats.total_chapters,
+    grade_bands: {
+      "G1-G5": Number.isFinite(Number(stats.grade_bands?.["G1-G5"])) ? Number(stats.grade_bands["G1-G5"]) : fallbackStats.grade_bands["G1-G5"],
+      "G6-G8": Number.isFinite(Number(stats.grade_bands?.["G6-G8"])) ? Number(stats.grade_bands["G6-G8"]) : fallbackStats.grade_bands["G6-G8"],
+      "G9-G10": Number.isFinite(Number(stats.grade_bands?.["G9-G10"])) ? Number(stats.grade_bands["G9-G10"]) : fallbackStats.grade_bands["G9-G10"],
+      "G11-G12": Number.isFinite(Number(stats.grade_bands?.["G11-G12"])) ? Number(stats.grade_bands["G11-G12"]) : fallbackStats.grade_bands["G11-G12"],
+    },
+    perseus_ready_count: Number.isFinite(Number(stats.perseus_ready_count)) ? Number(stats.perseus_ready_count) : fallbackStats.perseus_ready_count,
+    hitl_counts: {
+      approved: Number.isFinite(Number(stats.hitl_counts?.approved)) ? Number(stats.hitl_counts.approved) : fallbackStats.hitl_counts.approved,
+      needs_revision: Number.isFinite(Number(stats.hitl_counts?.needs_revision)) ? Number(stats.hitl_counts.needs_revision) : fallbackStats.hitl_counts.needs_revision,
+      pending: Number.isFinite(Number(stats.hitl_counts?.pending)) ? Number(stats.hitl_counts.pending) : fallbackStats.hitl_counts.pending,
+    },
+    teas_telemetry: {
+      total_events: Number.isFinite(Number(stats.teas_telemetry?.total_events)) ? Number(stats.teas_telemetry.total_events) : fallbackStats.teas_telemetry.total_events,
+      unique_students: Number.isFinite(Number(stats.teas_telemetry?.unique_students)) ? Number(stats.teas_telemetry.unique_students) : fallbackStats.teas_telemetry.unique_students,
+      avg_score_pct: Number.isFinite(Number(stats.teas_telemetry?.avg_score_pct)) ? Number(stats.teas_telemetry.avg_score_pct) : fallbackStats.teas_telemetry.avg_score_pct,
+      perseus_accuracy_pct: Number.isFinite(Number(stats.teas_telemetry?.perseus_accuracy_pct)) ? Number(stats.teas_telemetry.perseus_accuracy_pct) : fallbackStats.teas_telemetry.perseus_accuracy_pct,
+    },
+  } : fallbackStats;
+
+  const teasOutboxCount = typeof syncStateOrOutbox === "number"
+    ? syncStateOrOutbox
+    : (Array.isArray(syncStateOrOutbox?.k12TeasOutbox) ? syncStateOrOutbox.k12TeasOutbox.length : 0);
+  const { lowCount, lowLinksHtml } = buildLowMasteryLinksHtml(lowMasteryData);
+  const badgeBg = lowCount > 0 ? "#fee2e2" : "#dcfce7";
+  const badgeColor = lowCount > 0 ? "#991b1b" : "#166534";
+
+  return `
+      <div id="k12-readiness-summary-strip" data-total-chapters="${resolvedStats.total_chapters}" data-perseus-ready="${resolvedStats.perseus_ready_count}" data-teas-events="${resolvedStats.teas_telemetry.total_events}" data-teas-avg-score="${resolvedStats.teas_telemetry.avg_score_pct}" data-teas-perseus-acc="${resolvedStats.teas_telemetry.perseus_accuracy_pct}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;margin-bottom:12px;font-size:0.8rem;color:#1e293b;">
+        <span style="font-weight:700;">K-12 Chapters: ${resolvedStats.total_chapters}</span>
+        <span>G1-G5: ${resolvedStats.grade_bands["G1-G5"]}</span>
+        <span>G6-G8: ${resolvedStats.grade_bands["G6-G8"]}</span>
+        <span>G9-G10: ${resolvedStats.grade_bands["G9-G10"]}</span>
+        <span>G11-G12: ${resolvedStats.grade_bands["G11-G12"]}</span>
+        <span style="font-weight:700;color:#0f766e;">Perseus Ready: ${resolvedStats.perseus_ready_count}</span>
+        <span>HITL Ready: ${resolvedStats.hitl_counts.approved} Approved / ${resolvedStats.hitl_counts.needs_revision} Revision / ${resolvedStats.hitl_counts.pending} Pending</span>
+        <span>TEAS Telemetry: ${resolvedStats.teas_telemetry.total_events} Events • Avg ${resolvedStats.teas_telemetry.avg_score_pct}% • Perseus ${resolvedStats.teas_telemetry.perseus_accuracy_pct}%</span>
+        <span id="k12-low-mastery-badge" data-low-mastery-count="${lowCount}" style="padding:4px 10px;border-radius:999px;background:${badgeBg};color:${badgeColor};font-size:0.8rem;font-weight:700;">Needs Remediation: ${lowCount}</span>
+        <span id="k12-low-mastery-links" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">${lowLinksHtml}</span>
+        <span id="k12-teas-outbox-badge" data-teas-outbox-count="${teasOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Telemetry Queued: ${teasOutboxCount}</span>
+        <button type="button" id="k12-sync-teas-btn" data-action="k12-sync-teas" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Telemetry Outbox</button>
+        <button type="button" id="k12-export-teas-pack-btn" data-action="k12-export-teas-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed TEAS Pack</button>
+        <textarea id="k12-import-teas-pack-input" rows="2" placeholder="Paste signed TEAS telemetry pack JSON..." aria-label="Signed TEAS telemetry pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
+        <button type="button" id="k12-import-teas-pack-btn" data-action="k12-import-teas-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed TEAS Pack</button>
+        <div id="k12-remediation-drawer-host" style="width:100%;flex-basis:100%;"></div>
+      </div>
+  `.trim();
+}
+
+export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase = "", syncState = null, stats = null, lowMasteryData = null) {
   const outboxCount = Array.isArray(syncState?.hitlReviewOutbox) ? syncState.hitlReviewOutbox.length : 0;
   const teasOutboxCount = Array.isArray(syncState?.k12TeasOutbox) ? syncState.k12TeasOutbox.length : 0;
   const chapterList = Array.isArray(chapters) ? chapters : [];
@@ -10481,18 +10727,7 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
           <button type="button" id="hitl-export-pack-btn" data-action="hitl-export-pack" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Export Signed HITL Pack</button>
         </div>
       </header>
-      <div id="k12-readiness-summary-strip" data-total-chapters="${resolvedStats.total_chapters}" data-perseus-ready="${resolvedStats.perseus_ready_count}" data-teas-events="${resolvedStats.teas_telemetry.total_events}" data-teas-avg-score="${resolvedStats.teas_telemetry.avg_score_pct}" data-teas-perseus-acc="${resolvedStats.teas_telemetry.perseus_accuracy_pct}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;margin-bottom:12px;font-size:0.8rem;color:#1e293b;">
-        <span style="font-weight:700;">K-12 Chapters: ${resolvedStats.total_chapters}</span>
-        <span>G1-G5: ${resolvedStats.grade_bands["G1-G5"]}</span>
-        <span>G6-G8: ${resolvedStats.grade_bands["G6-G8"]}</span>
-        <span>G9-G10: ${resolvedStats.grade_bands["G9-G10"]}</span>
-        <span>G11-G12: ${resolvedStats.grade_bands["G11-G12"]}</span>
-        <span style="font-weight:700;color:#0f766e;">Perseus Ready: ${resolvedStats.perseus_ready_count}</span>
-        <span>HITL Ready: ${resolvedStats.hitl_counts.approved} Approved / ${resolvedStats.hitl_counts.needs_revision} Revision / ${resolvedStats.hitl_counts.pending} Pending</span>
-        <span>TEAS Telemetry: ${resolvedStats.teas_telemetry.total_events} Events • Avg ${resolvedStats.teas_telemetry.avg_score_pct}% • Perseus ${resolvedStats.teas_telemetry.perseus_accuracy_pct}%</span>
-        <span id="k12-teas-outbox-badge" data-teas-outbox-count="${teasOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Telemetry Queued: ${teasOutboxCount}</span>
-        <button type="button" id="k12-sync-teas-btn" data-action="k12-sync-teas" style="min-width:44px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Sync Telemetry Outbox</button>
-      </div>
+      ${renderK12ReadinessSummaryStrip(resolvedStats, teasOutboxCount, lowMasteryData)}
       <div class="hitl-pack-import-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
         <textarea id="hitl-import-pack-input" rows="2" placeholder="Paste signed HITL review pack JSON..." aria-label="Signed HITL review pack JSON" style="flex:1;min-width:220px;min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-size:0.8rem;"></textarea>
         <button type="button" id="hitl-import-pack-btn" data-action="hitl-import-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed HITL Pack</button>
@@ -10502,15 +10737,98 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
   `.trim();
 }
 
+export async function loadK12StatsIntoPwa(fetchFn = globalThis.fetch, apiBase = "", threshold = 70) {
+  const base = String(apiBase || "").trim();
+  const fallbackLowMastery = { ok: false, total_flagged: 0, chapters: [] };
+  try {
+    const [statsRes, lowMastery] = await Promise.all([
+      Promise.resolve()
+        .then(() => fetchFn(`${base}/api/k12-curriculum/stats`))
+        .catch(() => null),
+      fetchLowMasteryChapters(base, threshold, fetchFn),
+    ]);
+    let stats = null;
+    let ok = false;
+    if (statsRes && statsRes.ok && typeof statsRes.json === "function") {
+      try {
+        const statsData = await statsRes.json();
+        if (statsData && typeof statsData === "object" && statsData.grade_bands) {
+          stats = statsData;
+          ok = true;
+        }
+      } catch {
+        stats = null;
+      }
+    }
+    if (!stats) {
+      stats = computeK12ReadinessStats([], []);
+    }
+    return {
+      ok,
+      stats,
+      lowMastery: lowMastery || fallbackLowMastery,
+      html: renderK12ReadinessSummaryStrip(stats, null, lowMastery || fallbackLowMastery),
+    };
+  } catch {
+    const fallbackStats = computeK12ReadinessStats([], []);
+    return {
+      ok: false,
+      stats: fallbackStats,
+      lowMastery: fallbackLowMastery,
+      html: renderK12ReadinessSummaryStrip(fallbackStats, null, fallbackLowMastery),
+    };
+  }
+}
+
+export async function refreshK12ReadinessStrip(
+  rootEl = globalThis.document,
+  apiBase = "",
+  fetchFn = globalThis.fetch,
+  syncState = null,
+  threshold = 70
+) {
+  const base = String(apiBase || "").trim();
+  const { ok, stats, lowMastery } = await loadK12StatsIntoPwa(fetchFn, base, threshold);
+  const { lowCount, lowLinksHtml } = buildLowMasteryLinksHtml(lowMastery);
+  if (rootEl && (typeof rootEl.querySelector === "function" || typeof rootEl.querySelectorAll === "function")) {
+    const findEl = (selector) => (
+      typeof rootEl.querySelector === "function"
+        ? rootEl.querySelector(selector)
+        : (rootEl.querySelectorAll(selector)?.[0] || null)
+    );
+    const badgeEl = findEl("#k12-low-mastery-badge");
+    if (badgeEl) {
+      if (typeof badgeEl.setAttribute === "function") {
+        badgeEl.setAttribute("data-low-mastery-count", String(lowCount));
+      }
+      if ("textContent" in badgeEl) {
+        badgeEl.textContent = `Needs Remediation: ${lowCount}`;
+      }
+    }
+    const linksEl = findEl("#k12-low-mastery-links");
+    if (linksEl && "innerHTML" in linksEl) {
+      linksEl.innerHTML = lowLinksHtml;
+    }
+  }
+  return {
+    ok,
+    stats,
+    lowMastery,
+    html: renderK12ReadinessSummaryStrip(stats, syncState, lowMastery),
+  };
+}
+
 export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase = "") {
   const base = String(apiBase || "").trim();
+  const fallbackLowMastery = { ok: false, total_flagged: 0, chapters: [] };
   try {
-    const [currRes, revRes, statsRes] = await Promise.all([
+    const [currRes, revRes, statsRes, lowMastery] = await Promise.all([
       fetchFn(`${base}/api/k12-curriculum`),
       fetchFn(`${base}/api/hitl-arena/reviews`),
       Promise.resolve()
         .then(() => fetchFn(`${base}/api/k12-curriculum/stats`))
-        .catch(() => null)
+        .catch(() => null),
+      fetchLowMasteryChapters(base, 70, fetchFn).catch(() => fallbackLowMastery)
     ]);
     if (!currRes || !currRes.ok || !revRes || !revRes.ok) {
       const fallbackStats = computeK12ReadinessStats([], []);
@@ -10519,7 +10837,8 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
         chapters: [],
         reviews: [],
         stats: fallbackStats,
-        html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats)
+        lowMastery: lowMastery || fallbackLowMastery,
+        html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats, lowMastery || fallbackLowMastery)
       };
     }
     const [currData, revData] = await Promise.all([currRes.json(), revRes.json()]);
@@ -10544,7 +10863,8 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
       chapters,
       reviews,
       stats,
-      html: renderHitlReviewQueuePanel(chapters, reviews, base, null, stats)
+      lowMastery: lowMastery || fallbackLowMastery,
+      html: renderHitlReviewQueuePanel(chapters, reviews, base, null, stats, lowMastery || fallbackLowMastery)
     };
   } catch {
     const fallbackStats = computeK12ReadinessStats([], []);
@@ -10553,7 +10873,8 @@ export async function loadHitlReviewsIntoPwa(fetchFn = globalThis.fetch, apiBase
       chapters: [],
       reviews: [],
       stats: fallbackStats,
-      html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats)
+      lowMastery: fallbackLowMastery,
+      html: renderHitlReviewQueuePanel([], [], base, null, fallbackStats, fallbackLowMastery)
     };
   }
 }
@@ -10702,6 +11023,126 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
       }
     });
   }
+
+  const exportTeasPackBtn = findEl("#k12-export-teas-pack-btn");
+  if (exportTeasPackBtn && typeof exportTeasPackBtn.addEventListener === "function") {
+    exportTeasPackBtn.addEventListener("click", async () => {
+      const exportResult = await exportK12TeasPackFromServer(base, fetchFn);
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "export-teas-pack", ...exportResult });
+      }
+    });
+  }
+
+  wireK12ReadinessRemediationHandlers(rootEl, base, fetchFn, onUpdated);
+
+  const importTeasPackBtn = findEl("#k12-import-teas-pack-btn");
+  if (importTeasPackBtn && typeof importTeasPackBtn.addEventListener === "function") {
+    importTeasPackBtn.addEventListener("click", async () => {
+      const inputEl = findEl("#k12-import-teas-pack-input");
+      const rawValue = inputEl && "value" in inputEl ? String(inputEl.value || "").trim() : "";
+      let pack = null;
+      let parseError = null;
+      if (!rawValue) {
+        parseError = "EMPTY_PACK_INPUT";
+      } else {
+        try {
+          pack = JSON.parse(rawValue);
+        } catch (err) {
+          parseError = err?.message || "INVALID_JSON";
+        }
+      }
+
+      if (parseError) {
+        if (typeof onUpdated === "function") {
+          onUpdated({
+            action: "import-teas-pack",
+            ok: false,
+            reason: "INVALID_JSON",
+            imported: 0,
+            error: parseError
+          });
+        }
+        return;
+      }
+
+      const importResult = await importK12TeasPackToServer(pack, base, fetchFn);
+      if (typeof onUpdated === "function") {
+        onUpdated({ action: "import-teas-pack", ...importResult });
+      }
+    });
+  }
+
+  return true;
+}
+
+export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document, apiBase = "", fetchFn = globalThis.fetch, onUpdated = null) {
+  if (!rootEl || typeof rootEl.querySelectorAll !== "function") return false;
+  const base = String(apiBase || "").trim();
+  const findEl = (selector) => (
+    typeof rootEl.querySelector === "function"
+      ? rootEl.querySelector(selector)
+      : (rootEl.querySelectorAll(selector)?.[0] || null)
+  );
+
+  const wireCloseButton = (host, chapterId = "") => {
+    const closeBtn =
+      (host && typeof host.querySelector === "function" ? host.querySelector("#k12-remediation-drawer-close") : null) ||
+      findEl("#k12-remediation-drawer-close");
+    if (closeBtn && typeof closeBtn.addEventListener === "function") {
+      closeBtn.addEventListener("click", () => {
+        if (host && "innerHTML" in host) {
+          host.innerHTML = "";
+        }
+        if (typeof onUpdated === "function") {
+          onUpdated({ action: "close-remediation-drawer", chapterId });
+        }
+      });
+    }
+  };
+
+  const rawLinks = rootEl.querySelectorAll(".k12-remediation-link");
+  const links = Array.from(rawLinks || []).filter((el) => {
+    if (!el) return false;
+    if (el.classList && typeof el.classList.contains === "function") {
+      if (el.classList.contains("hitl-approve-btn") || el.classList.contains("hitl-revision-btn")) {
+        return false;
+      }
+    }
+    return true;
+  });
+  links.forEach((link) => {
+    if (!link || typeof link.addEventListener !== "function") return;
+    link.addEventListener("click", async (event) => {
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      const chapterId = String(
+        (typeof link.getAttribute === "function" ? link.getAttribute("data-chapter-id") : "") || ""
+      ).trim();
+      if (!chapterId) return;
+
+      const worksheetData = await fetchRemediationWorksheet(chapterId, base, fetchFn);
+      const host = findEl("#k12-remediation-drawer-host");
+      const drawerHtml = renderK12RemediationDrawer(worksheetData, chapterId);
+      if (host && "innerHTML" in host) {
+        host.innerHTML = drawerHtml;
+      }
+      wireCloseButton(host, chapterId);
+
+      if (typeof onUpdated === "function") {
+        onUpdated({
+          action: "open-remediation-drawer",
+          chapterId,
+          drawerHtml,
+          ...worksheetData,
+        });
+      }
+    });
+  });
+
+  const existingHost = findEl("#k12-remediation-drawer-host");
+  wireCloseButton(existingHost, "");
 
   return true;
 }

@@ -27,6 +27,11 @@ import hashlib
 import html as html_lib
 import json
 import pathlib
+import sys
+
+_SRC_DIR = str(pathlib.Path(__file__).resolve().parents[2])
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 from dataclasses import dataclass, asdict
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -329,6 +334,24 @@ class OfflineTeacherCoPilotPackSynthesizer:
             )
         return normalized, source_mode
 
+    def load_remediation_worksheets(self) -> List[Dict[str, Any]]:
+        """
+        Reads `Aasha-AI/experience_registry/remediation_worksheets_v1.json` if present,
+        returning the `worksheets` list (or `[]` if absent or malformed).
+        """
+        ws_path = self.repo_root / "Aasha-AI" / "experience_registry" / "remediation_worksheets_v1.json"
+        if not ws_path.is_file():
+            return []
+        try:
+            parsed = json.loads(ws_path.read_text(encoding="utf-8"))
+            if isinstance(parsed, dict) and isinstance(parsed.get("worksheets"), list):
+                return [dict(item) for item in parsed["worksheets"] if isinstance(item, dict)]
+            if isinstance(parsed, list):
+                return [dict(item) for item in parsed if isinstance(item, dict)]
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            return []
+        return []
+
     @staticmethod
     def _render_hitl_queue_cards_html(chapters: Sequence[Dict[str, Any]]) -> str:
         cards: List[str] = []
@@ -364,6 +387,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
     def build_teacher_copilot_html_and_manifest(self) -> Dict[str, Any]:
         dag = CrossGradeKnowledgeGraphDistiller.distill_cross_grade_dag()
         k12_chapters, k12_source_mode = self.load_k12_hitl_chapters()
+        remediation_worksheets = self.load_remediation_worksheets()
         sample_diagnoses = [
             self.twin_engine.diagnose_learner_gap(
                 "ANON-COHORT-UP-01",
@@ -410,6 +434,10 @@ class OfflineTeacherCoPilotPackSynthesizer:
         grade_options_html = "\n          ".join(
             f'<option value="{g}">Grade {g}</option>' for g in range(1, 13)
         )
+        chapter_options_html = "\n          ".join(
+            f'<option value="{html_lib.escape(str(ch["chapter_id"]))}">{html_lib.escape(str(ch["chapter_id"]))} (G{int(ch["grade"])})</option>'
+            for ch in k12_chapters
+        )
 
         raw_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -443,6 +471,42 @@ class OfflineTeacherCoPilotPackSynthesizer:
   .hitl-note-input {{ flex:1; min-width:180px; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:6px; padding:6px 10px; }}
   .hitl-btn-approve {{ background:#16a34a; color:#ffffff; }}
   .hitl-btn-revise {{ background:#d97706; color:#ffffff; }}
+  .teas-telemetry-panel {{ background:#1e293b; border:1px solid #14b8a6; border-radius:12px; padding:18px; margin-top:16px; }}
+  .teas-kpi-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:12px 0; }}
+  .teas-kpi-card {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px 12px; }}
+  .teas-kpi-label {{ font-size:0.78rem; color:#94a3b8; }}
+  .teas-kpi-value {{ font-size:1.25rem; font-weight:700; color:#2dd4bf; margin-top:4px; }}
+  .teas-band-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin-bottom:12px; }}
+  .teas-band-chip {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; font-size:0.84rem; display:flex; justify-content:space-between; align-items:center; }}
+  .teas-snapshot-box {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px 12px; font-size:0.78rem; color:#cbd5e1; max-height:180px; overflow:auto; white-space:pre-wrap; margin:0; }}
+  #teasRefreshSnapshotBtn {{ background:#334155; color:#f8fafc; }}
+  #teasExportPackBtn {{ background:#0284c7; color:#f8fafc; }}
+  #teasSyncServerBtn {{ background:#0f766e; color:#f8fafc; }}
+  .teas-chart-box {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:12px; }}
+  .teas-chart-title {{ font-size:0.84rem; font-weight:600; color:#94a3b8; margin-bottom:8px; }}
+  .teas-grade-band-chart svg {{ width:100%; height:auto; display:block; }}
+  .teas-import-zone {{ border:2px dashed #334155; border-radius:8px; padding:12px; margin-bottom:12px; background:#0f172a; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; transition:border-color 0.15s ease, background 0.15s ease; }}
+  .teas-import-zone.drag-over {{ border-color:#2dd4bf; background:#134e4a; }}
+  .teas-import-hint {{ font-size:0.82rem; color:#cbd5e1; }}
+  .teas-import-controls {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }}
+  .teas-import-controls button {{ cursor:pointer; border:none; border-radius:6px; padding:8px 12px; font-weight:600; min-height:36px; }}
+  #teasImportPackInput {{ font-size:0.8rem; color:#cbd5e1; }}
+  #teasImportPackBtn {{ background:#0ea5e9; color:#f8fafc; }}
+  #teasPushImportToServerBtn {{ background:#14b8a6; color:#0f172a; }}
+  .teas-toggle-label {{ display:inline-flex; align-items:center; gap:6px; font-size:0.86rem; color:#e2e8f0; background:#0f172a; border:1px solid #475569; border-radius:6px; padding:6px 10px; cursor:pointer; }}
+  .teas-subpanel {{ background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:12px; }}
+  .teas-subpanel-title {{ font-size:0.86rem; font-weight:700; color:#e2e8f0; margin-bottom:8px; }}
+  .teas-center-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }}
+  .teas-center-card {{ background:#1e293b; border:1px solid #334155; border-radius:8px; padding:10px 12px; }}
+  .teas-center-card-title {{ font-size:0.9rem; font-weight:700; color:#2dd4bf; margin-bottom:6px; }}
+  .teas-center-card-meta {{ font-size:0.8rem; color:#cbd5e1; line-height:1.45; }}
+  .teas-remediation-list {{ display:grid; gap:10px; }}
+  .teas-remediation-card {{ background:#1e293b; border:1px solid #475569; border-left:4px solid #f59e0b; border-radius:8px; padding:12px; }}
+  .teas-remediation-top {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }}
+  .teas-remediation-badge {{ font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:999px; background:#334155; color:#fde68a; }}
+  .teas-remediation-guidance {{ font-size:0.82rem; color:#cbd5e1; margin:6px 0; line-height:1.45; }}
+  .teas-remediation-export-btn {{ cursor:pointer; border:none; border-radius:6px; padding:7px 12px; font-weight:600; background:#0284c7; color:#f8fafc; min-height:34px; }}
+  .teas-empty-state {{ font-size:0.82rem; color:#94a3b8; }}
 </style>
 </head>
 <body>
@@ -483,6 +547,88 @@ class OfflineTeacherCoPilotPackSynthesizer:
       {hitl_cards_html}
     </div>
   </section>
+  <section id="teacher-k12-teas-telemetry-panel" class="teas-telemetry-panel" data-teas-schema="aasha.k12.teas.pack.v1">
+    <div class="hitl-queue-header">
+      <div>
+        <h3>K-12 TEAS Mastery &amp; Pack Export ({len(k12_chapters)} Chapters)</h3>
+        <p class="hitl-subtitle">ऑफ़लाइन TEAS टेलीमेट्री स्नैपशॉट &middot; Perseus Accuracy &amp; Sneakernet Pack Export</p>
+      </div>
+      <div class="hitl-summary" id="teasPackSchemaBadge">Schema: aasha.k12.teas.pack.v1</div>
+    </div>
+    <div class="hitl-toolbar">
+      <label for="teasCenterIdInput">Center ID:
+        <input id="teasCenterIdInput" type="text" value="CENTER-UP-GN-01" />
+      </label>
+      <label for="teasChapterFilter">Chapter:
+        <select id="teasChapterFilter" onchange="TeasTelemetryPanel.render()">
+          <option value="ALL">All {len(k12_chapters)} Chapters</option>
+          {chapter_options_html}
+        </select>
+      </label>
+      <label for="teasBandFilter">Grade Band:
+        <select id="teasBandFilter" onchange="TeasTelemetryPanel.render()">
+          <option value="ALL">All Bands</option>
+          <option value="G1-G5">G1-G5</option>
+          <option value="G6-G8">G6-G8</option>
+          <option value="G9-G10">G9-G10</option>
+          <option value="G11-G12">G11-G12</option>
+        </select>
+      </label>
+      <label for="teasLowMasteryOnly" class="teas-toggle-label">
+        <input id="teasLowMasteryOnly" type="checkbox" onchange="TeasTelemetryPanel.render()" />
+        Low-Mastery Only (&lt; 70%)
+      </label>
+      <button type="button" id="teasRefreshSnapshotBtn" onclick="TeasTelemetryPanel.refreshFromLocalStorage()">Inspect Offline Snapshot</button>
+      <button type="button" id="teasExportPackBtn" onclick="TeasTelemetryPanel.exportTeasPackJson()">Export TEAS Pack (v1)</button>
+      <button type="button" id="teasSyncServerBtn" onclick="TeasTelemetryPanel.syncFromCentreServer()">Sync from Centre Server</button>
+    </div>
+    <div id="teasSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_K12_TEAS_TELEMETRY) mode active &middot; optional local sync: GET /api/k12-curriculum/teas-telemetry/export-pack</div>
+    <div class="teas-kpi-grid">
+      <div class="teas-kpi-card"><div class="teas-kpi-label">Total Events</div><div class="teas-kpi-value" id="teasTotalEvents">0</div></div>
+      <div class="teas-kpi-card"><div class="teas-kpi-label">Avg Score %</div><div class="teas-kpi-value" id="teasAvgScorePct">0%</div></div>
+      <div class="teas-kpi-card"><div class="teas-kpi-label">Perseus Accuracy %</div><div class="teas-kpi-value" id="teasPerseusAccuracyPct">0%</div></div>
+      <div class="teas-kpi-card"><div class="teas-kpi-label">Active Chapters ({len(k12_chapters)})</div><div class="teas-kpi-value" id="teasActiveChaptersCount">0/{len(k12_chapters)}</div></div>
+    </div>
+    <div class="teas-band-grid">
+      <div class="teas-band-chip"><span>G1-G5</span><strong id="teasBandG1G5">0</strong></div>
+      <div class="teas-band-chip"><span>G6-G8</span><strong id="teasBandG6G8">0</strong></div>
+      <div class="teas-band-chip"><span>G9-G10</span><strong id="teasBandG9G10">0</strong></div>
+      <div class="teas-band-chip"><span>G11-G12</span><strong id="teasBandG11G12">0</strong></div>
+    </div>
+    <div class="teas-chart-box">
+      <div class="teas-chart-title">Grade-Band Mastery Bar Chart (Avg Score % &amp; Event Count)</div>
+      <div id="teasGradeBandChart" class="teas-grade-band-chart">
+        <svg viewBox="0 0 640 165" role="img" aria-label="Grade-Band Mastery Bar Chart">
+          <rect x="0" y="0" width="640" height="165" fill="#0f172a" rx="6"></rect>
+          <text x="16" y="33" fill="#cbd5e1" font-size="12">G1-G5</text><rect x="90" y="20" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="33" fill="#94a3b8" font-size="12">0% (0 events)</text>
+          <text x="16" y="69" fill="#cbd5e1" font-size="12">G6-G8</text><rect x="90" y="56" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="69" fill="#94a3b8" font-size="12">0% (0 events)</text>
+          <text x="16" y="105" fill="#cbd5e1" font-size="12">G9-G10</text><rect x="90" y="92" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="105" fill="#94a3b8" font-size="12">0% (0 events)</text>
+          <text x="16" y="141" fill="#cbd5e1" font-size="12">G11-G12</text><rect x="90" y="128" width="400" height="16" fill="#1e293b" rx="4"></rect><text x="502" y="141" fill="#94a3b8" font-size="12">0% (0 events)</text>
+        </svg>
+      </div>
+    </div>
+    <div class="teas-subpanel">
+      <div class="teas-subpanel-title">Multi-Centre Cohort Comparison (per Center ID)</div>
+      <div id="teasCenterComparisonGrid" class="teas-center-grid">
+        <div class="teas-empty-state">No center cohort events yet.</div>
+      </div>
+    </div>
+    <div class="teas-subpanel">
+      <div class="teas-subpanel-title">Low-Mastery Remediation Drilldown (&lt; 70% Avg Score)</div>
+      <div id="teasRemediationDrilldownList" class="teas-remediation-list">
+        <div class="teas-empty-state">No low-mastery chapters (&lt; 70%) in current filter.</div>
+      </div>
+    </div>
+    <div id="teasDropZone" class="teas-import-zone">
+      <div class="teas-import-hint">Sneakernet TEAS Pack Import: drag &amp; drop <code>aasha_k12_teas_pack_v1.json</code> here or choose a file.</div>
+      <div class="teas-import-controls">
+        <input id="teasImportPackInput" type="file" accept=".json,application/json" onchange="if (this.files && this.files[0]) TeasTelemetryPanel.handleImportFile(this.files[0]);" />
+        <button type="button" id="teasImportPackBtn" onclick="TeasTelemetryPanel.triggerFileImport()">Import TEAS Pack</button>
+        <button type="button" id="teasPushImportToServerBtn" onclick="TeasTelemetryPanel.pushImportedPackToServer()">Push Imported Pack to Server</button>
+      </div>
+    </div>
+    <pre id="teasSnapshotPreview" class="teas-snapshot-box">Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).</pre>
+  </section>
   <div class="bottom-bar" id="bottomBar">
     <button onclick="App.exit()">Exit</button>
     <button onclick="App.skip()">Skip</button>
@@ -496,6 +642,7 @@ var WE=[{{"step":1,"title":"Cross-Grade Prerequisite Bridge"}}];
 var WM={json.dumps(wm_subset, ensure_ascii=False)};
 var CONN={json.dumps(conn_subset, ensure_ascii=False)};
 var K12_HITL_CHAPTERS={json.dumps(k12_chapters, ensure_ascii=False)};
+var REMEDIATION_WORKSHEETS={json.dumps(remediation_worksheets, ensure_ascii=False)};
 var _weCheckRendered = true;
 
 function shuffle(arr) {{
@@ -677,6 +824,662 @@ var HitlQueue = {{
   }}
 }};
 
+var TEAS_STORAGE_KEY = 'AASHA_K12_TEAS_TELEMETRY';
+function loadTeasTelemetryEvents() {{
+  try {{
+    var raw = localStorage.getItem(TEAS_STORAGE_KEY);
+    if (!raw) return [];
+    var parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && Array.isArray(parsed.events)) return parsed.events;
+    if (parsed && Array.isArray(parsed.queue)) return parsed.queue;
+    return [];
+  }} catch (e) {{
+    return [];
+  }}
+}}
+function saveTeasTelemetryEvents(events) {{
+  try {{
+    localStorage.setItem(TEAS_STORAGE_KEY, JSON.stringify(Array.isArray(events) ? events : []));
+  }} catch (e) {{}}
+}}
+
+var TeasTelemetryPanel = {{
+  events: [],
+  lastImportedPack: null,
+  init: function() {{
+    this.events = loadTeasTelemetryEvents();
+    this.bindDropZone();
+    this.render();
+  }},
+  bindDropZone: function() {{
+    if (typeof document === 'undefined') return;
+    var dz = document.getElementById('teasDropZone');
+    if (!dz || dz._teasBound || typeof dz.addEventListener !== 'function') return;
+    dz._teasBound = true;
+    var self = this;
+    dz.addEventListener('dragover', function(e) {{
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (dz.classList && typeof dz.classList.add === 'function') dz.classList.add('drag-over');
+    }});
+    dz.addEventListener('dragleave', function() {{
+      if (dz.classList && typeof dz.classList.remove === 'function') dz.classList.remove('drag-over');
+    }});
+    dz.addEventListener('drop', function(e) {{
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (dz.classList && typeof dz.classList.remove === 'function') dz.classList.remove('drag-over');
+      var files = e && e.dataTransfer ? e.dataTransfer.files : null;
+      if (files && files[0]) self.handleImportFile(files[0]);
+    }});
+  }},
+  triggerFileImport: function() {{
+    if (typeof document === 'undefined') return;
+    var inp = document.getElementById('teasImportPackInput');
+    if (!inp) return;
+    if (inp.files && inp.files[0]) {{
+      this.handleImportFile(inp.files[0]);
+    }} else if (typeof inp.click === 'function') {{
+      inp.click();
+    }}
+  }},
+  getCenterId: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('teasCenterIdInput') : null;
+    var val = el && el.value ? String(el.value).trim() : '';
+    return val || 'CENTER-UP-GN-01';
+  }},
+  getChapterFilter: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('teasChapterFilter') : null;
+    return el && el.value ? String(el.value) : 'ALL';
+  }},
+  getBandFilter: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('teasBandFilter') : null;
+    return el && el.value ? String(el.value) : 'ALL';
+  }},
+  isLowMasteryOnly: function() {{
+    var el = typeof document !== 'undefined' ? document.getElementById('teasLowMasteryOnly') : null;
+    return Boolean(el && el.checked);
+  }},
+  getGradeBand: function(grade) {{
+    var g = Number(grade || 0);
+    if (g >= 1 && g <= 5) return 'G1-G5';
+    if (g >= 6 && g <= 8) return 'G6-G8';
+    if (g >= 9 && g <= 10) return 'G9-G10';
+    if (g >= 11 && g <= 12) return 'G11-G12';
+    return '';
+  }},
+  escapeHtml: function(str) {{
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }},
+  resolveChapterGrade: function(chapterId) {{
+    var cid = String(chapterId || '').toUpperCase();
+    for (var i = 0; i < K12_HITL_CHAPTERS.length; i++) {{
+      if (String(K12_HITL_CHAPTERS[i].chapter_id).toUpperCase() === cid) {{
+        return Number(K12_HITL_CHAPTERS[i].grade || 0);
+      }}
+    }}
+    var m = cid.match(/G(\\d{{1,2}})/);
+    return m ? Number(m[1]) : 0;
+  }},
+  getFilteredEvents: function() {{
+    var chapterFilter = this.getChapterFilter();
+    var bandFilter = this.getBandFilter();
+    var lowOnly = this.isLowMasteryOnly();
+    var out = [];
+    for (var i = 0; i < this.events.length; i++) {{
+      var ev = this.events[i] || {{}};
+      var cid = String(ev.chapterId || ev.chapter_id || '');
+      if (chapterFilter !== 'ALL' && cid !== chapterFilter) continue;
+      if (bandFilter !== 'ALL') {{
+        var g = Number(ev.grade || this.resolveChapterGrade(cid) || 0);
+        if (this.getGradeBand(g) !== bandFilter) continue;
+      }}
+      if (lowOnly) {{
+        var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+        if (evScore >= 70) continue;
+      }}
+      out.push(ev);
+    }}
+    return out;
+  }},
+  computeMetrics: function(events) {{
+    var total = events.length;
+    var scoreSum = 0;
+    var pCorrect = 0;
+    var pTotal = 0;
+    var chaptersSeen = {{}};
+    var bands = {{ 'G1-G5': 0, 'G6-G8': 0, 'G9-G10': 0, 'G11-G12': 0 }};
+    var bandStats = {{
+      'G1-G5': {{ count: 0, scoreSum: 0, avgScorePct: 0 }},
+      'G6-G8': {{ count: 0, scoreSum: 0, avgScorePct: 0 }},
+      'G9-G10': {{ count: 0, scoreSum: 0, avgScorePct: 0 }},
+      'G11-G12': {{ count: 0, scoreSum: 0, avgScorePct: 0 }}
+    }};
+    for (var i = 0; i < events.length; i++) {{
+      var ev = events[i] || {{}};
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      scoreSum += evScore;
+      pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var cid = String(ev.chapterId || ev.chapter_id || '');
+      if (cid) chaptersSeen[cid] = true;
+      var g = Number(ev.grade || this.resolveChapterGrade(cid) || 0);
+      var bandKey = null;
+      if (g >= 1 && g <= 5) bandKey = 'G1-G5';
+      else if (g >= 6 && g <= 8) bandKey = 'G6-G8';
+      else if (g >= 9 && g <= 10) bandKey = 'G9-G10';
+      else if (g >= 11 && g <= 12) bandKey = 'G11-G12';
+      if (bandKey) {{
+        bands[bandKey]++;
+        bandStats[bandKey].count++;
+        bandStats[bandKey].scoreSum += evScore;
+      }}
+    }}
+    var bandKeys = ['G1-G5', 'G6-G8', 'G9-G10', 'G11-G12'];
+    for (var b = 0; b < bandKeys.length; b++) {{
+      var bk = bandKeys[b];
+      bandStats[bk].avgScorePct = bandStats[bk].count > 0 ? Math.round((bandStats[bk].scoreSum / bandStats[bk].count) * 100) / 100 : 0;
+    }}
+    var avgScorePct = total > 0 ? Math.round((scoreSum / total) * 100) / 100 : 0;
+    var perseusAccuracyPct = pTotal > 0 ? Math.round((pCorrect / pTotal) * 10000) / 100 : 0;
+    return {{
+      totalEvents: total,
+      avgScorePct: avgScorePct,
+      perseusAccuracyPct: perseusAccuracyPct,
+      activeChaptersCount: Object.keys(chaptersSeen).length,
+      gradeBands: bands,
+      gradeBandStats: bandStats
+    }};
+  }},
+  refreshFromLocalStorage: function() {{
+    this.events = loadTeasTelemetryEvents();
+    this.render();
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (statusEl) {{
+      statusEl.textContent = 'Inspected offline localStorage (AASHA_K12_TEAS_TELEMETRY): ' + this.events.length + ' event(s).';
+    }}
+  }},
+  buildTeasPackPayload: function() {{
+    var filtered = this.getFilteredEvents();
+    var m = this.computeMetrics(filtered);
+    return {{
+      schema_version: 'aasha.k12.teas.pack.v1',
+      center_id: this.getCenterId(),
+      total_events: m.totalEvents,
+      avg_score_pct: m.avgScorePct,
+      perseus_accuracy_pct: m.perseusAccuracyPct,
+      grade_band_counts: m.gradeBands,
+      exported_at_utc: new Date().toISOString(),
+      events: filtered
+    }};
+  }},
+  exportTeasPackJson: function() {{
+    var payload = this.buildTeasPackPayload();
+    var jsonText = JSON.stringify(payload, null, 2);
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {{
+      var blob = new Blob([jsonText], {{ type: 'application/json' }});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_k12_teas_pack_v1.json';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }}
+    if (statusEl) {{
+      statusEl.textContent = 'Exported aasha.k12.teas.pack.v1 (' + payload.total_events + ' events, Avg ' + payload.avg_score_pct + '%).';
+    }}
+    return payload;
+  }},
+  syncFromCentreServer: function() {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Centre Server sync skipped offline).';
+      return;
+    }}
+    var centerId = this.getCenterId();
+    var chapterFilter = this.getChapterFilter();
+    var endpoint = '/api/k12-curriculum/teas-telemetry/export-pack?centerId=' + encodeURIComponent(centerId);
+    if (chapterFilter !== 'ALL') {{
+      endpoint += '&chapterId=' + encodeURIComponent(chapterFilter);
+    }}
+    var self = this;
+    fetch(endpoint, {{ method: 'GET' }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }}).then(function(pack) {{
+      if (!pack || pack.schema_version !== 'aasha.k12.teas.pack.v1' || !Array.isArray(pack.events)) {{
+        throw new Error('INVALID_TEAS_PACK');
+      }}
+      self.events = pack.events;
+      saveTeasTelemetryEvents(self.events);
+      self.render();
+      if (statusEl) {{
+        statusEl.textContent = 'Synced ' + pack.events.length + ' TEAS event(s) from local Centre Server (' + centerId + ').';
+      }}
+    }}).catch(function() {{
+      if (statusEl) {{
+        statusEl.textContent = 'Centre Server unreachable; showing offline localStorage (AASHA_K12_TEAS_TELEMETRY) snapshot.';
+      }}
+    }});
+  }},
+  render: function() {{
+    var filtered = this.getFilteredEvents();
+    var m = this.computeMetrics(filtered);
+    if (typeof document === 'undefined') return;
+    var setTxt = function(id, val) {{
+      var el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    }};
+    setTxt('teasTotalEvents', m.totalEvents);
+    setTxt('teasAvgScorePct', m.avgScorePct + '%');
+    setTxt('teasPerseusAccuracyPct', m.perseusAccuracyPct + '%');
+    setTxt('teasActiveChaptersCount', m.activeChaptersCount + '/' + K12_HITL_CHAPTERS.length);
+    setTxt('teasBandG1G5', m.gradeBands['G1-G5']);
+    setTxt('teasBandG6G8', m.gradeBands['G6-G8']);
+    setTxt('teasBandG9G10', m.gradeBands['G9-G10']);
+    setTxt('teasBandG11G12', m.gradeBands['G11-G12']);
+    this.renderGradeBandChart(m);
+    this.renderCenterComparison(filtered);
+    this.renderRemediationDrilldown(filtered);
+    var previewEl = document.getElementById('teasSnapshotPreview');
+    if (previewEl) {{
+      if (filtered.length === 0) {{
+        previewEl.textContent = 'Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).';
+      }} else {{
+        previewEl.textContent = JSON.stringify({{
+          schema_version: 'aasha.k12.teas.pack.v1',
+          storage_key: TEAS_STORAGE_KEY,
+          total_events: m.totalEvents,
+          avg_score_pct: m.avgScorePct,
+          perseus_accuracy_pct: m.perseusAccuracyPct,
+          grade_band_counts: m.gradeBands,
+          sample_events: filtered.slice(0, 5)
+        }}, null, 2);
+      }}
+    }}
+  }},
+  getEventDedupKey: function(ev) {{
+    var e = ev || {{}};
+    var eid = e.eventId !== undefined ? e.eventId : e.event_id;
+    if (eid !== undefined && eid !== null && String(eid).trim() !== '') {{
+      return 'id:' + String(eid).trim();
+    }}
+    var cid = String(e.chapterId || e.chapter_id || '');
+    var sid = String(e.studentId || e.student_id || e.anonLearnerHash || e.anon_learner_hash || '');
+    var rec = String(e.recordedAt || e.recorded_at || e.timestamp || '');
+    if (cid || sid || rec) {{
+      return 'cmp:' + cid + '|' + sid + '|' + rec;
+    }}
+    return 'json:' + JSON.stringify(e);
+  }},
+  importTeasPackPayload: function(packObj) {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (!packObj || typeof packObj !== 'object' || packObj.schema_version !== 'aasha.k12.teas.pack.v1' || !Array.isArray(packObj.events)) {{
+      if (statusEl) statusEl.textContent = 'Invalid TEAS pack: expected schema_version aasha.k12.teas.pack.v1 and events array.';
+      return {{ ok: false, error: 'INVALID_TEAS_PACK' }};
+    }}
+    var existing = loadTeasTelemetryEvents();
+    if (existing.length === 0 && Array.isArray(this.events) && this.events.length > 0) {{
+      existing = this.events.slice();
+    }}
+    var seen = {{}};
+    var merged = [];
+    for (var i = 0; i < existing.length; i++) {{
+      var ex = existing[i];
+      var exKey = this.getEventDedupKey(ex);
+      if (!seen[exKey]) {{
+        seen[exKey] = true;
+        merged.push(ex);
+      }}
+    }}
+    var importedCount = 0;
+    for (var j = 0; j < packObj.events.length; j++) {{
+      var ev = packObj.events[j];
+      if (!ev || typeof ev !== 'object') continue;
+      var evKey = this.getEventDedupKey(ev);
+      if (!seen[evKey]) {{
+        seen[evKey] = true;
+        merged.push(ev);
+        importedCount++;
+      }}
+    }}
+    this.events = merged;
+    this.lastImportedPack = packObj;
+    saveTeasTelemetryEvents(this.events);
+    this.render();
+    if (statusEl) {{
+      statusEl.textContent = 'Imported ' + importedCount + ' new TEAS event(s) into offline localStorage (total: ' + merged.length + ').';
+    }}
+    return {{ ok: true, importedCount: importedCount, totalCount: merged.length }};
+  }},
+  handleImportFile: function(file) {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (!file) return Promise.resolve({{ ok: false, error: 'NO_FILE' }});
+    var self = this;
+    var processText = function(txt) {{
+      try {{
+        var parsed = JSON.parse(String(txt || ''));
+        return self.importTeasPackPayload(parsed);
+      }} catch (err) {{
+        if (statusEl) statusEl.textContent = 'Failed to parse TEAS pack JSON: ' + (err && err.message ? err.message : 'invalid JSON');
+        return {{ ok: false, error: 'INVALID_JSON' }};
+      }}
+    }};
+    if (typeof file.text === 'function') {{
+      return file.text().then(processText).catch(function() {{
+        if (statusEl) statusEl.textContent = 'Failed to read selected TEAS pack file.';
+        return {{ ok: false, error: 'READ_FAILED' }};
+      }});
+    }}
+    if (typeof FileReader !== 'undefined') {{
+      return new Promise(function(resolve) {{
+        var reader = new FileReader();
+        reader.onload = function(ev) {{
+          resolve(processText(ev && ev.target ? ev.target.result : ''));
+        }};
+        reader.onerror = function() {{
+          if (statusEl) statusEl.textContent = 'Failed to read selected TEAS pack file.';
+          resolve({{ ok: false, error: 'READ_FAILED' }});
+        }};
+        reader.readAsText(file);
+      }});
+    }}
+    return Promise.resolve({{ ok: false, error: 'FILE_READER_UNAVAILABLE' }});
+  }},
+  pushImportedPackToServer: function() {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    var payload = this.lastImportedPack || this.buildTeasPackPayload();
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Centre Server import push skipped offline).';
+      return Promise.resolve({{ ok: false, offline: true }});
+    }}
+    return fetch('/api/k12-curriculum/teas-telemetry/import-pack', {{
+      method: 'POST',
+      headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify(payload)
+    }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      if (statusEl) statusEl.textContent = 'Pushed TEAS pack (' + (payload.events ? payload.events.length : 0) + ' event(s)) to local Centre Server.';
+      return {{ ok: true }};
+    }}).catch(function() {{
+      if (statusEl) statusEl.textContent = 'Centre Server unreachable; TEAS pack remains safely stored in offline localStorage (AASHA_K12_TEAS_TELEMETRY).';
+      return {{ ok: false, offline: true }};
+    }});
+  }},
+  renderGradeBandChart: function(m) {{
+    if (typeof document === 'undefined') return;
+    var chartEl = document.getElementById('teasGradeBandChart');
+    if (!chartEl) return;
+    var bandOrder = ['G1-G5', 'G6-G8', 'G9-G10', 'G11-G12'];
+    var colors = {{ 'G1-G5': '#38bdf8', 'G6-G8': '#2dd4bf', 'G9-G10': '#a78bfa', 'G11-G12': '#f59e0b' }};
+    var stats = (m && m.gradeBandStats) ? m.gradeBandStats : {{}};
+    var rows = [];
+    for (var i = 0; i < bandOrder.length; i++) {{
+      var band = bandOrder[i];
+      var st = stats[band] || {{ count: (m && m.gradeBands ? (m.gradeBands[band] || 0) : 0), avgScorePct: 0 }};
+      var pct = Math.max(0, Math.min(100, Number(st.avgScorePct || 0)));
+      var cnt = Number(st.count || 0);
+      var yBase = 20 + i * 36;
+      var barW = Math.round((pct / 100) * 400);
+      rows.push(
+        '<text x="16" y="' + (yBase + 13) + '" fill="#cbd5e1" font-size="12">' + band + '</text>' +
+        '<rect x="90" y="' + yBase + '" width="400" height="16" fill="#1e293b" rx="4"></rect>' +
+        '<rect x="90" y="' + yBase + '" width="' + barW + '" height="16" fill="' + colors[band] + '" rx="4" data-band="' + band + '" data-avg="' + pct + '" data-count="' + cnt + '"></rect>' +
+        '<text x="502" y="' + (yBase + 13) + '" fill="#e2e8f0" font-size="12">' + pct + '% (' + cnt + ' events)</text>'
+      );
+    }}
+    chartEl.innerHTML = '<svg viewBox="0 0 640 165" role="img" aria-label="Grade-Band Mastery Bar Chart"><rect x="0" y="0" width="640" height="165" fill="#0f172a" rx="6"></rect>' + rows.join('') + '</svg>';
+  }},
+  computeCenterComparison: function(events) {{
+    var list = Array.isArray(events) ? events : [];
+    var byCenter = {{}};
+    var defaultCenter = this.getCenterId();
+    for (var i = 0; i < list.length; i++) {{
+      var ev = list[i] || {{}};
+      var cid = String(ev.center_id || ev.centerId || defaultCenter || 'UNASSIGNED').trim() || 'UNASSIGNED';
+      if (!byCenter[cid]) {{
+        byCenter[cid] = {{
+          center_id: cid,
+          totalEvents: 0,
+          scoreSum: 0,
+          pCorrect: 0,
+          pTotal: 0,
+          chapterScores: {{}}
+        }};
+      }}
+      var bucket = byCenter[cid];
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      bucket.totalEvents++;
+      bucket.scoreSum += evScore;
+      bucket.pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      bucket.pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var chId = String(ev.chapterId || ev.chapter_id || '').trim();
+      if (chId) {{
+        if (!bucket.chapterScores[chId]) bucket.chapterScores[chId] = {{ sum: 0, count: 0 }};
+        bucket.chapterScores[chId].sum += evScore;
+        bucket.chapterScores[chId].count++;
+      }}
+    }}
+    var centerIds = Object.keys(byCenter).sort();
+    var out = [];
+    for (var j = 0; j < centerIds.length; j++) {{
+      var b = byCenter[centerIds[j]];
+      var lowChapters = [];
+      var chKeys = Object.keys(b.chapterScores).sort();
+      for (var k = 0; k < chKeys.length; k++) {{
+        var chStat = b.chapterScores[chKeys[k]];
+        var chAvg = chStat.count > 0 ? (chStat.sum / chStat.count) : 0;
+        if (chAvg < 70) lowChapters.push(chKeys[k]);
+      }}
+      out.push({{
+        center_id: b.center_id,
+        totalEvents: b.totalEvents,
+        avgScorePct: b.totalEvents > 0 ? Math.round((b.scoreSum / b.totalEvents) * 100) / 100 : 0,
+        perseusAccuracyPct: b.pTotal > 0 ? Math.round((b.pCorrect / b.pTotal) * 10000) / 100 : 0,
+        lowMasteryChapters: lowChapters,
+        lowMasteryCount: lowChapters.length
+      }});
+    }}
+    return out;
+  }},
+  renderCenterComparison: function(events) {{
+    if (typeof document === 'undefined') return;
+    var gridEl = document.getElementById('teasCenterComparisonGrid');
+    if (!gridEl) return;
+    var centers = this.computeCenterComparison(events);
+    if (centers.length === 0) {{
+      gridEl.innerHTML = '<div class="teas-empty-state">No center cohort events yet.</div>';
+      return;
+    }}
+    var html = [];
+    for (var i = 0; i < centers.length; i++) {{
+      var c = centers[i];
+      var safeId = this.escapeHtml(c.center_id);
+      var lowText = c.lowMasteryChapters.length > 0 ? this.escapeHtml(c.lowMasteryChapters.join(', ')) : 'None';
+      html.push(
+        '<div class="teas-center-card" data-center-id="' + safeId + '">' +
+        '<div class="teas-center-card-title">' + safeId + '</div>' +
+        '<div class="teas-center-card-meta">' +
+        '<div>Events: <strong>' + c.totalEvents + '</strong></div>' +
+        '<div>Avg Score: <strong>' + c.avgScorePct + '%</strong></div>' +
+        '<div>Perseus Accuracy: <strong>' + c.perseusAccuracyPct + '%</strong></div>' +
+        '<div>Low-Mastery (&lt;70%): <strong>' + c.lowMasteryCount + '</strong> (' + lowText + ')</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }}
+    gridEl.innerHTML = html.join('');
+  }},
+  findRemediationWorksheet: function(chapterId) {{
+    var cid = String(chapterId || '').trim().toUpperCase();
+    var list = Array.isArray(REMEDIATION_WORKSHEETS) ? REMEDIATION_WORKSHEETS : [];
+    for (var i = 0; i < list.length; i++) {{
+      var ws = list[i];
+      if (ws && String(ws.chapter_id || '').trim().toUpperCase() === cid) {{
+        return ws;
+      }}
+    }}
+    return null;
+  }},
+  computeLowMasteryChapters: function(events, threshold) {{
+    var limit = (threshold !== undefined && threshold !== null) ? Number(threshold) : 70;
+    var list = Array.isArray(events) ? events : [];
+    var byChapter = {{}};
+    var defaultCenter = this.getCenterId();
+    for (var i = 0; i < list.length; i++) {{
+      var ev = list[i] || {{}};
+      var cid = String(ev.chapterId || ev.chapter_id || '').trim();
+      if (!cid) continue;
+      if (!byChapter[cid]) {{
+        byChapter[cid] = {{
+          chapter_id: cid,
+          grade: Number(ev.grade || this.resolveChapterGrade(cid) || 0),
+          count: 0,
+          scoreSum: 0,
+          pCorrect: 0,
+          pTotal: 0,
+          centers: {{}}
+        }};
+      }}
+      var b = byChapter[cid];
+      var evScore = Number(ev.scorePct !== undefined ? ev.scorePct : (ev.score_pct || 0));
+      b.count++;
+      b.scoreSum += evScore;
+      b.pCorrect += Number(ev.perseusCorrect !== undefined ? ev.perseusCorrect : (ev.perseus_correct || 0));
+      b.pTotal += Number(ev.perseusTotal !== undefined ? ev.perseusTotal : (ev.perseus_total || 0));
+      var centerId = String(ev.center_id || ev.centerId || defaultCenter || 'UNASSIGNED').trim() || 'UNASSIGNED';
+      b.centers[centerId] = true;
+    }}
+    var keys = Object.keys(byChapter);
+    var out = [];
+    for (var j = 0; j < keys.length; j++) {{
+      var st = byChapter[keys[j]];
+      var avgScore = st.count > 0 ? Math.round((st.scoreSum / st.count) * 100) / 100 : 0;
+      if (avgScore < limit) {{
+        var ws = this.findRemediationWorksheet(st.chapter_id);
+        var fallbackEn = 'Review foundational prerequisite concepts and conduct a 5-minute guided practice session for ' + st.chapter_id + '.';
+        var fallbackHi = st.chapter_id + ' के लिए मूलभूत अवधारणाओं की समीक्षा करें और 5-मिनट का मार्गदर्शित अभ्यास सत्र कराएं।';
+        out.push({{
+          chapter_id: st.chapter_id,
+          grade: st.grade,
+          event_count: st.count,
+          avg_score_pct: avgScore,
+          perseus_accuracy_pct: st.pTotal > 0 ? Math.round((st.pCorrect / st.pTotal) * 10000) / 100 : 0,
+          centers: Object.keys(st.centers).sort(),
+          threshold_pct: limit,
+          worksheet: ws,
+          has_worksheet: Boolean(ws),
+          guidance_en: ws && ws.bilingual_explanation_en ? ws.bilingual_explanation_en : fallbackEn,
+          guidance_hi: ws && ws.bilingual_explanation_hi ? ws.bilingual_explanation_hi : fallbackHi
+        }});
+      }}
+    }}
+    out.sort(function(a, b) {{
+      if (a.avg_score_pct !== b.avg_score_pct) return a.avg_score_pct - b.avg_score_pct;
+      return a.chapter_id < b.chapter_id ? -1 : (a.chapter_id > b.chapter_id ? 1 : 0);
+    }});
+    return out;
+  }},
+  renderRemediationDrilldown: function(events) {{
+    if (typeof document === 'undefined') return;
+    var listEl = document.getElementById('teasRemediationDrilldownList');
+    if (!listEl) return;
+    var chapters = this.computeLowMasteryChapters(events, 70);
+    if (chapters.length === 0) {{
+      listEl.innerHTML = '<div class="teas-empty-state">No low-mastery chapters (&lt; 70%) in current filter.</div>';
+      return;
+    }}
+    var html = [];
+    for (var i = 0; i < chapters.length; i++) {{
+      var ch = chapters[i];
+      var safeCid = this.escapeHtml(ch.chapter_id);
+      var badge = ch.worksheet && ch.worksheet.worksheet_id
+        ? this.escapeHtml(ch.worksheet.worksheet_id)
+        : 'Fallback Guidance';
+      var misconception = ch.worksheet && ch.worksheet.misconception_addressed
+        ? '<div><strong>Misconception:</strong> ' + this.escapeHtml(ch.worksheet.misconception_addressed) + '</div>'
+        : '';
+      html.push(
+        '<div class="teas-remediation-card" data-chapter-id="' + safeCid + '">' +
+        '<div class="teas-remediation-top">' +
+        '<div><strong>' + safeCid + '</strong> (G' + ch.grade + ') &middot; Avg: <strong>' + ch.avg_score_pct + '%</strong> (' + ch.event_count + ' events)</div>' +
+        '<span class="teas-remediation-badge">' + badge + '</span>' +
+        '</div>' +
+        '<div class="teas-remediation-guidance">' +
+        misconception +
+        '<div><strong>EN:</strong> ' + this.escapeHtml(ch.guidance_en) + '</div>' +
+        '<div><strong>HI:</strong> ' + this.escapeHtml(ch.guidance_hi) + '</div>' +
+        '</div>' +
+        '<button type="button" class="teas-remediation-export-btn" onclick="TeasTelemetryPanel.exportRemediationForChapter(\\'' + safeCid + '\\')">Export Remediation JSON</button>' +
+        '</div>'
+      );
+    }}
+    listEl.innerHTML = html.join('');
+  }},
+  exportRemediationForChapter: function(chapterId) {{
+    var cid = String(chapterId || '').trim();
+    var filtered = this.getFilteredEvents();
+    var lowList = this.computeLowMasteryChapters(filtered, 70);
+    var matched = null;
+    for (var i = 0; i < lowList.length; i++) {{
+      if (lowList[i].chapter_id === cid) {{
+        matched = lowList[i];
+        break;
+      }}
+    }}
+    if (!matched) {{
+      var allLow = this.computeLowMasteryChapters(this.events, 101);
+      for (var j = 0; j < allLow.length; j++) {{
+        if (allLow[j].chapter_id === cid) {{
+          matched = allLow[j];
+          break;
+        }}
+      }}
+    }}
+    var ws = matched ? matched.worksheet : this.findRemediationWorksheet(cid);
+    var fallbackEn = 'Review foundational prerequisite concepts and conduct a 5-minute guided practice session for ' + cid + '.';
+    var fallbackHi = cid + ' के लिए मूलभूत अवधारणाओं की समीक्षा करें और 5-मिनट का मार्गदर्शित अभ्यास सत्र कराएं।';
+    var payload = {{
+      schema_version: 'aasha.k12.remediation.pack.v1',
+      center_id: this.getCenterId(),
+      chapter_id: cid,
+      exported_at_utc: new Date().toISOString(),
+      avg_score_pct: matched ? matched.avg_score_pct : 0,
+      event_count: matched ? matched.event_count : 0,
+      threshold_pct: 70,
+      matched_worksheet: ws || null,
+      guidance_en: ws && ws.bilingual_explanation_en ? ws.bilingual_explanation_en : fallbackEn,
+      guidance_hi: ws && ws.bilingual_explanation_hi ? ws.bilingual_explanation_hi : fallbackHi
+    }};
+    var safeFileId = cid.replace(/[^a-zA-Z0-9._-]/g, '_') || 'chapter';
+    var filename = 'aasha_remediation_' + safeFileId + '.json';
+    var jsonText = JSON.stringify(payload, null, 2);
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {{
+      var blob = new Blob([jsonText], {{ type: 'application/json' }});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }}
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
+    if (statusEl) {{
+      statusEl.textContent = 'Exported remediation pack ' + filename + '.';
+    }}
+    return payload;
+  }}
+}};
+
 var App = {{
   idx: 0,
   init: function() {{
@@ -684,6 +1487,7 @@ var App = {{
     this.idx = Number(st.idx || 0);
     _weCheckRendered = true;
     HitlQueue.init();
+    TeasTelemetryPanel.init();
     return selectCohortBridge(this.idx);
   }},
   next: function() {{
@@ -789,3 +1593,8 @@ def execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(
 ) -> Dict[str, Any]:
     synth = OfflineTeacherCoPilotPackSynthesizer(repo_root)
     return synth.build_teacher_copilot_html_and_manifest()
+
+if __name__ == "__main__":
+    _repo_root = pathlib.Path(__file__).resolve().parents[3]
+    _summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(_repo_root)
+    print(json.dumps({"status": _summary["status"], "html_rel_path": _summary["teacher_copilot_bundle"]["html_rel_path"]}, indent=2))

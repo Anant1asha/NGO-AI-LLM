@@ -564,16 +564,36 @@ export function buildServer() {
       GROUP BY COALESCE(node_id, 'general')
       ORDER BY strugglingCount DESC
     `).all(chapterId);
+    const wsPath = path.resolve(__dirname, '..', 'experience_registry', 'remediation_worksheets_v1.json');
+    let worksheet = null;
+    try {
+      if (fs.existsSync(wsPath)) {
+        const wsData = JSON.parse(fs.readFileSync(wsPath, 'utf-8'));
+        const worksheets = Array.isArray(wsData.worksheets) ? wsData.worksheets : [];
+        const targetCid = String(chapterId || '').trim().toLowerCase();
+        worksheet = worksheets.find((w) => String(w?.chapter_id || '').trim().toLowerCase() === targetCid) || null;
+      }
+    } catch (_) {}
+    const defaultSteps = [
+      {
+        lang_en: 'Identify common partitions before combining terms.',
+        lang_hi: 'पदों को जोड़ने से पहले समान भागों (हर) की पहचान करें।'
+      }
+    ];
+    const bilingualRemediationSteps = worksheet
+      ? [
+          {
+            lang_en: worksheet.bilingual_explanation_en || defaultSteps[0].lang_en,
+            lang_hi: worksheet.bilingual_explanation_hi || defaultSteps[0].lang_hi,
+          }
+        ]
+      : defaultSteps;
     return {
       status: 'ok',
       chapterId,
       strugglingNodes,
-      bilingualRemediationSteps: [
-        {
-          lang_en: 'Identify common partitions before combining terms.',
-          lang_hi: 'पदों को जोड़ने से पहले समान भागों (हर) की पहचान करें।'
-        }
-      ],
+      worksheet,
+      bilingualRemediationSteps,
       under_20mib: true,
       zero_external_urls: true
     };
@@ -8364,6 +8384,102 @@ export function buildServer() {
     };
   });
 
+  app.get('/api/k12-curriculum/teas-telemetry/low-mastery', async (request, reply) => {
+    const query = request.query || {};
+    const rawThreshold = query.threshold;
+    const parsedThreshold = (rawThreshold === undefined || rawThreshold === null || rawThreshold === '')
+      ? 70
+      : Number(rawThreshold);
+    const threshold = Number.isFinite(parsedThreshold) ? parsedThreshold : 70;
+    const centerId = String(query.centerId || query.center_id || '').trim();
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const idxPath = path.join(repoRoot, 'HITL_REVIEW_QUEUE', 'K12_CURRICULUM_INDEX.json');
+    if (!fs.existsSync(idxPath)) {
+      return reply.code(404).send({ error: 'K12_CURRICULUM_INDEX_NOT_FOUND' });
+    }
+    const idxData = JSON.parse(fs.readFileSync(idxPath, 'utf-8'));
+    const indexChapters = Array.isArray(idxData.chapters) ? idxData.chapters : [];
+    const chapterMetaMap = new Map(
+      indexChapters.map((ch) => [String(ch.chapter_id || '').trim().toUpperCase(), ch])
+    );
+
+    const wsPath = path.join(repoRoot, 'Aasha-AI', 'experience_registry', 'remediation_worksheets_v1.json');
+    let worksheets = [];
+    if (fs.existsSync(wsPath)) {
+      const wsData = JSON.parse(fs.readFileSync(wsPath, 'utf-8'));
+      worksheets = Array.isArray(wsData.worksheets) ? wsData.worksheets : [];
+    }
+    const wsExactMap = new Map();
+    const wsNormalizedMap = new Map();
+    for (const ws of worksheets) {
+      const wsCid = String(ws.chapter_id || '').trim().toUpperCase();
+      if (!wsCid) continue;
+      if (!wsExactMap.has(wsCid)) wsExactMap.set(wsCid, ws.worksheet_id);
+      const normCid = wsCid.replace(/-CH\d+-/g, '-');
+      if (!wsNormalizedMap.has(normCid)) wsNormalizedMap.set(normCid, ws.worksheet_id);
+    }
+
+    const rows = db.prepare(`
+      SELECT
+        chapter_id,
+        COUNT(*) AS total_events,
+        COUNT(DISTINCT student_id) AS unique_students,
+        AVG(score_pct) AS avg_score_pct,
+        SUM(perseus_correct) AS sum_perseus_correct,
+        SUM(perseus_total) AS sum_perseus_total
+      FROM k12_teas_telemetry
+      GROUP BY chapter_id
+    `).all();
+
+    const flaggedChapters = [];
+    for (const row of rows) {
+      const cid = String(row.chapter_id || '').trim().toUpperCase();
+      const total_events = Number(row.total_events || 0);
+      const unique_students = Number(row.unique_students || 0);
+      const avg_score_pct = total_events > 0
+        ? Math.round(Number(row.avg_score_pct || 0) * 100) / 100
+        : 0;
+      const sumPerseusTotal = Number(row.sum_perseus_total || 0);
+      const sumPerseusCorrect = Number(row.sum_perseus_correct || 0);
+      const perseus_accuracy_pct = sumPerseusTotal > 0
+        ? Math.round((sumPerseusCorrect / sumPerseusTotal) * 10000) / 100
+        : 0;
+
+      if (avg_score_pct < threshold || perseus_accuracy_pct < threshold) {
+        const meta = chapterMetaMap.get(cid) || {};
+        const normCid = cid.replace(/-CH\d+-/g, '-');
+        const worksheet_id = wsExactMap.get(cid) || wsNormalizedMap.get(normCid) || null;
+        flaggedChapters.push({
+          chapter_id: cid,
+          subject: meta.subject || null,
+          grade: meta.grade ?? null,
+          topic: meta.topic || null,
+          tier: meta.tier || null,
+          engine: meta.engine || null,
+          total_events,
+          unique_students,
+          avg_score_pct,
+          perseus_accuracy_pct,
+          needs_remediation: true,
+          worksheet_id,
+        });
+      }
+    }
+
+    flaggedChapters.sort((a, b) => (
+      a.avg_score_pct - b.avg_score_pct || a.perseus_accuracy_pct - b.perseus_accuracy_pct
+    ));
+
+    return {
+      schema_version: 'aasha.k12.teas_low_mastery.v1',
+      threshold,
+      ...(centerId ? { center_id: centerId } : {}),
+      total_flagged: flaggedChapters.length,
+      chapters: flaggedChapters,
+    };
+  });
+
   app.get('/api/k12-curriculum/teas-telemetry/export-pack', async (request) => {
     const query = request.query || {};
     const centerId = String(query.centerId || query.center_id || 'CENTER-UP-GN-01').trim() || 'CENTER-UP-GN-01';
@@ -8625,6 +8741,16 @@ export function buildServer() {
       eventSha256,
       recordedAt,
     };
+  });
+
+  app.get('/api/k12-curriculum/remediation-worksheets', async (_request, _reply) => {
+    const wsPath = path.resolve(__dirname, '..', 'experience_registry', 'remediation_worksheets_v1.json');
+    try {
+      if (fs.existsSync(wsPath)) {
+        return JSON.parse(fs.readFileSync(wsPath, 'utf-8'));
+      }
+    } catch (_) {}
+    return { schema_version: '1.0.0', total_worksheets: 0, worksheets: [] };
   });
 
   app.get('/api/k12-curriculum', async (_request, reply) => {
