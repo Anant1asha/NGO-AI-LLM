@@ -2058,13 +2058,18 @@ export function buildServer() {
       exec_sha256 TEXT
     )
   `);
-  for (const colDef of [
-    'input_path TEXT',
-    'html_path TEXT',
-    'modules_json TEXT',
-    'exec_sha256 TEXT'
+  const existingStudioPdfCols = new Set(
+    db.prepare('PRAGMA table_info(studio_pdf_jobs)').all().map((c) => c.name)
+  );
+  for (const [colName, colDef] of [
+    ['input_path', 'input_path TEXT'],
+    ['html_path', 'html_path TEXT'],
+    ['modules_json', 'modules_json TEXT'],
+    ['exec_sha256', 'exec_sha256 TEXT']
   ]) {
-    try { db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`); } catch {}
+    if (!existingStudioPdfCols.has(colName)) {
+      db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`);
+    }
   }
 
   app.post('/api/studio/pdf-compile-job', async (request, reply) => {
@@ -2162,6 +2167,12 @@ export function buildServer() {
     const compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
     const htmlPath = compiled.html_path || compiled.arena_html || null;
     const modules = Array.isArray(compiled.modules) ? compiled.modules : [];
+    const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+    const chaptersCompiled = Number.isFinite(Number(compiled.chapters_compiled))
+      ? Number(compiled.chapters_compiled)
+      : (Array.isArray(compiled.chapters)
+          ? compiled.chapters.length
+          : (arenaModules.length > 0 ? arenaModules.length : (htmlPath ? 1 : 0)));
     const under20MiB = Boolean(compiled.under_20mib);
     const zeroExternalUrls = Boolean(compiled.zero_external_urls);
     const qaPassed = Boolean(compiled.qa_passed);
@@ -2179,6 +2190,7 @@ export function buildServer() {
       status: 'ok',
       jobId,
       executionStatus: 'COMPILED_READY',
+      chaptersCompiled,
       modules,
       htmlPath,
       under20MiB,
@@ -2190,11 +2202,58 @@ export function buildServer() {
 
   app.get('/api/studio/pdf-compile-job/:jobId/html', async (request, reply) => {
     const jobId = String(request.params.jobId || '').trim();
-    const row = db.prepare(`SELECT html_path FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
-    if (!row || !row.html_path || !fs.existsSync(row.html_path)) {
+    const row = db.prepare(`SELECT html_path, modules_json FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
+    if (!row) {
       return reply.code(404).send({ error: 'Compiled HTML not found' });
     }
-    const htmlBody = fs.readFileSync(row.html_path, 'utf-8');
+
+    let targetPath = row.html_path || null;
+    const rawChapter = request.query?.chapter;
+    if (rawChapter !== undefined && String(rawChapter).trim() !== '') {
+      const chapterIdx = Number.parseInt(String(rawChapter), 10);
+      if (!Number.isFinite(chapterIdx) || chapterIdx < 1) {
+        return reply.code(400).send({ error: 'Invalid chapter index' });
+      }
+      let modules = [];
+      if (row.modules_json) {
+        try {
+          const parsed = JSON.parse(row.modules_json);
+          if (Array.isArray(parsed)) modules = parsed;
+        } catch {
+          modules = [];
+        }
+      }
+      const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+      if (arenaModules.length > 0) {
+        const explicitMatch = arenaModules.find(
+          (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
+        );
+        const selected = explicitMatch || arenaModules[chapterIdx - 1] || null;
+        if (!selected) {
+          return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+        }
+        targetPath = selected.path || selected.arena || selected.arena_html || selected.html_path || null;
+      } else if (chapterIdx !== 1) {
+        return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+      }
+    }
+
+    if (!targetPath) {
+      return reply.code(404).send({ error: 'Compiled HTML not found' });
+    }
+
+    const jobDir = resolveSafeJobDir(jobId);
+    const resolvedTarget = path.resolve(String(targetPath));
+    const allowedJobPrefix = path.resolve(jobDir) + path.sep;
+    const allowedRepoPrefix = path.resolve(repoRootDir) + path.sep;
+    if (!resolvedTarget.startsWith(allowedJobPrefix) && !resolvedTarget.startsWith(allowedRepoPrefix)) {
+      return reply.code(403).send({ error: 'Unsafe compiled HTML path' });
+    }
+    if (!fs.existsSync(resolvedTarget)) {
+      return reply.code(404).send({ error: 'Compiled HTML not found' });
+    }
+
+    const htmlBody = fs.readFileSync(resolvedTarget, 'utf-8');
     if (typeof reply.header === 'function') {
       reply.header('content-type', 'text/html; charset=utf-8');
     }

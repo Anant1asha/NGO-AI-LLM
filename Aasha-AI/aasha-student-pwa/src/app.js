@@ -11172,3 +11172,333 @@ export function wireK12ReadinessRemediationHandlers(rootEl = globalThis.document
 
   return true;
 }
+
+
+function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
+  const base = String(apiBase || "").trim();
+  const list = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
+  if (list.length === 0) {
+    return `<p class="studio-book-empty" style="color:#64748b;font-size:0.85rem;margin:0;">No compiled book modules yet.</p>`;
+  }
+
+  return list.map((job) => {
+    const jobId = String(job?.jobId || job?.job_id || "").trim();
+    const title = String(job?.pdfName || job?.pdf_name || job?.title || jobId || "Compiled Book").trim();
+    const subject = String(job?.subject || "science").trim();
+    const grade = job?.grade !== undefined && job?.grade !== null && String(job.grade).trim() !== ""
+      ? String(job.grade).trim()
+      : "";
+    const board = String(job?.board || "NCERT").trim();
+    const executionStatus = String(job?.executionStatus || job?.status || "COMPILED_READY").trim();
+    const under20MiB = job?.under20MiB !== undefined
+      ? Boolean(job.under20MiB)
+      : (job?.under_20mib !== undefined ? Boolean(job.under_20mib) : true);
+    const qaPassed = job?.qaPassed !== undefined
+      ? Boolean(job.qaPassed)
+      : (job?.qa_passed !== undefined ? Boolean(job.qa_passed) : executionStatus.toUpperCase() === "COMPILED_READY");
+    const zeroExternalUrls = job?.zeroExternalUrls !== undefined
+      ? Boolean(job.zeroExternalUrls)
+      : (job?.zero_external_urls !== undefined ? Boolean(job.zero_external_urls) : true);
+
+    const modules = Array.isArray(job?.modules) ? job.modules : [];
+    const launchLinksHtml = modules.length > 0
+      ? modules.map((mod) => {
+          const modObj = typeof mod === "string" ? { type: mod, file: mod } : (mod || {});
+          const chapterParam = String(modObj.chapter || modObj.chapterId || modObj.type || modObj.file || "arena").trim();
+          const href = `${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=${encodeURIComponent(chapterParam)}`;
+          const label = String(modObj.type || chapterParam || "module").trim();
+          const fileSuffix = modObj.file ? ` (${modObj.file})` : "";
+          return `<a class="studio-book-launch-link" href="${escapeHitlHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch ${escapeHitlHtml(label)}${escapeHitlHtml(fileSuffix)}</a>`;
+        }).join("")
+      : (jobId
+          ? `<a class="studio-book-launch-link" href="${escapeHitlHtml(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=arena`)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch Offline HTML5</a>`
+          : "");
+
+    return `
+      <div class="studio-book-job-card" data-job-id="${escapeHitlHtml(jobId)}" style="padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="color:#0f172a;font-size:0.95rem;">${escapeHitlHtml(title)}</strong>
+          <span style="font-size:0.78rem;color:#475569;">${escapeHitlHtml(board)}${grade ? ` Class ${escapeHitlHtml(grade)}` : ""} • ${escapeHitlHtml(subject)} • ${escapeHitlHtml(executionStatus)}</span>
+        </div>
+        <div class="studio-book-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="studio-badge studio-badge-size" style="padding:2px 8px;border-radius:999px;background:${under20MiB ? "#dcfce7" : "#fee2e2"};color:${under20MiB ? "#166534" : "#991b1b"};font-size:0.75rem;font-weight:700;">${under20MiB ? "<= 20 MiB" : "> 20 MiB"}</span>
+          <span class="studio-badge studio-badge-qa" style="padding:2px 8px;border-radius:999px;background:${qaPassed ? "#dbeafe" : "#fef3c7"};color:${qaPassed ? "#1e40af" : "#92400e"};font-size:0.75rem;font-weight:700;">${qaPassed ? "QA Passed" : "QA Pending"}</span>
+          <span class="studio-badge studio-badge-zero-urls" style="padding:2px 8px;border-radius:999px;background:${zeroExternalUrls ? "#dcfce7" : "#fee2e2"};color:${zeroExternalUrls ? "#166534" : "#991b1b"};font-size:0.75rem;font-weight:700;">${zeroExternalUrls ? "0 External URLs" : "External URLs Detected"}</span>
+        </div>
+        <div class="studio-book-launch-links">${launchLinksHtml}</div>
+      </div>
+    `.trim();
+  }).join("");
+}
+
+export function renderBookCompilerStudioPanel(jobs = []) {
+  const modulesHtml = renderStudioBookModulesHtml(jobs, "");
+  return `
+    <section id="studio-book-compiler-panel" style="padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;margin-top:16px;">
+      <h3 style="margin:0 0 6px 0;color:#0f172a;font-size:1.1rem;">Book-to-HTML5 Studio Uploader</h3>
+      <p style="margin:0 0 12px 0;color:#475569;font-size:0.85rem;">Upload a textbook PDF/TXT or paste chapter text to compile bilingual offline HTML5 modules.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
+          Book File (.pdf, .txt)
+          <input type="file" id="studio-book-file-input" accept=".pdf,.txt" style="padding:6px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
+          Title
+          <input type="text" id="studio-book-title" placeholder="Book or Chapter Title" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
+          Subject
+          <input type="text" id="studio-book-subject" value="science" placeholder="science" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
+          Grade
+          <input type="number" id="studio-book-grade" min="1" max="12" value="8" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
+          Board
+          <input type="text" id="studio-book-board" value="NCERT" placeholder="NCERT" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
+        </label>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;margin-bottom:10px;">
+        Book / Chapter Text
+        <textarea id="studio-book-text-input" rows="4" placeholder="Paste textbook or chapter text here..." style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;box-sizing:border-box;"></textarea>
+      </label>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" id="studio-book-compile-btn" style="min-height:44px;padding:10px 16px;border:none;border-radius:8px;background:#2563eb;color:#ffffff;font-weight:700;cursor:pointer;">Compile Book to Offline HTML5</button>
+        <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
+      </div>
+      <div id="studio-book-modules-list">${modulesHtml}</div>
+    </section>
+  `.trim();
+}
+
+export async function submitBookCompileJob(
+  { pdfName, subject, grade, board, bookText, pdfBase64 } = {},
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  const base = String(apiBase || "").trim();
+  const cleanPdfName = String(pdfName || "untitled-book.txt").trim() || "untitled-book.txt";
+  const cleanSubject = String(subject || "science").trim().toLowerCase() || "science";
+  const cleanGrade = Math.max(1, Math.min(12, Number(grade ?? 8) || 8));
+  const cleanBoard = String(board || "NCERT").trim().toUpperCase() || "NCERT";
+  const cleanBookText = typeof bookText === "string" ? bookText : "";
+  const cleanPdfBase64 = typeof pdfBase64 === "string" ? pdfBase64 : "";
+
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      throw new Error("OFFLINE_NAVIGATOR");
+    }
+    if (typeof fetchFn !== "function") {
+      throw new Error("OFFLINE_NO_FETCH");
+    }
+
+    const createPayload = {
+      pdfName: cleanPdfName,
+      subject: cleanSubject,
+      grade: cleanGrade,
+      board: cleanBoard,
+    };
+    if (cleanBookText) createPayload.bookText = cleanBookText;
+    if (cleanPdfBase64) createPayload.pdfBase64 = cleanPdfBase64;
+
+    const createRes = await fetchFn(`${base}/api/studio/pdf-compile-job`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(createPayload),
+    });
+    if (!createRes || !createRes.ok) {
+      throw new Error(`HTTP_${createRes ? createRes.status : "ERROR"}`);
+    }
+    const createData = await createRes.json();
+    const jobId = String(createData?.jobId || createData?.job_id || "").trim();
+    if (!jobId) {
+      throw new Error("MISSING_JOB_ID");
+    }
+
+    const execRes = await fetchFn(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/execute`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    if (!execRes || !execRes.ok) {
+      throw new Error(`HTTP_${execRes ? execRes.status : "ERROR"}`);
+    }
+    const execData = await execRes.json();
+
+    return {
+      ok: Boolean(execData?.status === "ok" || execData?.ok || execData?.executionStatus === "COMPILED_READY"),
+      jobId,
+      pdfName: cleanPdfName,
+      subject: cleanSubject,
+      grade: cleanGrade,
+      board: cleanBoard,
+      executionStatus: String(execData?.executionStatus || "COMPILED_READY"),
+      modules: Array.isArray(execData?.modules) ? execData.modules : [],
+      htmlPath: execData?.htmlPath || execData?.html_path || null,
+      under20MiB: Boolean(execData?.under20MiB ?? execData?.under_20mib),
+      zeroExternalUrls: Boolean(execData?.zeroExternalUrls ?? execData?.zero_external_urls),
+      qaPassed: Boolean(execData?.qaPassed ?? execData?.qa_passed),
+      offline: false,
+    };
+  } catch (err) {
+    const msg = String(err?.message || "Book compilation failed");
+    const isOffline =
+      msg === "OFFLINE_NAVIGATOR" ||
+      msg === "OFFLINE_NO_FETCH" ||
+      /network|fetch|offline/i.test(msg);
+    return {
+      ok: false,
+      offline: isOffline,
+      jobId: null,
+      executionStatus: "ERROR",
+      modules: [],
+      htmlPath: null,
+      under20MiB: false,
+      zeroExternalUrls: false,
+      qaPassed: false,
+      error: msg,
+    };
+  }
+}
+
+async function readStudioInputFile(file) {
+  if (!file) return { bookText: "", pdfBase64: "" };
+  const fileName = String(file.name || "").toLowerCase();
+  const isText = fileName.endsWith(".txt") || file.type === "text/plain";
+
+  if (isText) {
+    if (typeof file.text === "function") {
+      return { bookText: await file.text(), pdfBase64: "" };
+    }
+    if (typeof globalThis.FileReader === "function") {
+      const text = await new Promise((resolve, reject) => {
+        const reader = new globalThis.FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(reader.error || new Error("FILE_READ_ERROR"));
+        reader.readAsText(file);
+      });
+      return { bookText: text, pdfBase64: "" };
+    }
+    return { bookText: "", pdfBase64: "" };
+  }
+
+  if (typeof file.arrayBuffer === "function") {
+    const ab = await file.arrayBuffer();
+    if (typeof Buffer !== "undefined") {
+      return { bookText: "", pdfBase64: Buffer.from(ab).toString("base64") };
+    }
+    const bytes = new Uint8Array(ab);
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    const b64 = typeof globalThis.btoa === "function" ? globalThis.btoa(binary) : "";
+    return { bookText: "", pdfBase64: b64 };
+  }
+
+  if (typeof globalThis.FileReader === "function") {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new globalThis.FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("FILE_READ_ERROR"));
+      reader.readAsDataURL(file);
+    });
+    const idx = dataUrl.indexOf(",");
+    return { bookText: "", pdfBase64: idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl };
+  }
+
+  return { bookText: "", pdfBase64: "" };
+}
+
+export function wireBookCompilerStudioHandlers(
+  rootEl = globalThis.document,
+  apiBase = "",
+  fetchFn = globalThis.fetch,
+  onCompiled = null
+) {
+  if (!rootEl || (typeof rootEl.querySelector !== "function" && typeof rootEl.querySelectorAll !== "function")) {
+    return false;
+  }
+  const base = String(apiBase || "").trim();
+  const findEl = (selector) => (
+    typeof rootEl.querySelector === "function"
+      ? rootEl.querySelector(selector)
+      : (rootEl.querySelectorAll(selector)?.[0] || null)
+  );
+
+  const compileBtn = findEl("#studio-book-compile-btn");
+  if (!compileBtn || typeof compileBtn.addEventListener !== "function") {
+    return false;
+  }
+
+  const setStatus = (msg) => {
+    const statusEl = findEl("#studio-book-status");
+    if (!statusEl) return;
+    if ("textContent" in statusEl) statusEl.textContent = msg;
+    else if ("innerHTML" in statusEl) statusEl.innerHTML = escapeHitlHtml(msg);
+  };
+
+  compileBtn.addEventListener("click", async () => {
+    const fileInput = findEl("#studio-book-file-input");
+    const titleInput = findEl("#studio-book-title");
+    const subjectInput = findEl("#studio-book-subject");
+    const gradeInput = findEl("#studio-book-grade");
+    const boardInput = findEl("#studio-book-board");
+    const textInput = findEl("#studio-book-text-input");
+    const modulesListEl = findEl("#studio-book-modules-list");
+
+    const selectedFile = fileInput?.files?.[0] || null;
+    const rawTitle = String(titleInput?.value || "").trim();
+    const subject = String(subjectInput?.value || "science").trim() || "science";
+    const grade = Number(gradeInput?.value ?? 8) || 8;
+    const board = String(boardInput?.value || "NCERT").trim() || "NCERT";
+    const textInputValue = String(textInput?.value || "").trim();
+
+    let bookText = textInputValue;
+    let pdfBase64 = "";
+    if (selectedFile) {
+      try {
+        const readResult = await readStudioInputFile(selectedFile);
+        if (readResult.pdfBase64) {
+          pdfBase64 = readResult.pdfBase64;
+          bookText = "";
+        } else if (readResult.bookText) {
+          bookText = readResult.bookText;
+        }
+      } catch (err) {
+        setStatus(`Failed to read selected file: ${err?.message || "Unknown error"}`);
+        return;
+      }
+    }
+
+    const pdfName = rawTitle || String(selectedFile?.name || "").trim() || `${board}_Class${grade}_${subject}.txt`;
+    setStatus("Compiling book to offline HTML5...");
+
+    const result = await submitBookCompileJob(
+      { pdfName, subject, grade, board, bookText, pdfBase64 },
+      base,
+      fetchFn
+    );
+
+    if (result.ok) {
+      setStatus(`Compiled ${result.jobId} (${result.executionStatus}) — ${result.modules.length} module(s) ready.`);
+      if (modulesListEl && "innerHTML" in modulesListEl) {
+        modulesListEl.innerHTML = renderStudioBookModulesHtml([result], base);
+      }
+    } else {
+      setStatus(
+        result.offline
+          ? "Offline: book compilation requires a connection to the Studio server."
+          : `Compilation failed: ${result.error || "Unknown error"}`
+      );
+    }
+
+    if (typeof onCompiled === "function") {
+      onCompiled(result);
+    }
+  });
+
+  return true;
+}

@@ -1,23 +1,75 @@
 """
 Book-to-HTML5 Compiler (Offline, Gate-Verified, Zero-External-URL)
-Converts uploaded PDFs or textbook text into pre-embedded offline HTML5
-Learn + Arena modules that pass `scripts/verify-gate.mjs` (<= 20 MiB, 0 external
-URLs) and `Aasha-AI/aasha-pipeline-with-master-json/qa/run_qa.js`.
+Converts uploaded PDFs (including scanned PDFs via pdftoppm + tesseract OCR) or
+textbook text into pre-embedded offline HTML5 Learn + Arena modules that pass
+`scripts/verify-gate.mjs` (<= 20 MiB, 0 external URLs) and
+`Aasha-AI/aasha-pipeline-with-master-json/qa/run_qa.js`.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import html as html_lib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 MAX_CHILD_HTML_BYTES = 20_971_520
+MAX_EMBEDDED_FIGURES = 8
+MAX_FIGURE_BYTES = 262_144  # 256 KiB per image
+MIN_PAGE_TEXT_CHARS = 80
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PIPELINE_ROOT = REPO_ROOT / "Aasha-AI" / "aasha-pipeline-with-master-json"
+
+CHAPTER_HEADER_RE = re.compile(
+    r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)\s*([0-9]+|[IVXLC]+)\s*[:.\-–—]?\s*(.*)$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+AVR_WIDGET_RULES: List[Tuple[str, str, Tuple[str, ...]]] = [
+    (
+        "AVR-P302",
+        "Fraction Strip",
+        ("fraction", "ratio", "decimal", "percent", "roti", "pizza", "denominator", "numerator", "half", "quarter"),
+    ),
+    (
+        "AVR-P303",
+        "Shape Transformer",
+        ("shape", "geometry", "triangle", "circle", "polygon", "area", "perimeter", "angle", "symmetry", "mensuration"),
+    ),
+    (
+        "AVR-P301",
+        "Number Line Marker",
+        ("number line", "integer", "negative", "counting", "addition", "subtraction", "linear", "algebra", "arithmetic", "equation"),
+    ),
+    (
+        "AVR-P304",
+        "Timeline Scrubber",
+        ("history", "timeline", "dynasty", "century", "independence", "war", "civics", "social", "constitution"),
+    ),
+    (
+        "AVR-P305",
+        "Process Branch",
+        ("evaporation", "condensation", "water cycle", "photosynthesis", "digestion", "respiration", "process", "reaction", "conservation"),
+    ),
+    (
+        "AVR-P306",
+        "Hotspot Reveal",
+        ("anatomy", "cell", "organ", "plant", "flower", "solar system", "map", "geography", "diagram", "structure"),
+    ),
+    (
+        "AVR-P307",
+        "Layer Reveal",
+        ("layer", "earth", "crust", "mantle", "atmosphere", "soil", "heat", "conduction", "convection", "radiation", "thermometer", "ecosystem"),
+    ),
+]
 
 
 def _sanitize_external_urls(text: str) -> str:
@@ -26,6 +78,158 @@ def _sanitize_external_urls(text: str) -> str:
         "offline://aasha-resource",
         text,
     )
+
+
+def _safe_json_for_script(val: Any) -> str:
+    return json.dumps(val, ensure_ascii=False).replace("</", "<\\/")
+
+
+def _ocr_pdf_page(pdf_path: Path, page_num: int) -> str:
+    """Render a single 1-indexed PDF page via pdftoppm and OCR via tesseract."""
+    try:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            prefix = tmp_path / "page"
+            render_proc = subprocess.run(
+                [
+                    "pdftoppm",
+                    "-png",
+                    "-r",
+                    "150",
+                    "-f",
+                    str(page_num),
+                    "-l",
+                    str(page_num),
+                    str(pdf_path),
+                    str(prefix),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            if render_proc.returncode != 0:
+                return ""
+            pngs = sorted(tmp_path.glob("page*.png"))
+            if not pngs:
+                return ""
+            png_path = pngs[0]
+            for lang in ("eng+hin", "eng"):
+                ocr_proc = subprocess.run(
+                    ["tesseract", str(png_path), "stdout", "-l", lang],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                )
+                if ocr_proc.returncode == 0 and ocr_proc.stdout.strip():
+                    return ocr_proc.stdout.strip()
+    except Exception:
+        return ""
+    return ""
+
+
+def _extract_pdf_pages(input_path: Path, max_pages: int = 50) -> List[str]:
+    """Extract text page-by-page from a PDF, using pdftoppm+tesseract OCR when a page has < 80 chars."""
+    pages_text: List[str] = []
+    num_pages = 0
+
+    try:
+        from pypdf import PdfReader  # type: ignore
+
+        reader = PdfReader(str(input_path))
+        num_pages = min(len(reader.pages), max_pages)
+        for idx in range(num_pages):
+            txt = (reader.pages[idx].extract_text() or "").strip()
+            pages_text.append(txt)
+    except Exception:
+        pages_text = []
+
+    # Try pdfplumber for any missing or short (< 80 chars) pages
+    if not pages_text or any(len(p) < MIN_PAGE_TEXT_CHARS for p in pages_text):
+        try:
+            import pdfplumber  # type: ignore
+
+            with pdfplumber.open(str(input_path)) as pdf:
+                plumber_count = min(len(pdf.pages), max_pages)
+                if not pages_text:
+                    pages_text = ["" for _ in range(plumber_count)]
+                for idx in range(min(len(pages_text), plumber_count)):
+                    if len(pages_text[idx]) < MIN_PAGE_TEXT_CHARS:
+                        p_txt = (pdf.pages[idx].extract_text() or "").strip()
+                        if len(p_txt) > len(pages_text[idx]):
+                            pages_text[idx] = p_txt
+        except Exception:
+            pass
+
+    # Scanned-PDF OCR fallback for any page still yielding < 80 characters
+    for idx in range(len(pages_text)):
+        if len(pages_text[idx]) < MIN_PAGE_TEXT_CHARS:
+            ocr_txt = _ocr_pdf_page(input_path, idx + 1)
+            if len(ocr_txt) > len(pages_text[idx]):
+                pages_text[idx] = ocr_txt
+
+    cleaned = [_sanitize_external_urls(p.strip()) for p in pages_text if p and p.strip()]
+    if cleaned:
+        return cleaned
+
+    # Last-resort raw byte printable fallback
+    try:
+        raw = input_path.read_bytes()
+        decoded = raw.decode("utf-8", errors="ignore")
+        printable = re.findall(r"[A-Za-z0-9\u0900-\u097F ,.;:?!()\-/\n]{12,}", decoded)
+        if printable:
+            return [_sanitize_external_urls("\n".join(printable[:40]))]
+    except Exception:
+        pass
+    return []
+
+
+def extract_pdf_figures(
+    input_path: Path | None,
+    max_images: int = MAX_EMBEDDED_FIGURES,
+    max_bytes_per_image: int = MAX_FIGURE_BYTES,
+) -> List[Dict[str, Any]]:
+    """Extract embedded images from PDF pages as data:image/...;base64,... URIs."""
+    if not input_path or not input_path.exists() or input_path.suffix.lower() != ".pdf":
+        return []
+
+    figures: List[Dict[str, Any]] = []
+    ext_to_mime = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+    }
+    try:
+        from pypdf import PdfReader  # type: ignore
+
+        reader = PdfReader(str(input_path))
+        for page_num, page in enumerate(reader.pages[:50], start=1):
+            for img in getattr(page, "images", []):
+                data = getattr(img, "data", b"")
+                if not data or len(data) > max_bytes_per_image:
+                    continue
+                img_name = str(getattr(img, "name", f"figure_{len(figures) + 1}.png"))
+                suffix = Path(img_name).suffix.lower()
+                mime = ext_to_mime.get(suffix, "image/png")
+                b64 = base64.b64encode(data).decode("ascii")
+                figures.append(
+                    {
+                        "id": f"fig_{len(figures) + 1}",
+                        "page": page_num,
+                        "name": _sanitize_external_urls(img_name),
+                        "mime_type": mime,
+                        "bytes": len(data),
+                        "data_uri": f"data:{mime};base64,{b64}",
+                    }
+                )
+                if len(figures) >= max_images:
+                    return figures
+    except Exception:
+        pass
+    return figures
 
 
 def extract_text_from_input(
@@ -41,40 +245,9 @@ def extract_text_from_input(
 
     if input_path and input_path.exists():
         if input_path.suffix.lower() == ".pdf":
-            extracted_pages: List[str] = []
-            try:
-                from pypdf import PdfReader  # type: ignore
-
-                reader = PdfReader(str(input_path))
-                for page in reader.pages[:25]:
-                    txt = page.extract_text() or ""
-                    if txt.strip():
-                        extracted_pages.append(txt.strip())
-            except Exception:
-                pass
-
-            if not extracted_pages:
-                try:
-                    import pdfplumber  # type: ignore
-
-                    with pdfplumber.open(str(input_path)) as pdf:
-                        for page in pdf.pages[:25]:
-                            txt = page.extract_text() or ""
-                            if txt.strip():
-                                extracted_pages.append(txt.strip())
-                except Exception:
-                    pass
-
-            if not extracted_pages:
-                raw = input_path.read_bytes()
-                decoded = raw.decode("utf-8", errors="ignore")
-                printable = re.findall(r"[A-Za-z0-9\u0900-\u097F ,.;:?!()\-/\n]{12,}", decoded)
-                if printable:
-                    extracted_pages.append("\n".join(printable[:40]))
-
-            joined = "\n\n".join(extracted_pages).strip()
-            if joined:
-                return _sanitize_external_urls(joined)
+            pages = _extract_pdf_pages(input_path)
+            if pages:
+                return "\n\n".join(pages)
         else:
             raw_txt = input_path.read_text(encoding="utf-8", errors="ignore").strip()
             if raw_txt:
@@ -85,6 +258,81 @@ def extract_text_from_input(
         f"Core learning objectives: Understand key principles of {fallback_title}, "
         f"observe cause-and-effect relationships in daily life, and verify calculations step by step."
     )
+
+
+def extract_book_chapters(
+    input_path: Path | None = None,
+    book_text: str | None = None,
+    fallback_title: str = "Interactive Chapter",
+    subject: str = "science",
+    grade: int = 8,
+    board: str = "NCERT",
+) -> List[Dict[str, Any]]:
+    """Split multi-chapter books into ordered chapter dicts, preserving single-chapter books as 1 entry."""
+    pages: List[str] = []
+    if book_text and book_text.strip():
+        raw_text = _sanitize_external_urls(book_text.strip())
+        pages = [p.strip() for p in raw_text.split("\f") if p.strip()] or [raw_text]
+    elif input_path and input_path.exists():
+        if input_path.suffix.lower() == ".pdf":
+            pages = _extract_pdf_pages(input_path)
+        else:
+            raw_txt = _sanitize_external_urls(input_path.read_text(encoding="utf-8", errors="ignore").strip())
+            if raw_txt:
+                pages = [p.strip() for p in raw_txt.split("\f") if p.strip()] or [raw_txt]
+
+    if not pages:
+        fallback = extract_text_from_input(
+            input_path=None,
+            book_text=None,
+            fallback_title=fallback_title,
+            subject=subject,
+            grade=grade,
+            board=board,
+        )
+        return [{"chapter_number": 1, "title": fallback_title, "text": fallback}]
+
+    full_text = "\n\n".join(pages)
+    matches = list(CHAPTER_HEADER_RE.finditer(full_text))
+
+    if len(matches) >= 2:
+        chapters: List[Dict[str, Any]] = []
+        for idx, m in enumerate(matches):
+            start = m.start()
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(full_text)
+            chunk = full_text[start:end].strip()
+            if not chunk:
+                continue
+            ch_num_raw = m.group(1).strip()
+            ch_subtitle = m.group(2).strip()
+            ch_title = ch_subtitle or f"{fallback_title} (Chapter {ch_num_raw})"
+            chapters.append(
+                {
+                    "chapter_number": len(chapters) + 1,
+                    "chapter_label": ch_num_raw,
+                    "title": ch_title[:120],
+                    "text": chunk,
+                }
+            )
+        if chapters:
+            return chapters
+
+    # If explicit form-feed page breaks exist in text input and >1 non-empty page
+    if len(pages) > 1 and (book_text and "\f" in book_text):
+        chapters = []
+        for idx, p in enumerate(pages, start=1):
+            first_line = p.splitlines()[0].strip() if p.splitlines() else ""
+            ch_title = first_line[:80] if 4 <= len(first_line) <= 80 else f"{fallback_title} — Part {idx}"
+            chapters.append({"chapter_number": idx, "title": ch_title, "text": p})
+        return chapters
+
+    # Single-chapter book
+    single_title = fallback_title
+    if len(matches) == 1:
+        sub = matches[0].group(2).strip()
+        if sub:
+            single_title = sub[:120]
+    return [{"chapter_number": 1, "title": single_title, "text": full_text}]
 
 
 def _split_sections_from_text(
@@ -157,6 +405,88 @@ def _split_sections_from_text(
     }
 
 
+def _extract_numeric_perseus_qa(
+    text: str,
+    chapter_id: str,
+    topic: str,
+    grade: int,
+) -> List[Dict[str, Any]]:
+    """Deterministically build Perseus numeric-input questions from numbers/fractions in the book text."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if 20 <= len(s.strip()) <= 200]
+    numeric_qas: List[Dict[str, Any]] = []
+    num_pat = re.compile(r"(?<![A-Za-z0-9_])(\d+\s*/\s*\d+|\d+(?:\.\d+)?)(?![A-Za-z0-9_])")
+
+    for sent in sentences:
+        # Skip chapter header numbers like "Chapter 1"
+        if re.match(r"^(?:Chapter|Unit|Lesson|पाठ)\s+\d+", sent, re.IGNORECASE):
+            continue
+        matches = list(num_pat.finditer(sent))
+        if not matches:
+            continue
+        # Pick the last number in the sentence (often the result/measurement)
+        m = matches[-1]
+        raw_num = m.group(1).replace(" ", "")
+        try:
+            if "/" in raw_num:
+                p, q_den = raw_num.split("/", 1)
+                if float(q_den) == 0:
+                    continue
+                target_val = float(p) / float(q_den)
+            else:
+                target_val = float(raw_num)
+        except ValueError:
+            continue
+
+        masked = sent[: m.start()] + "[ ___ ]" + sent[m.end() :]
+        d1 = str(round(target_val + 2, 2)).rstrip("0").rstrip(".")
+        d2 = str(round(max(0.0, target_val - 1), 2)).rstrip("0").rstrip(".")
+        if d1 == raw_num:
+            d1 = str(round(target_val + 5, 2)).rstrip("0").rstrip(".")
+        if d2 == raw_num or d2 == d1:
+            d2 = str(round(target_val + 3, 2)).rstrip("0").rstrip(".")
+
+        numeric_qas.append(
+            {
+                "id": f"Q-NUM-{chapter_id}-{len(numeric_qas) + 1}",
+                "en": f"Fill in the missing value from the {topic} passage: {masked}",
+                "hi": f"{topic} पाठ से छूटा हुआ मान भरें: {masked}",
+                "options_en": [raw_num, d1, d2],
+                "options_hi": [raw_num, d1, d2],
+                "correct_index": 0,
+                "numeric_widget": {
+                    "enabled": True,
+                    "target": round(target_val, 4),
+                    "tolerance": 0.05,
+                },
+                "hints_en": [
+                    f"H1: Re-read the {topic} passage carefully for quantities and units.",
+                    "H2: Check the relationship between the given numbers in the sentence.",
+                    "H3: Estimate the magnitude before selecting or typing your answer.",
+                    f"H4: Verify your value in the Class {grade} Perseus numeric input box.",
+                ],
+                "hints_hi": [
+                    f"H1: {topic} पाठ में दी गई मात्राओं और मात्रकों को ध्यान से पढ़ें।",
+                    "H2: वाक्य में दी गई संख्याओं के बीच संबंध जाँचें।",
+                    "H3: उत्तर चुनने से पहले परिमाण का अनुमान लगाएँ।",
+                    f"H4: कक्षा {grade} पर्नियस संख्यात्मक बॉक्स में अपना मान सत्यापित करें।",
+                ],
+                "m_en": [
+                    "",
+                    "Misconception check: Re-verify the quantity stated in the passage.",
+                    "Misconception check: Check your arithmetic and unit scaling.",
+                ],
+                "m_hi": [
+                    "",
+                    "भ्रांति जांच: पाठ में दी गई मात्रा को पुनः सत्यापित करें।",
+                    "भ्रांति जांच: अपनी गणना और मात्रक की जांच करें।",
+                ],
+            }
+        )
+        if len(numeric_qas) >= 2:
+            break
+    return numeric_qas
+
+
 def _build_bilingual_qa_from_text(
     text: str,
     chapter_id: str,
@@ -167,49 +497,256 @@ def _build_bilingual_qa_from_text(
     from aasha.orchestrator.k12_curriculum_matrix import generate_k12_bilingual_qa
 
     base_qa = generate_k12_bilingual_qa(subject, grade, topic, chapter_id=chapter_id)
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if 25 <= len(s.strip()) <= 180]
-    if sentences:
-        key_fact = sentences[0]
-        custom_q = {
-            "id": f"Q1-{chapter_id}-TEXT",
-            "en": f"Based on the uploaded {topic} material, which statement is accurate?",
-            "hi": f"अपलोड की गई {topic} सामग्री के आधार पर कौन-सा कथन सही है?",
-            "options_en": [
-                key_fact,
-                f"{topic} never depends on underlying rules or units.",
-                f"{topic} cannot be tested or observed in Class {grade}.",
-            ],
-            "options_hi": [
-                key_fact,
-                f"{topic} किसी नियम या मात्रक पर निर्भर नहीं करता।",
-                f"{topic} को कक्षा {grade} में जाँचा नहीं जा सकता।",
-            ],
-            "correct_index": 0,
-            "hints_en": [
-                f"H1: Re-read the opening concept card for {topic}.",
-                "H2: Look for the evidence-based statement rather than an extreme claim.",
-                "H3: Eliminate options that say rules or observation never apply.",
-                "H4: Select the statement drawn directly from the textbook passage.",
-            ],
-            "hints_hi": [
-                f"H1: {topic} के पहले सिद्धांत कार्ड को फिर से पढ़ें।",
-                "H2: अतिरंजित कथन के बजाय तथ्य-आधारित विकल्प चुनें।",
-                "H3: उन विकल्पों को हटाएँ जो नियमों को नकारते हैं।",
-                "H4: पाठ से सीधे जुड़े कथन को चुनें।",
-            ],
-            "m_en": [
-                "",
-                f"Misconception: {topic} follows consistent scientific/mathematical relationships.",
-                "Misconception: Classroom experiments and worked examples verify these principles.",
-            ],
-            "m_hi": [
-                "",
-                f"भ्रांति: {topic} निश्चित नियमों का पालन करता है।",
-                "भ्रांति: प्रयोग और उदाहरण इस सिद्धांत को सत्यापित करते हैं।",
-            ],
-        }
-        return [custom_q] + list(base_qa)
-    return list(base_qa)
+    sentences = [
+        s.strip()
+        for s in re.split(r"(?<=[.!?])\s+", text)
+        if 25 <= len(s.strip()) <= 180 and not re.match(r"^(?:Chapter|Unit|Lesson|पाठ)\s+\d+$", s.strip(), re.IGNORECASE)
+    ]
+
+    custom_qas: List[Dict[str, Any]] = []
+    for idx, key_fact in enumerate(sentences[:2], start=1):
+        custom_qas.append(
+            {
+                "id": f"Q{idx}-{chapter_id}-TEXT",
+                "en": f"Based on the uploaded {topic} material, which statement is accurate?",
+                "hi": f"अपलोड की गई {topic} सामग्री के आधार पर कौन-सा कथन सही है?",
+                "options_en": [
+                    key_fact,
+                    "This concept never depends on underlying rules or units.",
+                    "This concept cannot be tested or observed in Class {grade}.",
+                ],
+                "options_hi": [
+                    key_fact,
+                    f"{topic} किसी नियम या मात्रक पर निर्भर नहीं करता।",
+                    f"{topic} को कक्षा {grade} में जाँचा नहीं जा सकता।",
+                ],
+                "correct_index": 0,
+                "hints_en": [
+                    f"H1: Re-read concept card {idx} for {topic}.",
+                    "H2: Look for the evidence-based statement rather than an extreme claim.",
+                    "H3: Eliminate options that say rules or observation never apply.",
+                    "H4: Select the statement drawn directly from the textbook passage.",
+                ],
+                "hints_hi": [
+                    f"H1: {topic} के सिद्धांत कार्ड {idx} को फिर से पढ़ें।",
+                    "H2: अतिरंजित कथन के बजाय तथ्य-आधारित विकल्प चुनें।",
+                    "H3: उन विकल्पों को हटाएँ जो नियमों को नकारते हैं।",
+                    "H4: पाठ से सीधे जुड़े कथन को चुनें।",
+                ],
+                "m_en": [
+                    "",
+                    "Misconception: Core principles in this topic follow consistent, observable relationships.",
+                    "Misconception: Classroom experiments and worked examples verify these principles.",
+                ],
+                "m_hi": [
+                    "",
+                    f"भ्रांति: {topic} निश्चित नियमों का पालन करता है।",
+                    "भ्रांति: प्रयोग और उदाहरण इस सिद्धांत को सत्यापित करते हैं।",
+                ],
+            }
+        )
+
+    numeric_qas = _extract_numeric_perseus_qa(text, chapter_id, topic, grade)
+    return custom_qas + numeric_qas + list(base_qa)
+
+
+def _enrich_with_llm_if_online(
+    text: str,
+    topic: str,
+    subject: str,
+    grade: int,
+    board: str,
+    chapter_id: str,
+) -> Dict[str, Any] | None:
+    """
+    Optionally enrich lesson sections, key-term glosses, and Perseus Q&A via
+    AASHA_9ROUTER_URL or GEMINI_API_KEY when configured and reachable.
+    Returns None cleanly when offline, unconfigured, or invalid JSON.
+    """
+    router_url = os.environ.get("AASHA_9ROUTER_URL", "").strip()
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not router_url and not gemini_key:
+        return None
+
+    prompt = (
+        f"You are an NCERT/NEP 2020 bilingual curriculum designer for {board} Class {grade} {subject} ({topic}).\n"
+        "Return ONLY valid JSON with keys:\n"
+        '  "summary_en": string,\n'
+        '  "summary_hi": string,\n'
+        '  "study_sections": [{"title_en": str, "title_hi": str, "body_en": str, "body_hi": str}],\n'
+        '  "key_terms": [{"en": str, "hi": str, "definition": str}],\n'
+        '  "worked_examples": [{"q": str, "sol": str}],\n'
+        '  "qa_items": [{"en": str, "hi": str, "options_en": [str,str,str], "options_hi": [str,str,str], '
+        '"correct_index": 0, "hints_en": [str,str,str,str], "hints_hi": [str,str,str,str], '
+        '"m_en": ["", str, str], "m_hi": ["", str, str]}]\n'
+        "Rules: 0 external URLs; misconceptions (m_en/m_hi) must never reveal the numeric answer.\n"
+        f"Source excerpt:\n{text[:3000]}"
+    )
+
+    raw_reply = ""
+    try:
+        if router_url:
+            endpoint = router_url.rstrip("/")
+            if not endpoint.endswith("/chat/completions"):
+                endpoint = f"{endpoint}/v1/chat/completions"
+            payload = json.dumps(
+                {
+                    "model": os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash"),
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.2,
+                    "response_format": {"type": "json_object"},
+                }
+            ).encode("utf-8")
+            headers = {"Content-Type": "application/json"}
+            if gemini_key:
+                headers["Authorization"] = f"Bearer {gemini_key}"
+            req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                raw_reply = body["choices"][0]["message"]["content"]
+        else:
+            endpoint = (
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"gemini-2.0-flash:generateContent?key={gemini_key}"
+            )
+            payload = json.dumps(
+                {
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                endpoint,
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                raw_reply = body["candidates"][0]["content"]["parts"][0]["text"]
+    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError):
+        return None
+
+    try:
+        cleaned = raw_reply.strip()
+        if cleaned.startswith("```"):
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+        parsed = json.loads(cleaned)
+    except Exception:
+        return None
+
+    if not isinstance(parsed, dict):
+        return None
+    if not isinstance(parsed.get("study_sections"), list) and not isinstance(parsed.get("qa_items"), list):
+        return None
+
+    # Sanitize any accidental external URLs from LLM output
+    sanitized_json = _sanitize_external_urls(json.dumps(parsed, ensure_ascii=False))
+    validated: Dict[str, Any] = json.loads(sanitized_json)
+    for idx, qa in enumerate(validated.get("qa_items") or []):
+        if isinstance(qa, dict):
+            qa.setdefault("id", f"Q-LLM-{chapter_id}-{idx + 1}")
+    return validated
+
+
+def _match_avr_widget(
+    topic: str,
+    subject: str,
+    text: str,
+    repo_root: Path,
+) -> Dict[str, Any] | None:
+    """Match book topic/subject to vendor_cache/AVR-P301..P307 and return compact offline metadata/markup."""
+    vendor_dir = repo_root / "vendor_cache"
+    if not vendor_dir.exists():
+        return None
+
+    haystack = f"{topic} {subject} {text[:800]}".lower()
+    matched_id = None
+    matched_title = None
+    best_score = 0
+    for avr_id, avr_title, keywords in AVR_WIDGET_RULES:
+        score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", haystack))
+        if score > best_score:
+            best_score = score
+            matched_id = avr_id
+            matched_title = avr_title
+
+    if not matched_id:
+        subj = subject.lower().strip()
+        if subj in ("math", "mathematics"):
+            matched_id, matched_title = "AVR-P301", "Number Line Marker"
+        elif subj in ("history", "civics", "social", "social science"):
+            matched_id, matched_title = "AVR-P304", "Timeline Scrubber"
+        else:
+            matched_id, matched_title = "AVR-P305", "Process Branch"
+
+    candidates = sorted(vendor_dir.glob(f"{matched_id}-*.html"))
+    if not candidates:
+        return None
+    html_file = candidates[0]
+    raw_html = html_file.read_text(encoding="utf-8", errors="ignore")
+    main_match = re.search(r"<main>[\s\S]*?</main>", raw_html, re.IGNORECASE)
+    markup = main_match.group(0) if main_match else f"<main><h3>{html_lib.escape(matched_title)}</h3></main>"
+    markup = _sanitize_external_urls(markup)
+    # Strip any confirm(/alert(/drag handlers just in case
+    markup = markup.replace("confirm(", "void(").replace("alert(", "void(")
+
+    return {
+        "id": matched_id,
+        "title": matched_title,
+        "file": html_file.name,
+        "matched_subject": subject.lower(),
+        "matched_topic": topic,
+        "markup": markup,
+    }
+
+
+def _inject_figures_and_avr_into_html(
+    html_text: str,
+    figures: List[Dict[str, Any]],
+    avr_widget: Dict[str, Any] | None,
+) -> str:
+    """Inject window.AASHA_BOOK_FIGURES, inline <figure> gallery, and window.AASHA_AVR_WIDGET."""
+    fig_script = f"<script>window.AASHA_BOOK_FIGURES = {_safe_json_for_script(figures)};</script>"
+    avr_script = (
+        f"<script>window.AASHA_AVR_WIDGET = {_safe_json_for_script(avr_widget)};</script>"
+        if avr_widget
+        else "<script>window.AASHA_AVR_WIDGET = null;</script>"
+    )
+
+    gallery_html = ""
+    if figures:
+        cards = []
+        for fig in figures:
+            cap = html_lib.escape(f"Page {fig['page']} — {fig['name']}")
+            cards.append(
+                f'<figure style="margin:0;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;max-width:260px;">'
+                f'<img src="{fig["data_uri"]}" alt="{cap}" style="max-width:100%;height:auto;border-radius:6px;display:block;" />'
+                f'<figcaption style="font-size:12px;color:#cbd5e1;margin-top:6px;">{cap}</figcaption>'
+                f"</figure>"
+            )
+        gallery_html = (
+            '<section id="aasha-book-figures" aria-label="Book Figures" '
+            'style="margin:16px auto;max-width:960px;padding:12px;background:#1e293b;border-radius:10px;">'
+            '<h3 style="margin:0 0 10px;font-size:15px;color:#38bdf8;">Extracted Textbook Figures</h3>'
+            f'<div style="display:flex;flex-wrap:wrap;gap:12px;">{"".join(cards)}</div>'
+            "</section>"
+        )
+
+    avr_html = ""
+    if avr_widget and avr_widget.get("markup"):
+        avr_html = (
+            f'<section id="aasha-avr-widget-panel" data-avr-id="{html_lib.escape(str(avr_widget["id"]))}" '
+            'style="margin:12px auto;max-width:960px;padding:12px;background:#0f172a;border:1px solid #38bdf8;border-radius:10px;color:#e2e8f0;">'
+            f'<div style="font-size:13px;color:#38bdf8;margin-bottom:6px;">Visual Lab: {html_lib.escape(str(avr_widget["id"]))} — {html_lib.escape(str(avr_widget["title"]))}</div>'
+            f'{avr_widget["markup"]}'
+            "</section>"
+        )
+
+    injection = f"{gallery_html}\n{avr_html}\n{fig_script}\n{avr_script}\n"
+    if "</body>" in html_text:
+        return html_text.replace("</body>", f"{injection}</body>", 1)
+    return html_text + "\n" + injection
 
 
 def _fill_arena_placeholders(
@@ -305,6 +842,8 @@ def _build_learn_module(
     subject: str,
     grade: int,
     learn_out: Path,
+    figures: List[Dict[str, Any]] | None = None,
+    avr_widget: Dict[str, Any] | None = None,
 ) -> Path:
     if str(PIPELINE_ROOT / "src") not in sys.path:
         sys.path.insert(0, str(PIPELINE_ROOT / "src"))
@@ -359,10 +898,143 @@ def _build_learn_module(
         defaults_path=PIPELINE_ROOT / "config" / "defaults_expanded_v2.json",
     )
     learn_html, _ = assembler.assemble(legacy_spec, {"WM": {}, "WM2": {}, "PH": {}, "CONN": {}})
+    learn_html = _inject_figures_and_avr_into_html(learn_html, figures or [], avr_widget)
     learn_html = _sanitize_external_urls(learn_html)
     learn_out.parent.mkdir(parents=True, exist_ok=True)
     learn_out.write_text(learn_html, encoding="utf-8")
     return learn_out
+
+
+def _compile_single_chapter(
+    *,
+    chapter_text: str,
+    chapter_id: str,
+    title: str,
+    subject: str,
+    grade: int,
+    board: str,
+    arena_out: Path,
+    learn_out: Path,
+    root: Path,
+    asset_quality: str,
+    figures: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    from aasha.orchestrator.design_agent import build_chapter_design_spec
+    from aasha.orchestrator.learn_arena_assembler import assemble_learn_arena_html
+
+    llm_data = _enrich_with_llm_if_online(chapter_text, title, subject, grade, board, chapter_id)
+    llm_enriched = llm_data is not None
+
+    bilingual_qa = (
+        list(llm_data["qa_items"])
+        if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]
+        else _build_bilingual_qa_from_text(chapter_text, chapter_id, title, subject, grade)
+    )
+    custom_material = llm_data if llm_data else None
+
+    spec = build_chapter_design_spec(
+        chapter_id=chapter_id,
+        subject=subject,
+        grade=grade,
+        topic=title,
+        bilingual_qa=bilingual_qa,
+        custom_material=custom_material,
+    )
+    if not llm_data:
+        spec["ncert_material"] = _split_sections_from_text(
+            chapter_text, title, subject, grade, board
+        )
+
+    avr_widget = _match_avr_widget(title, subject, chapter_text, root)
+
+    assemble_learn_arena_html(spec, arena_out, asset_quality=asset_quality)
+    arena_html_filled = _fill_arena_placeholders(
+        arena_out.read_text(encoding="utf-8"),
+        spec,
+        chapter_id,
+        title,
+        subject,
+        grade,
+    )
+    arena_html_filled = _inject_figures_and_avr_into_html(arena_html_filled, figures, avr_widget)
+    arena_html_filled = _sanitize_external_urls(arena_html_filled)
+    arena_out.write_text(arena_html_filled, encoding="utf-8")
+
+    _build_learn_module(
+        spec,
+        chapter_id,
+        title,
+        subject,
+        grade,
+        learn_out,
+        figures=figures,
+        avr_widget=avr_widget,
+    )
+
+    verify_gate_script = root / "scripts" / "verify-gate.mjs"
+    qa_script = root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "qa" / "run_qa.js"
+
+    gate_proc = subprocess.run(
+        ["node", str(verify_gate_script), str(arena_out)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    gate_report = json.loads(gate_proc.stdout) if gate_proc.stdout.strip() else {"ok": False}
+
+    qa_proc = subprocess.run(
+        ["node", str(qa_script), str(arena_out), "arena"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    qa_report = json.loads(qa_proc.stdout) if qa_proc.stdout.strip() else {"passed": False}
+
+    arena_bytes = arena_out.stat().st_size
+    learn_bytes = learn_out.stat().st_size
+    under_20mib = arena_bytes <= MAX_CHILD_HTML_BYTES and learn_bytes <= MAX_CHILD_HTML_BYTES
+    zero_ext = bool(gate_report.get("checks", {}).get("zeroExternalUrls", False))
+    verify_ok = gate_proc.returncode == 0 and bool(gate_report.get("ok"))
+    qa_ok = qa_proc.returncode == 0 and bool(qa_report.get("passed"))
+
+    modules = [
+        {
+            "type": "arena",
+            "chapter_id": chapter_id,
+            "file": arena_out.name,
+            "path": str(arena_out),
+            "bytes": arena_bytes,
+            "within20MiB": arena_bytes <= MAX_CHILD_HTML_BYTES,
+            "zeroExternalUrls": zero_ext,
+        },
+        {
+            "type": "learn",
+            "chapter_id": chapter_id,
+            "file": learn_out.name,
+            "path": str(learn_out),
+            "bytes": learn_bytes,
+            "within20MiB": learn_bytes <= MAX_CHILD_HTML_BYTES,
+            "zeroExternalUrls": zero_ext,
+        },
+    ]
+
+    return {
+        "ok": verify_ok and qa_ok and under_20mib and zero_ext,
+        "chapter_id": chapter_id,
+        "title": title,
+        "learn_html": str(learn_out),
+        "arena_html": str(arena_out),
+        "html_path": str(arena_out),
+        "modules": modules,
+        "under_20mib": under_20mib,
+        "zero_external_urls": zero_ext,
+        "verify_gate_passed": verify_ok,
+        "qa_passed": qa_ok,
+        "verify_gate_report": gate_report,
+        "qa_report": qa_report,
+        "avr_widget": {k: v for k, v in avr_widget.items() if k != "markup"} if avr_widget else None,
+        "llm_enriched": llm_enriched,
+    }
 
 
 def compile_book_to_html_modules(
@@ -399,7 +1071,8 @@ def compile_book_to_html_modules(
     )
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    extracted_text = extract_text_from_input(
+    figures = extract_pdf_figures(in_path)
+    book_chapters = extract_book_chapters(
         input_path=in_path,
         book_text=book_text,
         fallback_title=raw_title,
@@ -408,101 +1081,90 @@ def compile_book_to_html_modules(
         board=board,
     )
 
-    from aasha.orchestrator.design_agent import build_chapter_design_spec
-    from aasha.orchestrator.learn_arena_assembler import assemble_learn_arena_html
+    compiled_chapters: List[Dict[str, Any]] = []
+    all_modules: List[Dict[str, Any]] = []
+    multi = len(book_chapters) > 1
 
-    bilingual_qa = _build_bilingual_qa_from_text(
-        extracted_text, clean_cid, raw_title, subject, int(grade)
-    )
-    spec = build_chapter_design_spec(
-        chapter_id=clean_cid,
-        subject=subject,
-        grade=int(grade),
-        topic=raw_title,
-        bilingual_qa=bilingual_qa,
-    )
-    spec["ncert_material"] = _split_sections_from_text(
-        extracted_text, raw_title, subject, int(grade), board
-    )
+    for idx, ch in enumerate(book_chapters, start=1):
+        ch_cid = f"{clean_cid}_CH{idx:02d}" if multi else clean_cid
+        ch_title = ch.get("title") or raw_title
+        arena_out = out_dir / f"{ch_cid}_Arena.html"
+        learn_out = out_dir / f"{ch_cid}_Learning.html"
 
-    arena_out = out_dir / f"{clean_cid}_Arena.html"
-    learn_out = out_dir / f"{clean_cid}_Learning.html"
+        ch_res = _compile_single_chapter(
+            chapter_text=ch["text"],
+            chapter_id=ch_cid,
+            title=ch_title,
+            subject=subject,
+            grade=int(grade),
+            board=board,
+            arena_out=arena_out,
+            learn_out=learn_out,
+            root=root,
+            asset_quality=asset_quality,
+            figures=figures,
+        )
+        ch_res["chapter_number"] = idx
+        compiled_chapters.append(ch_res)
+        all_modules.extend(ch_res["modules"])
 
-    assemble_learn_arena_html(spec, arena_out, asset_quality=asset_quality)
-    arena_html_filled = _fill_arena_placeholders(
-        arena_out.read_text(encoding="utf-8"),
-        spec,
-        clean_cid,
-        raw_title,
-        subject,
-        int(grade),
-    )
-    arena_out.write_text(arena_html_filled, encoding="utf-8")
-
-    _build_learn_module(spec, clean_cid, raw_title, subject, int(grade), learn_out)
-
-    verify_gate_script = root / "scripts" / "verify-gate.mjs"
-    qa_script = root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "qa" / "run_qa.js"
-
-    gate_proc = subprocess.run(
-        ["node", str(verify_gate_script), str(arena_out)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    gate_report = json.loads(gate_proc.stdout) if gate_proc.stdout.strip() else {"ok": False}
-
-    qa_proc = subprocess.run(
-        ["node", str(qa_script), str(arena_out), "arena"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    qa_report = json.loads(qa_proc.stdout) if qa_proc.stdout.strip() else {"passed": False}
-
-    arena_bytes = arena_out.stat().st_size
-    learn_bytes = learn_out.stat().st_size
-    under_20mib = arena_bytes <= MAX_CHILD_HTML_BYTES and learn_bytes <= MAX_CHILD_HTML_BYTES
-    zero_ext = bool(gate_report.get("checks", {}).get("zeroExternalUrls", False))
-    verify_ok = gate_proc.returncode == 0 and bool(gate_report.get("ok"))
-    qa_ok = qa_proc.returncode == 0 and bool(qa_report.get("passed"))
-
-    modules = [
-        {
-            "type": "arena",
-            "file": arena_out.name,
-            "path": str(arena_out),
-            "bytes": arena_bytes,
-            "within20MiB": arena_bytes <= MAX_CHILD_HTML_BYTES,
-            "zeroExternalUrls": zero_ext,
-        },
-        {
-            "type": "learn",
-            "file": learn_out.name,
-            "path": str(learn_out),
-            "bytes": learn_bytes,
-            "within20MiB": learn_bytes <= MAX_CHILD_HTML_BYTES,
-            "zeroExternalUrls": zero_ext,
-        },
-    ]
-
-    return {
-        "ok": verify_ok and qa_ok and under_20mib and zero_ext,
-        "chapter_id": clean_cid,
+    book_index_path = out_dir / "book_index.json"
+    book_index = {
+        "schema_version": "aasha.book_index.v1",
+        "book_id": clean_cid,
         "title": raw_title,
         "subject": subject.lower(),
         "grade": int(grade),
         "board": board.upper(),
-        "learn_html": str(learn_out),
-        "arena_html": str(arena_out),
-        "html_path": str(arena_out),
-        "modules": modules,
-        "under_20mib": under_20mib,
-        "zero_external_urls": zero_ext,
-        "verify_gate_passed": verify_ok,
-        "qa_passed": qa_ok,
-        "verify_gate_report": gate_report,
-        "qa_report": qa_report,
+        "chapter_count": len(compiled_chapters),
+        "figures_count": len(figures),
+        "chapters": [
+            {
+                "chapter_number": c["chapter_number"],
+                "chapter_id": c["chapter_id"],
+                "title": c["title"],
+                "arena_html": c["arena_html"],
+                "learn_html": c["learn_html"],
+                "ok": c["ok"],
+                "under_20mib": c["under_20mib"],
+                "zero_external_urls": c["zero_external_urls"],
+                "avr_widget": c.get("avr_widget"),
+            }
+            for c in compiled_chapters
+        ],
+    }
+    book_index_path.write_text(json.dumps(book_index, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    first = compiled_chapters[0]
+    all_ok = all(c["ok"] for c in compiled_chapters)
+    all_under_20mib = all(c["under_20mib"] for c in compiled_chapters)
+    all_zero_ext = all(c["zero_external_urls"] for c in compiled_chapters)
+    all_verify_ok = all(c["verify_gate_passed"] for c in compiled_chapters)
+    all_qa_ok = all(c["qa_passed"] for c in compiled_chapters)
+
+    return {
+        "ok": all_ok,
+        "chapter_id": first["chapter_id"] if not multi else clean_cid,
+        "title": raw_title,
+        "subject": subject.lower(),
+        "grade": int(grade),
+        "board": board.upper(),
+        "learn_html": first["learn_html"],
+        "arena_html": first["arena_html"],
+        "html_path": first["arena_html"],
+        "modules": all_modules,
+        "chapters": compiled_chapters,
+        "chapter_count": len(compiled_chapters),
+        "book_index_path": str(book_index_path),
+        "figures_count": len(figures),
+        "avr_widget": first.get("avr_widget"),
+        "llm_enriched": any(c.get("llm_enriched") for c in compiled_chapters),
+        "under_20mib": all_under_20mib,
+        "zero_external_urls": all_zero_ext,
+        "verify_gate_passed": all_verify_ok,
+        "qa_passed": all_qa_ok,
+        "verify_gate_report": first["verify_gate_report"],
+        "qa_report": first["qa_report"],
     }
 
 

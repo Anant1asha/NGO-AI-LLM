@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
+import { renderBookCompilerStudioPanel, submitBookCompileJob } from '../Aasha-AI/aasha-student-pwa/src/app.js';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aasha-studio-book-'));
 const dbPath = path.join(tmpDir, 'test_studio_book.db');
@@ -55,7 +56,25 @@ try {
   assert.ok(html.includes('AASHA_TLN'), 'Compiled HTML must include AASHA_TLN event bus');
   assert.ok(!html.includes('Maths · Class 8 · Ch 11'), 'Compiled HTML must have zero template leakage');
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (3/3)');
+  // 4. Test ?chapter=1 query param & PWA Studio Uploader helpers
+  const ch1Res = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1`
+  );
+  assert.equal(ch1Res.status, 200);
+  const panelHtml = renderBookCompilerStudioPanel([executed]);
+  assert.ok(panelHtml.includes('id="studio-book-compiler-panel"'));
+  assert.ok(panelHtml.includes('id="studio-book-compile-btn"'));
+  const uiCompile = await submitBookCompileJob({
+    pdfName: 'Class5_UI_Book.pdf',
+    subject: 'math',
+    grade: 5,
+    board: 'NCERT',
+    bookText: 'Chapter 1: Fractions. Half of 100 is 50.\n\nChapter 2: Area. Area of 4 by 5 rectangle is 20.'
+  }, address, fetch);
+  assert.equal(uiCompile.ok, true, JSON.stringify(uiCompile));
+  assert.equal(uiCompile.executionStatus, 'COMPILED_READY');
+  assert.ok(uiCompile.modules.length >= 2);
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (5/5)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });
