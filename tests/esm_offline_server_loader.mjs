@@ -4,17 +4,18 @@
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const SHIM_DIR = path.dirname(fileURLToPath(import.meta.url));
+// Use fileURLToPath to correctly handle Windows paths (avoids the /C:/... double-drive bug)
+const SHIM_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'offline_shims');
 
 export async function resolve(specifier, context, nextResolve) {
   if (specifier === 'fastify') {
-    return { shortCircuit: true, url: pathToFileURL(path.join(SHIM_DIR, 'offline_shims/fastify_http_shim.mjs')).href };
+    return { shortCircuit: true, url: pathToFileURL(path.join(SHIM_DIR, 'fastify_http_shim.mjs')).href };
   }
   if (specifier === '@fastify/cors') {
-    return { shortCircuit: true, url: pathToFileURL(path.join(SHIM_DIR, 'offline_shims/cors_shim.mjs')).href };
+    return { shortCircuit: true, url: pathToFileURL(path.join(SHIM_DIR, 'cors_shim.mjs')).href };
   }
   if (specifier === 'better-sqlite3') {
-    return { shortCircuit: true, url: pathToFileURL(path.join(SHIM_DIR, 'offline_shims/better_sqlite3_shim.mjs')).href };
+    return { shortCircuit: true, url: pathToFileURL(path.join(SHIM_DIR, 'better_sqlite3_shim.mjs')).href };
   }
   return nextResolve(specifier, context);
 }

@@ -19,7 +19,7 @@ class TestG67CompoundingWmEngine(unittest.TestCase):
         self.assertEqual(math["default_simulator_engine"], "PixiJS_WebGL2_JSXGraph_60fps_Interactive_Sim")
 
     def test_autosave_expands_wm_and_disburses_core_plus_domain_pack(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             tmp_dir = Path(tmp)
             db_path = tmp_dir / "test_operational.db"
             defaults_path = tmp_dir / "defaults_expanded_v2.json"
