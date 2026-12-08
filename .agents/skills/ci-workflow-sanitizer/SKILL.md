@@ -78,6 +78,12 @@ if: github.event_name == 'push' && github.ref == 'refs/heads/main'
   run: npm run lint:superbrain
 ```
 
+### 6. Docker QA (`builder-qa`) & Offline Python CI Gates
+
+- **Container `PATH` vs. Login Shell**: In `docker-compose.yml`, always invoke `builder-qa` with `bash -c` (never `bash -lc`), because a login shell sources `/etc/profile` and drops `/opt/qa-venv/bin` from `ENV PATH`.
+- **Offline & Least-Privilege Python CI**: Pin `permissions: contents: read` at the workflow level, use `actions/setup-python@v5` (`python-version: "3.11"`), and set `ALLOW_PAID_GEMINI_FALLBACK: "false"` and `AASHA_OFFLINE: "1"` on all Python `unittest`/`pytest` steps.
+- **Cross-Platform Test Portability**: Resolve Windows-authored manifest paths using `PureWindowsPath(...).parts`/`.name` rather than `Path(...).name`, copy tracked SQLite DBs into `tempfile.TemporaryDirectory()` before writes, and pass `{{ROOT}}` / path arguments via `sys.argv` rather than interpolating into `python -c` strings.
+
 ## Automated Verification
 
 Run the ecosystem workflow linter:
