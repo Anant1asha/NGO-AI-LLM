@@ -10,6 +10,10 @@ import {
   renderHitlReviewQueuePanel,
   submitBookCompileJob,
 } from '../Aasha-AI/aasha-student-pwa/src/app.js';
+import {
+  enqueueCustomPdfMastery,
+  syncCustomPdfMasteryWithServer,
+} from '../Aasha-AI/aasha-student-pwa/src/sync.js';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aasha-studio-book-'));
 const dbPath = path.join(tmpDir, 'test_studio_book.db');
@@ -149,7 +153,76 @@ try {
   assert.equal(masteryGetData.entries[0].scorePct, 92);
   assert.equal(masteryGetData.entries[0].wmTapHits, 3);
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (7/7)');
+  // 8. Offline custom-pdf-mastery queuing -> syncCustomPdfMasteryWithServer replay -> GET confirmation
+  const offlineStudentId = 'student-custom-book-offline-2';
+  const syncState = {};
+  const q1 = enqueueCustomPdfMastery(syncState, {
+    studentId: offlineStudentId,
+    jobId: created.jobId,
+    chapterId,
+    scorePct: 75,
+    wmTapHits: 1,
+  });
+  assert.equal(q1, 1);
+  // Upsert same (studentId|jobId|chapterId) key
+  const q2 = enqueueCustomPdfMastery(syncState, {
+    studentId: offlineStudentId,
+    jobId: created.jobId,
+    chapterId,
+    scorePct: 96,
+    wmTapHits: 4,
+  });
+  assert.equal(q2, 1);
+  assert.equal(syncState.customPdfOutbox[0].scorePct, 96);
+  assert.equal(syncState.customPdfOutbox[0].wmTapHits, 4);
+  assert.ok(syncState.customPdfOutbox[0].queuedAt);
+
+  // Offline failure leaves entry queued
+  const offlineSync = await syncCustomPdfMasteryWithServer(syncState, address, async () => {
+    throw new Error('OFFLINE');
+  });
+  assert.deepEqual(offlineSync, { ok: false, syncedCount: 0, remainingCount: 1 });
+  assert.equal(syncState.customPdfOutbox.length, 1);
+
+  // Replay against live POST /api/student/custom-pdf-mastery
+  const liveSync = await syncCustomPdfMasteryWithServer(syncState, address, fetch);
+  assert.deepEqual(liveSync, { ok: true, syncedCount: 1, remainingCount: 0 });
+  assert.equal(syncState.customPdfOutbox.length, 0);
+  assert.equal(syncState.syncedCustomPdfMastery.length, 1);
+  assert.equal(syncState.syncedCustomPdfMastery[0].coinsAwarded, 15);
+
+  // Confirm persisted mastery & coins via GET /api/student/custom-pdf-mastery/:studentId
+  const offlineGetRes = await fetch(
+    `${address}/api/student/custom-pdf-mastery/${encodeURIComponent(offlineStudentId)}`
+  );
+  assert.equal(offlineGetRes.status, 200);
+  const offlineGetData = await offlineGetRes.json();
+  assert.equal(offlineGetData.studentId, offlineStudentId);
+  assert.ok(offlineGetData.entries.length >= 1);
+  assert.equal(offlineGetData.entries[0].jobId, created.jobId);
+  assert.equal(offlineGetData.entries[0].chapterId, chapterId);
+  assert.equal(offlineGetData.entries[0].scorePct, 96);
+  assert.equal(offlineGetData.entries[0].wmTapHits, 4);
+  assert.equal(offlineGetData.entries[0].coinsAwarded, 15);
+
+  // 409 conflict also removes entry from outbox and records in syncedCustomPdfMastery
+  enqueueCustomPdfMastery(syncState, {
+    studentId: offlineStudentId,
+    jobId: created.jobId,
+    chapterId,
+    scorePct: 96,
+    wmTapHits: 4,
+  });
+  const conflictSync = await syncCustomPdfMasteryWithServer(syncState, address, async () => ({
+    ok: false,
+    status: 409,
+    json: async () => ({ error: 'DUPLICATE_CUSTOM_PDF_MASTERY' }),
+  }));
+  assert.deepEqual(conflictSync, { ok: true, syncedCount: 1, remainingCount: 0 });
+  assert.equal(syncState.customPdfOutbox.length, 0);
+  assert.equal(syncState.syncedCustomPdfMastery.length, 2);
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (8/8)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

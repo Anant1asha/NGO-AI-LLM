@@ -705,13 +705,52 @@ def _inject_figures_and_avr_into_html(
     html_text: str,
     figures: List[Dict[str, Any]],
     avr_widget: Dict[str, Any] | None,
+    chapter_id: str = "",
+    job_id: str = "",
 ) -> str:
-    """Inject window.AASHA_BOOK_FIGURES, inline <figure> gallery, and window.AASHA_AVR_WIDGET."""
+    """Inject window.AASHA_BOOK_FIGURES, inline <figure> gallery, window.AASHA_AVR_WIDGET, and AASHA_CUSTOM_PDF_TELEMETRY."""
     fig_script = f"<script>window.AASHA_BOOK_FIGURES = {_safe_json_for_script(figures)};</script>"
     avr_script = (
         f"<script>window.AASHA_AVR_WIDGET = {_safe_json_for_script(avr_widget)};</script>"
         if avr_widget
         else "<script>window.AASHA_AVR_WIDGET = null;</script>"
+    )
+    telemetry_script = (
+        "<script>(function(){"
+        "var t=window.AASHA_CUSTOM_PDF_TELEMETRY=window.AASHA_CUSTOM_PDF_TELEMETRY||{"
+        f"jobId:{_safe_json_for_script(job_id or '')},"
+        f"chapterId:{_safe_json_for_script(chapter_id or '')},"
+        "wmTapHits:0};"
+        "window.addEventListener('aasha:wm_tap',function(){t.wmTapHits=(t.wmTapHits||0)+1;});"
+        "t.reportCompletion=function(opts){"
+        "opts=opts||{};"
+        "var entry={"
+        "studentId:opts.studentId||'local-student',"
+        "jobId:opts.jobId!==undefined?opts.jobId:t.jobId,"
+        "chapterId:opts.chapterId!==undefined?opts.chapterId:t.chapterId,"
+        "scorePct:Number(opts.scorePct||0),"
+        "wmTapHits:opts.wmTapHits!==undefined?Number(opts.wmTapHits):(t.wmTapHits||0),"
+        "recordedAt:new Date().toISOString()};"
+        "try{if(typeof localStorage!=='undefined'&&localStorage){"
+        "var raw=localStorage.getItem('AASHA_CUSTOM_PDF_OUTBOX');"
+        "var q=raw?JSON.parse(raw):[];if(!Array.isArray(q))q=[];"
+        "q.push(entry);localStorage.setItem('AASHA_CUSTOM_PDF_OUTBOX',JSON.stringify(q));"
+        "}}catch(e){}"
+        "try{window.parent?.postMessage({"
+        "type:'aasha:custom_pdf_mastery',"
+        "studentId:entry.studentId,jobId:entry.jobId,chapterId:entry.chapterId,"
+        "scorePct:entry.scorePct,wmTapHits:entry.wmTapHits,recordedAt:entry.recordedAt},'*');"
+        "}catch(e){}"
+        "try{if(typeof fetch==='function'){"
+        "fetch('/api/student/custom-pdf-mastery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}).catch(function(){});"
+        "}}catch(e){}"
+        "return entry;};"
+        "window.addEventListener('aasha:teas',function(ev){"
+        "var d=(ev&&ev.detail)?ev.detail:(ev||{});"
+        "if(d&&(d.type==='quest_complete'||d.scorePct!==undefined)){"
+        "t.reportCompletion({studentId:d.studentId,scorePct:d.scorePct,wmTapHits:d.wmTapHits});"
+        "}});"
+        "})();</script>"
     )
 
     gallery_html = ""
@@ -743,7 +782,7 @@ def _inject_figures_and_avr_into_html(
             "</section>"
         )
 
-    injection = f"{gallery_html}\n{avr_html}\n{fig_script}\n{avr_script}\n"
+    injection = f"{gallery_html}\n{avr_html}\n{fig_script}\n{avr_script}\n{telemetry_script}\n"
     if "</body>" in html_text:
         return html_text.replace("</body>", f"{injection}</body>", 1)
     return html_text + "\n" + injection
@@ -844,6 +883,7 @@ def _build_learn_module(
     learn_out: Path,
     figures: List[Dict[str, Any]] | None = None,
     avr_widget: Dict[str, Any] | None = None,
+    job_id: str | None = None,
 ) -> Path:
     if str(PIPELINE_ROOT / "src") not in sys.path:
         sys.path.insert(0, str(PIPELINE_ROOT / "src"))
@@ -898,7 +938,7 @@ def _build_learn_module(
         defaults_path=PIPELINE_ROOT / "config" / "defaults_expanded_v2.json",
     )
     learn_html, _ = assembler.assemble(legacy_spec, {"WM": {}, "WM2": {}, "PH": {}, "CONN": {}})
-    learn_html = _inject_figures_and_avr_into_html(learn_html, figures or [], avr_widget)
+    learn_html = _inject_figures_and_avr_into_html(learn_html, figures or [], avr_widget, chapter_id=chapter_id, job_id=job_id or "")
     learn_html = _sanitize_external_urls(learn_html)
     learn_out.parent.mkdir(parents=True, exist_ok=True)
     learn_out.write_text(learn_html, encoding="utf-8")
@@ -918,6 +958,7 @@ def _compile_single_chapter(
     root: Path,
     asset_quality: str,
     figures: List[Dict[str, Any]],
+    job_id: str | None = None,
 ) -> Dict[str, Any]:
     from aasha.orchestrator.design_agent import build_chapter_design_spec
     from aasha.orchestrator.learn_arena_assembler import assemble_learn_arena_html
@@ -956,7 +997,7 @@ def _compile_single_chapter(
         subject,
         grade,
     )
-    arena_html_filled = _inject_figures_and_avr_into_html(arena_html_filled, figures, avr_widget)
+    arena_html_filled = _inject_figures_and_avr_into_html(arena_html_filled, figures, avr_widget, chapter_id=chapter_id, job_id=job_id or "")
     arena_html_filled = _sanitize_external_urls(arena_html_filled)
     arena_out.write_text(arena_html_filled, encoding="utf-8")
 
@@ -969,6 +1010,7 @@ def _compile_single_chapter(
         learn_out,
         figures=figures,
         avr_widget=avr_widget,
+        job_id=job_id,
     )
 
     verify_gate_script = root / "scripts" / "verify-gate.mjs"
@@ -1048,6 +1090,7 @@ def compile_book_to_html_modules(
     output_dir: Path | str | None = None,
     repo_root: Path | str | None = None,
     asset_quality: str = "high",
+    job_id: str | None = None,
 ) -> Dict[str, Any]:
     root = Path(repo_root) if repo_root else REPO_ROOT
     in_path = Path(input_path) if input_path else None
@@ -1103,6 +1146,7 @@ def compile_book_to_html_modules(
             root=root,
             asset_quality=asset_quality,
             figures=figures,
+            job_id=job_id,
         )
         ch_res["chapter_number"] = idx
         compiled_chapters.append(ch_res)
@@ -1179,6 +1223,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--chapter-id", default=None)
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--quality", default="high", choices=["high", "medium", "low"])
+    parser.add_argument("--job-id", default=None, help="Optional PDF compilation job ID for telemetry")
     args = parser.parse_args(argv)
 
     res = compile_book_to_html_modules(
@@ -1191,6 +1236,7 @@ def main(argv: List[str] | None = None) -> int:
         chapter_id=args.chapter_id,
         output_dir=args.output_dir,
         asset_quality=args.quality,
+        job_id=args.job_id,
     )
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res.get("ok") else 1

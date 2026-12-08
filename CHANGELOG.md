@@ -1080,3 +1080,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Updated `GET /api/studio/pdf-compile-jobs` in `Aasha-AI/server/server.js` to return parsed `modules` and `chaptersCompiled`.
 - Mounted `#studio-book-compiler-host` (`renderBookCompilerStudioPanel`, `fetchStudioCompileJobs`, `loadStudioCompileJobsIntoPwa`, `wireBookCompilerStudioHandlers`) inside `renderHitlReviewQueuePanel` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Extended `tests/test_studio_book_compile_http.mjs` (`7/7`) covering `GET /api/studio/pdf-compile-jobs`, PWA job hydration, and `POST/GET /api/student/custom-pdf-mastery`.
+
+## [2026-12-08] Custom-PDF Telemetry Bridge in Compiled Book HTML5 & Offline PWA Outbox
+- Injected zero-external-URL `window.AASHA_CUSTOM_PDF_TELEMETRY` (`reportCompletion`, `AASHA_CUSTOM_PDF_OUTBOX`, `aasha:wm_tap`, `aasha:teas`, `POST /api/student/custom-pdf-mastery`) into all compiled book HTML5 modules via `src/aasha/orchestrator/book_to_html_compiler.py`.
+- Added `enqueueCustomPdfMastery` and `syncCustomPdfMasteryWithServer` (`200`/`409` idempotent replay) in `Aasha-AI/aasha-student-pwa/src/sync.js`.
+- Added `test_custom_pdf_telemetry_embedded_and_zero_external_urls` (`5/5` in `test_book_to_html_compiler.py`) and Section 8 in `tests/test_studio_book_compile_http.mjs` (`8/8`).

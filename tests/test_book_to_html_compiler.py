@@ -184,5 +184,40 @@ class TestBookToHtmlCompiler(unittest.TestCase):
         self.assertEqual(avr["id"], "AVR-P303")
 
 
+    def test_custom_pdf_telemetry_embedded_and_zero_external_urls(self) -> None:
+        book_text = (
+            "Chapter 1: Photosynthesis Basics\n"
+            "Plants use sunlight, water, and carbon dioxide to produce glucose and oxygen.\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            res = compile_book_to_html_modules(
+                book_text=book_text,
+                title="Photosynthesis Basics",
+                subject="science",
+                grade=7,
+                board="NCERT",
+                chapter_id="CH_PHOTO_01",
+                job_id="JOB_TELEMETRY_42",
+                output_dir=Path(tmp) / "out_telemetry",
+                repo_root=REPO_ROOT,
+            )
+            self.assertTrue(res["ok"], f"Expected ok=True, got {res}")
+            self.assertTrue(res["zero_external_urls"])
+            self.assertTrue(res["qa_passed"])
+
+            arena_html = Path(res["arena_html"]).read_text(encoding="utf-8")
+            learn_html = Path(res["learn_html"]).read_text(encoding="utf-8")
+            for html_doc in (arena_html, learn_html):
+                self.assertIn("window.AASHA_CUSTOM_PDF_TELEMETRY", html_doc)
+                self.assertIn("JOB_TELEMETRY_42", html_doc)
+                self.assertIn("CH_PHOTO_01", html_doc)
+                self.assertIn("AASHA_CUSTOM_PDF_OUTBOX", html_doc)
+                self.assertIn("aasha:custom_pdf_mastery", html_doc)
+                self.assertIn("/api/student/custom-pdf-mastery", html_doc)
+                self.assertIn("aasha:wm_tap", html_doc)
+                self.assertIn("aasha:teas", html_doc)
+                self.assertIn("quest_complete", html_doc)
+                self.assertIn("reportCompletion", html_doc)
+
 if __name__ == "__main__":
     unittest.main()
