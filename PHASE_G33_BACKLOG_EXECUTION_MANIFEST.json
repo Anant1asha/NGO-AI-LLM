@@ -1,6 +1,6 @@
 {
   "phase": "G33",
-  "generated_at_utc": "2026-12-05T18:59:25.491022+00:00",
+  "generated_at_utc": "2026-12-08T21:26:52.012846+00:00",
   "backlog_01_node_vm_lle": {
     "wm_count": 1176,
     "conn_count": 85,
@@ -22,15 +22,15 @@
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 155
+      "build_cache_records": 171
     }
   },
   "backlog_02_g3_fractions_upgrade": {
     "swarm_final_state": "CERTIFIED_CHECKPOINT",
-    "qa_checks_passed": 28,
-    "qa_checks_total": 28,
-    "size_bytes": 101616,
+    "qa_checks_passed": 32,
+    "qa_checks_total": 32,
+    "size_bytes": 102113,
     "under_20mib_ceiling": true,
-    "sha256": "3152071779eae4c9c1a9e861bba1487c0166002e448bdd38c454f2fc4c9dde48"
+    "sha256": "294224b7f7de787444e1af03aca0b1f7861edef272d3537beb6a3cf7ab49d6b5"
   }
 }

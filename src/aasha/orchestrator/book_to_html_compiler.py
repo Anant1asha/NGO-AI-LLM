@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html as html_lib
 import json
 import os
@@ -125,12 +126,35 @@ def _ocr_pdf_page(pdf_path: Path, page_num: int) -> str:
                 if ocr_proc.returncode == 0 and ocr_proc.stdout.strip():
                     return ocr_proc.stdout.strip()
     except Exception:
+        pass
+
+    # Fallback to PyMuPDF (fitz) + RapidOCR / DeepOfflineVectorizer when pdftoppm/tesseract are unavailable
+    try:
+        import fitz  # type: ignore
+
+        doc = fitz.open(str(pdf_path))
+        if 1 <= page_num <= len(doc):
+            page = doc[page_num - 1]
+            pix = page.get_pixmap(dpi=150)
+            png_bytes = pix.tobytes("png")
+            try:
+                from rapidocr_onnxruntime import RapidOCR  # type: ignore
+
+                ocr = RapidOCR()
+                result, _ = ocr(png_bytes)
+                if result:
+                    lines = [str(item[1]).strip() for item in result if len(item) >= 2 and str(item[1]).strip()]
+                    if lines:
+                        return "\n".join(lines)
+            except Exception:
+                pass
+    except Exception:
         return ""
     return ""
 
 
-def _extract_pdf_pages(input_path: Path, max_pages: int = 50) -> List[str]:
-    """Extract text page-by-page from a PDF, using pdftoppm+tesseract OCR when a page has < 80 chars."""
+def _extract_pdf_pages(input_path: Path, max_pages: int | None = None) -> List[str]:
+    """Extract text page-by-page from a PDF (all pages by default), with OCR fallback when a page has < 80 chars."""
     pages_text: List[str] = []
     num_pages = 0
 
@@ -138,12 +162,23 @@ def _extract_pdf_pages(input_path: Path, max_pages: int = 50) -> List[str]:
         from pypdf import PdfReader  # type: ignore
 
         reader = PdfReader(str(input_path))
-        num_pages = min(len(reader.pages), max_pages)
+        num_pages = len(reader.pages) if max_pages is None else min(len(reader.pages), max_pages)
         for idx in range(num_pages):
             txt = (reader.pages[idx].extract_text() or "").strip()
             pages_text.append(txt)
     except Exception:
         pages_text = []
+
+    if not pages_text:
+        try:
+            import fitz  # type: ignore
+
+            doc = fitz.open(str(input_path))
+            num_pages = len(doc) if max_pages is None else min(len(doc), max_pages)
+            for idx in range(num_pages):
+                pages_text.append((doc[idx].get_text("text") or "").strip())
+        except Exception:
+            pages_text = []
 
     # Try pdfplumber for any missing or short (< 80 chars) pages
     if not pages_text or any(len(p) < MIN_PAGE_TEXT_CHARS for p in pages_text):
@@ -151,7 +186,7 @@ def _extract_pdf_pages(input_path: Path, max_pages: int = 50) -> List[str]:
             import pdfplumber  # type: ignore
 
             with pdfplumber.open(str(input_path)) as pdf:
-                plumber_count = min(len(pdf.pages), max_pages)
+                plumber_count = len(pdf.pages) if max_pages is None else min(len(pdf.pages), max_pages)
                 if not pages_text:
                     pages_text = ["" for _ in range(plumber_count)]
                 for idx in range(min(len(pages_text), plumber_count)):
@@ -216,7 +251,7 @@ def extract_pdf_figures(
         from pypdf import PdfReader  # type: ignore
 
         reader = PdfReader(str(input_path))
-        for page_num, page in enumerate(reader.pages[:50], start=1):
+        for page_num, page in enumerate(reader.pages, start=1):
             for img in getattr(page, "images", []):
                 data = getattr(img, "data", b"")
                 if not data or len(data) > max_bytes_per_image:
@@ -569,14 +604,18 @@ def _enrich_with_llm_if_online(
     grade: int,
     board: str,
     chapter_id: str,
+    mode: str = "auto",
 ) -> Dict[str, Any] | None:
     """
     Optionally enrich lesson sections, key-term glosses, and Perseus Q&A via
-    AASHA_9ROUTER_URL or GEMINI_API_KEY when configured and reachable.
+    AASHA_9ROUTER_URL or authorized GEMINI_API_KEY (honoring ALLOW_PAID_GEMINI_FALLBACK=false).
     Returns None cleanly when offline, unconfigured, or invalid JSON.
     """
-    router_url = os.environ.get("AASHA_9ROUTER_URL", "").strip()
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if mode == "offline":
+        return None
+    router_url = (os.environ.get("AASHA_9ROUTER_URL") or os.environ.get("NINEROUTER_BASE_URL") or "").strip()
+    gemini_allowed = os.environ.get("ALLOW_PAID_GEMINI_FALLBACK", "false").strip().lower() == "true"
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip() if gemini_allowed else ""
     if not router_url and not gemini_key:
         return None
 
@@ -899,7 +938,8 @@ def _build_learn_module(
 ) -> Path:
     if str(PIPELINE_ROOT / "src") not in sys.path:
         sys.path.insert(0, str(PIPELINE_ROOT / "src"))
-    from aasha.assemble.learn_arena_assembler import LearnArenaAssembler as LegacyLearnAssembler
+    # src/aasha/__init__.py extends __path__ to PIPELINE_ROOT/src/aasha dynamically at runtime.
+    from aasha.assemble.learn_arena_assembler import LearnArenaAssembler as LegacyLearnAssembler  # pyrefly: ignore[missing-import]
 
     mat = spec.get("ncert_material") or {}
     nodes: List[Dict[str, Any]] = []
@@ -971,11 +1011,12 @@ def _compile_single_chapter(
     asset_quality: str,
     figures: List[Dict[str, Any]],
     job_id: str | None = None,
+    mode: str = "auto",
 ) -> Dict[str, Any]:
     from aasha.orchestrator.design_agent import build_chapter_design_spec
     from aasha.orchestrator.learn_arena_assembler import assemble_learn_arena_html
 
-    llm_data = _enrich_with_llm_if_online(chapter_text, title, subject, grade, board, chapter_id)
+    llm_data = _enrich_with_llm_if_online(chapter_text, title, subject, grade, board, chapter_id, mode=mode)
     llm_enriched = llm_data is not None
 
     bilingual_qa = (
@@ -1091,6 +1132,147 @@ def _compile_single_chapter(
     }
 
 
+def _assemble_unified_book_html(
+    *,
+    clean_cid: str,
+    raw_title: str,
+    subject: str,
+    grade: int,
+    board: str,
+    book_chapters: List[Dict[str, Any]],
+    compiled_chapters: List[Dict[str, Any]],
+    book_ir: Dict[str, Any],
+    out_dir: Path,
+    root: Path,
+) -> Dict[str, Any] | None:
+    """Assemble ONE self-contained multi-chapter Book HTML5 file (<= 20 MiB) and verify via verify-gate + run_qa."""
+    template_path = (
+        root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "template" / "aasha-book-unified-template.html"
+    )
+    if not template_path.exists():
+        return None
+
+    defaults_path = root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "config" / "defaults_expanded_v2.json"
+    defaults_data: Dict[str, Any] = {}
+    if defaults_path.exists():
+        try:
+            defaults_data = json.loads(defaults_path.read_text(encoding="utf-8"))
+        except Exception:
+            defaults_data = {}
+
+    ir_chapters = book_ir.get("chapters") or []
+    payload_chapters: List[Dict[str, Any]] = []
+    for idx, ch in enumerate(book_chapters, start=1):
+        ir_ch = ir_chapters[idx - 1] if idx - 1 < len(ir_chapters) else {}
+        ch_comp = compiled_chapters[idx - 1] if idx - 1 < len(compiled_chapters) else {}
+        ch_id = ch_comp.get("chapter_id") or f"{clean_cid}_CH{idx:02d}"
+        src_obj = ir_ch.get("source_content") or {"raw_text": ch.get("text", ""), "exercises": []}
+        gen_obj = ir_ch.get("generated_content") or {}
+        qa_bank = gen_obj.get("qa_items") or _build_bilingual_qa_from_text(
+            ch.get("text", ""), ch_id, ch.get("title") or raw_title, subject, grade
+        )
+        normalized_qa_bank: List[Dict[str, Any]] = []
+        for q in qa_bank:
+            if not isinstance(q, dict):
+                continue
+            q_copy = dict(q)
+            if not q_copy.get("options"):
+                opts_en = q_copy.get("options_en") or []
+                opts_hi = q_copy.get("options_hi") or []
+                m_en = q_copy.get("m_en") or []
+                m_hi = q_copy.get("m_hi") or []
+                c_idx = int(q_copy.get("correct_index", 0) or 0)
+                q_copy["options"] = [
+                    {
+                        "t": str(opts_en[i] if i < len(opts_en) else ""),
+                        "hi": str(opts_hi[i] if i < len(opts_hi) else ""),
+                        "m": str(m_en[i] if i < len(m_en) else ""),
+                        "m_hi": str(m_hi[i] if i < len(m_hi) else ""),
+                        "ok": i == c_idx,
+                    }
+                    for i in range(max(len(opts_en), len(opts_hi)))
+                ]
+            normalized_qa_bank.append(q_copy)
+        qa_bank = normalized_qa_bank
+        concepts = gen_obj.get("concepts") or _split_sections_from_text(
+            ch.get("text", ""), ch.get("title") or raw_title, subject, grade, board
+        ).get("concepts", [])
+        payload_chapters.append(
+            {
+                "chapter_id": ch_id,
+                "chapter_num": idx,
+                "title_en": ch.get("title") or raw_title,
+                "title_hi": gen_obj.get("title_hi") or (ch.get("title") or raw_title),
+                "subject": subject.lower(),
+                "grade": int(grade),
+                "source_content": src_obj,
+                "generated_content": {
+                    "slides": concepts,
+                    "questions": qa_bank,
+                    "qa_bank": qa_bank,
+                    "modes": ["learn", "lab", "arena", "summary"],
+                    "secmap": {"1": ch.get("title") or raw_title},
+                    "ph": defaults_data.get("PH", {}),
+                },
+            }
+        )
+
+    wm2 = dict(defaults_data.get("WM2") or defaults_data.get("WM") or {})
+    wm2.pop("a", None)
+    conn = dict(defaults_data.get("CONN") or {})
+    emo = dict(defaults_data.get("EMO") or {})
+    spr = dict(defaults_data.get("SPR") or {})
+
+    html_str = template_path.read_text(encoding="utf-8")
+    html_str = html_str.replace("__AASHA_BOOK_TITLE__", html_lib.escape(raw_title))
+    html_str = html_str.replace("__AASHA_BOOK_PAYLOAD_JSON__", _safe_json_for_script(payload_chapters))
+    html_str = html_str.replace("__AASHA_WM2_JSON__", _safe_json_for_script(wm2))
+    html_str = html_str.replace("__AASHA_CONN_JSON__", _safe_json_for_script(conn))
+    html_str = html_str.replace("__AASHA_EMO_JSON__", _safe_json_for_script(emo))
+    html_str = html_str.replace("__AASHA_SPR_JSON__", _safe_json_for_script(spr))
+    html_str = _sanitize_external_urls(html_str)
+
+    unified_out = out_dir / f"{clean_cid}_Book.html"
+    unified_out.write_text(html_str, encoding="utf-8")
+    unified_bytes = unified_out.stat().st_size
+
+    verify_gate_script = root / "scripts" / "verify-gate.mjs"
+    qa_script = root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "qa" / "run_qa.js"
+
+    gate_proc = subprocess.run(
+        ["node", str(verify_gate_script), str(unified_out)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    gate_report = json.loads(gate_proc.stdout) if gate_proc.stdout.strip() else {"ok": False}
+
+    qa_proc = subprocess.run(
+        ["node", str(qa_script), str(unified_out), "unified"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    qa_report = json.loads(qa_proc.stdout) if qa_proc.stdout.strip() else {"passed": False}
+
+    under_20mib = unified_bytes <= MAX_CHILD_HTML_BYTES
+    zero_ext = bool(gate_report.get("checks", {}).get("zeroExternalUrls", False))
+    verify_ok = gate_proc.returncode == 0 and bool(gate_report.get("ok"))
+    qa_ok = qa_proc.returncode == 0 and bool(qa_report.get("passed"))
+
+    return {
+        "unified_html": str(unified_out),
+        "bytes": unified_bytes,
+        "under_20mib": under_20mib,
+        "zero_external_urls": zero_ext,
+        "verify_gate_passed": verify_ok,
+        "qa_passed": qa_ok,
+        "verify_gate_report": gate_report,
+        "qa_report": qa_report,
+        "output_html_sha256": hashlib.sha256(unified_out.read_bytes()).hexdigest(),
+    }
+
+
 def compile_book_to_html_modules(
     input_path: Path | str | None = None,
     book_text: str | None = None,
@@ -1103,6 +1285,7 @@ def compile_book_to_html_modules(
     repo_root: Path | str | None = None,
     asset_quality: str = "high",
     job_id: str | None = None,
+    mode: str = "auto",
 ) -> Dict[str, Any]:
     root = Path(repo_root) if repo_root else REPO_ROOT
     in_path = Path(input_path) if input_path else None
@@ -1194,6 +1377,7 @@ def compile_book_to_html_modules(
             asset_quality=asset_quality,
             figures=figures,
             job_id=job_id,
+            mode=mode,
         )
         ch_res["chapter_number"] = idx
         compiled_chapters.append(ch_res)
@@ -1233,16 +1417,66 @@ def compile_book_to_html_modules(
     all_verify_ok = all(c["verify_gate_passed"] for c in compiled_chapters)
     all_qa_ok = all(c["qa_passed"] for c in compiled_chapters)
 
+    # Build structured Book IR (provenance, exercises, answer keys, teacher review queue)
+    book_ir: Dict[str, Any] = {"teacher_review_queue": [], "answer_keys": {}}
+    try:
+        from aasha.orchestrator.book_structure_extractor import extract_book_structure_ir
+
+        combined_pages = [ch.get("text", "") for ch in book_chapters]
+        book_ir = extract_book_structure_ir(
+            combined_pages,
+            book_title=raw_title,
+            subject=subject,
+            grade=int(grade),
+            board=board,
+            mode=mode,
+            defaults_v2_path=root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "config" / "defaults_expanded_v2.json",
+            master_pack_path=root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "config" / "lle_master_pack.json",
+        )
+    except Exception:
+        pass
+
+    unified_info = _assemble_unified_book_html(
+        clean_cid=clean_cid,
+        raw_title=raw_title,
+        subject=subject,
+        grade=int(grade),
+        board=board,
+        book_chapters=book_chapters,
+        compiled_chapters=compiled_chapters,
+        book_ir=book_ir,
+        out_dir=out_dir,
+        root=root,
+    )
+
+    input_pdf_sha256 = (
+        hashlib.sha256(in_path.read_bytes()).hexdigest()
+        if in_path and in_path.exists()
+        else ""
+    )
+    unified_path = unified_info["unified_html"] if unified_info else first["arena_html"]
+    output_html_sha256 = (
+        unified_info["output_html_sha256"]
+        if unified_info
+        else hashlib.sha256(Path(first["arena_html"]).read_bytes()).hexdigest()
+    )
+    teacher_review_queue = list(book_ir.get("teacher_review_queue") or [])
+    ambiguous_keys = [
+        item for item in teacher_review_queue if "KEY" in str(item.get("reason", "")).upper()
+    ]
+
     return {
-        "ok": all_ok,
+        "ok": all_ok and (unified_info["verify_gate_passed"] and unified_info["qa_passed"] and unified_info["under_20mib"] if unified_info else True),
+        "status": "NEEDS_TEACHER_REVIEW" if teacher_review_queue else ("COMPILED_READY" if all_ok else "QA_FAILED"),
         "chapter_id": first["chapter_id"] if not multi else clean_cid,
         "title": raw_title,
         "subject": subject.lower(),
         "grade": int(grade),
         "board": board.upper(),
+        "unified_html": unified_path,
         "learn_html": first["learn_html"],
         "arena_html": first["arena_html"],
-        "html_path": first["arena_html"],
+        "html_path": unified_path,
         "modules": all_modules,
         "chapters": compiled_chapters,
         "chapter_count": len(compiled_chapters),
@@ -1250,12 +1484,16 @@ def compile_book_to_html_modules(
         "figures_count": len(figures),
         "avr_widget": first.get("avr_widget"),
         "llm_enriched": any(c.get("llm_enriched") for c in compiled_chapters),
-        "under_20mib": all_under_20mib,
-        "zero_external_urls": all_zero_ext,
-        "verify_gate_passed": all_verify_ok,
-        "qa_passed": all_qa_ok,
-        "verify_gate_report": first["verify_gate_report"],
-        "qa_report": first["qa_report"],
+        "input_pdf_sha256": input_pdf_sha256,
+        "output_html_sha256": output_html_sha256,
+        "teacher_review_queue": teacher_review_queue,
+        "ambiguous_keys": ambiguous_keys,
+        "under_20mib": all_under_20mib and (unified_info["under_20mib"] if unified_info else True),
+        "zero_external_urls": all_zero_ext and (unified_info["zero_external_urls"] if unified_info else True),
+        "verify_gate_passed": all_verify_ok and (unified_info["verify_gate_passed"] if unified_info else True),
+        "qa_passed": all_qa_ok and (unified_info["qa_passed"] if unified_info else True),
+        "verify_gate_report": unified_info["verify_gate_report"] if unified_info else first["verify_gate_report"],
+        "qa_report": unified_info["qa_report"] if unified_info else first["qa_report"],
     }
 
 
@@ -1271,6 +1509,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--quality", default="high", choices=["high", "medium", "low"])
     parser.add_argument("--job-id", default=None, help="Optional PDF compilation job ID for telemetry")
+    parser.add_argument("--mode", default="auto", choices=["auto", "online", "offline"], help="LLM orchestration mode")
     args = parser.parse_args(argv)
 
     res = compile_book_to_html_modules(
@@ -1284,6 +1523,7 @@ def main(argv: List[str] | None = None) -> int:
         output_dir=args.output_dir,
         asset_quality=args.quality,
         job_id=args.job_id,
+        mode=args.mode,
     )
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res.get("ok") else 1

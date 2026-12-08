@@ -39,3 +39,8 @@ Whenever a task requires storage, database, or analytics capabilities, follow th
 ## 6. Distractor Anti-Spoiler Sanitization Invariant (L-Truth Rule #1)
 - Misconception explanations in assessment distractors must NEVER reveal or quote the correct target answer or numerical value.
 - The pipeline orchestrator must enforce `sanitize_spec_misconceptions()` before HTML assembly, replacing accidental answer leaks with pedagogical reasoning clues.
+
+## 7. Fail-Closed Extraction, Unified Book Output & Provenance Invariant
+- **Zero Synthetic Fallback on Failed Extraction**: Never invent placeholder textbook content or return `COMPILED_READY` when PDF extraction or OCR fails. Emit explicit states: `INPUT_MISSING`, `OCR_REQUIRED`, `EXTRACTION_FAILED`, or `NEEDS_TEACHER_REVIEW` (for low-confidence OCR or missing/ambiguous answer keys).
+- **One Unified Book Deliverable**: Multi-chapter schoolbook compilations must emit ONE self-contained HTML5 file (`{chapter_id}_Book.html`, $\le 20,971,520\text{ bytes}$) with chapter switching, `Learn | Lab | Arena` modes, normalized `options[].m` L-Truth misconceptions, and `qa/run_qa.js <out> unified` verification.
+- **Immutable Source Provenance**: Keep extracted `source_content` (page numbers, original exercises, answer keys, `input_pdf_sha256`) distinguishable from AI-generated explanations and `generated_content`.

@@ -7,7 +7,9 @@ RUN apt-get update \
        python3 python3-pip python3-venv git curl chromium \
     && rm -rf /var/lib/apt/lists/*
 
-ENV CHROME_BIN=/usr/bin/chromium \
+RUN python3 -m venv /opt/qa-venv && /opt/qa-venv/bin/pip install --no-cache-dir "pydantic>=2.9.0" pillow pypdf reportlab pyyaml pytest pymupdf tenacity
+ENV PATH="/opt/qa-venv/bin:${PATH}" \
+    CHROME_BIN=/usr/bin/chromium \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     ALLOW_PAID_GEMINI_FALLBACK=false \
     AASHA_OFFLINE=1

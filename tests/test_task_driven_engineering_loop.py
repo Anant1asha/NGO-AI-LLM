@@ -167,6 +167,30 @@ class TestTaskDrivenEngineeringLoop(unittest.TestCase):
         self.assertEqual(report["state"], "COMPLETE")
         self.assertEqual(len((self.root / "ledger.jsonl").read_text().splitlines()), 2)
 
+    def test_root_placeholder_expands_to_repo_root(self) -> None:
+        (self.root / "marker.txt").write_text("ok", encoding="utf-8")
+        report = self.runner.execute(EngineeringTask(
+            objective_id="ROOT-EXPANSION",
+            title="Expand {{ROOT}} placeholder in check commands",
+            files=[],
+            checks=[
+                CommandCheck(
+                    name="root-test",
+                    kind="test",
+                    command=[sys.executable, "-c", "import sys; from pathlib import Path; assert Path(sys.argv[1]).read_text() == 'ok'", "{{ROOT}}/marker.txt"],
+                ),
+                CommandCheck(
+                    name="root-independent",
+                    kind="independent",
+                    command=[sys.executable, "-c", "import sys; from pathlib import Path; assert Path(sys.argv[1]).resolve() == Path('.').resolve()", "{{ROOT}}"],
+                ),
+            ],
+            requires_changes=False,
+            operation_mode="verify",
+        ))
+        self.assertEqual(report["state"], "COMPLETE")
+        self.assertTrue(all(check["passed"] for check in report["checks"]))
+
 
 if __name__ == "__main__":
     unittest.main()

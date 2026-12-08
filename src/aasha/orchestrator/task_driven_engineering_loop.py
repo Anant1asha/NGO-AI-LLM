@@ -99,6 +99,11 @@ class TaskDrivenEngineeringLoop:
         }
 
     def _run_check(self, check: CommandCheck) -> dict[str, Any]:
+        """Run a bounded validation command.
+
+        Expands ``{{ROOT}}`` placeholders in ``check.command`` to ``str(self.repo_root)``
+        at runtime and injects ``repo_root`` and ``repo_root/src`` into ``PYTHONPATH``.
+        """
         if not check.command or any(not isinstance(part, str) for part in check.command):
             raise ValueError(f"Command must be a non-empty argument list: {check.name}")
         # {{ROOT}} keeps task specs portable: it resolves to this repository at run time.

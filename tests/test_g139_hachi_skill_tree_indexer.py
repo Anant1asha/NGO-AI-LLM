@@ -10,15 +10,25 @@ from aasha.orchestrator.g139_hachi_skill_tree_indexer import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+_OG_CANDIDATE_DIRS = (
+    REPO_ROOT / "vendor_cache" / "hachi" / "hachi-main",
+    REPO_ROOT / "packages" / "hachi" / "tests" / "fixtures",
+    REPO_ROOT / "packages" / "hachi" / "spec" / "conformance" / "fixtures",
+    REPO_ROOT / "packages" / "hachi" / "src" / "hachi" / "default_skills",
+)
 SAMPLE_OG = next(
-    (REPO_ROOT / "vendor_cache" / "hachi" / "hachi-main").rglob("*.og"),
+    (og for d in _OG_CANDIDATE_DIRS if d.exists() for og in d.rglob("*.og")),
     None,
 )
 
 
 class TestG139HachiSkillTreeIndexer(unittest.TestCase):
     def test_valid_og_skill_tree_index_and_sha256(self):
-        self.assertIsNotNone(SAMPLE_OG, "Expected at least one .og file in vendor_cache/hachi/hachi-main")
+        self.assertIsNotNone(
+            SAMPLE_OG,
+            "Expected at least one .og file in "
+            + ", ".join(str(d.relative_to(REPO_ROOT)) for d in _OG_CANDIDATE_DIRS),
+        )
         doc = build_hachi_skill_tree_index("og-math-01", SAMPLE_OG)
         self.assertTrue(doc["ok"])
         self.assertEqual(doc["graph_id"], "OG-MATH-01")

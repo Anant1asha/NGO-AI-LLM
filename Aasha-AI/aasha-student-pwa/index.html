@@ -106,6 +106,7 @@
       scheduleSpacedRepetitionReview,
       renderFamilyProgressCertificateHtml,
       queuePdfFor7AgentCompilation,
+      uploadAndCompileStudioPdf,
       generateTeacherRemedialMicroPlaylist,
       renderVillageScienceFairShowcaseHtml,
       inspectChildHtmlAssetBudget,
@@ -425,6 +426,29 @@
       } else if (action === 'queue-studio-pdf-compile') {
         const res = queuePdfFor7AgentCompilation(state, { pdfName: 'Chapter_Uploaded.pdf', subject: 'science', grade: 8, board: 'NCERT' });
         toastMount.innerHTML = `<div id="pdf-queue-toast" role="status" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#e0e7ff;color:#312e81;margin-top:10px;font-weight:600;">📄 Queued ${res.latestJob.jobId} (${res.latestJob.assignedThemeName})</div>`;
+        persistAndRefresh();
+      } else if (action === 'upload-compile-studio-pdf') {
+        const fileEl = document.getElementById('studio-pdf-file-input');
+        const boardEl = document.getElementById('studio-pdf-board-select');
+        const gradeEl = document.getElementById('studio-pdf-grade-input');
+        const subjEl = document.getElementById('studio-pdf-subject-select');
+        const pinEl = document.getElementById('studio-pdf-staff-pin');
+        const statusEl = document.getElementById('studio-pdf-live-status');
+        const file = fileEl && fileEl.files ? fileEl.files[0] : null;
+        if (statusEl) statusEl.textContent = '⏳ Uploading PDF and running 7-Agent compilation...';
+        const res = await uploadAndCompileStudioPdf(state, {
+          file,
+          board: boardEl ? boardEl.value : 'NCERT',
+          grade: gradeEl ? Number(gradeEl.value) : 8,
+          subject: subjEl ? subjEl.value : 'science',
+          staffPin: pinEl ? pinEl.value : ''
+        });
+        if (res.ok) {
+          toastMount.innerHTML = `<div id="pdf-compile-toast" role="status" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#dcfce7;color:#166534;margin-top:10px;font-weight:600;">✅ Compiled ${res.job.jobId} (${res.job.status})</div>`;
+        } else {
+          const msg = res.job?.errorReason || res.error || res.job?.status || 'Compilation requires teacher review';
+          toastMount.innerHTML = `<div id="pdf-compile-toast" role="alert" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#fef3c7;color:#92400e;margin-top:10px;font-weight:600;">⚠️ ${res.job?.status || res.status}: ${msg}</div>`;
+        }
         persistAndRefresh();
       }
     });

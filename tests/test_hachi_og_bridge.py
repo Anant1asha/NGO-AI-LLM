@@ -6,14 +6,14 @@ from src.aasha.orchestrator.hachi_og_bridge import (
     load_og_skill_index,
 )
 
-HACHI_SKILLS_DIR = (
-    Path(__file__).resolve().parents[1]
-    / "vendor_cache"
-    / "hachi"
-    / "hachi-main"
-    / "src"
-    / "hachi"
-    / "default_skills"
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_CANDIDATE_SKILLS_DIRS = (
+    _REPO_ROOT / "vendor_cache" / "hachi" / "hachi-main" / "src" / "hachi" / "default_skills",
+    _REPO_ROOT / "packages" / "hachi" / "src" / "hachi" / "default_skills",
+)
+HACHI_SKILLS_DIR = next(
+    (d for d in _CANDIDATE_SKILLS_DIRS if (d / "brain.og").exists()),
+    _CANDIDATE_SKILLS_DIRS[-1],
 )
 
 

@@ -70,7 +70,7 @@
   },
   "k12_hitl_review_queue": {
     "source_mode": "index_json",
-    "total_chapters": 24,
+    "total_chapters": 28,
     "chapter_ids": [
       "NCERT-G01-MATH-COUNT",
       "NCERT-G02-MATH-PATTERNS",
@@ -95,7 +95,11 @@
       "NCERT-G08-GEO-RESOURCES",
       "NCERT-G09-ECON-PALAMPUR",
       "NCERT-G10-CHEM-ACIDS-BASES",
-      "NCERT-G10-BIO-HEREDITY"
+      "NCERT-G10-BIO-HEREDITY",
+      "NCERT-G01-HIN-VARNAMALA",
+      "NCERT-G03-EVS-WATER",
+      "NCERT-G04-MATH-MULTIPLICATION",
+      "NCERT-G05-EVS-PLANTS"
     ]
   },
   "student_mastery_twin_diagnoses": [
@@ -132,12 +136,12 @@
   ],
   "teacher_copilot_bundle": {
     "html_rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html",
-    "bundle_size_bytes": 51695,
+    "bundle_size_bytes": 129012,
     "under_20mib_ceiling": true,
     "ten_critical_qa_rules_passed": 10,
-    "html_sha256": "751c70722ad1ce7c75a9a06c3164424c9026d22baffb353dcbd00eff9adabfae"
+    "html_sha256": "aeb0ade95bc3b54a51d1ef8007f9cfad279361214d89da4a6ecc0903232ccf19"
   },
   "daily_spend_cap_usd": 1.0,
   "next_focus_unit": "G5: Autonomous 100-School Multi-District Field Resilience, Solar-Battery Power Governor & Zero-Downtime OTA Bundle Verifier",
-  "g4_manifest_sha256": "3ff3fb6b7351b431f4f8062eced51d9b363086e8dba41c2e2560da2be643f84a"
+  "g4_manifest_sha256": "68f8c704aedf64c0f3c62ce1bf2c17db776630521ad0075e7ee537af7330e7a5"
 }

@@ -43,7 +43,9 @@ services:
     command: >
       bash -c "npx --prefix Aasha-AI tsx Aasha-AI/tests/laya_router.test.ts &&
                npx --prefix Aasha-AI tsx Aasha-AI/packages/v6-engine/compile_beta_chapter.ts &&
-               node Aasha-AI/benchmarks/qa_ltruth_benchmark.js"
+               node Aasha-AI/benchmarks/qa_ltruth_benchmark.js &&
+               PYTHONPATH=src:. python3 -m unittest tests.test_g139_hachi_skill_tree_indexer tests.test_hachi_og_bridge tests.test_phase_e_13chapter_learn_arena_batch tests.test_sixteen_stage_executive_loop tests.test_task_driven_engineering_loop &&
+               PYTHONPATH=Aasha-AI/aasha-pipeline-with-master-json/src python3 -m pytest Aasha-AI/aasha-pipeline-with-master-json/tests/test_llm_adapter.py Aasha-AI/aasha-pipeline-with-master-json/tests/test_ingest_parallel.py"
 
 volumes:
   aasha-api-data:

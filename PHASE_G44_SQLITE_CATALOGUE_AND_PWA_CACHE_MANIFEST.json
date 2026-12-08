@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "phase": "G44_SQLITE_GZIP_CATALOGUE_REBUILD_AND_PWA_CACHE_AUDITOR",
-  "generated_at_utc": "2026-12-05T19:01:46.647522+00:00",
+  "generated_at_utc": "2026-12-08T21:36:21.049213+00:00",
   "sqlite_gzip_catalogue": {
     "db_rel_path": "Aasha-AI\\aasha-pipeline-with-master-json\\output\\g3_10chapter_pack\\teas_content.db",
     "gzip_rel_path": "Aasha-AI\\aasha-pipeline-with-master-json\\output\\g3_10chapter_pack\\teas_content.db.gz",
@@ -11,25 +11,25 @@
     "conn_entries_count": 85,
     "vocabulary_rows_count": 1251,
     "raw_db_bytes": 184320,
-    "gzip_db_bytes": 50897,
-    "gzip_sha256": "c7355cf44477b8afb60d4b6be68a6ac962074d7855f4c229495e3bec6c2bc918",
+    "gzip_db_bytes": 50902,
+    "gzip_sha256": "50c83d9c445584429c9a5074295e964fc6d11764f91fb6e0fe10754b3e05ffc2",
     "under_20mib": true
   },
   "html5_hub_and_pwa_cache": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/SQLite_Gzip_Catalogue_And_PWA_Cache_Auditor_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 28,
-    "qa_total": 28,
+    "qa_passed": 32,
+    "qa_total": 32,
     "size_bytes": 101805,
     "under_20mib": true,
-    "sha256": "1211613e9eaaa20ad3d2a08ae4508d73387f6a4df34fc694b94a8d51840bf638",
+    "sha256": "f62dce8af26099cd0faa36dc95b5128c65b6d30272b4a6e35da61688371b5c25",
     "sw_cache_manifest": {
       "rel_path": "Aasha-AI\\aasha-student-pwa\\src\\sw_cache_manifest.json",
       "total_assets": 54,
       "certified_html5_modules_count": 21,
-      "total_precache_bytes": 28710998,
+      "total_precache_bytes": 28892686,
       "under_20mib_ceiling": true,
-      "merkle_root_sha256": "ab67279cb3e4eec2046188be0d8aa3484dedf489a657df920bf69613851d43af"
+      "merkle_root_sha256": "ec919ca347fb6f69ac15ad9e0577f943ea98129ecd2a14afbd3ad08d511bf8b1"
     }
   },
   "next_focus_unit": "PHASE_G_CHUNK_G45_OFFLINE_TEACHER_REMEDIATION_WORKSHEET_GENERATOR_AND_COHORT_EXPORT: Generate printable/offline bilingual teacher remediation worksheets from top misconception hotspots."

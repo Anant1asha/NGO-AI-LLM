@@ -1,7 +1,8 @@
 """
 AASHA <-> OpenGigantic/hachi (.og ObjectGraph) Bridge
-Integrates hachi's og_engine parser from vendor_cache/hachi/hachi-main/src
-for compact routing-index loading and on-demand node retrieval.
+Integrates hachi's og_engine parser from packages/hachi/src or
+vendor_cache/hachi/hachi-main/src for compact routing-index loading and
+on-demand node retrieval.
 """
 from __future__ import annotations
 
@@ -10,9 +11,12 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_HACHI_SRC = _REPO_ROOT / "vendor_cache" / "hachi" / "hachi-main" / "src"
-if _HACHI_SRC.exists() and str(_HACHI_SRC) not in sys.path:
-    sys.path.insert(0, str(_HACHI_SRC))
+for _hachi_src in (
+    _REPO_ROOT / "packages" / "hachi" / "src",
+    _REPO_ROOT / "vendor_cache" / "hachi" / "hachi-main" / "src",
+):
+    if _hachi_src.exists() and str(_hachi_src) not in sys.path:
+        sys.path.insert(0, str(_hachi_src))
 
 from hachi.og_engine.parser import parse_og_file  # type: ignore  # noqa: E402
 

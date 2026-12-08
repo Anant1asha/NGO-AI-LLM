@@ -1,7 +1,7 @@
 {
   "phase": "G36",
   "title": "NCVET/PSSCIVE Vocational Job-Role Simulators & Offline OTA Delta-Packager",
-  "generated_at_utc": "2026-12-05T18:59:36.516211+00:00",
+  "generated_at_utc": "2026-12-08T21:27:56.118031+00:00",
   "roles_compiled": 3,
   "all_certified": true,
   "compiled_roles": [
@@ -11,8 +11,8 @@
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L3_IT_DataEntry_v5.html",
       "avr_mechanic": "AVR-P315",
       "swarm_state": "CERTIFIED_CHECKPOINT",
-      "qa_passed": 28,
-      "qa_total": 28,
+      "qa_passed": 32,
+      "qa_total": 32,
       "size_bytes": 101957,
       "under_20mib": true,
       "sha256": "73dab73f1ca1f557fea4132097cb2c75232f709e6f7c2b74202c156004040127"
@@ -23,8 +23,8 @@
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Agri_SolarDrip_v5.html",
       "avr_mechanic": "AVR-P316",
       "swarm_state": "CERTIFIED_CHECKPOINT",
-      "qa_passed": 28,
-      "qa_total": 28,
+      "qa_passed": 32,
+      "qa_total": 32,
       "size_bytes": 101841,
       "under_20mib": true,
       "sha256": "7c533fc91c958be4ed18f7c2a91707a36541c6ea10c4cfcee86f4d64cfbfe370"
@@ -35,8 +35,8 @@
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Food_SolarDehydrator_v5.html",
       "avr_mechanic": "AVR-P320",
       "swarm_state": "CERTIFIED_CHECKPOINT",
-      "qa_passed": 28,
-      "qa_total": 28,
+      "qa_passed": 32,
+      "qa_total": 32,
       "size_bytes": 101814,
       "under_20mib": true,
       "sha256": "60cf5f99e0bb007d536492527a9bcbbb795838446d343cb626f73ca90049755d"
@@ -47,7 +47,7 @@
     "raw_bytes": 1781,
     "gzip_bytes": 697,
     "under_20mib": true,
-    "sha256": "a9a47089bcd77a3d198cab0cb5336499d1101b75d1f4ff38c3a60cb4048ec406"
+    "sha256": "f261d4791287b58d3b6b0fe587d44facd183aecd27bc626a04fe20969fb211ec"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G37_PLAYWRIGHT_HEADLESS_COLAB_GATE_AND_RELEASE_CANDIDATE_TAGGING: Execute Colab-side bundle push (scripts/apply_bundle_and_push.sh), live Playwright DOM smoke gate, and December 31 2026 MVP Release Candidate Certification."
 }

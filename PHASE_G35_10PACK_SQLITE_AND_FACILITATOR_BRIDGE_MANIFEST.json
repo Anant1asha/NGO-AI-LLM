@@ -1,7 +1,7 @@
 {
   "phase": "G35",
   "title": "10-Pack Dual-Output SQLite Catalogue Export (10 Chapters + 1,129 WM) & Studio/PWA Facilitator Remediation Bridge",
-  "generated_at_utc": "2026-12-05T18:59:34.052680+00:00",
+  "generated_at_utc": "2026-12-08T21:27:42.717318+00:00",
   "sqlite_10pack_catalogue": {
     "db_rel_path": "Aasha-AI\\aasha-pipeline-with-master-json\\output\\g3_10chapter_pack\\teas_content.db",
     "gzip_rel_path": "Aasha-AI\\aasha-pipeline-with-master-json\\output\\g3_10chapter_pack\\teas_content.db.gz",
@@ -9,9 +9,9 @@
     "tln_nodes_exported": 30,
     "wm_vocabulary_exported": 1176,
     "raw_db_bytes": 458752,
-    "gzip_db_bytes": 54889,
+    "gzip_db_bytes": 54884,
     "under_20mib_ceiling": true,
-    "gzip_sha256": "f1f396d600558883d759776565798a4ef6b5dad90bf310d3e6643461611c160c"
+    "gzip_sha256": "c7933c3d4d463329c01e45ad9c65b7edd8942afcf70c7e5f03efa1334793d7f1"
   },
   "facilitator_bridge": {
     "hotspotClusters": 2,
@@ -20,23 +20,23 @@
     "dashboardValid": true,
     "flashcardValid": true,
     "signedPackValid": true,
-    "integrityHash": "fnv1a32:4fbc4ef8"
+    "integrityHash": "fnv1a32:e2077b4f"
   },
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/TenPack_SQLite_Studio_Facilitator_Bridge_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 28,
-    "qa_total": 28,
+    "qa_passed": 32,
+    "qa_total": 32,
     "size_bytes": 101742,
     "under_20mib": true,
-    "sha256": "1b11f42bfe554beb24f986e6ec7a0da8559c0d3a527ea05bf40275745a4c767c",
+    "sha256": "eb284ebf024f77e257c12ffd21b0ecbec9a2ca6b1bb1bf8b4738302ec4fb6a04",
     "compounding_db": {
       "db_path": "aasha_operational.db",
       "wm_rows_stored": 1176,
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 157
+      "build_cache_records": 173
     }
   },
   "next_focus_unit": "PHASE_G_CHUNK_G36_MULTI_BOARD_NCVET_VOCATIONAL_SIMULATOR_AND_OFFLINE_OTA_DELTA_PACKAGER: Compile NCVET/PSSCIVE Vocational Role Simulators with Offline Delta-Pack OTA Verification."

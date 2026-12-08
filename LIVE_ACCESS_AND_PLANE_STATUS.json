@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at_utc": "2026-11-22T18:08:24.085453+00:00",
+  "generated_at_utc": "2026-12-08T21:26:03.990588+00:00",
   "active_plane": "PLANE_2_CLOUD_SANDBOX_MODE_A",
   "planes": {
     "plane_1_google_drive_bridge": {
@@ -14,8 +14,8 @@
     },
     "plane_3_windows_workstation": {
       "configured_path": "C:\\Users\\admin\\Downloads\\NGO AI LLM",
-      "accessible_from_cloud_sandbox": true,
-      "status": "LIVE_VERIFIED",
+      "accessible_from_cloud_sandbox": false,
+      "status": "OFFLINE_UNREACHABLE_FROM_SANDBOX",
       "fallback_strategy": "FREE_DRIVE_JSON_MIRROR_AND_GIT_BUNDLE"
     }
   },

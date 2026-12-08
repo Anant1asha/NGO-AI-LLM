@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -377,7 +378,7 @@ class Executive16StageLoopOrchestrator:
             if not fp.is_file():
                 continue
             if fp.suffix == ".py":
-                res = subprocess.run(["python3", "-m", "py_compile", str(fp)], capture_output=True, text=True)
+                res = subprocess.run([sys.executable, "-m", "py_compile", str(fp)], capture_output=True, text=True)
                 checked.append(rel)
                 if res.returncode != 0:
                     errors.append(f"{rel}: {res.stderr.strip()}")

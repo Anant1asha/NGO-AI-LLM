@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -15,6 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
       - name: Install Aasha-AI dependencies
         run: npm --prefix Aasha-AI ci --no-audit --no-fund || npm --prefix Aasha-AI install --no-audit --no-fund
@@ -40,3 +47,30 @@ jobs:
 
       - name: L-Truth Benchmark Gate
         run: node Aasha-AI/benchmarks/qa_ltruth_benchmark.js
+
+      - name: Install Python QA Dependencies
+        run: python -m pip install --no-cache-dir "pydantic>=2.9.0" pillow pypdf reportlab pyyaml pytest pymupdf tenacity
+
+      - name: Focused Root Python QA Suites
+        env:
+          ALLOW_PAID_GEMINI_FALLBACK: "false"
+          AASHA_OFFLINE: "1"
+          PYTHONPATH: "src:."
+        run: |
+          python -m unittest \
+            tests.test_g139_hachi_skill_tree_indexer \
+            tests.test_hachi_og_bridge \
+            tests.test_phase_e_13chapter_learn_arena_batch \
+            tests.test_sixteen_stage_executive_loop \
+            tests.test_task_driven_engineering_loop \
+            tests.test_book_to_html_compiler
+
+      - name: Focused Pipeline Pytest Suites
+        env:
+          ALLOW_PAID_GEMINI_FALLBACK: "false"
+          AASHA_OFFLINE: "1"
+          PYTHONPATH: "Aasha-AI/aasha-pipeline-with-master-json/src"
+        run: |
+          python -m pytest \
+            Aasha-AI/aasha-pipeline-with-master-json/tests/test_llm_adapter.py \
+            Aasha-AI/aasha-pipeline-with-master-json/tests/test_ingest_parallel.py

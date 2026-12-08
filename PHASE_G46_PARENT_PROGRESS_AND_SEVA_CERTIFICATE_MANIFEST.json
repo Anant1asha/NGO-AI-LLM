@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "phase": "G46_PARENT_PROGRESS_CARD_AND_SEVA_CERTIFICATE_SIGNER",
-  "generated_at_utc": "2026-12-05T19:01:48.993223+00:00",
+  "generated_at_utc": "2026-12-08T21:36:31.033395+00:00",
   "sample_certificate": {
     "schema_version": "1.0.0",
     "student_id": "stu_ananya_01",
@@ -16,8 +16,8 @@
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Parent_Progress_And_Seva_Certificate_Signer_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 28,
-    "qa_total": 28,
+    "qa_passed": 32,
+    "qa_total": 32,
     "size_bytes": 101766,
     "under_20mib": true,
     "sha256": "ee13df2a0a31b61b142c156ca98e2b0c490a73c307c33168c9654c5d7d9b7a23"

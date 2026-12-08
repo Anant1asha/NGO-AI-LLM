@@ -330,5 +330,32 @@ class TestBookToHtmlCompiler(unittest.TestCase):
                 self.assertIn("quest_complete", html_doc)
                 self.assertIn("reportCompletion", html_doc)
 
+    def test_offline_mode_never_invokes_llm_enrichment(self) -> None:
+        book_text = (
+            "Chapter 1: States of Matter\n"
+            "Solids have fixed shape and volume. Liquids flow and take the shape of their container.\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(
+                os.environ,
+                {"AASHA_9ROUTER_URL": "http://127.0.0.1:20128", "NINEROUTER_BASE_URL": "http://127.0.0.1:20128/v1"},
+                clear=False,
+            ):
+                with patch("urllib.request.urlopen", side_effect=AssertionError("Network call leaked in offline mode")):
+                    res = compile_book_to_html_modules(
+                        book_text=book_text,
+                        title="States of Matter",
+                        subject="science",
+                        grade=6,
+                        board="NCERT",
+                        chapter_id="CH_OFFLINE_01",
+                        output_dir=Path(tmp) / "out_offline",
+                        repo_root=REPO_ROOT,
+                        mode="offline",
+                    )
+            self.assertTrue(res["ok"], f"Expected ok=True, got {res}")
+            self.assertTrue(res["qa_passed"])
+
+
 if __name__ == "__main__":
     unittest.main()
