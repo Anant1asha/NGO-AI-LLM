@@ -639,9 +639,11 @@ class OfflineTeacherCoPilotPackSynthesizer:
           <button type="button" id="teasSyncCustomBookBtn" onclick="TeasTelemetryPanel.syncCustomBookMasteryFromServer()">Sync Custom Book Mastery</button>
           <button type="button" id="teasSyncCustomBookCohortBtn" onclick="TeasTelemetryPanel.syncCustomBookCohortFromServer()">Sync Cohort Pack</button>
           <button type="button" id="teasExportCustomBookPackBtn" onclick="TeasTelemetryPanel.exportCustomBookMasteryPackJson()">Export Custom Book Pack (v1)</button>
+          <button type="button" id="teasShareLanPackBtn" onclick="TeasTelemetryPanel.createLanPackShareOnServer()">Share QR / LAN</button>
         </div>
       </div>
       <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
+      <div id="teasLanSharePreview" style="display:none;margin-top:10px;"><img id="teasLanShareImg" alt="LAN Pack QR" width="68" height="68" /><div id="teasLanShareUrl"></div></div>
       <div class="teas-kpi-grid">
         <div class="teas-kpi-card"><div class="teas-kpi-label">Custom Book Entries</div><div class="teas-kpi-value" id="teasCustomBookEntriesCount">0</div></div>
         <div class="teas-kpi-card"><div class="teas-kpi-label">Avg Score %</div><div class="teas-kpi-value" id="teasCustomBookAvgScorePct">0%</div></div>
@@ -1733,6 +1735,54 @@ var TeasTelemetryPanel = {{
       statusEl.textContent = 'Exported aasha.custom_pdf_mastery.pack.v1 (' + payload.entries_count + ' entries, Avg ' + payload.avg_score_pct + '%).';
     }}
     return payload;
+  }},
+  renderLanPackShare: function(share) {{
+    if (!share || typeof document === 'undefined') return null;
+    var previewEl = document.getElementById('teasLanSharePreview');
+    var imgEl = document.getElementById('teasLanShareImg');
+    var urlEl = document.getElementById('teasLanShareUrl');
+    if (imgEl && share.qrSvgDataUri) imgEl.src = share.qrSvgDataUri;
+    if (urlEl) urlEl.textContent = share.lanUrl || '';
+    if (previewEl && previewEl.style) previewEl.style.display = 'block';
+    return share;
+  }},
+  createLanPackShareOnServer: function(lanHost) {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (LAN Pack Share skipped offline).';
+      return Promise.resolve({{ ok: false, offline: true }});
+    }}
+    var self = this;
+    return fetch('/api/sync/export-custom-pdf-cohort-pack', {{ method: 'GET' }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }}).then(function(pack) {{
+      var p = (pack && typeof pack === 'object') ? pack : {{}};
+      return fetch('/api/studio/lan-pack-share', {{
+        method: 'POST',
+        headers: {{ 'Content-Type': 'application/json' }},
+        body: JSON.stringify({{
+          centerId: p.centerId || 'CENTER-UP-GN-01',
+          packSha256: p.pack_sha256,
+          moduleCount: (p.compiledJobs || []).length,
+          lanHost: lanHost
+        }})
+      }});
+    }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }}).then(function(data) {{
+      self.renderLanPackShare(data);
+      if (statusEl) {{
+        statusEl.textContent = 'LAN pack share ready: ' + (data && data.lanUrl ? data.lanUrl : '');
+      }}
+      return {{ ok: true, share: data }};
+    }}).catch(function() {{
+      if (statusEl) {{
+        statusEl.textContent = 'Centre Server unreachable; LAN pack share unavailable offline.';
+      }}
+      return {{ ok: false, offline: true }};
+    }});
   }}
 }};
 

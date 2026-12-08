@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
 import {
+  createStudioLanPackShare,
   exportCustomPdfCohortPack,
   fetchStudioCompileJobs,
   handleCustomPdfMasteryMessage,
@@ -502,7 +503,50 @@ try {
   assert.ok(mockCohortStatusEl.textContent.includes('Imported cohort pack:'));
   assert.ok(mockCohortHostEl.innerHTML.includes('id="studio-book-compiler-panel"'));
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (11/11)');
+  // 12. G80 QR / LAN Pack Share API list route & PWA Studio QR/LAN Share UI
+  assert.ok(cohortPanelHtml.includes('id="studio-book-lan-share-btn"'));
+  assert.ok(cohortPanelHtml.includes('Share QR / LAN Pack'));
+  assert.ok(cohortPanelHtml.includes('id="studio-book-lan-share-card"'));
+
+  const directShare = await createStudioLanPackShare({}, address);
+  assert.equal(directShare.ok, true);
+  assert.match(directShare.shareId, /^LANSHARE-/);
+  assert.ok(directShare.lanUrl.includes(encodeURIComponent(directShare.shareId)));
+  assert.ok(directShare.qrSvgDataUri.startsWith('data:image/svg+xml;utf8,'));
+  assert.equal(directShare.packSha256, exportedCohort.pack.pack_sha256);
+  assert.equal(directShare.moduleCount, exportedCohort.pack.compiledJobs.length);
+
+  const mockLanShareBtn = makeMockBtn();
+  const mockLanShareCard = { innerHTML: '' };
+  const mockLanStatusEl = { textContent: '' };
+  const mockLanRoot = {
+    querySelector: (sel) => {
+      if (sel === '#studio-book-compile-btn') return makeMockBtn();
+      if (sel === '#studio-book-lan-share-btn') return mockLanShareBtn;
+      if (sel === '#studio-book-lan-share-card') return mockLanShareCard;
+      if (sel === '#studio-book-status') return mockLanStatusEl;
+      return null;
+    },
+  };
+  assert.equal(wireBookCompilerStudioHandlers(mockLanRoot, address, fetch, null, {}), true);
+  assert.equal(mockLanShareBtn.listeners.click.length, 1);
+
+  await mockLanShareBtn.listeners.click[0]();
+  assert.ok(mockLanStatusEl.textContent.includes('LAN Pack share ready (LANSHARE-'));
+  assert.ok(mockLanShareCard.innerHTML.includes('<img src="data:image/svg+xml;utf8,'));
+  assert.ok(mockLanShareCard.innerHTML.includes('LANSHARE-'));
+  assert.ok(mockLanShareCard.innerHTML.includes('/api/sync/export-custom-pdf-cohort-pack?shareId='));
+
+  const listSharesRes = await fetch(`${address}/api/studio/lan-pack-shares`);
+  assert.equal(listSharesRes.status, 200);
+  const listSharesData = await listSharesRes.json();
+  assert.equal(listSharesData.status, 'ok');
+  assert.equal(listSharesData.count, listSharesData.shares.length);
+  assert.ok(listSharesData.count >= 2);
+  assert.equal(listSharesData.shares[0].within20MiBChildCap, true);
+  assert.ok(listSharesData.shares.some((s) => s.shareId === directShare.shareId));
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (12/12)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

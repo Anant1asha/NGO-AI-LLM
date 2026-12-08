@@ -2575,6 +2575,17 @@ export function buildServer() {
     return { status: 'ok', ...row, within20MiBChildCap: row.within20MiBChildCap === 1 };
   });
 
+  app.get('/api/studio/lan-pack-shares', async () => {
+    const rows = db.prepare(`
+      SELECT share_id AS shareId, center_id AS centerId, pack_sha256 AS packSha256,
+             lan_url AS lanUrl, module_count AS moduleCount, within_20mib_child_cap AS within20MiBChildCap,
+             qr_svg_data_uri AS qrSvgDataUri, created_at AS createdAt
+      FROM studio_lan_pack_shares
+      ORDER BY id DESC LIMIT 25
+    `).all().map((r) => ({ ...r, within20MiBChildCap: r.within20MiBChildCap === 1 }));
+    return { status: 'ok', count: rows.length, shares: rows };
+  });
+
   // Phase G81: Student PWA / Centre Offline Custom PDF Cohort Pack Import & SHA-256 Verification
   app.post('/api/sync/import-custom-pdf-cohort-pack', async (request, reply) => {
     const body = request.body || {};

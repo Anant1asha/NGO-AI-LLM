@@ -1,3 +1,10 @@
+## [G80-QR-LAN-UI] 2026-12-08T19:29:06Z — QR / LAN Pack Share List API, 38th SW Route, PWA & Teacher CoPilot QR UI
+- Added `GET /api/studio/lan-pack-shares` in `Aasha-AI/server/server.js`.
+- Added `"/api/studio/lan-pack-shares"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`38` SW routes total; `54` SW assets, Merkle `8450b741d45b52e9...`).
+- Exported `createStudioLanPackShare` in `Aasha-AI/aasha-student-pwa/src/app.js` and wired `#studio-book-lan-share-btn` + `#studio-book-lan-share-card` in `#studio-book-compiler-panel`.
+- Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasShareLanPackBtn`, `#teasLanSharePreview`, `renderLanPackShare`, and `createLanPackShareOnServer` (`0` external URLs).
+- Verified `tests/test_studio_book_compile_http.mjs` (`12/12`), `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`12/12`, `qa/run_qa.js` `28/28`), `tests/test_g80_teacher_batch_pack_qr_lan_share.mjs`, `tests/test_g81_student_pwa_lan_pack_import_and_verify.mjs`, `tests/test_k12_curriculum_http.mjs` (`14/14`), and `617` Python unit tests across `161` suites.
+
 ## [G79-PWA-COPILOT] 2026-12-08T14:47:13Z — Custom-PDF Cohort Pack PWA UI, 37th SW Route & Teacher CoPilot Cohort KPIs
 - Added `"/api/sync/export-custom-pdf-cohort-pack"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`37` SW routes total; `54` SW assets, Merkle `df11f427f08f127c...`).
 - Exported `exportCustomPdfCohortPack` and `importCustomPdfCohortPack` in `Aasha-AI/aasha-student-pwa/src/app.js` and added `#studio-book-export-cohort-btn` + `#studio-book-import-cohort-input` to `#studio-book-compiler-panel` with full browser/offline handlers.

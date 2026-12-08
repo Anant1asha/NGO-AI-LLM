@@ -11319,8 +11319,10 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
           <span>Import Cohort Pack JSON</span>
           <input type="file" id="studio-book-import-cohort-input" accept=".json" style="font-size:0.8rem;" />
         </label>
+        <button type="button" id="studio-book-lan-share-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0284c7;color:#ffffff;font-weight:700;cursor:pointer;">Share QR / LAN Pack</button>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
+      <div id="studio-book-lan-share-card" style="margin-top:8px;"></div>
       <div id="studio-book-modules-list">${modulesHtml}</div>
     </section>
   `.trim();
@@ -11600,6 +11602,106 @@ export async function importCustomPdfCohortPack(
   }
 }
 
+export async function createStudioLanPackShare(
+  { centerId, packSha256, moduleCount, lanHost } = {},
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return {
+        ok: false,
+        shareId: null,
+        lanUrl: null,
+        qrSvgDataUri: null,
+        packSha256: null,
+        moduleCount: 0,
+        error: "OFFLINE_NAVIGATOR",
+      };
+    }
+    if (typeof fetchFn !== "function") {
+      return {
+        ok: false,
+        shareId: null,
+        lanUrl: null,
+        qrSvgDataUri: null,
+        packSha256: null,
+        moduleCount: 0,
+        error: "OFFLINE_NO_FETCH",
+      };
+    }
+
+    let resolvedPackSha = String(packSha256 || "").trim();
+    let resolvedModuleCount = Number.isFinite(Number(moduleCount)) ? Number(moduleCount) : 0;
+
+    if (!resolvedPackSha) {
+      const exportRes = await exportCustomPdfCohortPack(base, fetchFn);
+      if (!exportRes.ok || !exportRes.pack) {
+        return {
+          ok: false,
+          shareId: null,
+          lanUrl: null,
+          qrSvgDataUri: null,
+          packSha256: null,
+          moduleCount: 0,
+          error: exportRes.error || "EXPORT_FAILED",
+        };
+      }
+      resolvedPackSha = String(exportRes.pack.pack_sha256 || "").trim();
+      if (moduleCount === undefined || moduleCount === null) {
+        resolvedModuleCount = Array.isArray(exportRes.pack.compiledJobs)
+          ? exportRes.pack.compiledJobs.length
+          : 0;
+      }
+    }
+
+    const payload = {
+      packSha256: resolvedPackSha,
+      moduleCount: Math.max(0, resolvedModuleCount),
+    };
+    if (centerId) payload.centerId = String(centerId).trim();
+    if (lanHost) payload.lanHost = String(lanHost).trim();
+
+    const res = await fetchFn(`${base}/api/studio/lan-pack-share`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => null) : null;
+    if (!res || !res.ok || !data || data.status === "error") {
+      return {
+        ok: false,
+        shareId: null,
+        lanUrl: null,
+        qrSvgDataUri: null,
+        packSha256: resolvedPackSha || null,
+        moduleCount: Math.max(0, resolvedModuleCount),
+        error: String(data?.error || `HTTP_${res ? res.status : "ERROR"}`),
+      };
+    }
+
+    return {
+      ok: true,
+      shareId: data.shareId || null,
+      lanUrl: data.lanUrl || null,
+      qrSvgDataUri: data.qrSvgDataUri || null,
+      packSha256: data.packSha256 || resolvedPackSha,
+      moduleCount: Number(data.moduleCount ?? resolvedModuleCount),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      shareId: null,
+      lanUrl: null,
+      qrSvgDataUri: null,
+      packSha256: null,
+      moduleCount: 0,
+      error: String(err?.message || "LAN_SHARE_FAILED"),
+    };
+  }
+}
+
 export function wireBookCompilerStudioHandlers(
   rootEl = globalThis.document,
   apiBase = "",
@@ -11793,6 +11895,30 @@ export function wireBookCompilerStudioHandlers(
         }
       } catch (err) {
         setStatus(`Cohort pack import failed: ${err?.message || "Invalid JSON"}`);
+      }
+    });
+  }
+
+  const lanShareBtn = findEl("#studio-book-lan-share-btn");
+  if (lanShareBtn && typeof lanShareBtn.addEventListener === "function" && !lanShareBtn._aashaLanShareWired) {
+    lanShareBtn._aashaLanShareWired = true;
+    lanShareBtn.addEventListener("click", async () => {
+      setStatus("Generating QR / LAN Pack share...");
+      const shareRes = await createStudioLanPackShare({}, base, fetchFn);
+      const cardEl = findEl("#studio-book-lan-share-card");
+      if (shareRes.ok) {
+        if (cardEl && "innerHTML" in cardEl) {
+          const safeQr = escapeHitlHtml(shareRes.qrSvgDataUri || "");
+          const safeUrl = escapeHitlHtml(shareRes.lanUrl || "");
+          const safeId = escapeHitlHtml(shareRes.shareId || "");
+          cardEl.innerHTML = `<div style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;"><img src="${safeQr}" alt="LAN Pack QR Code" width="68" height="68" /><div><div style="font-weight:700;color:#0f172a;font-size:0.85rem;">Share ID: ${safeId}</div><div style="font-size:0.8rem;color:#334155;word-break:break-all;">${safeUrl}</div></div></div>`;
+        }
+        setStatus(`LAN Pack share ready (${shareRes.shareId}).`);
+      } else {
+        setStatus(`LAN Pack share failed: ${shareRes.error || "Unknown error"}`);
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "create-lan-pack-share", ...shareRes });
       }
     });
   }
