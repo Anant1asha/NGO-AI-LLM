@@ -507,6 +507,8 @@ class OfflineTeacherCoPilotPackSynthesizer:
   .teas-remediation-guidance {{ font-size:0.82rem; color:#cbd5e1; margin:6px 0; line-height:1.45; }}
   .teas-remediation-export-btn {{ cursor:pointer; border:none; border-radius:6px; padding:7px 12px; font-weight:600; background:#0284c7; color:#f8fafc; min-height:34px; }}
   .teas-empty-state {{ font-size:0.82rem; color:#94a3b8; }}
+  #teasSyncCustomBookBtn {{ background:#0f766e; color:#f8fafc; }}
+  #teasExportCustomBookPackBtn {{ background:#0284c7; color:#f8fafc; }}
 </style>
 </head>
 <body>
@@ -625,6 +627,28 @@ class OfflineTeacherCoPilotPackSynthesizer:
         <input id="teasImportPackInput" type="file" accept=".json,application/json" onchange="if (this.files && this.files[0]) TeasTelemetryPanel.handleImportFile(this.files[0]);" />
         <button type="button" id="teasImportPackBtn" onclick="TeasTelemetryPanel.triggerFileImport()">Import TEAS Pack</button>
         <button type="button" id="teasPushImportToServerBtn" onclick="TeasTelemetryPanel.pushImportedPackToServer()">Push Imported Pack to Server</button>
+      </div>
+    </div>
+    <div id="teasCustomBookMasteryPanel" class="teas-subpanel" data-custom-book-schema="aasha.custom_pdf_mastery.pack.v1">
+      <div class="hitl-queue-header">
+        <div>
+          <div class="teas-subpanel-title">Custom School Book Mastery</div>
+          <p class="hitl-subtitle">कस्टम स्कूल बुक मास्टरी &middot; Word-Meaning Taps, Coins &amp; Sneakernet Pack Export</p>
+        </div>
+        <div class="teas-import-controls">
+          <button type="button" id="teasSyncCustomBookBtn" onclick="TeasTelemetryPanel.syncCustomBookMasteryFromServer()">Sync Custom Book Mastery</button>
+          <button type="button" id="teasExportCustomBookPackBtn" onclick="TeasTelemetryPanel.exportCustomBookMasteryPackJson()">Export Custom Book Pack (v1)</button>
+        </div>
+      </div>
+      <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
+      <div class="teas-kpi-grid">
+        <div class="teas-kpi-card"><div class="teas-kpi-label">Custom Book Entries</div><div class="teas-kpi-value" id="teasCustomBookEntriesCount">0</div></div>
+        <div class="teas-kpi-card"><div class="teas-kpi-label">Avg Score %</div><div class="teas-kpi-value" id="teasCustomBookAvgScorePct">0%</div></div>
+        <div class="teas-kpi-card"><div class="teas-kpi-label">WM Taps</div><div class="teas-kpi-value" id="teasCustomBookWmTaps">0</div></div>
+        <div class="teas-kpi-card"><div class="teas-kpi-label">Coins Earned</div><div class="teas-kpi-value" id="teasCustomBookCoins">0</div></div>
+      </div>
+      <div id="teasCustomBookEntriesList" class="teas-remediation-list">
+        <div class="teas-empty-state">No custom school book mastery entries yet (localStorage key: AASHA_CUSTOM_PDF_OUTBOX).</div>
       </div>
     </div>
     <pre id="teasSnapshotPreview" class="teas-snapshot-box">Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).</pre>
@@ -844,11 +868,14 @@ function saveTeasTelemetryEvents(events) {{
   }} catch (e) {{}}
 }}
 
+var CUSTOM_PDF_OUTBOX_KEY = 'AASHA_CUSTOM_PDF_OUTBOX';
 var TeasTelemetryPanel = {{
   events: [],
+  customBookEntries: [],
   lastImportedPack: null,
   init: function() {{
     this.events = loadTeasTelemetryEvents();
+    this.customBookEntries = this.loadCustomBookMastery();
     this.bindDropZone();
     this.render();
   }},
@@ -997,6 +1024,7 @@ var TeasTelemetryPanel = {{
   }},
   refreshFromLocalStorage: function() {{
     this.events = loadTeasTelemetryEvents();
+    this.customBookEntries = this.loadCustomBookMastery();
     this.render();
     var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
     if (statusEl) {{
@@ -1088,6 +1116,7 @@ var TeasTelemetryPanel = {{
     this.renderGradeBandChart(m);
     this.renderCenterComparison(filtered);
     this.renderRemediationDrilldown(filtered);
+    this.renderCustomBookMastery();
     var previewEl = document.getElementById('teasSnapshotPreview');
     if (previewEl) {{
       if (filtered.length === 0) {{
@@ -1475,6 +1504,170 @@ var TeasTelemetryPanel = {{
     var statusEl = typeof document !== 'undefined' ? document.getElementById('teasSyncStatus') : null;
     if (statusEl) {{
       statusEl.textContent = 'Exported remediation pack ' + filename + '.';
+    }}
+    return payload;
+  }},
+  loadCustomBookMastery: function() {{
+    try {{
+      var raw = localStorage.getItem(CUSTOM_PDF_OUTBOX_KEY);
+      if (!raw) {{
+        this.customBookEntries = [];
+        return [];
+      }}
+      var parsed = JSON.parse(raw);
+      var list = [];
+      if (Array.isArray(parsed)) list = parsed;
+      else if (parsed && Array.isArray(parsed.entries)) list = parsed.entries;
+      else if (parsed && Array.isArray(parsed.queue)) list = parsed.queue;
+      this.customBookEntries = list;
+      return list;
+    }} catch (e) {{
+      this.customBookEntries = [];
+      return [];
+    }}
+  }},
+  saveCustomBookMastery: function(entries) {{
+    var list = Array.isArray(entries) ? entries : [];
+    this.customBookEntries = list;
+    try {{
+      localStorage.setItem(CUSTOM_PDF_OUTBOX_KEY, JSON.stringify(list));
+    }} catch (e) {{}}
+  }},
+  computeCustomBookMetrics: function(entries) {{
+    var list = Array.isArray(entries) ? entries : (Array.isArray(this.customBookEntries) ? this.customBookEntries : []);
+    var count = list.length;
+    var scoreSum = 0;
+    var wmTaps = 0;
+    var coins = 0;
+    var booksSeen = {{}};
+    for (var i = 0; i < list.length; i++) {{
+      var item = list[i] || {{}};
+      var sc = Number(item.scorePct !== undefined ? item.scorePct : (item.score_pct || 0));
+      var taps = Number(item.wmTapHits !== undefined ? item.wmTapHits : (item.wm_tap_hits !== undefined ? item.wm_tap_hits : (item.wmTaps || 0)));
+      var itemCoins;
+      if (item.coinsAwarded !== undefined && item.coinsAwarded !== null) {{
+        itemCoins = Number(item.coinsAwarded);
+      }} else if (item.coins_awarded !== undefined && item.coins_awarded !== null) {{
+        itemCoins = Number(item.coins_awarded);
+      }} else if (item.coins !== undefined && item.coins !== null) {{
+        itemCoins = Number(item.coins);
+      }} else {{
+        itemCoins = sc >= 70 ? 15 : 5;
+      }}
+      scoreSum += sc;
+      wmTaps += taps;
+      coins += itemCoins;
+      var bookKey = String(item.jobId || item.job_id || item.chapterId || item.chapter_id || '').trim();
+      if (bookKey) booksSeen[bookKey] = true;
+    }}
+    var avgScorePct = count > 0 ? Math.round((scoreSum / count) * 100) / 100 : 0;
+    return {{
+      entriesCount: count,
+      avgScorePct: avgScorePct,
+      totalWmTaps: wmTaps,
+      totalCoins: coins,
+      uniqueBooksCount: Object.keys(booksSeen).length
+    }};
+  }},
+  renderCustomBookMastery: function() {{
+    var entries = Array.isArray(this.customBookEntries) ? this.customBookEntries : [];
+    var m = this.computeCustomBookMetrics(entries);
+    if (typeof document === 'undefined') return m;
+    var setTxt = function(id, val) {{
+      var el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    }};
+    setTxt('teasCustomBookEntriesCount', m.entriesCount);
+    setTxt('teasCustomBookAvgScorePct', m.avgScorePct + '%');
+    setTxt('teasCustomBookWmTaps', m.totalWmTaps);
+    setTxt('teasCustomBookCoins', m.totalCoins);
+    var listEl = document.getElementById('teasCustomBookEntriesList');
+    if (listEl) {{
+      if (entries.length === 0) {{
+        listEl.innerHTML = '<div class="teas-empty-state">No custom school book mastery entries yet (localStorage key: AASHA_CUSTOM_PDF_OUTBOX).</div>';
+      }} else {{
+        var rows = [];
+        var limit = Math.min(entries.length, 8);
+        for (var i = 0; i < limit; i++) {{
+          var e = entries[i] || {{}};
+          var chId = this.escapeHtml(String(e.chapterId || e.chapter_id || 'CUSTOM_BOOK'));
+          var stId = this.escapeHtml(String(e.studentId || e.student_id || 'local-student'));
+          var sc = Number(e.scorePct !== undefined ? e.scorePct : (e.score_pct || 0));
+          var taps = Number(e.wmTapHits !== undefined ? e.wmTapHits : (e.wm_tap_hits !== undefined ? e.wm_tap_hits : (e.wmTaps || 0)));
+          var cns = (e.coinsAwarded !== undefined && e.coinsAwarded !== null) ? Number(e.coinsAwarded) : (e.coins_awarded !== undefined && e.coins_awarded !== null ? Number(e.coins_awarded) : (sc >= 70 ? 15 : 5));
+          rows.push(
+            '<div class="teas-center-card">' +
+            '<div class="teas-center-card-title">' + chId + '</div>' +
+            '<div class="teas-center-card-meta">Student: <strong>' + stId + '</strong> &middot; Score: <strong>' + sc + '%</strong> &middot; WM Taps: <strong>' + taps + '</strong> &middot; Coins: <strong>' + cns + '</strong></div>' +
+            '</div>'
+          );
+        }}
+        listEl.innerHTML = rows.join('');
+      }}
+    }}
+    return m;
+  }},
+  syncCustomBookMasteryFromServer: function() {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Custom Book Mastery sync skipped offline).';
+      return Promise.resolve({{ ok: false, offline: true }});
+    }}
+    var centerId = this.getCenterId();
+    var endpoint = '/api/student/custom-pdf-mastery/export-pack?centerId=' + encodeURIComponent(centerId);
+    var self = this;
+    return fetch(endpoint, {{ method: 'GET' }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }}).then(function(pack) {{
+      var list = null;
+      if (pack && Array.isArray(pack.entries)) list = pack.entries;
+      else if (pack && Array.isArray(pack.customPdfMastery)) list = pack.customPdfMastery;
+      if (!list) throw new Error('INVALID_CUSTOM_BOOK_PACK');
+      self.saveCustomBookMastery(list);
+      self.renderCustomBookMastery();
+      if (statusEl) {{
+        statusEl.textContent = 'Synced ' + list.length + ' custom book mastery entry(ies) from local Centre Server (' + centerId + ').';
+      }}
+      return {{ ok: true, count: list.length }};
+    }}).catch(function() {{
+      if (statusEl) {{
+        statusEl.textContent = 'Centre Server unreachable; showing offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) snapshot.';
+      }}
+      return {{ ok: false, offline: true }};
+    }});
+  }},
+  exportCustomBookMasteryPackJson: function() {{
+    var entries = (Array.isArray(this.customBookEntries) && this.customBookEntries.length > 0)
+      ? this.customBookEntries
+      : this.loadCustomBookMastery();
+    var m = this.computeCustomBookMetrics(entries);
+    var payload = {{
+      schema_version: 'aasha.custom_pdf_mastery.pack.v1',
+      center_id: this.getCenterId(),
+      entries_count: m.entriesCount,
+      avg_score_pct: m.avgScorePct,
+      total_wm_taps: m.totalWmTaps,
+      total_coins: m.totalCoins,
+      unique_books_count: m.uniqueBooksCount,
+      exported_at_utc: new Date().toISOString(),
+      entries: entries
+    }};
+    var jsonText = JSON.stringify(payload, null, 2);
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {{
+      var blob = new Blob([jsonText], {{ type: 'application/json' }});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_custom_pdf_mastery_pack_v1.json';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }}
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (statusEl) {{
+      statusEl.textContent = 'Exported aasha.custom_pdf_mastery.pack.v1 (' + payload.entries_count + ' entries, Avg ' + payload.avg_score_pct + '%).';
     }}
     return payload;
   }}

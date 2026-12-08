@@ -21,6 +21,7 @@ const REQUIRED_SW_ROUTES = [
   '/api/k12-curriculum/remediation-worksheets',
   '/api/hitl-arena/reviews',
   '/api/studio/pdf-compile-jobs',
+  '/api/student/custom-pdf-mastery/export-pack',
 ];
 
 function sha256File(filePath) {

@@ -1,3 +1,9 @@
+## [G78] 2026-12-08T11:33:33Z — Custom School Book Mastery Sneakernet Pack & Teacher CoPilot Telemetry
+- Added `GET /api/student/custom-pdf-mastery/export-pack` (registered before `:studentId`) and `POST /api/student/custom-pdf-mastery/import-pack` (`400 INVALID_CUSTOM_PDF_PACK_SHA256` tamper guard + `mastery_sha256` dedup) in `Aasha-AI/server/server.js`.
+- Pre-cached `/api/student/custom-pdf-mastery/export-pack` in `Aasha-AI/aasha-student-pwa/sw.js` (`36` SW routes total; `54` SW assets, Merkle `d55cf52eec216150...`).
+- Surfaced `#teasCustomBookMasteryPanel` (`loadCustomBookMastery`, `computeCustomBookMetrics`, `renderCustomBookMastery`, `syncCustomBookMasteryFromServer`, `exportCustomBookMasteryPackJson`) inside `Teacher_Facilitator_CoPilot_v5.html` via `src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`.
+- Verified `tests/test_studio_book_compile_http.mjs` (`10/10`), `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`10/10`), `tests/test_k12_curriculum_http.mjs` (`14/14`), `tests/test_audit_k12_ecosystem.mjs`, and `615` Python unit tests across `161` suites.
+
 ## [G95] 2026-11-22T14:42:57Z — Offline Student Peer Challenge & Arena Invite
 - Added `create_offline_peer_arena_challenge` in `src/aasha/orchestrator/g95_peer_arena_challenge.py`.
 - Added `peer_arena_challenges` SQLite table + `POST /api/student/peer-arena-challenge` & `GET /api/student/peer-arena-challenges/:chapterId` in `Aasha-AI/server/server.js`.

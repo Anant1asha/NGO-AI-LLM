@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -358,7 +359,86 @@ try {
   assert.equal(evGetData.entries[0].scorePct, 95);
   assert.equal(evGetData.entries[0].wmTapHits, 5);
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (9/9)');
+
+  // 10. Verify custom-pdf-mastery export-pack, tampered SHA-256 rejection, and import-pack roundtrip
+  const exportPackRes = await fetch(
+    `${address}/api/student/custom-pdf-mastery/export-pack?centerId=CENTER-UP-GN-01`
+  );
+  assert.equal(exportPackRes.status, 200);
+  const exportedPack = await exportPackRes.json();
+  assert.equal(exportedPack.schema_version, 'aasha.custom_pdf_mastery.pack.v1');
+  assert.equal(exportedPack.center_id, 'CENTER-UP-GN-01');
+  assert.ok(exportedPack.total_entries >= 4);
+  assert.ok(exportedPack.unique_students >= 4);
+  assert.ok(exportedPack.avg_score_pct > 0);
+  assert.ok(exportedPack.total_wm_tap_hits > 0);
+  assert.ok(exportedPack.total_coins_awarded > 0);
+  assert.ok(exportedPack.exported_at_utc);
+  assert.match(exportedPack.pack_sha256, /^[a-f0-9]{64}$/);
+
+  const tamperedPack = { ...exportedPack, avg_score_pct: 12.34 };
+  const tamperedRes = await fetch(`${address}/api/student/custom-pdf-mastery/import-pack`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(tamperedPack),
+  });
+  assert.equal(tamperedRes.status, 400);
+  const tamperedData = await tamperedRes.json();
+  assert.equal(tamperedData.error, 'INVALID_CUSTOM_PDF_PACK_SHA256');
+
+  const dedupImportRes = await fetch(`${address}/api/student/custom-pdf-mastery/import-pack`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(exportedPack),
+  });
+  assert.equal(dedupImportRes.status, 200);
+  const dedupImportData = await dedupImportRes.json();
+  assert.equal(dedupImportData.status, 'ok');
+  assert.equal(dedupImportData.imported, 0);
+  assert.equal(dedupImportData.verified_sha256, exportedPack.pack_sha256);
+
+  const importStudentId = `student-custom-import-10-${Date.now()}`;
+  const newEntry = {
+    studentId: importStudentId,
+    jobId: created.jobId,
+    chapterId,
+    scorePct: 92,
+    wmTapHits: 4,
+    coinsAwarded: 15,
+    createdAt: new Date().toISOString(),
+  };
+  const newCanonical = {
+    schema_version: 'aasha.custom_pdf_mastery.pack.v1',
+    center_id: 'CENTER-UP-GN-01',
+    total_entries: 1,
+    avg_score_pct: 92,
+    entries: [newEntry],
+  };
+  const newPackSha256 = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(newCanonical), 'utf-8')
+    .digest('hex');
+  const freshImportRes = await fetch(`${address}/api/student/custom-pdf-mastery/import-pack`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...newCanonical, pack_sha256: newPackSha256 }),
+  });
+  assert.equal(freshImportRes.status, 200);
+  const freshImportData = await freshImportRes.json();
+  assert.equal(freshImportData.status, 'ok');
+  assert.equal(freshImportData.imported, 1);
+  assert.equal(freshImportData.verified_sha256, newPackSha256);
+
+  const importedGetRes = await fetch(
+    `${address}/api/student/custom-pdf-mastery/${importStudentId}`
+  );
+  assert.equal(importedGetRes.status, 200);
+  const importedGetData = await importedGetRes.json();
+  assert.equal(importedGetData.count, 1);
+  assert.equal(importedGetData.entries[0].scorePct, 92);
+  assert.equal(importedGetData.entries[0].wmTapHits, 4);
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (10/10)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

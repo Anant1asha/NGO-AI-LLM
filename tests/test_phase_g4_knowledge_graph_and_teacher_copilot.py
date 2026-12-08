@@ -480,5 +480,224 @@ console.log(JSON.stringify({
         self.assertEqual(out["exported"]["matched_worksheet"]["worksheet_id"], "REM-WS-G06-FRACTIONS-01")
         self.assertEqual(out["downloads"], ["aasha_remediation_NCERT-G06-MATH-CH07-FRACTIONS.json"])
 
+    def test_g4_10_teacher_custom_book_mastery_panel(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required Custom School Book Mastery subsection elements
+        for elem_id in (
+            "teasCustomBookMasteryPanel",
+            "teasCustomBookEntriesCount",
+            "teasCustomBookAvgScorePct",
+            "teasCustomBookWmTaps",
+            "teasCustomBookCoins",
+            "teasSyncCustomBookBtn",
+            "teasExportCustomBookPackBtn",
+        ):
+            self.assertIn(f'id="{elem_id}"', html_text)
+        self.assertIn("Sync Custom Book Mastery", html_text)
+        self.assertIn("Export Custom Book Pack (v1)", html_text)
+        self.assertIn("AASHA_CUSTOM_PDF_OUTBOX", html_text)
+        self.assertIn("/api/student/custom-pdf-mastery/export-pack", html_text)
+        self.assertIn("aasha.custom_pdf_mastery.pack.v1", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {
+  AASHA_CUSTOM_PDF_OUTBOX: JSON.stringify([
+    {
+      studentId: 'STU-01',
+      jobId: 'PDFJOB-101',
+      chapterId: 'NCERT_G04_WATER_CH01',
+      scorePct: 80,
+      wmTapHits: 4,
+      recordedAt: '2026-12-08T10:00:00Z'
+    },
+    {
+      studentId: 'STU-02',
+      jobId: 'PDFJOB-102',
+      chapterId: 'NCERT_G05_MATH_CH01',
+      scorePct: 60,
+      wmTapHits: 6,
+      coinsAwarded: 5,
+      recordedAt: '2026-12-08T10:05:00Z'
+    }
+  ])
+};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : '',
+    checked: false,
+    style: {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const downloads = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({
+    href: '',
+    download: '',
+    click() { downloads.push(this.download); },
+  }),
+};
+
+class Blob {
+  constructor(parts, opts) { this.parts = parts; this.opts = opts; }
+}
+const URL = {
+  createObjectURL: () => 'blob:mock-local',
+  revokeObjectURL: () => {},
+};
+
+const fetchCalls = [];
+const fetch = (url, opts) => {
+  fetchCalls.push({ url, opts });
+  return Promise.resolve({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve({
+      schema_version: 'aasha.custom_pdf_mastery.pack.v1',
+      entries: [
+        { studentId: 'STU-01', jobId: 'PDFJOB-101', chapterId: 'NCERT_G04_WATER_CH01', scorePct: 90, wmTapHits: 7, coinsAwarded: 15 },
+        { studentId: 'STU-02', jobId: 'PDFJOB-101', chapterId: 'NCERT_G04_WATER_CH02', scorePct: 100, wmTapHits: 3, coinsAwarded: 15 },
+        { studentId: 'STU-03', jobId: 'PDFJOB-102', chapterId: 'NCERT_G05_MATH_CH01', scorePct: 80, wmTapHits: 5, coinsAwarded: 15 }
+      ]
+    })
+  });
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob,
+  URL,
+  fetch,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+const initialMetrics = panel.computeCustomBookMetrics(panel.customBookEntries);
+const initialKpis = {
+  entries: elements.teasCustomBookEntriesCount.textContent,
+  avgScore: elements.teasCustomBookAvgScorePct.textContent,
+  wmTaps: elements.teasCustomBookWmTaps.textContent,
+  coins: elements.teasCustomBookCoins.textContent,
+};
+const exported = panel.exportCustomBookMasteryPackJson();
+
+panel.syncCustomBookMasteryFromServer().then((syncRes) => {
+  console.log(JSON.stringify({
+    initialMetrics,
+    initialKpis,
+    exported,
+    downloads,
+    fetchCalls,
+    syncRes,
+    syncedKpis: {
+      entries: elements.teasCustomBookEntriesCount.textContent,
+      avgScore: elements.teasCustomBookAvgScorePct.textContent,
+      wmTaps: elements.teasCustomBookWmTaps.textContent,
+      coins: elements.teasCustomBookCoins.textContent,
+    },
+    syncedStorageCount: JSON.parse(storageMap['AASHA_CUSTOM_PDF_OUTBOX']).length,
+    syncStatus: elements.teasCustomBookSyncStatus.textContent
+  }));
+});
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(out["initialMetrics"], {
+            "entriesCount": 2,
+            "avgScorePct": 70,
+            "totalWmTaps": 10,
+            "totalCoins": 20,
+            "uniqueBooksCount": 2,
+        })
+        self.assertEqual(out["initialKpis"], {
+            "entries": "2",
+            "avgScore": "70%",
+            "wmTaps": "10",
+            "coins": "20",
+        })
+        self.assertEqual(out["exported"]["schema_version"], "aasha.custom_pdf_mastery.pack.v1")
+        self.assertEqual(out["exported"]["entries_count"], 2)
+        self.assertEqual(out["exported"]["avg_score_pct"], 70)
+        self.assertEqual(out["exported"]["total_wm_taps"], 10)
+        self.assertEqual(out["exported"]["total_coins"], 20)
+        self.assertEqual(out["downloads"], ["aasha_custom_pdf_mastery_pack_v1.json"])
+
+        self.assertEqual(len(out["fetchCalls"]), 1)
+        self.assertIn("/api/student/custom-pdf-mastery/export-pack", out["fetchCalls"][0]["url"])
+        self.assertEqual(out["syncRes"], {"ok": True, "count": 3})
+        self.assertEqual(out["syncedKpis"], {
+            "entries": "3",
+            "avgScore": "90%",
+            "wmTaps": "15",
+            "coins": "45",
+        })
+        self.assertEqual(out["syncedStorageCount"], 3)
+        self.assertIn("Synced 3", out["syncStatus"])
+
 if __name__ == "__main__":
     unittest.main()

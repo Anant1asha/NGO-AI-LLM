@@ -110,6 +110,7 @@ export const PRECACHE_ASSETS = [
   "/api/k12-curriculum/remediation-worksheets",
   "/api/hitl-arena/reviews",
   "/api/studio/pdf-compile-jobs",
+  "/api/student/custom-pdf-mastery/export-pack",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES

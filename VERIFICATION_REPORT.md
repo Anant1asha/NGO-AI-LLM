@@ -111,3 +111,8 @@
 - **Python Unit Suites**: 614 tests across 161 suites PASSED
 - **QA & Visual Contract**: Visual Contract 97/97 PASSED; `0` external URLs
 - **HTTP & Audit Gates**: `test_studio_book_compile_http.mjs` 9/9 PASSED; `test_k12_curriculum_http.mjs` 14/14 PASSED; Live Fastify HTTP 14/14 PASSED; `audit_k12_ecosystem.mjs` 28/28 chapters, 54 SW assets, 35 SW routes, Merkle `beddd6850a633e1d7eeb07326fac1b47fd7cf21a709d616e4dff6d180b8f85be`
+
+## [G78] 2026-12-08T11:33:33Z — Custom-PDF Mastery Sneakernet Pack & Teacher CoPilot Panel
+- **Server & SW (`Aasha-AI/server/server.js`, `sw.js`, `sw_cache_manifest.json`)**: `GET /api/student/custom-pdf-mastery/export-pack`, `POST /api/student/custom-pdf-mastery/import-pack` (`400 INVALID_CUSTOM_PDF_PACK_SHA256` tamper guard, `mastery_sha256` dedup), `36` SW routes, `54` SW assets, Merkle `d55cf52eec216150655b2ef85f8122e55e478cd74608a094ea0618df792caf61`.
+- **Teacher CoPilot (`Teacher_Facilitator_CoPilot_v5.html`)**: `#teasCustomBookMasteryPanel` (`#teasCustomBookEntriesCount`, `#teasCustomBookAvgScorePct`, `#teasCustomBookWmTaps`, `#teasCustomBookCoins`, `#teasSyncCustomBookBtn`, `#teasExportCustomBookPackBtn`), `0` external URLs.
+- **Verification**: Studio HTTP `10/10` PASSED, Teacher CoPilot `10/10` PASSED (`qa/run_qa.js` `28/28`), K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `615` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
