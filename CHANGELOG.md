@@ -1085,3 +1085,8 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Injected zero-external-URL `window.AASHA_CUSTOM_PDF_TELEMETRY` (`reportCompletion`, `AASHA_CUSTOM_PDF_OUTBOX`, `aasha:wm_tap`, `aasha:teas`, `POST /api/student/custom-pdf-mastery`) into all compiled book HTML5 modules via `src/aasha/orchestrator/book_to_html_compiler.py`.
 - Added `enqueueCustomPdfMastery` and `syncCustomPdfMasteryWithServer` (`200`/`409` idempotent replay) in `Aasha-AI/aasha-student-pwa/src/sync.js`.
 - Added `test_custom_pdf_telemetry_embedded_and_zero_external_urls` (`5/5` in `test_book_to_html_compiler.py`) and Section 8 in `tests/test_studio_book_compile_http.mjs` (`8/8`).
+
+## [2026-12-08] Studio Custom-PDF Mastery Message Listener, Sync UI & 35th SW Precache Route
+- Wired `handleCustomPdfMasteryMessage`, `#studio-book-outbox-badge`, `#studio-book-sync-mastery-btn`, and idempotent `globalThis` `message` + click listeners in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Pre-cached `/api/studio/pdf-compile-jobs` in `Aasha-AI/aasha-student-pwa/sw.js` (`35` SW routes) and updated `scripts/audit_k12_ecosystem.mjs` & `tests/test_audit_k12_ecosystem.mjs`.
+- Extended `tests/test_studio_book_compile_http.mjs` (`9/9`) and recomputed `sw_cache_manifest.json` (`Merkle=beddd6850a633e1d7eeb07326fac1b47fd7cf21a709d616e4dff6d180b8f85be`).

@@ -2,13 +2,13 @@
   "schema_version": "2.1.0",
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
-  "generated_at_utc": "2026-12-08T02:46:58.552293+00:00",
+  "generated_at_utc": "2026-12-08T07:19:57.100944+00:00",
   "total_assets": 54,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28875392,
+  "total_precache_bytes": 28879238,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "0a0f269355a00cb929adb03abb3c8a74262ecd3daf479798d1452a16bf6d43d4",
+  "merkle_root_sha256": "beddd6850a633e1d7eeb07326fac1b47fd7cf21a709d616e4dff6d180b8f85be",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -248,7 +248,7 @@
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db.gz",
       "size_bytes": 48442,
-      "sha256": "4083c393cace985799baf27e6a9e549b1af8b38f6bd5262394c70e73d496c6a0"
+      "sha256": "0c09aff7aad52e83c81c0719429e9c103d8803e1f81805cd7a4a5985cddedb45"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
@@ -258,12 +258,12 @@
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
       "size_bytes": 48442,
-      "sha256": "4083c393cace985799baf27e6a9e549b1af8b38f6bd5262394c70e73d496c6a0"
+      "sha256": "0c09aff7aad52e83c81c0719429e9c103d8803e1f81805cd7a4a5985cddedb45"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 579515,
-      "sha256": "c1d17f10aef12ef14f2232535ef686cf22732c52c1bfad60e0f1246d64eac2ce"
+      "size_bytes": 583327,
+      "sha256": "a77d6ad2613eb6c8e5239a0410e9c9f07b808776f1489cbc9809a9b1a6530d6b"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/rewards.js",
@@ -277,8 +277,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 6546,
-      "sha256": "822db1b03defd98f65294465f6c47e0557a58dbed26de82bd6c992a323cd909d"
+      "size_bytes": 6580,
+      "sha256": "3060f7f5230b7c4829ec0c1f57b76c613ba1998326b0ab9cdbbaad3f6521eede"
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer, enqueueRemediationCompletion, syncRemediationCompletionsWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer, enqueueRemediationCompletion, syncRemediationCompletionsWithServer, enqueueCustomPdfMastery, syncCustomPdfMasteryWithServer } from './sync.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -10678,7 +10678,7 @@ export function renderHitlReviewQueuePanel(chapters = [], reviews = [], apiBase 
         <button type="button" id="hitl-import-pack-btn" data-action="hitl-import-pack" style="min-width:44px;min-height:44px;padding:8px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-size:0.8rem;font-weight:700;cursor:pointer;">Import Signed HITL Pack</button>
       </div>
       <div class="hitl-review-list">${rowsHtml || '<p style="margin:0;color:#64748b;">No chapters in HITL review queue.</p>'}</div>
-      <div id="studio-book-compiler-host">${renderBookCompilerStudioPanel([])}</div>
+      <div id="studio-book-compiler-host">${renderBookCompilerStudioPanel([], syncState)}</div>
     </section>
   `.trim();
 }
@@ -11020,7 +11020,7 @@ export function wireHitlReviewQueueHandlers(rootEl = globalThis.document, apiBas
   }
 
   if (findEl("#studio-book-compile-btn")) {
-    wireBookCompilerStudioHandlers(rootEl, base, fetchFn);
+    wireBookCompilerStudioHandlers(rootEl, base, fetchFn, null, syncState);
   }
 
   return true;
@@ -11257,7 +11257,8 @@ export async function fetchStudioCompileJobs(apiBase = "", fetchFn = globalThis.
 export async function loadStudioCompileJobsIntoPwa(
   rootEl = globalThis.document,
   apiBase = "",
-  fetchFn = globalThis.fetch
+  fetchFn = globalThis.fetch,
+  syncState = null
 ) {
   const base = String(apiBase || "").trim();
   const res = await fetchStudioCompileJobs(base, fetchFn);
@@ -11267,15 +11268,18 @@ export async function loadStudioCompileJobsIntoPwa(
         ? rootEl.querySelector("#studio-book-compiler-host")
         : (rootEl.querySelectorAll("#studio-book-compiler-host")?.[0] || null);
     if (hostEl && "innerHTML" in hostEl) {
-      hostEl.innerHTML = renderBookCompilerStudioPanel(res.jobs);
+      hostEl.innerHTML = renderBookCompilerStudioPanel(res.jobs, syncState);
     }
-    wireBookCompilerStudioHandlers(rootEl, base, fetchFn);
+    wireBookCompilerStudioHandlers(rootEl, base, fetchFn, null, syncState);
   }
   return res;
 }
 
-export function renderBookCompilerStudioPanel(jobs = []) {
+export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
   const modulesHtml = renderStudioBookModulesHtml(jobs, "");
+  const customPdfOutboxCount = typeof syncState === "number"
+    ? syncState
+    : (Array.isArray(syncState?.customPdfOutbox) ? syncState.customPdfOutbox.length : 0);
   return `
     <section id="studio-book-compiler-panel" style="padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;margin-top:16px;">
       <h3 style="margin:0 0 6px 0;color:#0f172a;font-size:1.1rem;">Book-to-HTML5 Studio Uploader</h3>
@@ -11308,6 +11312,8 @@ export function renderBookCompilerStudioPanel(jobs = []) {
       </label>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
         <button type="button" id="studio-book-compile-btn" style="min-height:44px;padding:10px 16px;border:none;border-radius:8px;background:#2563eb;color:#ffffff;font-weight:700;cursor:pointer;">Compile Book to Offline HTML5</button>
+        <span id="studio-book-outbox-badge" data-custom-pdf-outbox-count="${customPdfOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Custom Book Mastery Queued: ${customPdfOutboxCount}</span>
+        <button type="button" id="studio-book-sync-mastery-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">Sync Custom Book Mastery</button>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
       <div id="studio-book-modules-list">${modulesHtml}</div>
@@ -11455,11 +11461,36 @@ async function readStudioInputFile(file) {
   return { bookText: "", pdfBase64: "" };
 }
 
+export async function handleCustomPdfMasteryMessage(
+  messageData,
+  syncState,
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  if (!messageData || messageData.type !== "aasha:custom_pdf_mastery") {
+    return {
+      handled: false,
+      ok: false,
+      syncedCount: 0,
+      remainingCount: Array.isArray(syncState?.customPdfOutbox) ? syncState.customPdfOutbox.length : 0,
+    };
+  }
+  const stateObj = syncState && typeof syncState === "object" ? syncState : { customPdfOutbox: [] };
+  const queuedCount = enqueueCustomPdfMastery(stateObj, messageData);
+  const syncResult = await syncCustomPdfMasteryWithServer(stateObj, apiBase, fetchFn);
+  return {
+    handled: true,
+    queuedCount,
+    ...syncResult,
+  };
+}
+
 export function wireBookCompilerStudioHandlers(
   rootEl = globalThis.document,
   apiBase = "",
   fetchFn = globalThis.fetch,
-  onCompiled = null
+  onCompiled = null,
+  syncState = null
 ) {
   if (!rootEl || (typeof rootEl.querySelector !== "function" && typeof rootEl.querySelectorAll !== "function")) {
     return false;
@@ -11542,6 +11573,54 @@ export function wireBookCompilerStudioHandlers(
       onCompiled(result);
     }
   });
+
+  const stateObj = syncState && typeof syncState === "object" ? syncState : { customPdfOutbox: [] };
+  const updateOutboxBadge = (count) => {
+    const badgeEl = findEl("#studio-book-outbox-badge");
+    if (!badgeEl) return;
+    const n = Number.isFinite(Number(count)) ? Number(count) : 0;
+    if (typeof badgeEl.setAttribute === "function") {
+      badgeEl.setAttribute("data-custom-pdf-outbox-count", String(n));
+    }
+    if ("textContent" in badgeEl) {
+      badgeEl.textContent = `Custom Book Mastery Queued: ${n}`;
+    }
+  };
+
+  const syncMasteryBtn = findEl("#studio-book-sync-mastery-btn");
+  if (syncMasteryBtn && typeof syncMasteryBtn.addEventListener === "function" && !syncMasteryBtn._aashaSyncMasteryWired) {
+    syncMasteryBtn._aashaSyncMasteryWired = true;
+    syncMasteryBtn.addEventListener("click", async () => {
+      setStatus("Syncing custom book mastery...");
+      const syncResult = await syncCustomPdfMasteryWithServer(stateObj, base, fetchFn);
+      const queuedCount = Array.isArray(stateObj.customPdfOutbox) ? stateObj.customPdfOutbox.length : 0;
+      updateOutboxBadge(queuedCount);
+      if (syncResult.ok) {
+        setStatus(`Synced ${syncResult.syncedCount} custom book mastery record(s).`);
+      } else {
+        setStatus(`Offline or sync pending: ${queuedCount} custom book mastery record(s) queued.`);
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "sync-custom-pdf-mastery", ...syncResult, queuedCount });
+      }
+    });
+  }
+
+  if (!rootEl._aashaCustomPdfMsgWired && typeof globalThis.addEventListener === "function") {
+    rootEl._aashaCustomPdfMsgWired = true;
+    globalThis.addEventListener("message", async (event) => {
+      const msgData = event?.data ?? event;
+      const result = await handleCustomPdfMasteryMessage(msgData, stateObj, base, fetchFn);
+      if (!result?.handled) return;
+      const queuedCount = Array.isArray(stateObj.customPdfOutbox) ? stateObj.customPdfOutbox.length : 0;
+      updateOutboxBadge(queuedCount);
+      if (result.ok) {
+        setStatus(`Custom book mastery synced (${result.syncedCount} record(s)).`);
+      } else {
+        setStatus(`Offline: custom book mastery queued (${queuedCount} pending).`);
+      }
+    });
+  }
 
   return true;
 }

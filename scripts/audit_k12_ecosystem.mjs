@@ -20,6 +20,7 @@ const REQUIRED_SW_ROUTES = [
   '/api/k12-curriculum/teas-telemetry/low-mastery',
   '/api/k12-curriculum/remediation-worksheets',
   '/api/hitl-arena/reviews',
+  '/api/studio/pdf-compile-jobs',
 ];
 
 function sha256File(filePath) {

@@ -5,10 +5,12 @@ import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
 import {
   fetchStudioCompileJobs,
+  handleCustomPdfMasteryMessage,
   loadStudioCompileJobsIntoPwa,
   renderBookCompilerStudioPanel,
   renderHitlReviewQueuePanel,
   submitBookCompileJob,
+  wireBookCompilerStudioHandlers,
 } from '../Aasha-AI/aasha-student-pwa/src/app.js';
 import {
   enqueueCustomPdfMastery,
@@ -222,7 +224,141 @@ try {
   assert.equal(syncState.customPdfOutbox.length, 0);
   assert.equal(syncState.syncedCustomPdfMastery.length, 2);
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (8/8)');
+  // 9. UI badge/button rendering, handleCustomPdfMasteryMessage -> POST /api/student/custom-pdf-mastery, and handler wiring
+  const queuedPanelHtml = renderBookCompilerStudioPanel([executed], {
+    customPdfOutbox: [{ studentId: 'queued-1', jobId: created.jobId, chapterId, scorePct: 80, wmTapHits: 2 }],
+  });
+  assert.ok(queuedPanelHtml.includes('id="studio-book-outbox-badge"'));
+  assert.ok(queuedPanelHtml.includes('data-custom-pdf-outbox-count="1"'));
+  assert.ok(queuedPanelHtml.includes('Custom Book Mastery Queued: 1'));
+  assert.ok(queuedPanelHtml.includes('id="studio-book-sync-mastery-btn"'));
+  assert.ok(queuedPanelHtml.includes('Sync Custom Book Mastery'));
+
+  const ignoredMsgRes = await handleCustomPdfMasteryMessage({ type: 'unrelated:event' }, syncState, address, fetch);
+  assert.equal(ignoredMsgRes.handled, false);
+
+  const msgStudentId = 'student-custom-msg-3';
+  const msgSyncState = {};
+  const msgRes = await handleCustomPdfMasteryMessage(
+    {
+      type: 'aasha:custom_pdf_mastery',
+      studentId: msgStudentId,
+      jobId: created.jobId,
+      chapterId,
+      scorePct: 88,
+      wmTapHits: 2,
+    },
+    msgSyncState,
+    address,
+    fetch
+  );
+  assert.equal(msgRes.handled, true);
+  assert.equal(msgRes.ok, true);
+  assert.equal(msgRes.syncedCount, 1);
+  assert.equal(msgRes.remainingCount, 0);
+
+  const msgGetRes = await fetch(
+    `${address}/api/student/custom-pdf-mastery/${encodeURIComponent(msgStudentId)}`
+  );
+  assert.equal(msgGetRes.status, 200);
+  const msgGetData = await msgGetRes.json();
+  assert.equal(msgGetData.entries[0].jobId, created.jobId);
+  assert.equal(msgGetData.entries[0].scorePct, 88);
+  assert.equal(msgGetData.entries[0].wmTapHits, 2);
+
+  // Wire #studio-book-sync-mastery-btn & idempotent globalThis message listener
+  const makeMockBtn = () => {
+    const listeners = {};
+    return {
+      listeners,
+      addEventListener: (ev, fn) => {
+        listeners[ev] = listeners[ev] || [];
+        listeners[ev].push(fn);
+      },
+    };
+  };
+  const mockCompileBtn = makeMockBtn();
+  const mockSyncBtn = makeMockBtn();
+  const mockBadgeEl = {
+    textContent: 'Custom Book Mastery Queued: 1',
+    attributes: { 'data-custom-pdf-outbox-count': '1' },
+    setAttribute(k, v) {
+      this.attributes[k] = String(v);
+    },
+  };
+  const mockStatusEl = { textContent: '' };
+  const mockStudioRoot = {
+    querySelector: (sel) => {
+      if (sel === '#studio-book-compile-btn') return mockCompileBtn;
+      if (sel === '#studio-book-sync-mastery-btn') return mockSyncBtn;
+      if (sel === '#studio-book-outbox-badge') return mockBadgeEl;
+      if (sel === '#studio-book-status') return mockStatusEl;
+      return null;
+    },
+  };
+  const wiredSyncState = {
+    customPdfOutbox: [
+      {
+        studentId: 'student-custom-btn-4',
+        jobId: created.jobId,
+        chapterId,
+        scorePct: 90,
+        wmTapHits: 3,
+      },
+    ],
+  };
+  const capturedGlobalListeners = [];
+  const origAddEventListener = globalThis.addEventListener;
+  globalThis.addEventListener = (ev, fn) => {
+    if (ev === 'message') capturedGlobalListeners.push(fn);
+  };
+  try {
+    assert.equal(wireBookCompilerStudioHandlers(mockStudioRoot, address, fetch, null, wiredSyncState), true);
+    assert.equal(mockStudioRoot._aashaCustomPdfMsgWired, true);
+    assert.equal(capturedGlobalListeners.length, 1);
+
+    // Second call must not attach duplicate globalThis message listener
+    assert.equal(wireBookCompilerStudioHandlers(mockStudioRoot, address, fetch, null, wiredSyncState), true);
+    assert.equal(capturedGlobalListeners.length, 1);
+  } finally {
+    globalThis.addEventListener = origAddEventListener;
+  }
+
+  // Trigger #studio-book-sync-mastery-btn click
+  assert.equal(mockSyncBtn.listeners.click.length, 1);
+  await mockSyncBtn.listeners.click[0]();
+  assert.equal(wiredSyncState.customPdfOutbox.length, 0);
+  assert.equal(mockBadgeEl.attributes['data-custom-pdf-outbox-count'], '0');
+  assert.equal(mockBadgeEl.textContent, 'Custom Book Mastery Queued: 0');
+  assert.ok(mockStatusEl.textContent.includes('Synced 1'));
+
+  const btnGetRes = await fetch(`${address}/api/student/custom-pdf-mastery/student-custom-btn-4`);
+  assert.equal(btnGetRes.status, 200);
+  const btnGetData = await btnGetRes.json();
+  assert.equal(btnGetData.entries[0].scorePct, 90);
+
+  // Trigger globalThis message listener
+  await capturedGlobalListeners[0]({
+    data: {
+      type: 'aasha:custom_pdf_mastery',
+      studentId: 'student-custom-ev-5',
+      jobId: created.jobId,
+      chapterId,
+      scorePct: 95,
+      wmTapHits: 5,
+    },
+  });
+  assert.equal(mockBadgeEl.attributes['data-custom-pdf-outbox-count'], '0');
+  assert.equal(mockBadgeEl.textContent, 'Custom Book Mastery Queued: 0');
+  assert.ok(mockStatusEl.textContent.includes('synced'));
+
+  const evGetRes = await fetch(`${address}/api/student/custom-pdf-mastery/student-custom-ev-5`);
+  assert.equal(evGetRes.status, 200);
+  const evGetData = await evGetRes.json();
+  assert.equal(evGetData.entries[0].scorePct, 95);
+  assert.equal(evGetData.entries[0].wmTapHits, 5);
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (9/9)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });
