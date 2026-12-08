@@ -2226,35 +2226,78 @@ export function buildServer() {
       return reply.code(404).send({ error: 'Compiled HTML not found' });
     }
 
+    let modules = [];
+    if (row.modules_json) {
+      try {
+        const parsed = JSON.parse(row.modules_json);
+        if (Array.isArray(parsed)) modules = parsed;
+      } catch {
+        modules = [];
+      }
+    }
+    const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+    const learnModules = modules.filter((m) => m && (m.type === 'learn' || m.learn || m.learn_html));
+
     let targetPath = row.html_path || null;
     const rawChapter = request.query?.chapter;
+    const requestedType = String(request.query?.type || '').trim().toLowerCase();
+
     if (rawChapter !== undefined && String(rawChapter).trim() !== '') {
-      const chapterIdx = Number.parseInt(String(rawChapter), 10);
-      if (!Number.isFinite(chapterIdx) || chapterIdx < 1) {
-        return reply.code(400).send({ error: 'Invalid chapter index' });
-      }
-      let modules = [];
-      if (row.modules_json) {
-        try {
-          const parsed = JSON.parse(row.modules_json);
-          if (Array.isArray(parsed)) modules = parsed;
-        } catch {
-          modules = [];
-        }
-      }
-      const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
-      if (arenaModules.length > 0) {
-        const explicitMatch = arenaModules.find(
-          (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
-        );
-        const selected = explicitMatch || arenaModules[chapterIdx - 1] || null;
+      const chapterStr = String(rawChapter).trim();
+      const chapterLower = chapterStr.toLowerCase();
+      if (chapterLower === 'arena') {
+        const selected = arenaModules[0] || null;
+        targetPath = selected
+          ? (selected.path || selected.arena || selected.arena_html || selected.html_path || row.html_path || null)
+          : (row.html_path || null);
+      } else if (chapterLower === 'learn') {
+        const selected = learnModules[0] || null;
         if (!selected) {
+          return reply.code(404).send({ error: 'Compiled learn HTML not found' });
+        }
+        targetPath = selected.path || selected.learn || selected.learn_html || selected.html_path || null;
+      } else {
+        const chapterIdx = Number.parseInt(chapterStr, 10);
+        if (!/^\d+$/.test(chapterStr) || !Number.isFinite(chapterIdx) || chapterIdx < 1) {
+          return reply.code(400).send({ error: 'Invalid chapter index' });
+        }
+        if (requestedType === 'learn') {
+          if (learnModules.length > 0) {
+            const explicitMatch = learnModules.find(
+              (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
+            );
+            const selected = explicitMatch || learnModules[chapterIdx - 1] || null;
+            if (!selected) {
+              return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+            }
+            targetPath = selected.path || selected.learn || selected.learn_html || selected.html_path || null;
+          } else {
+            return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+          }
+        } else if (arenaModules.length > 0) {
+          const explicitMatch = arenaModules.find(
+            (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
+          );
+          const selected = explicitMatch || arenaModules[chapterIdx - 1] || null;
+          if (!selected) {
+            return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+          }
+          targetPath = selected.path || selected.arena || selected.arena_html || selected.html_path || null;
+        } else if (chapterIdx !== 1) {
           return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
         }
-        targetPath = selected.path || selected.arena || selected.arena_html || selected.html_path || null;
-      } else if (chapterIdx !== 1) {
-        return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
       }
+    } else if (requestedType === 'learn') {
+      const selected = learnModules[0] || null;
+      if (!selected) {
+        return reply.code(404).send({ error: 'Compiled learn HTML not found' });
+      }
+      targetPath = selected.path || selected.learn || selected.learn_html || selected.html_path || null;
+    } else if (requestedType === 'arena') {
+      const selected = arenaModules[0] || null;
+      targetPath = selected
+        ? (selected.path || selected.arena || selected.arena_html || selected.html_path || row.html_path || null)
+        : (row.html_path || null);
     }
 
     if (!targetPath) {
@@ -2280,6 +2323,108 @@ export function buildServer() {
       return reply.type('text/html; charset=utf-8').send(htmlBody);
     }
     return reply.send(htmlBody);
+  });
+
+  app.get('/api/studio/pdf-compile-job/:jobId/index', async (request, reply) => {
+    const jobId = String(request.params.jobId || '').trim();
+    const row = db.prepare(`
+      SELECT job_id, pdf_name, subject, grade, board, status, html_path, modules_json, exec_sha256
+      FROM studio_pdf_jobs
+      WHERE job_id = ?
+    `).get(jobId);
+    if (!row) {
+      return reply.code(404).send({ error: 'Job not found' });
+    }
+
+    let modules = [];
+    if (row.modules_json) {
+      try {
+        const parsed = JSON.parse(row.modules_json);
+        if (Array.isArray(parsed)) modules = parsed;
+      } catch {
+        modules = [];
+      }
+    }
+
+    const jobDir = resolveSafeJobDir(jobId);
+    const bookIndexPath = path.join(jobDir, 'book_index.json');
+    let chapters = [];
+    let chaptersCompiled = 0;
+    let under20MiB = false;
+    let zeroExternalUrls = false;
+
+    if (fs.existsSync(bookIndexPath)) {
+      const bookIndex = JSON.parse(fs.readFileSync(bookIndexPath, 'utf-8'));
+      chapters = Array.isArray(bookIndex.chapters) ? bookIndex.chapters : [];
+      chaptersCompiled = Number.isFinite(Number(bookIndex.chapter_count))
+        ? Number(bookIndex.chapter_count)
+        : chapters.length;
+      under20MiB = chapters.length > 0
+        ? chapters.every((c) => Boolean(c && (c.under_20mib ?? c.within20MiB ?? true)))
+        : false;
+      zeroExternalUrls = chapters.length > 0
+        ? chapters.every((c) => Boolean(c && (c.zero_external_urls ?? c.zeroExternalUrls ?? true)))
+        : false;
+    } else {
+      const chapterMap = new Map();
+      for (const m of modules) {
+        if (!m) continue;
+        const cid = String(m.chapter_id || m.id || `ch-${chapterMap.size + 1}`);
+        if (!chapterMap.has(cid)) {
+          chapterMap.set(cid, {
+            chapter_number: chapterMap.size + 1,
+            chapter_id: cid,
+            title: m.title || cid,
+            arena_html: null,
+            learn_html: null,
+            under_20mib: true,
+            zero_external_urls: true
+          });
+        }
+        const entry = chapterMap.get(cid);
+        const mType = String(m.type || '').toLowerCase();
+        if (mType === 'learn' || m.learn || m.learn_html) {
+          entry.learn_html = m.path || m.learn || m.learn_html || entry.learn_html;
+        } else {
+          entry.arena_html = m.path || m.arena || m.arena_html || m.html_path || entry.arena_html;
+        }
+        if (m.within20MiB === false || m.under_20mib === false) entry.under_20mib = false;
+        if (m.zeroExternalUrls === false || m.zero_external_urls === false) entry.zero_external_urls = false;
+      }
+      chapters = Array.from(chapterMap.values());
+      if (chapters.length === 0 && row.html_path) {
+        chapters = [{
+          chapter_number: 1,
+          chapter_id: 'ch-1',
+          title: row.pdf_name,
+          arena_html: row.html_path,
+          learn_html: null,
+          under_20mib: true,
+          zero_external_urls: true
+        }];
+      }
+      chaptersCompiled = chapters.length;
+      under20MiB = chapters.length > 0 ? chapters.every((c) => Boolean(c.under_20mib)) : false;
+      zeroExternalUrls = chapters.length > 0 ? chapters.every((c) => Boolean(c.zero_external_urls)) : false;
+    }
+
+    const indexSha256 = crypto.createHash('sha256')
+      .update(JSON.stringify({ jobId, pdfName: row.pdf_name, chaptersCompiled, chapters }), 'utf-8')
+      .digest('hex');
+
+    return {
+      status: 'ok',
+      jobId,
+      pdfName: row.pdf_name,
+      subject: row.subject,
+      grade: row.grade,
+      board: row.board,
+      chaptersCompiled,
+      under20MiB,
+      zeroExternalUrls,
+      chapters,
+      indexSha256
+    };
   });
 
   // Phase G78: Offline Student Mastery & Compounding WM Hit Sync for Custom PDF Modules

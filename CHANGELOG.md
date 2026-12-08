@@ -1,3 +1,9 @@
+## [G77-BOOK-INDEX-FIX] 2026-12-08T22:51:58Z — Fix Studio HTML `?chapter=arena|learn` Routing, Add `/index` Endpoint & Chapter Badge
+- Fixed `GET /api/studio/pdf-compile-job/:jobId/html` in `Aasha-AI/server/server.js` to support `?chapter=arena`, `?chapter=learn`, and `?type=learn|arena` alongside numeric `?chapter=N` (while rejecting `0`/`-1`/invalid with `400`).
+- Added `GET /api/studio/pdf-compile-job/:jobId/index` in `Aasha-AI/server/server.js` returning `book_index.json` metadata (`chaptersCompiled`, `under20MiB`, `zeroExternalUrls`, `chapters`, `indexSha256`).
+- Updated `renderStudioBookModulesHtml` in `Aasha-AI/aasha-student-pwa/src/app.js` to emit numeric `?chapter=N&type=...` launch URLs and `.studio-badge-chapters` pill, and exported `fetchStudioBookIndex`.
+- Verified `tests/test_studio_book_compile_http.mjs` (`13/13`), `tests/test_k12_curriculum_http.mjs` (`14/14`), `tests/test_audit_k12_ecosystem.mjs`, and `617` Python unit tests across `161` suites.
+
 ## [G80-QR-LAN-UI] 2026-12-08T19:29:06Z — QR / LAN Pack Share List API, 38th SW Route, PWA & Teacher CoPilot QR UI
 - Added `GET /api/studio/lan-pack-shares` in `Aasha-AI/server/server.js`.
 - Added `"/api/studio/lan-pack-shares"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`38` SW routes total; `54` SW assets, Merkle `8450b741d45b52e9...`).

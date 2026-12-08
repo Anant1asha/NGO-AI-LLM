@@ -11206,17 +11206,19 @@ function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
       : (job?.zero_external_urls !== undefined ? Boolean(job.zero_external_urls) : true);
 
     const modules = Array.isArray(job?.modules) ? job.modules : [];
+    const chaptersCount = Number(job?.chaptersCompiled ?? job?.chapters_compiled) || Math.max(1, modules.filter((m) => (m?.type || "arena") === "arena").length);
     const launchLinksHtml = modules.length > 0
-      ? modules.map((mod) => {
+      ? modules.map((mod, idx) => {
           const modObj = typeof mod === "string" ? { type: mod, file: mod } : (mod || {});
-          const chapterParam = String(modObj.chapter || modObj.chapterId || modObj.type || modObj.file || "arena").trim();
-          const href = `${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=${encodeURIComponent(chapterParam)}`;
+          const chapterParam = Number(modObj.chapter ?? modObj.chapterIndex ?? modObj.chapter_index) || (idx + 1);
           const label = String(modObj.type || chapterParam || "module").trim();
+          const typeQuery = (label === "learn" || label === "arena") ? `&type=${encodeURIComponent(label)}` : "";
+          const href = `${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=${encodeURIComponent(chapterParam)}${typeQuery}`;
           const fileSuffix = modObj.file ? ` (${modObj.file})` : "";
           return `<a class="studio-book-launch-link" href="${escapeHitlHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch ${escapeHitlHtml(label)}${escapeHitlHtml(fileSuffix)}</a>`;
         }).join("")
       : (jobId
-          ? `<a class="studio-book-launch-link" href="${escapeHitlHtml(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=arena`)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch Offline HTML5</a>`
+          ? `<a class="studio-book-launch-link" href="${escapeHitlHtml(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=1`)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch Offline HTML5</a>`
           : "");
 
     return `
@@ -11226,6 +11228,7 @@ function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
           <span style="font-size:0.78rem;color:#475569;">${escapeHitlHtml(board)}${grade ? ` Class ${escapeHitlHtml(grade)}` : ""} • ${escapeHitlHtml(subject)} • ${escapeHitlHtml(executionStatus)}</span>
         </div>
         <div class="studio-book-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="studio-badge studio-badge-chapters" style="padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:0.75rem;font-weight:700;">${chaptersCount} Chapter${chaptersCount === 1 ? "" : "s"}</span>
           <span class="studio-badge studio-badge-size" style="padding:2px 8px;border-radius:999px;background:${under20MiB ? "#dcfce7" : "#fee2e2"};color:${under20MiB ? "#166534" : "#991b1b"};font-size:0.75rem;font-weight:700;">${under20MiB ? "<= 20 MiB" : "> 20 MiB"}</span>
           <span class="studio-badge studio-badge-qa" style="padding:2px 8px;border-radius:999px;background:${qaPassed ? "#dbeafe" : "#fef3c7"};color:${qaPassed ? "#1e40af" : "#92400e"};font-size:0.75rem;font-weight:700;">${qaPassed ? "QA Passed" : "QA Pending"}</span>
           <span class="studio-badge studio-badge-zero-urls" style="padding:2px 8px;border-radius:999px;background:${zeroExternalUrls ? "#dcfce7" : "#fee2e2"};color:${zeroExternalUrls ? "#166534" : "#991b1b"};font-size:0.75rem;font-weight:700;">${zeroExternalUrls ? "0 External URLs" : "External URLs Detected"}</span>
@@ -11234,6 +11237,28 @@ function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
       </div>
     `.trim();
   }).join("");
+}
+
+export async function fetchStudioBookIndex(jobId, apiBase = "", fetchFn = globalThis.fetch) {
+  const cleanJobId = String(jobId || "").trim();
+  const base = String(apiBase || "").trim();
+  if (!cleanJobId) {
+    return { ok: false, index: null, error: "MISSING_JOB_ID" };
+  }
+  try {
+    if (globalThis.navigator?.onLine === false || typeof fetchFn !== "function") {
+      return { ok: false, index: null, error: "OFFLINE_OR_NO_FETCH" };
+    }
+    const res = await fetchFn(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(cleanJobId)}/index`);
+    if (!res || !res.ok) {
+      return { ok: false, index: null, error: `HTTP_${res?.status || 0}` };
+    }
+    const data = await res.json();
+    const index = data?.index && typeof data.index === "object" ? data.index : data;
+    return { ok: true, index };
+  } catch (err) {
+    return { ok: false, index: null, error: String(err?.message || "FETCH_FAILED") };
+  }
 }
 
 export async function fetchStudioCompileJobs(apiBase = "", fetchFn = globalThis.fetch) {

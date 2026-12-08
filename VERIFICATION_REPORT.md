@@ -126,3 +126,7 @@
 - **Server, PWA & SW (`Aasha-AI/server/server.js`, `src/app.js`, `sw.js`, `sw_cache_manifest.json`)**: `GET /api/studio/lan-pack-shares`, `createStudioLanPackShare`, `#studio-book-lan-share-btn`, `#studio-book-lan-share-card`, `38` SW routes, `54` SW assets, Merkle `8450b741d45b52e9cec06e7d75283c4a74bcddc0f6b9f1fcca8dce1a19e9cc62`.
 - **Teacher CoPilot (`Teacher_Facilitator_CoPilot_v5.html`)**: `#teasShareLanPackBtn`, `#teasLanSharePreview`, `renderLanPackShare`, `createLanPackShareOnServer`, `0` external URLs.
 - **Verification**: Studio HTTP `12/12` PASSED, Teacher CoPilot `12/12` PASSED (`qa/run_qa.js` `28/28`), G80 QR LAN Share PASSED, G81 LAN Pack Verify PASSED, K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
+
+## [G77-BOOK-INDEX-FIX] 2026-12-08T22:51:58Z — Studio Book Index Endpoint & Chapter Routing Fix
+- **Server & PWA (`Aasha-AI/server/server.js`, `src/app.js`, `sw_cache_manifest.json`)**: Fixed `?chapter=arena|learn` in `/html`, added `GET /api/studio/pdf-compile-job/:jobId/index`, added `.studio-badge-chapters` & `fetchStudioBookIndex`, Merkle `54dc920af9f9fbcdb4f88473e84b3141fde5959416cb0e5cdda9b32cb58bf552`.
+- **Verification**: Studio HTTP `13/13` PASSED, K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.

@@ -546,7 +546,57 @@ try {
   assert.equal(listSharesData.shares[0].within20MiBChildCap, true);
   assert.ok(listSharesData.shares.some((s) => s.shareId === directShare.shareId));
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (12/12)');
+  // 13. ?chapter=arena / ?chapter=learn / ?chapter=0 / ?type=learn & GET /api/studio/pdf-compile-job/:jobId/index
+  const arenaRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=arena`
+  );
+  assert.equal(arenaRes.status, 200);
+  const arenaHtml = await arenaRes.text();
+  assert.ok(arenaHtml.includes('<html') || arenaHtml.includes('<!DOCTYPE html'));
+
+  const learnRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=learn`
+  );
+  assert.equal(learnRes.status, 200);
+  const learnHtml = await learnRes.text();
+  assert.ok(learnHtml.includes('<html') || learnHtml.includes('<!DOCTYPE html'));
+
+  const ch1LearnRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1&type=learn`
+  );
+  assert.equal(ch1LearnRes.status, 200);
+
+  const ch0Res = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=0`
+  );
+  assert.equal(ch0Res.status, 400);
+  const ch0Data = await ch0Res.json();
+  assert.equal(ch0Data.error, 'Invalid chapter index');
+
+  const chNegRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=-1`
+  );
+  assert.equal(chNegRes.status, 400);
+
+  const indexRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/index`
+  );
+  assert.equal(indexRes.status, 200);
+  const indexData = await indexRes.json();
+  assert.equal(indexData.status, 'ok');
+  assert.equal(indexData.jobId, created.jobId);
+  assert.ok(indexData.chaptersCompiled >= 1);
+  assert.equal(indexData.under20MiB, true);
+  assert.equal(indexData.zeroExternalUrls, true);
+  assert.ok(Array.isArray(indexData.chapters) && indexData.chapters.length >= 1);
+  assert.match(indexData.indexSha256, /^[a-f0-9]{64}$/);
+
+  const missingIndexRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/NONEXISTENT-JOB-ID/index`
+  );
+  assert.equal(missingIndexRes.status, 404);
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (13/13)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });
