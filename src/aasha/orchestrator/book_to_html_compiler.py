@@ -173,6 +173,16 @@ def _extract_pdf_pages(input_path: Path, max_pages: int = 50) -> List[str]:
     if cleaned:
         return cleaned
 
+    # Only a structurally readable PDF may fall back to raw byte salvage; a corrupt
+    # stream must fail closed instead of compiling scraped binary noise.
+    try:
+        from pypdf import PdfReader  # type: ignore
+
+        if len(PdfReader(str(input_path), strict=True).pages) == 0:
+            return []
+    except Exception:
+        return []
+
     # Last-resort raw byte printable fallback
     try:
         raw = input_path.read_bytes()
@@ -282,6 +292,8 @@ def extract_book_chapters(
                 pages = [p.strip() for p in raw_txt.split("\f") if p.strip()] or [raw_txt]
 
     if not pages:
+        if input_path is not None:
+            return []
         fallback = extract_text_from_input(
             input_path=None,
             book_text=None,
@@ -1123,6 +1135,41 @@ def compile_book_to_html_modules(
         grade=int(grade),
         board=board,
     )
+
+    # Fail closed: an unreadable PDF with no extracted text must never compile a placeholder chapter.
+    has_source_text = bool(book_text and book_text.strip()) or any(
+        str(ch.get("text") or "").strip() for ch in book_chapters
+    )
+    if in_path is not None and not has_source_text:
+        empty_file = in_path.stat().st_size == 0
+        return {
+            "ok": False,
+            "status": "EXTRACTION_FAILED" if empty_file else "OCR_REQUIRED",
+            "error": (
+                f"PDF is empty (0 bytes): {in_path.name}"
+                if empty_file
+                else f"PDF yielded no extractable text (scanned or corrupt): {in_path.name}"
+            ),
+            "chapter_id": clean_cid,
+            "title": raw_title,
+            "modules": [],
+            "chapters": [],
+            "chapter_count": 0,
+            "under_20mib": True,
+            "zero_external_urls": True,
+            "verify_gate_passed": False,
+            "qa_passed": False,
+        }
+
+    if not book_chapters:
+        book_chapters = [{"chapter_number": 1, "title": raw_title, "text": extract_text_from_input(
+            input_path=None,
+            book_text=None,
+            fallback_title=raw_title,
+            subject=subject,
+            grade=int(grade),
+            board=board,
+        )}]
 
     compiled_chapters: List[Dict[str, Any]] = []
     all_modules: List[Dict[str, Any]] = []

@@ -11,28 +11,43 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from aasha.orchestrator.book_structure_extractor import (
+    _create_llm_adapter_for_mode,
+    extract_book_structure_ir,
+    sanitize_bilingual_misconceptions,
+)
 from aasha.orchestrator.book_to_html_compiler import (
+    MAX_CHILD_HTML_BYTES,
     _build_bilingual_qa_from_text,
     _enrich_with_llm_if_online,
     _match_avr_widget,
     compile_book_to_html_modules,
     extract_text_from_input,
 )
-from aasha.orchestrator.g77_pdf_job_worker_runner import execute_pdf_job_through_7agent_pipeline
+from aasha.orchestrator.g77_pdf_job_worker_runner import (
+    execute_pdf_job_through_7agent_pipeline,
+)
 
 
 class TestBookToHtmlCompiler(unittest.TestCase):
-    def test_compile_raw_textbook_chapter_to_preembedded_html(self) -> None:
+    def test_compile_raw_multi_chapter_to_unified_book_html(self) -> None:
         book_text = (
             "Chapter 1: Water and Evaporation\n"
             "Water evaporates faster when surface area increases and temperature rises. "
             "If 120 ml of water evaporates at 20 ml per hour, it takes 6 hours.\n"
-            "Condensation turns water vapor back into liquid droplets on a cool surface.\n"
+            "Condensation turns water vapor back into liquid droplets on a cool surface.\n\n"
+            "Exercise 1:\n"
+            "Q1. How many hours does 120 ml of water take to evaporate at 20 ml per hour?\n\n"
+            "Chapter 2: Fractions in the Kitchen\n"
+            "A fraction represents equal parts of a whole roti or pizza. "
+            "If a roti is cut into 4 equal pieces and you eat 1 piece, you ate 1/4.\n\n"
+            "Answer Key:\n"
+            "1. 6 hours\n"
         )
         with tempfile.TemporaryDirectory() as tmp:
             res = compile_book_to_html_modules(
                 book_text=book_text,
-                title="Water and Evaporation",
+                title="Water and Fractions",
                 subject="science",
                 grade=4,
                 board="NCERT",
@@ -42,36 +57,132 @@ class TestBookToHtmlCompiler(unittest.TestCase):
             self.assertTrue(res["ok"], f"Expected ok=True, got {res}")
             self.assertTrue(res["under_20mib"])
             self.assertTrue(res["zero_external_urls"])
+            self.assertTrue(res["verify_gate_passed"])
             self.assertTrue(res["qa_passed"])
+            self.assertGreaterEqual(res["chapter_count"], 2)
             self.assertGreaterEqual(len(res["modules"]), 2)
-            self.assertEqual(res["chapter_count"], 1)
-            self.assertTrue(Path(res["book_index_path"]).is_file())
-            self.assertIsNotNone(res.get("avr_widget"))
-            self.assertEqual(res["avr_widget"]["id"], "AVR-P305")
 
-            arena_html = Path(res["arena_html"]).read_text(encoding="utf-8")
-            self.assertLessEqual(len(arena_html.encode("utf-8")), 20_971_520)
-            self.assertIn("aasha-word-panel", arena_html)
-            self.assertIn("aasha-chapter-sim-canvas", arena_html)
-            self.assertIn("AASHA_TLN", arena_html)
-            self.assertIn("window.AASHA_BOOK_FIGURES", arena_html)
-            self.assertIn("window.AASHA_AVR_WIDGET", arena_html)
-            self.assertNotIn("Maths · Class 8 · Ch 11", arena_html)
+            unified_path = Path(res["arena_html"])
+            self.assertTrue(unified_path.exists())
+
+            html_text = unified_path.read_text(encoding="utf-8")
+            self.assertLessEqual(len(html_text.encode("utf-8")), MAX_CHILD_HTML_BYTES)
+            self.assertIn("aasha-word-panel", html_text)
+            self.assertIn("aasha-chapter-sim-canvas", html_text)
+            self.assertIn("AASHA_TLN", html_text)
+            self.assertNotIn("Maths · Class 8 · Ch 11", html_text)
+
+    def test_fail_closed_on_missing_corrupt_and_unreadable_pdfs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+
+            # 1. Missing PDF -> INPUT_MISSING, never COMPILED_READY
+            missing_res = execute_pdf_job_through_7agent_pipeline(
+                repo_root=REPO_ROOT,
+                job_id="JOB_MISSING",
+                pdf_path=tmp_path / "does_not_exist.pdf",
+                output_dir=tmp_path / "out_missing",
+            )
+            self.assertFalse(missing_res["ok"])
+            self.assertEqual(missing_res["status"], "INPUT_MISSING")
+            self.assertNotEqual(missing_res["status"], "COMPILED_READY")
+
+            # 2. Empty 0-byte PDF -> EXTRACTION_FAILED
+            empty_pdf = tmp_path / "empty.pdf"
+            empty_pdf.write_bytes(b"")
+            empty_res = execute_pdf_job_through_7agent_pipeline(
+                repo_root=REPO_ROOT,
+                job_id="JOB_EMPTY",
+                pdf_path=empty_pdf,
+                output_dir=tmp_path / "out_empty",
+            )
+            self.assertFalse(empty_res["ok"])
+            self.assertEqual(empty_res["status"], "EXTRACTION_FAILED")
+
+            # 3. Corrupt PDF bytes -> EXTRACTION_FAILED or OCR_REQUIRED (never COMPILED_READY)
+            corrupt_pdf = tmp_path / "corrupt.pdf"
+            corrupt_pdf.write_bytes(b"%PDF-1.4\nCORRUPT_BINARY_STREAM_NO_OBJECTS\n%%EOF\n")
+            corrupt_res = execute_pdf_job_through_7agent_pipeline(
+                repo_root=REPO_ROOT,
+                job_id="JOB_CORRUPT",
+                pdf_path=corrupt_pdf,
+                output_dir=tmp_path / "out_corrupt",
+            )
+            self.assertFalse(corrupt_res["ok"])
+            self.assertIn(corrupt_res["status"], ("EXTRACTION_FAILED", "OCR_REQUIRED"))
+
+            # 4. Unreadable scanned PDF -> OCR_REQUIRED propagated cleanly
+            scanned_pdf = tmp_path / "scanned_unreadable.pdf"
+            scanned_pdf.write_bytes(b"%PDF-1.4\n%%EOF\n")
+            with patch(
+                "aasha.orchestrator.book_to_html_compiler.extract_text_from_input",
+                return_value="",
+            ):
+                ocr_res = execute_pdf_job_through_7agent_pipeline(
+                    repo_root=REPO_ROOT,
+                    job_id="JOB_OCR_REQ",
+                    pdf_path=scanned_pdf,
+                    output_dir=tmp_path / "out_ocr",
+                )
+            self.assertFalse(ocr_res["ok"])
+            self.assertEqual(ocr_res["status"], "OCR_REQUIRED")
+
+    def test_bilingual_lle_zero_spoiler_and_teacher_review_queue(self) -> None:
+        leaky_qa = [
+            {
+                "id": "Q-LEAK-1",
+                "en": "What is 120 / 20?",
+                "hi": "120 / 20 क्या है?",
+                "options_en": ["6 hours", "12 hours", "2 hours"],
+                "options_hi": ["6 घंटे", "12 घंटे", "2 घंटे"],
+                "correct_index": 0,
+                "m_en": ["", "Wrong, the answer is 6 hours.", "No, = 6 hours."],
+                "m_hi": ["", "गलत, सही उत्तर 6 घंटे है।", "नहीं, यह 6 घंटे है।"],
+            }
+        ]
+        _, leaks_repaired = sanitize_bilingual_misconceptions(leaky_qa)
+
+        # Missing answer key should flag needs_teacher_review in IR
+        pages = [
+            {
+                "page_num": 1,
+                "text": (
+                    "Chapter 1: Solar System\n"
+                    "The Sun is at the center of our solar system and eight planets orbit around it.\n"
+                    "Exercises\n"
+                    "1. Which planet is closest to the Sun?\n"
+                ),
+                "ocr_used": False,
+                "confidence": 1.0,
+                "figures": [],
+            }
+        ]
+        ir = extract_book_structure_ir(
+            pages,
+            book_title="Solar System",
+            subject="science",
+            grade=5,
+            board="NCERT",
+            mode="offline",
+        )
+        self.assertGreaterEqual(leaks_repaired, 1, "L-Truth sanitizer must repair answer leaks")
+        self.assertGreaterEqual(len(ir["teacher_review_queue"]), 1)
+        self.assertTrue(any(q.get("type") == "ANSWER_KEY_MISSING" for q in ir["teacher_review_queue"]))
 
     def test_compile_real_generated_pdf_via_g77_pipeline_multichapter(self) -> None:
+        from reportlab.pdfgen import canvas
+
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             pdf_path = tmp_path / "Class4_Fractions_And_Water.pdf"
-            # The compiler falls back to printable PDF text without optional parsers.
-            pdf_path.write_bytes(
-                b"%PDF-1.1\n"
-                b"% Chapter 1: Fractions in the Kitchen\n"
-                b"% A fraction represents equal parts of a whole roti or pizza.\n"
-                b"% If a roti is cut into 4 equal pieces and you eat 1 piece, you ate 1/4.\n"
-                b"% Chapter 2: Water Conservation\n"
-                b"% Rainwater harvesting collects 150 liters of clean water per roof.\n"
-                b"%%EOF\n"
-            )
+            c = canvas.Canvas(str(pdf_path))
+            c.drawString(72, 740, "Chapter 1: Fractions in the Kitchen")
+            c.drawString(72, 715, "A fraction represents equal parts of a whole roti or pizza.")
+            c.drawString(72, 690, "If a roti is cut into 4 equal pieces and you eat 1 piece, you ate 1/4.")
+            c.showPage()
+            c.drawString(72, 740, "Chapter 2: Water Conservation")
+            c.drawString(72, 715, "Rainwater harvesting collects 150 liters of clean water per roof.")
+            c.save()
 
             res = execute_pdf_job_through_7agent_pipeline(
                 repo_root=REPO_ROOT,

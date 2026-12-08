@@ -133,8 +133,26 @@ const upsertItem = db.prepare(`
 for (const row of defaultItems) upsertItem.run(...row);
 
 export function buildServer() {
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: false, bodyLimit: 32 * 1024 * 1024 });
   app.register(cors, { origin: true });
+
+  function getExpectedStaffPin() {
+    return process.env.AASHA_STAFF_PIN || '1080';
+  }
+
+  function verifyStudioStaffPin(request, reply) {
+    const provided = String(
+      request.body?.staffPin ??
+      request.headers?.['x-staff-pin'] ??
+      request.query?.staffPin ??
+      ''
+    ).trim();
+    if (provided !== getExpectedStaffPin()) {
+      reply.code(403).send({ status: 'error', error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required' });
+      return false;
+    }
+    return true;
+  }
 
   app.get('/healthz', async () => ({ status: 'ok', service: 'aasha-centre-server' }));
 
@@ -225,7 +243,7 @@ export function buildServer() {
       redeemAuthFailures.delete(authKey);
     }
 
-    const expectedPin = process.env.AASHA_STAFF_PIN || '1080';
+    const expectedPin = getExpectedStaffPin();
     if (String(staffPin || '') !== expectedPin) {
       const current = redeemAuthFailures.get(authKey);
       const windowStartedAt = current?.windowStartedAt ?? nowMs;
@@ -307,7 +325,7 @@ export function buildServer() {
 
   app.post('/api/teacher/restock', async (req, reply) => {
     const { itemId, addQty = 20, staffPin } = req.body || {};
-    const expectedPin = process.env.AASHA_STAFF_PIN || '1080';
+    const expectedPin = getExpectedStaffPin();
     if (String(staffPin || '') !== expectedPin) {
       return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required (1080)' });
     }
@@ -1056,7 +1074,7 @@ export function buildServer() {
     const itemId = String(body.itemId || '').trim();
     const qty = Number(body.qty || 0);
     const staffPin = String(body.staffPin || '');
-    const expectedPin = process.env.AASHA_STAFF_PIN || '1234';
+    const expectedPin = getExpectedStaffPin();
     if (staffPin !== expectedPin) {
       return reply.code(403).send({ status: 'error', error: 'INVALID_STAFF_PIN' });
     }
@@ -2082,6 +2100,8 @@ export function buildServer() {
     return resolved;
   }
 
+  const MAX_RAW_PDF_BYTES = 25 * 1024 * 1024;
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_pdf_jobs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2096,24 +2116,25 @@ export function buildServer() {
       input_path TEXT,
       html_path TEXT,
       modules_json TEXT,
-      exec_sha256 TEXT
+      exec_sha256 TEXT,
+      input_pdf_sha256 TEXT,
+      output_html_sha256 TEXT,
+      review_status TEXT,
+      error_reason TEXT
     )
   `);
-  const existingStudioPdfCols = new Set(
-    db.prepare('PRAGMA table_info(studio_pdf_jobs)').all().map((c) => c.name)
-  );
-  for (const [colName, colDef] of [
-    ['input_path', 'input_path TEXT'],
-    ['html_path', 'html_path TEXT'],
-    ['modules_json', 'modules_json TEXT'],
-    ['exec_sha256', 'exec_sha256 TEXT']
+  for (const colDef of [
+    'input_path TEXT',
+    'html_path TEXT',
+    'modules_json TEXT',
+    'exec_sha256 TEXT'
   ]) {
-    if (!existingStudioPdfCols.has(colName)) {
-      db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`);
-    }
+    try { db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`); } catch {}
   }
 
   app.post('/api/studio/pdf-compile-job', async (request, reply) => {
+    if (!verifyStudioStaffPin(request, reply)) return;
+
     const body = request.body || {};
     const pdfName = String(body.pdfName || '').trim();
     if (!pdfName) {
@@ -2123,27 +2144,51 @@ export function buildServer() {
     const grade = Math.max(1, Math.min(12, Number(body.grade ?? 8)));
     const board = String(body.board || 'NCERT').trim().toUpperCase();
     const createdAt = new Date().toISOString();
-    const jobId = String(body.jobId || `PDFJOB-${Date.now()}-${board}-G${grade}`);
-    const jobSha256 = crypto.createHash('sha256')
-      .update(`${jobId}|${pdfName}|${subject}|${grade}|${board}|${createdAt}`, 'utf-8')
-      .digest('hex');
+    const jobId = String(body.jobId || `PDFJOB-${Date.now()}-${board}-G${grade}`).trim();
 
-    let savedInputPath = null;
-    const jobDir = resolveSafeJobDir(jobId);
-    fs.mkdirSync(jobDir, { recursive: true });
-    if (typeof body.pdfBase64 === 'string' && body.pdfBase64.trim()) {
-      const cleanedB64 = body.pdfBase64.replace(/^data:application\/pdf;base64,/i, '').trim();
-      savedInputPath = path.join(jobDir, 'input.pdf');
-      fs.writeFileSync(savedInputPath, Buffer.from(cleanedB64, 'base64'));
-    } else if (typeof body.bookText === 'string' && body.bookText.trim()) {
-      savedInputPath = path.join(jobDir, 'input.txt');
-      fs.writeFileSync(savedInputPath, body.bookText, 'utf-8');
+    const existingJob = db.prepare(`SELECT job_id FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
+    if (existingJob) {
+      return reply.code(409).send({ status: 'error', error: 'JOB_ALREADY_EXISTS', jobId });
     }
 
+    let savedInputPath = null;
+    let inputPdfSha256 = null;
+    const jobDir = resolveSafeJobDir(jobId);
+
+    if (typeof body.pdfBase64 === 'string' && body.pdfBase64.trim()) {
+      const cleanedB64 = body.pdfBase64.replace(/^data:application\/pdf;base64,/i, '').trim();
+      const pdfBuf = Buffer.from(cleanedB64, 'base64');
+      if (pdfBuf.length === 0 || pdfBuf.length > MAX_RAW_PDF_BYTES) {
+        return reply.code(413).send({
+          status: 'error',
+          error: pdfBuf.length === 0 ? 'EMPTY_PDF_PAYLOAD' : 'PDF_EXCEEDS_25MIB_LIMIT',
+          sizeBytes: pdfBuf.length
+        });
+      }
+      if (pdfBuf.subarray(0, 5).toString('ascii') !== '%PDF-') {
+        return reply.code(400).send({ status: 'error', error: 'INVALID_PDF_MAGIC_BYTES' });
+      }
+      inputPdfSha256 = crypto.createHash('sha256').update(pdfBuf).digest('hex');
+      fs.mkdirSync(jobDir, { recursive: true });
+      savedInputPath = path.join(jobDir, 'input.pdf');
+      fs.writeFileSync(savedInputPath, pdfBuf);
+    } else if (typeof body.bookText === 'string' && body.bookText.trim()) {
+      inputPdfSha256 = crypto.createHash('sha256').update(body.bookText, 'utf-8').digest('hex');
+      fs.mkdirSync(jobDir, { recursive: true });
+      savedInputPath = path.join(jobDir, 'input.txt');
+      fs.writeFileSync(savedInputPath, body.bookText, 'utf-8');
+    } else {
+      fs.mkdirSync(jobDir, { recursive: true });
+    }
+
+    const jobSha256 = crypto.createHash('sha256')
+      .update(`${jobId}|${pdfName}|${subject}|${grade}|${board}|${inputPdfSha256 || 'NO_INPUT'}|${createdAt}`, 'utf-8')
+      .digest('hex');
+
     db.prepare(`
-      INSERT INTO studio_pdf_jobs (job_id, pdf_name, subject, grade, board, job_sha256, created_at, input_path)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(jobId, pdfName, subject, grade, board, jobSha256, createdAt, savedInputPath);
+      INSERT INTO studio_pdf_jobs (job_id, pdf_name, subject, grade, board, job_sha256, created_at, input_path, input_pdf_sha256)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(jobId, pdfName, subject, grade, board, jobSha256, createdAt, savedInputPath, inputPdfSha256);
 
     return {
       status: 'ok',
@@ -2155,41 +2200,25 @@ export function buildServer() {
       queueStatus: 'QUEUED_FOR_7AGENT_ORCHESTRATOR',
       inputSaved: Boolean(savedInputPath),
       inputPath: savedInputPath,
+      inputPdfSha256,
+      input_pdf_sha256: inputPdfSha256,
       job_sha256: jobSha256
     };
   });
 
   app.get('/api/studio/pdf-compile-jobs', async () => {
-    const rows = db.prepare(`
+    const jobs = db.prepare(`
       SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status,
-             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath,
-             modules_json AS modulesJson, exec_sha256 AS execSha256
+             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath
       FROM studio_pdf_jobs
       ORDER BY id DESC
       LIMIT 25
     `).all();
-    const jobs = rows.map((row) => {
-      let modules = [];
-      if (row.modulesJson) {
-        try {
-          const parsed = JSON.parse(row.modulesJson);
-          if (Array.isArray(parsed)) modules = parsed;
-        } catch {
-          modules = [];
-        }
-      }
-      const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
-      const chaptersCompiled = arenaModules.length > 0 ? arenaModules.length : modules.length;
-      return {
-        ...row,
-        modules,
-        chaptersCompiled
-      };
-    });
     return { status: 'ok', count: jobs.length, jobs };
   });
 
   app.post('/api/studio/pdf-compile-job/:jobId/execute', async (request, reply) => {
+    if (!verifyStudioStaffPin(request, reply)) return;
     const jobId = String(request.params.jobId || '').trim();
     const row = db.prepare(`SELECT * FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
     if (!row) {
@@ -2203,6 +2232,8 @@ export function buildServer() {
     const inputFile = (row.input_path && fs.existsSync(row.input_path))
       ? row.input_path
       : (fs.existsSync(candidatePdf) ? candidatePdf : (fs.existsSync(candidateTxt) ? candidateTxt : null));
+
+    db.prepare(`UPDATE studio_pdf_jobs SET status = 'RUNNING', error_reason = NULL WHERE job_id = ?`).run(jobId);
 
     const compilerScript = path.join(repoRootDir, 'src/aasha/orchestrator/book_to_html_compiler.py');
     const args = [
@@ -2219,40 +2250,110 @@ export function buildServer() {
       args.push('--text', `${row.board} Class ${row.grade} ${row.subject} — ${row.pdf_name}`);
     }
 
-    const { stdout } = await execFileAsync(process.env.PYTHON_BIN || 'python3', args, {
-      cwd: repoRootDir,
-      env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
-      maxBuffer: 10 * 1024 * 1024
-    });
-    const compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
+    let compiled = {};
+    try {
+      const { stdout } = await execFileAsync(process.env.PYTHON_BIN || 'python3', args, {
+        cwd: repoRootDir,
+        env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
+        maxBuffer: 10 * 1024 * 1024,
+        timeout: 120000
+      });
+      compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
+    } catch (err) {
+      const reason = String(err?.message || 'COMPILER_EXECUTION_FAILED').slice(0, 500);
+      db.prepare(`
+        UPDATE studio_pdf_jobs
+        SET status = 'EXTRACTION_FAILED', review_status = 'NEEDS_TEACHER_REVIEW', error_reason = ?
+        WHERE job_id = ?
+      `).run(reason, jobId);
+      return reply.code(422).send({
+        status: 'error',
+        jobId,
+        executionStatus: 'EXTRACTION_FAILED',
+        reviewStatus: 'NEEDS_TEACHER_REVIEW',
+        errorReason: reason
+      });
+    }
+
     const htmlPath = compiled.html_path || compiled.arena_html || null;
     const modules = Array.isArray(compiled.modules) ? compiled.modules : [];
-    const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
-    const chaptersCompiled = Number.isFinite(Number(compiled.chapters_compiled))
-      ? Number(compiled.chapters_compiled)
-      : (Array.isArray(compiled.chapters)
-          ? compiled.chapters.length
-          : (arenaModules.length > 0 ? arenaModules.length : (htmlPath ? 1 : 0)));
     const under20MiB = Boolean(compiled.under_20mib);
     const zeroExternalUrls = Boolean(compiled.zero_external_urls);
     const qaPassed = Boolean(compiled.qa_passed);
+    const ambiguousKeys = Array.isArray(compiled.ambiguous_keys) ? compiled.ambiguous_keys : [];
+    const ocrRequired = Boolean(compiled.ocr_required || compiled.status === 'OCR_REQUIRED');
+    const extractionFailed = compiled.ok === false || compiled.status === 'EXTRACTION_FAILED';
+    const needsTeacherReview = Boolean(
+      compiled.needs_teacher_review ||
+      compiled.status === 'NEEDS_TEACHER_REVIEW' ||
+      ambiguousKeys.length > 0 ||
+      ocrRequired
+    );
+
+    const execStatus = extractionFailed
+      ? 'EXTRACTION_FAILED'
+      : (ocrRequired ? 'OCR_REQUIRED' : (needsTeacherReview ? 'NEEDS_TEACHER_REVIEW' : 'COMPILED_READY'));
+    const reviewStatus = needsTeacherReview || extractionFailed ? 'NEEDS_TEACHER_REVIEW' : 'APPROVED_READY';
+    const errorReason = compiled.error || compiled.reason || (ambiguousKeys.length ? `Ambiguous keys: ${ambiguousKeys.join(', ')}` : null);
+
+    let outputHtmlSha256 = null;
+    if (htmlPath && fs.existsSync(htmlPath)) {
+      outputHtmlSha256 = crypto.createHash('sha256').update(fs.readFileSync(htmlPath)).digest('hex');
+    }
+
     const exec_sha256 = crypto.createHash('sha256')
-      .update(`${jobId}|COMPILED_READY|${row.pdf_name}|${htmlPath || ''}`, 'utf-8')
+      .update(`${jobId}|${execStatus}|${row.input_pdf_sha256 || ''}|${outputHtmlSha256 || ''}`, 'utf-8')
       .digest('hex');
 
     db.prepare(`
       UPDATE studio_pdf_jobs
-      SET status = 'COMPILED_READY', html_path = ?, modules_json = ?, exec_sha256 = ?
+      SET status = ?, html_path = ?, modules_json = ?, output_html_sha256 = ?, exec_sha256 = ?, review_status = ?, error_reason = ?
       WHERE job_id = ?
-    `).run(htmlPath, JSON.stringify(modules), exec_sha256, jobId);
+    `).run(execStatus, htmlPath, JSON.stringify(modules), outputHtmlSha256, exec_sha256, reviewStatus, errorReason, jobId);
+
+    if (reviewStatus === 'NEEDS_TEACHER_REVIEW') {
+      const reviewCid = jobId.toUpperCase().replace(/[^A-Z0-9-]+/g, '-');
+      const reviewNotes = `Studio Gate (${execStatus}): ${errorReason || 'Unreadable OCR or ambiguous answer keys require teacher review.'}`;
+      const revCanonical = JSON.stringify({
+        chapter_id: reviewCid,
+        decision: 'NEEDS_REVISION',
+        notes: reviewNotes,
+        reviewer_id: 'auto-studio-gate',
+        schema_version: 'aasha.hitl.chapter.review.v1'
+      });
+      const revSha = crypto.createHash('sha256').update(revCanonical, 'utf-8').digest('hex');
+      db.prepare(`
+        INSERT INTO hitl_chapter_reviews (chapter_id, reviewer_id, decision, notes, review_sha256, reviewed_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(chapter_id) DO UPDATE SET
+          reviewer_id = excluded.reviewer_id,
+          decision = excluded.decision,
+          notes = excluded.notes,
+          review_sha256 = excluded.review_sha256,
+          reviewed_at = excluded.reviewed_at
+      `).run(reviewCid, 'auto-studio-gate', 'NEEDS_REVISION', reviewNotes, revSha, new Date().toISOString());
+    }
+
+    if (extractionFailed) {
+      return reply.code(422).send({
+        status: 'error',
+        jobId,
+        executionStatus: execStatus,
+        reviewStatus,
+        errorReason,
+        inputPdfSha256: row.input_pdf_sha256,
+        exec_sha256
+      });
+    }
 
     return {
       status: 'ok',
       jobId,
       executionStatus: 'COMPILED_READY',
-      chaptersCompiled,
       modules,
       htmlPath,
+      inputPdfSha256: row.input_pdf_sha256,
+      outputHtmlSha256,
       under20MiB,
       zeroExternalUrls,
       qaPassed,
@@ -2261,61 +2362,17 @@ export function buildServer() {
   });
 
   app.get('/api/studio/pdf-compile-job/:jobId/html', async (request, reply) => {
+    if (!verifyStudioStaffPin(request, reply)) return;
     const jobId = String(request.params.jobId || '').trim();
-    const row = db.prepare(`SELECT html_path, modules_json FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
-    if (!row) {
+    const row = db.prepare(`SELECT html_path FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
+    if (!row || !row.html_path || !fs.existsSync(row.html_path)) {
       return reply.code(404).send({ error: 'Compiled HTML not found' });
     }
-
-    let targetPath = row.html_path || null;
-    const rawChapter = request.query?.chapter;
-    if (rawChapter !== undefined && String(rawChapter).trim() !== '') {
-      const chapterIdx = Number.parseInt(String(rawChapter), 10);
-      if (!Number.isFinite(chapterIdx) || chapterIdx < 1) {
-        return reply.code(400).send({ error: 'Invalid chapter index' });
-      }
-      let modules = [];
-      if (row.modules_json) {
-        try {
-          const parsed = JSON.parse(row.modules_json);
-          if (Array.isArray(parsed)) modules = parsed;
-        } catch {
-          modules = [];
-        }
-      }
-      const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
-      if (arenaModules.length > 0) {
-        const explicitMatch = arenaModules.find(
-          (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
-        );
-        const selected = explicitMatch || arenaModules[chapterIdx - 1] || null;
-        if (!selected) {
-          return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
-        }
-        targetPath = selected.path || selected.arena || selected.arena_html || selected.html_path || null;
-      } else if (chapterIdx !== 1) {
-        return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
-      }
-    }
-
-    if (!targetPath) {
-      return reply.code(404).send({ error: 'Compiled HTML not found' });
-    }
-
-    const jobDir = resolveSafeJobDir(jobId);
-    const resolvedTarget = path.resolve(String(targetPath));
-    const allowedJobPrefix = path.resolve(jobDir) + path.sep;
-    const allowedRepoPrefix = path.resolve(repoRootDir) + path.sep;
-    if (!resolvedTarget.startsWith(allowedJobPrefix) && !resolvedTarget.startsWith(allowedRepoPrefix)) {
-      return reply.code(403).send({ error: 'Unsafe compiled HTML path' });
-    }
-    if (!fs.existsSync(resolvedTarget)) {
-      return reply.code(404).send({ error: 'Compiled HTML not found' });
-    }
-
-    const htmlBody = fs.readFileSync(resolvedTarget, 'utf-8');
+    const htmlBody = fs.readFileSync(row.html_path, 'utf-8');
     if (typeof reply.header === 'function') {
       reply.header('content-type', 'text/html; charset=utf-8');
+      reply.header('x-content-type-options', 'nosniff');
+      reply.header('content-security-policy', "default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; connect-src 'none'; object-src 'none'; frame-ancestors 'self'");
     }
     if (typeof reply.type === 'function') {
       return reply.type('text/html; charset=utf-8').send(htmlBody);
@@ -2358,96 +2415,6 @@ export function buildServer() {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).run(studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, masterySha256, createdAt);
     return { status: 'ok', studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, mastery_sha256: masterySha256 };
-  });
-
-  app.get('/api/student/custom-pdf-mastery/export-pack', async (request) => {
-    const query = request.query || {};
-    const center_id = String(query.centerId || query.center_id || 'CENTER-UP-GN-01').trim() || 'CENTER-UP-GN-01';
-    const entries = db.prepare(`
-      SELECT student_id AS studentId, job_id AS jobId, chapter_id AS chapterId,
-             score_pct AS scorePct, wm_tap_hits AS wmTapHits, coins_awarded AS coinsAwarded,
-             mastery_sha256 AS masterySha256, created_at AS createdAt
-      FROM custom_pdf_mastery_ledger
-      ORDER BY id ASC
-    `).all();
-    const total_entries = entries.length;
-    const unique_students = new Set(entries.map((e) => e.studentId)).size;
-    const avg_score_pct = total_entries > 0
-      ? Math.round((entries.reduce((acc, e) => acc + Number(e.scorePct || 0), 0) / total_entries) * 100) / 100
-      : 0;
-    const total_wm_tap_hits = entries.reduce((acc, e) => acc + Number(e.wmTapHits || 0), 0);
-    const total_coins_awarded = entries.reduce((acc, e) => acc + Number(e.coinsAwarded || 0), 0);
-    const canonicalPayload = {
-      schema_version: 'aasha.custom_pdf_mastery.pack.v1',
-      center_id,
-      total_entries,
-      avg_score_pct,
-      entries,
-    };
-    const pack_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
-    const exported_at_utc = new Date().toISOString();
-    return {
-      ...canonicalPayload,
-      unique_students,
-      total_wm_tap_hits,
-      total_coins_awarded,
-      exported_at_utc,
-      pack_sha256,
-    };
-  });
-
-  app.post('/api/student/custom-pdf-mastery/import-pack', async (request, reply) => {
-    const body = request.body || {};
-    const canonicalPayload = {
-      schema_version: body.schema_version,
-      center_id: body.center_id,
-      total_entries: body.total_entries,
-      avg_score_pct: body.avg_score_pct,
-      entries: body.entries,
-    };
-    const verified_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
-    if (!body.pack_sha256 || String(body.pack_sha256).trim() !== verified_sha256) {
-      return reply.code(400).send({ error: 'INVALID_CUSTOM_PDF_PACK_SHA256' });
-    }
-    if (body.schema_version !== 'aasha.custom_pdf_mastery.pack.v1' || !Array.isArray(body.entries)) {
-      return reply.code(400).send({ error: 'INVALID_CUSTOM_PDF_PACK' });
-    }
-
-    const existsStmt = db.prepare(`SELECT id FROM custom_pdf_mastery_ledger WHERE mastery_sha256 = ? LIMIT 1`);
-    const insertStmt = db.prepare(`
-      INSERT INTO custom_pdf_mastery_ledger (student_id, job_id, chapter_id, score_pct, wm_tap_hits, coins_awarded, mastery_sha256, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    let imported = 0;
-    const tx = db.transaction((items) => {
-      for (const item of items) {
-        const studentId = String(item?.studentId ?? item?.student_id ?? '').trim();
-        const jobId = String(item?.jobId ?? item?.job_id ?? '').trim();
-        const chapterId = String(item?.chapterId ?? item?.chapter_id ?? '').trim();
-        if (!studentId || !jobId || !chapterId) continue;
-        const scorePct = Math.max(0, Math.min(100, Number(item?.scorePct ?? item?.score_pct ?? 90)));
-        const wmTapHits = Math.max(0, Number(item?.wmTapHits ?? item?.wm_tap_hits ?? 0));
-        const rawCoins = item?.coinsAwarded ?? item?.coins_awarded;
-        const coinsAwarded = Number.isFinite(Number(rawCoins))
-          ? Math.max(0, Math.trunc(Number(rawCoins)))
-          : (scorePct >= 70 ? 15 : 5);
-        const createdAt = String(item?.createdAt ?? item?.created_at ?? '').trim() || new Date().toISOString();
-        const masterySha256 = String(item?.masterySha256 ?? item?.mastery_sha256 ?? '').trim() ||
-          crypto.createHash('sha256')
-            .update(`${studentId}|${jobId}|${chapterId}|${scorePct}|${wmTapHits}|${createdAt}`, 'utf-8')
-            .digest('hex');
-
-        const existing = existsStmt.get(masterySha256);
-        if (!existing) {
-          insertStmt.run(studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, masterySha256, createdAt);
-          imported += 1;
-        }
-      }
-    });
-    tx(body.entries);
-
-    return { status: 'ok', imported, verified_sha256 };
   });
 
   app.get('/api/student/custom-pdf-mastery/:studentId', async (request) => {
