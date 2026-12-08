@@ -1,0 +1,19 @@
+{
+  "objective": {
+    "id": "LEARNER-MVP-XP-BADGE-DASHBOARD-VERIFY",
+    "title": "Verify learner XP, badge, and coin-free home summary"
+  },
+  "operation_mode": "verify",
+  "requires_changes": false,
+  "required_check_kinds": ["test", "independent"],
+  "files": [
+    {"path":"Aasha-AI/aasha-student-pwa/src/app.js","content":"id=\"learner-gamification-summary\""},
+    {"path":"Aasha-AI/aasha-student-pwa/src/app.js","content":"Learning progress: <strong>${completedCount}/${totalChapters} Chapters Completed</strong>"},
+    {"path":"Aasha-AI/aasha-student-pwa/tests/core.test.mjs","content":"Home dashboard displays learner XP and earned badges without adding economy rewards"}
+  ],
+  "checks": [
+    {"name":"pwa-unit-visual-regression","kind":"test","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","--test","tests/core.test.mjs","tests/visual_gamification_bench.test.mjs"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":180},
+    {"name":"pwa-syntax","kind":"integration","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","--check","src/app.js"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":60},
+    {"name":"full-learner-server-suite","kind":"independent","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js","test","--prefix","Aasha-AI"],"cwd":".","timeout_seconds":600,"env":{"PATH":"C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin;C:\\Program Files\\nodejs;C:\\Users\\Ritik\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts;C:\\Windows\\System32;C:\\Windows","PYTHONIOENCODING":"utf-8:backslashreplace"}}
+  ]
+}

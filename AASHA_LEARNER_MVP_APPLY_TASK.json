@@ -1,0 +1,31 @@
+{
+  "objective": {
+    "id": "LEARNER-MVP-XP-BADGE-DASHBOARD",
+    "title": "Show learner XP and earned badges on the home dashboard"
+  },
+  "files": [
+    {
+      "path": "Aasha-AI/aasha-student-pwa/src/app.js",
+      "mode": "replace",
+      "old_text": "      </header>\n      <div class=\"continue-card\"",
+      "content": "      </header>\n      <section id=\"learner-gamification-summary\" aria-label=\"Learning progress\" style=\"display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;\">\n        <div data-metric=\"xp\" style=\"padding:8px 12px;border-radius:10px;background:#ede9fe;color:#5b21b6;font-weight:700;\">⭐ ${Number.isSafeInteger(state.xp) && state.xp > 0 ? state.xp : 0} XP</div>\n        <div data-metric=\"badges\" style=\"padding:8px 12px;border-radius:10px;background:#ecfdf5;color:#166534;font-weight:700;\">🏅 ${Array.isArray(state.badges) ? new Set(state.badges.filter((badge) => typeof badge === \"string\")).size : 0} badges earned</div>\n      </section>\n      <div class=\"continue-card\""
+    },
+    {
+      "path": "Aasha-AI/aasha-student-pwa/tests/core.test.mjs",
+      "mode": "replace",
+      "old_text": "import { handleChapterCompletionMessage, renderChapterPlayerModal, renderLearnCatalogue } from '../src/app.js';",
+      "content": "import { handleChapterCompletionMessage, renderActiveTab, renderChapterPlayerModal, renderLearnCatalogue } from '../src/app.js';"
+    },
+    {
+      "path": "Aasha-AI/aasha-student-pwa/tests/core.test.mjs",
+      "mode": "replace",
+      "old_text": "test('5. Reward Ledger is Strictly Idempotent', () => {",
+      "content": "test('Home dashboard displays learner XP and earned badges without adding economy rewards', () => {\n  const home = renderActiveTab({ xp: 135, badges: ['first_step', 'concept_builder', 'first_step'], coins: 0, progress: {} }, 'home');\n  assert.match(home, /data-metric=\"xp\"[^>]*>⭐ 135 XP/);\n  assert.match(home, /data-metric=\"badges\"[^>]*>🏅 2 badges earned/);\n  assert.doesNotMatch(home.slice(0, home.indexOf('continue-card')), /Coins/);\n});\n\ntest('5. Reward Ledger is Strictly Idempotent', () => {"
+    }
+  ],
+  "checks": [
+    {"name":"pwa-regression-tests","kind":"test","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","--test","tests/core.test.mjs","tests/visual_gamification_bench.test.mjs"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":180},
+    {"name":"pwa-source-syntax","kind":"integration","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","--check","src/app.js"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":60}
+  ],
+  "required_check_kinds":["test"]
+}
