@@ -6,6 +6,7 @@ import unittest
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.join(ROOT_DIR, 'src'))
+sys.path.insert(0, os.path.join(ROOT_DIR, 'packages', 'hachi', 'src'))
 sys.path.insert(0, ROOT_DIR)
 
 files = sorted(glob.glob(os.path.join(ROOT_DIR, 'tests', 'test_*.py')))

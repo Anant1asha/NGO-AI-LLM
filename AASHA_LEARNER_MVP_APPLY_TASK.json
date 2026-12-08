@@ -24,8 +24,8 @@
     }
   ],
   "checks": [
-    {"name":"pwa-regression-tests","kind":"test","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","--test","tests/core.test.mjs","tests/visual_gamification_bench.test.mjs"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":180},
-    {"name":"pwa-source-syntax","kind":"integration","command":["C:\\Users\\Ritik\\AppData\\Local\\npm-cache\\_npx\\52027bd8fc0022aa\\node_modules\\node\\bin\\node.exe","--check","src/app.js"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":60}
+    {"name":"pwa-regression-tests","kind":"test","command":["node","--test","tests/core.test.mjs","tests/visual_gamification_bench.test.mjs"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":180},
+    {"name":"pwa-source-syntax","kind":"integration","command":["node","--check","src/app.js"],"cwd":"Aasha-AI/aasha-student-pwa","timeout_seconds":60}
   ],
   "required_check_kinds":["test"]
 }

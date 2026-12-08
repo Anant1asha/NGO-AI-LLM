@@ -101,6 +101,8 @@ class TaskDrivenEngineeringLoop:
     def _run_check(self, check: CommandCheck) -> dict[str, Any]:
         if not check.command or any(not isinstance(part, str) for part in check.command):
             raise ValueError(f"Command must be a non-empty argument list: {check.name}")
+        # {{ROOT}} keeps task specs portable: it resolves to this repository at run time.
+        command = [part.replace("{{ROOT}}", str(self.repo_root)) for part in check.command]
         if check.timeout_seconds < 1 or check.timeout_seconds > self.MAX_COMMAND_TIMEOUT_SECONDS:
             raise ValueError(f"Command timeout outside permitted range: {check.name}")
         cwd = self._safe_path(check.cwd)
@@ -109,7 +111,7 @@ class TaskDrivenEngineeringLoop:
         started = time.monotonic()
         try:
             result = subprocess.run(
-                check.command,
+                command,
                 cwd=cwd,
                 capture_output=True,
                 text=True,
