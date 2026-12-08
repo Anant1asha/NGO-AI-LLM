@@ -1,3 +1,20 @@
+## [G79-PWA-COPILOT] 2026-12-08T14:47:13Z — Custom-PDF Cohort Pack PWA UI, 37th SW Route & Teacher CoPilot Cohort KPIs
+- Added `"/api/sync/export-custom-pdf-cohort-pack"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`37` SW routes total; `54` SW assets, Merkle `df11f427f08f127c...`).
+- Exported `exportCustomPdfCohortPack` and `importCustomPdfCohortPack` in `Aasha-AI/aasha-student-pwa/src/app.js` and added `#studio-book-export-cohort-btn` + `#studio-book-import-cohort-input` to `#studio-book-compiler-panel` with full browser/offline handlers.
+- Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasCustomBookJobsCount`, `#teasCustomBookBenchmarksCount`, `#teasSyncCustomBookCohortBtn`, `loadCustomBookCohortPack`, and `syncCustomBookCohortFromServer` (`0` external URLs).
+- Verified `tests/test_studio_book_compile_http.mjs` (`11/11`), `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`11/11`, `qa/run_qa.js` `28/28`), `tests/test_g81_student_pwa_lan_pack_import_and_verify.mjs`, `tests/test_k12_curriculum_http.mjs` (`14/14`), and `616` Python unit tests across `161` suites.
+
+## [G78] 2026-12-08T11:33:33Z — Custom School Book Mastery Sneakernet Pack & Teacher CoPilot Telemetry
+- Added `GET /api/student/custom-pdf-mastery/export-pack` (registered before `:studentId`) and `POST /api/student/custom-pdf-mastery/import-pack` (`400 INVALID_CUSTOM_PDF_PACK_SHA256` tamper guard + `mastery_sha256` dedup) in `Aasha-AI/server/server.js`.
+- Pre-cached `/api/student/custom-pdf-mastery/export-pack` in `Aasha-AI/aasha-student-pwa/sw.js` (`36` SW routes total; `54` SW assets, Merkle `d55cf52eec216150...`).
+- Surfaced `#teasCustomBookMasteryPanel` (`loadCustomBookMastery`, `computeCustomBookMetrics`, `renderCustomBookMastery`, `syncCustomBookMasteryFromServer`, `exportCustomBookMasteryPackJson`) inside `Teacher_Facilitator_CoPilot_v5.html` via `src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`.
+- Verified `tests/test_studio_book_compile_http.mjs` (`10/10`), `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`10/10`), `tests/test_k12_curriculum_http.mjs` (`14/14`), `tests/test_audit_k12_ecosystem.mjs`, and `615` Python unit tests across `161` suites.
+
+## [G95] 2026-11-22T14:42:57Z — Offline Student Peer Challenge & Arena Invite
+- Added `create_offline_peer_arena_challenge` in `src/aasha/orchestrator/g95_peer_arena_challenge.py`.
+- Added `peer_arena_challenges` SQLite table + `POST /api/student/peer-arena-challenge` & `GET /api/student/peer-arena-challenges/:chapterId` in `Aasha-AI/server/server.js`.
+- Added `buildOfflinePeerArenaInvite` and `renderOfflinePeerArenaChallengeCard` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
 ## [12-Stage Continuous Loop & Full Test Battery] 2026-11-22T19:45:00Z — Mode D Autonomous Execution & Multi-Repo Verification
 - **Execution Mode**: Mode D (Direct Local PC Workspace Authority — `C:\Users\admin\Downloads\NGO AI LLM`) with 0 cloud Drive sync dependency during local execution.
 - **Engine Loop**: Executed continuous 12-stage engineering loop via `npm run laya:loop` (`16/16` stages certified `PASS`, `task_lifecycle_state: COMPLETE`).
@@ -1794,3 +1811,23 @@ Governed by Section 16 of the AASHA AIOS Continuous Engineering Task Specificati
 - Created `src/aasha/orchestrator/book_to_html_compiler.py` (`compile_book_to_html_modules` + CLI) transforming any kids' PDF (`pypdf`/`pdfplumber`) or raw textbook text into gate-verified (`<= 20 MiB`, `0` external URLs, `qa/run_qa.js` 28/28) pre-embedded Learn + Arena HTML5 modules.
 - Extended `design_agent.py` (`custom_material` merge) and upgraded `g77_pdf_job_worker_runner.py` to compile via `book_to_html_compiler.py` with full `defaults_expanded_v2.json` WM count.
 - Wired `POST /api/studio/pdf-compile-job`, `POST /api/studio/pdf-compile-job/:jobId/execute`, and `GET /api/studio/pdf-compile-job/:jobId/html` in `Aasha-AI/server/server.js`, verified by `test_book_to_html_compiler.py` (`2/2`) and `test_studio_book_compile_http.mjs` (`3/3`).
+
+## [2026-12-08] Scanned-PDF OCR, Embedded Figures, Multi-Chapter Separate HTML5, LLM+Fallback & Studio UI
+- Upgraded `src/aasha/orchestrator/book_to_html_compiler.py` with `pdftoppm` + `tesseract` OCR fallback for scanned PDFs, `pypdf` embedded PDF figure extraction (`window.AASHA_BOOK_FIGURES`, base64 data URIs), multi-chapter splitting into separate `<= 20 MiB` per-chapter HTML5 files + `book_index.json`, compile-time `GEMINI_API_KEY` / `AASHA_9ROUTER_URL` enrichment with deterministic Perseus `numeric-input` offline fallback, and topic-matched `vendor_cache/AVR-*` widget embedding.
+- Guarded `studio_pdf_jobs` `ALTER TABLE` migrations with `PRAGMA table_info` (eliminating `duplicate column name` stderr noise) and added `?chapter=<n>` serving in `Aasha-AI/server/server.js`.
+- Added Teacher/Author Book-to-HTML5 Studio Uploader (`#studio-book-compiler-panel`, `renderBookCompilerStudioPanel`, `submitBookCompileJob`, `wireBookCompilerStudioHandlers`) in `Aasha-AI/aasha-student-pwa/src/app.js`.
+
+## [2026-12-08] Mount Book-to-HTML5 Studio UI in Live PWA & Hydrate Compiled Chapter Jobs
+- Updated `GET /api/studio/pdf-compile-jobs` in `Aasha-AI/server/server.js` to return parsed `modules` and `chaptersCompiled`.
+- Mounted `#studio-book-compiler-host` (`renderBookCompilerStudioPanel`, `fetchStudioCompileJobs`, `loadStudioCompileJobsIntoPwa`, `wireBookCompilerStudioHandlers`) inside `renderHitlReviewQueuePanel` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Extended `tests/test_studio_book_compile_http.mjs` (`7/7`) covering `GET /api/studio/pdf-compile-jobs`, PWA job hydration, and `POST/GET /api/student/custom-pdf-mastery`.
+
+## [2026-12-08] Custom-PDF Telemetry Bridge in Compiled Book HTML5 & Offline PWA Outbox
+- Injected zero-external-URL `window.AASHA_CUSTOM_PDF_TELEMETRY` (`reportCompletion`, `AASHA_CUSTOM_PDF_OUTBOX`, `aasha:wm_tap`, `aasha:teas`, `POST /api/student/custom-pdf-mastery`) into all compiled book HTML5 modules via `src/aasha/orchestrator/book_to_html_compiler.py`.
+- Added `enqueueCustomPdfMastery` and `syncCustomPdfMasteryWithServer` (`200`/`409` idempotent replay) in `Aasha-AI/aasha-student-pwa/src/sync.js`.
+- Added `test_custom_pdf_telemetry_embedded_and_zero_external_urls` (`5/5` in `test_book_to_html_compiler.py`) and Section 8 in `tests/test_studio_book_compile_http.mjs` (`8/8`).
+
+## [2026-12-08] Studio Custom-PDF Mastery Message Listener, Sync UI & 35th SW Precache Route
+- Wired `handleCustomPdfMasteryMessage`, `#studio-book-outbox-badge`, `#studio-book-sync-mastery-btn`, and idempotent `globalThis` `message` + click listeners in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Pre-cached `/api/studio/pdf-compile-jobs` in `Aasha-AI/aasha-student-pwa/sw.js` (`35` SW routes) and updated `scripts/audit_k12_ecosystem.mjs` & `tests/test_audit_k12_ecosystem.mjs`.
+- Extended `tests/test_studio_book_compile_http.mjs` (`9/9`) and recomputed `sw_cache_manifest.json` (`Merkle=beddd6850a633e1d7eeb07326fac1b47fd7cf21a709d616e4dff6d180b8f85be`).

@@ -2,13 +2,13 @@
   "schema_version": "2.1.0",
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
-  "generated_at_utc": "2026-12-07T18:39:12.832967+00:00",
+  "generated_at_utc": "2026-12-08T14:44:52.560707+00:00",
   "total_assets": 54,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28853474,
+  "total_precache_bytes": 28886870,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "672b546f65c86044a90d522d4df125f3d5b313b44f5373291676f7638fae440a",
+  "merkle_root_sha256": "df11f427f08f127cd5cbd5159d57ec3822c03a56493c0359e9ecb67418918c36",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -248,7 +248,7 @@
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db.gz",
       "size_bytes": 48442,
-      "sha256": "0807fb9a5186bb9640ca06d22dbcbd719a58c75a64284d485cce474baa4a2899"
+      "sha256": "aa1875eba4f3ff94b82188a64be318309ca47083cad9423a696272a345411a52"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
@@ -258,12 +258,12 @@
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
       "size_bytes": 48442,
-      "sha256": "0807fb9a5186bb9640ca06d22dbcbd719a58c75a64284d485cce474baa4a2899"
+      "sha256": "aa1875eba4f3ff94b82188a64be318309ca47083cad9423a696272a345411a52"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 561652,
-      "sha256": "3ad362578a80a0ba4f15288335e0c94bb73f30b90bf7cdb54142ec1567f0d79b"
+      "size_bytes": 590865,
+      "sha256": "2b4db78c0ac2789b1152a9a20eed834bbe3867d404fa57bff9492ce2848a93b5"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/rewards.js",
@@ -272,13 +272,13 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/sync.js",
-      "size_bytes": 27210,
-      "sha256": "dbb16c1f64dc049e74eca54e9500a833f83567437ad38f4f54cb55e05eee9003"
+      "size_bytes": 31265,
+      "sha256": "36b83a665e975eab657bb843c134334f78192e2735d3e49bcdc59b14f83bb1ae"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 6546,
-      "sha256": "822db1b03defd98f65294465f6c47e0557a58dbed26de82bd6c992a323cd909d"
+      "size_bytes": 6674,
+      "sha256": "155ef83c17b22d4aeb631011c40ddba3138f5e09a7d4e050d2f345f0ddc1e3d6"
     }
   ]
 }

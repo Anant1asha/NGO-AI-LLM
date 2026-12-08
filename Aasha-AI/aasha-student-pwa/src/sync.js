@@ -740,3 +740,122 @@ export async function syncRemediationCompletionsWithServer(syncState, apiBase = 
     remainingCount: remaining.length
   };
 }
+
+export function enqueueCustomPdfMastery(syncState, payload = {}) {
+  if (!syncState || typeof syncState !== "object") return 0;
+  syncState.customPdfOutbox = Array.isArray(syncState.customPdfOutbox) ? syncState.customPdfOutbox : [];
+
+  const toNum = (val, fallback = 0) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const studentId = String(payload?.studentId || payload?.student_id || syncState?.studentId || "").trim();
+  const jobId = String(payload?.jobId || payload?.job_id || "").trim();
+  const chapterId = String(payload?.chapterId || payload?.chapter_id || "").trim();
+  const scorePct = toNum(payload?.scorePct ?? payload?.score_pct, 0);
+  const wmTapHits = toNum(payload?.wmTapHits ?? payload?.wm_tap_hits, 0);
+  const queuedAt = String(payload?.queuedAt || payload?.queued_at || new Date().toISOString());
+
+  const entry = {
+    studentId,
+    jobId,
+    chapterId,
+    scorePct,
+    wmTapHits,
+    queuedAt
+  };
+
+  const dedupeKey = `${studentId}|${jobId}|${chapterId}`;
+  const existingIndex = syncState.customPdfOutbox.findIndex(
+    (item) =>
+      `${String(item?.studentId || item?.student_id || "").trim()}|${String(item?.jobId || item?.job_id || "").trim()}|${String(item?.chapterId || item?.chapter_id || "").trim()}` ===
+      dedupeKey
+  );
+
+  if (existingIndex >= 0) {
+    syncState.customPdfOutbox[existingIndex] = entry;
+  } else {
+    syncState.customPdfOutbox.push(entry);
+  }
+  return syncState.customPdfOutbox.length;
+}
+
+export async function syncCustomPdfMasteryWithServer(syncState, apiBase = "", fetchFn = globalThis.fetch) {
+  const outbox = Array.isArray(syncState?.customPdfOutbox) ? [...syncState.customPdfOutbox] : [];
+  if (syncState && typeof syncState === "object") {
+    syncState.customPdfOutbox = Array.isArray(syncState.customPdfOutbox) ? syncState.customPdfOutbox : [];
+    syncState.syncedCustomPdfMastery = Array.isArray(syncState.syncedCustomPdfMastery)
+      ? syncState.syncedCustomPdfMastery
+      : [];
+  }
+  if (outbox.length === 0) {
+    return { ok: true, syncedCount: 0, remainingCount: 0 };
+  }
+
+  const base = String(apiBase || "").trim().replace(/\/+$/, "");
+  const remaining = [];
+  let syncedCount = 0;
+
+  for (const item of outbox) {
+    const studentId = String(item?.studentId || item?.student_id || "").trim();
+    const jobId = String(item?.jobId || item?.job_id || "").trim();
+    const chapterId = String(item?.chapterId || item?.chapter_id || "").trim();
+
+    try {
+      if (typeof fetchFn !== "function") throw new Error("OFFLINE_NO_FETCH");
+
+      const res = await fetchFn(`${base}/api/student/custom-pdf-mastery`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId,
+          jobId,
+          chapterId,
+          scorePct: item?.scorePct,
+          wmTapHits: item?.wmTapHits,
+          queuedAt: item?.queuedAt
+        })
+      });
+
+      if (!res) {
+        throw new Error("HTTP_ERROR");
+      }
+
+      const data = typeof res.json === "function" ? await res.json().catch(() => ({})) : {};
+      const isConflict409 = res.status === 409;
+
+      if (!res.ok && !isConflict409) {
+        throw new Error(`HTTP_${res.status}`);
+      }
+
+      syncedCount += 1;
+      if (syncState && typeof syncState === "object") {
+        syncState.syncedCustomPdfMastery.push({
+          ...item,
+          studentId,
+          jobId,
+          chapterId,
+          ...(data && typeof data === "object" ? data : {}),
+          status: isConflict409 ? (data?.status || data?.error || "DUPLICATE_CUSTOM_PDF_MASTERY") : (data?.status || "ok"),
+          syncedAt: new Date().toISOString()
+        });
+      }
+    } catch (_err) {
+      remaining.push(item);
+    }
+  }
+
+  if (syncState && typeof syncState === "object") {
+    syncState.customPdfOutbox = remaining;
+    if (syncedCount > 0) {
+      syncState.lastCustomPdfSyncAt = new Date().toISOString();
+    }
+  }
+
+  return {
+    ok: remaining.length === 0,
+    syncedCount,
+    remainingCount: remaining.length
+  };
+}
