@@ -3954,7 +3954,12 @@ export function attachDoubtJournalHandlers(rootDoc = globalThis.document, fetchI
         const data = await res.json();
         if (broadcastStatus) broadcastStatus.textContent = `Broadcast sent for ${data.chapterId}: ${data.doubtsResolvedCount} resolved.`;
       } catch {
-        enqueue("/api/teacher/doubt-broadcast", payload);
+        enqueue("/api/teacher/doubt-broadcast", {
+          chapterId: payload.chapterId,
+          doubtsResolvedCount: payload.doubtsResolvedCount,
+          clarificationEn: payload.broadcastMessage,
+          clarificationHi: payload.broadcastMessage,
+        });
         if (broadcastStatus) broadcastStatus.textContent = "Broadcast queued offline for Centre Server sync.";
       }
     });
