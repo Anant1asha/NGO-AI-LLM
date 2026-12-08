@@ -1,3 +1,9 @@
+## [G79-PWA-COPILOT] 2026-12-08T14:47:13Z — Custom-PDF Cohort Pack PWA UI, 37th SW Route & Teacher CoPilot Cohort KPIs
+- Added `"/api/sync/export-custom-pdf-cohort-pack"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`37` SW routes total; `54` SW assets, Merkle `df11f427f08f127c...`).
+- Exported `exportCustomPdfCohortPack` and `importCustomPdfCohortPack` in `Aasha-AI/aasha-student-pwa/src/app.js` and added `#studio-book-export-cohort-btn` + `#studio-book-import-cohort-input` to `#studio-book-compiler-panel` with full browser/offline handlers.
+- Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasCustomBookJobsCount`, `#teasCustomBookBenchmarksCount`, `#teasSyncCustomBookCohortBtn`, `loadCustomBookCohortPack`, and `syncCustomBookCohortFromServer` (`0` external URLs).
+- Verified `tests/test_studio_book_compile_http.mjs` (`11/11`), `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`11/11`, `qa/run_qa.js` `28/28`), `tests/test_g81_student_pwa_lan_pack_import_and_verify.mjs`, `tests/test_k12_curriculum_http.mjs` (`14/14`), and `616` Python unit tests across `161` suites.
+
 ## [G78] 2026-12-08T11:33:33Z — Custom School Book Mastery Sneakernet Pack & Teacher CoPilot Telemetry
 - Added `GET /api/student/custom-pdf-mastery/export-pack` (registered before `:studentId`) and `POST /api/student/custom-pdf-mastery/import-pack` (`400 INVALID_CUSTOM_PDF_PACK_SHA256` tamper guard + `mastery_sha256` dedup) in `Aasha-AI/server/server.js`.
 - Pre-cached `/api/student/custom-pdf-mastery/export-pack` in `Aasha-AI/aasha-student-pwa/sw.js` (`36` SW routes total; `54` SW assets, Merkle `d55cf52eec216150...`).

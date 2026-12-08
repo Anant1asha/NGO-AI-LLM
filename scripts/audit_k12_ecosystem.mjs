@@ -22,6 +22,7 @@ const REQUIRED_SW_ROUTES = [
   '/api/hitl-arena/reviews',
   '/api/studio/pdf-compile-jobs',
   '/api/student/custom-pdf-mastery/export-pack',
+  '/api/sync/export-custom-pdf-cohort-pack',
 ];
 
 function sha256File(filePath) {

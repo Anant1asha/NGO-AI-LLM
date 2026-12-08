@@ -11314,6 +11314,11 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
         <button type="button" id="studio-book-compile-btn" style="min-height:44px;padding:10px 16px;border:none;border-radius:8px;background:#2563eb;color:#ffffff;font-weight:700;cursor:pointer;">Compile Book to Offline HTML5</button>
         <span id="studio-book-outbox-badge" data-custom-pdf-outbox-count="${customPdfOutboxCount}" style="padding:4px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:0.8rem;font-weight:700;">Custom Book Mastery Queued: ${customPdfOutboxCount}</span>
         <button type="button" id="studio-book-sync-mastery-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">Sync Custom Book Mastery</button>
+        <button type="button" id="studio-book-export-cohort-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#4f46e5;color:#ffffff;font-weight:700;cursor:pointer;">Export Cohort Pack JSON</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;font-size:0.82rem;color:#334155;cursor:pointer;">
+          <span>Import Cohort Pack JSON</span>
+          <input type="file" id="studio-book-import-cohort-input" accept=".json" style="font-size:0.8rem;" />
+        </label>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
       <div id="studio-book-modules-list">${modulesHtml}</div>
@@ -11485,6 +11490,116 @@ export async function handleCustomPdfMasteryMessage(
   };
 }
 
+export async function exportCustomPdfCohortPack(
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return { ok: false, pack: null, error: "OFFLINE_NAVIGATOR" };
+    }
+    if (typeof fetchFn !== "function") {
+      return { ok: false, pack: null, error: "OFFLINE_NO_FETCH" };
+    }
+    const res = await fetchFn(`${base}/api/sync/export-custom-pdf-cohort-pack`);
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => null) : null;
+    if (!res || !res.ok || !data) {
+      return {
+        ok: false,
+        pack: null,
+        error: String(data?.error || `HTTP_${res ? res.status : "ERROR"}`),
+      };
+    }
+    return { ok: true, pack: data };
+  } catch (err) {
+    return {
+      ok: false,
+      pack: null,
+      error: String(err?.message || "EXPORT_FAILED"),
+    };
+  }
+}
+
+export async function importCustomPdfCohortPack(
+  packPayload,
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return {
+        ok: false,
+        status: 0,
+        importedJobs: 0,
+        importedMastery: 0,
+        importedBenchmarks: 0,
+        verifiedSha256: null,
+        error: "OFFLINE_NAVIGATOR",
+      };
+    }
+    if (typeof fetchFn !== "function") {
+      return {
+        ok: false,
+        status: 0,
+        importedJobs: 0,
+        importedMastery: 0,
+        importedBenchmarks: 0,
+        verifiedSha256: null,
+        error: "OFFLINE_NO_FETCH",
+      };
+    }
+    const bodyObj = typeof packPayload === "string" ? JSON.parse(packPayload) : packPayload;
+    if (!bodyObj || typeof bodyObj !== "object") {
+      return {
+        ok: false,
+        status: 400,
+        importedJobs: 0,
+        importedMastery: 0,
+        importedBenchmarks: 0,
+        verifiedSha256: null,
+        error: "INVALID_COHORT_PACK_PAYLOAD",
+      };
+    }
+    const res = await fetchFn(`${base}/api/sync/import-custom-pdf-cohort-pack`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyObj),
+    });
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => null) : null;
+    if (!res || !res.ok || data?.status === "error") {
+      return {
+        ok: false,
+        status: res ? res.status : 0,
+        importedJobs: 0,
+        importedMastery: 0,
+        importedBenchmarks: 0,
+        verifiedSha256: null,
+        error: String(data?.error || `HTTP_${res ? res.status : "ERROR"}`),
+      };
+    }
+    return {
+      ok: true,
+      status: res.status,
+      importedJobs: Number(data?.importedJobs ?? data?.modulesImported ?? 0),
+      importedMastery: Number(data?.importedMastery ?? data?.masteryRecordsMerged ?? 0),
+      importedBenchmarks: Number(data?.importedBenchmarks ?? 0),
+      verifiedSha256: data?.verifiedSha256 || data?.pack_sha256 || null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      importedJobs: 0,
+      importedMastery: 0,
+      importedBenchmarks: 0,
+      verifiedSha256: null,
+      error: String(err?.message || "IMPORT_FAILED"),
+    };
+  }
+}
+
 export function wireBookCompilerStudioHandlers(
   rootEl = globalThis.document,
   apiBase = "",
@@ -11602,6 +11717,82 @@ export function wireBookCompilerStudioHandlers(
       }
       if (typeof onCompiled === "function") {
         onCompiled({ action: "sync-custom-pdf-mastery", ...syncResult, queuedCount });
+      }
+    });
+  }
+
+  const exportCohortBtn = findEl("#studio-book-export-cohort-btn");
+  if (exportCohortBtn && typeof exportCohortBtn.addEventListener === "function" && !exportCohortBtn._aashaExportCohortWired) {
+    exportCohortBtn._aashaExportCohortWired = true;
+    exportCohortBtn.addEventListener("click", async () => {
+      setStatus("Exporting custom PDF cohort pack...");
+      const exportRes = await exportCustomPdfCohortPack(base, fetchFn);
+      if (exportRes.ok && exportRes.pack) {
+        if (
+          typeof globalThis.document?.createElement === "function" &&
+          typeof globalThis.URL?.createObjectURL === "function" &&
+          typeof globalThis.Blob === "function"
+        ) {
+          const blob = new globalThis.Blob([JSON.stringify(exportRes.pack, null, 2)], {
+            type: "application/json",
+          });
+          const objUrl = globalThis.URL.createObjectURL(blob);
+          const a = globalThis.document.createElement("a");
+          a.href = objUrl;
+          a.download = `aasha-custom-pdf-cohort-pack-${Date.now()}.json`;
+          if (typeof globalThis.document.body?.appendChild === "function") {
+            globalThis.document.body.appendChild(a);
+          }
+          if (typeof a.click === "function") a.click();
+          if (typeof a.remove === "function") a.remove();
+          if (typeof globalThis.URL.revokeObjectURL === "function") {
+            globalThis.URL.revokeObjectURL(objUrl);
+          }
+        }
+        const shaShort = String(exportRes.pack.pack_sha256 || "").slice(0, 12);
+        setStatus(`Exported cohort pack JSON${shaShort ? ` (SHA-256: ${shaShort}...)` : ""}.`);
+      } else {
+        setStatus(`Cohort pack export failed: ${exportRes.error || "Unknown error"}`);
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "export-custom-pdf-cohort-pack", ...exportRes });
+      }
+    });
+  }
+
+  const importCohortInput = findEl("#studio-book-import-cohort-input");
+  if (importCohortInput && typeof importCohortInput.addEventListener === "function" && !importCohortInput._aashaImportCohortWired) {
+    importCohortInput._aashaImportCohortWired = true;
+    importCohortInput.addEventListener("change", async (event) => {
+      const file = event?.target?.files?.[0] || importCohortInput.files?.[0] || null;
+      if (!file) return;
+      setStatus("Importing custom PDF cohort pack...");
+      try {
+        let rawText = "";
+        if (typeof file.text === "function") {
+          rawText = await file.text();
+        } else if (typeof globalThis.FileReader === "function") {
+          rawText = await new Promise((resolve, reject) => {
+            const reader = new globalThis.FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(reader.error || new Error("FILE_READ_ERROR"));
+            reader.readAsText(file);
+          });
+        }
+        const parsedPack = JSON.parse(rawText);
+        const importRes = await importCustomPdfCohortPack(parsedPack, base, fetchFn);
+        if (importRes.ok) {
+          const msg = `Imported cohort pack: ${importRes.importedJobs} job(s), ${importRes.importedMastery} mastery record(s).`;
+          await loadStudioCompileJobsIntoPwa(rootEl, base, fetchFn, stateObj);
+          setStatus(msg);
+        } else {
+          setStatus(`Cohort pack import failed: ${importRes.error || "Unknown error"}`);
+        }
+        if (typeof onCompiled === "function") {
+          onCompiled({ action: "import-custom-pdf-cohort-pack", ...importRes });
+        }
+      } catch (err) {
+        setStatus(`Cohort pack import failed: ${err?.message || "Invalid JSON"}`);
       }
     });
   }

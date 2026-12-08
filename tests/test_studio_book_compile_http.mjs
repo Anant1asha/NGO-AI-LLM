@@ -5,8 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
 import {
+  exportCustomPdfCohortPack,
   fetchStudioCompileJobs,
   handleCustomPdfMasteryMessage,
+  importCustomPdfCohortPack,
   loadStudioCompileJobsIntoPwa,
   renderBookCompilerStudioPanel,
   renderHitlReviewQueuePanel,
@@ -438,7 +440,69 @@ try {
   assert.equal(importedGetData.entries[0].scorePct, 92);
   assert.equal(importedGetData.entries[0].wmTapHits, 4);
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (10/10)');
+  // 11. PWA Studio Cohort Pack UI (#studio-book-export-cohort-btn, #studio-book-import-cohort-input) & exportCustomPdfCohortPack / importCustomPdfCohortPack
+  const cohortPanelHtml = renderBookCompilerStudioPanel([executed]);
+  assert.ok(cohortPanelHtml.includes('id="studio-book-export-cohort-btn"'));
+  assert.ok(cohortPanelHtml.includes('Export Cohort Pack JSON'));
+  assert.ok(cohortPanelHtml.includes('id="studio-book-import-cohort-input"'));
+  assert.ok(cohortPanelHtml.includes('accept=".json"'));
+
+  const exportedCohort = await exportCustomPdfCohortPack(address, fetch);
+  assert.equal(exportedCohort.ok, true);
+  assert.ok(exportedCohort.pack);
+  assert.equal(exportedCohort.pack.schemaVersion, 'aasha.custom.pdf.cohort.pack.v1');
+  assert.match(exportedCohort.pack.pack_sha256, /^[a-f0-9]{64}$/);
+  assert.ok(Array.isArray(exportedCohort.pack.compiledJobs) && exportedCohort.pack.compiledJobs.length >= 2);
+  assert.ok(Array.isArray(exportedCohort.pack.customPdfMastery) && exportedCohort.pack.customPdfMastery.length >= 4);
+
+  const tamperedCohort = { ...exportedCohort.pack, centerId: 'TAMPERED-CENTER' };
+  const tamperedCohortRes = await importCustomPdfCohortPack(tamperedCohort, address, fetch);
+  assert.equal(tamperedCohortRes.ok, false);
+  assert.equal(tamperedCohortRes.status, 400);
+  assert.equal(tamperedCohortRes.error, 'PACK_SHA256_MISMATCH');
+
+  const validCohortRes = await importCustomPdfCohortPack(exportedCohort.pack, address, fetch);
+  assert.equal(validCohortRes.ok, true);
+  assert.equal(validCohortRes.status, 200);
+  assert.equal(validCohortRes.verifiedSha256, exportedCohort.pack.pack_sha256);
+  assert.ok(validCohortRes.importedJobs >= 2);
+
+  // Wire #studio-book-export-cohort-btn & #studio-book-import-cohort-input handlers
+  const mockExportBtn = makeMockBtn();
+  const mockImportInput = makeMockBtn();
+  const mockCohortStatusEl = { textContent: '' };
+  const mockCohortHostEl = { innerHTML: '' };
+  const mockCohortRoot = {
+    querySelector: (sel) => {
+      if (sel === '#studio-book-compile-btn') return makeMockBtn();
+      if (sel === '#studio-book-export-cohort-btn') return mockExportBtn;
+      if (sel === '#studio-book-import-cohort-input') return mockImportInput;
+      if (sel === '#studio-book-status') return mockCohortStatusEl;
+      if (sel === '#studio-book-compiler-host') return mockCohortHostEl;
+      return null;
+    },
+  };
+  assert.equal(wireBookCompilerStudioHandlers(mockCohortRoot, address, fetch, null, {}), true);
+  assert.equal(mockExportBtn.listeners.click.length, 1);
+  assert.equal(mockImportInput.listeners.change.length, 1);
+
+  await mockExportBtn.listeners.click[0]();
+  assert.ok(mockCohortStatusEl.textContent.includes('Exported cohort pack JSON'));
+
+  await mockImportInput.listeners.change[0]({
+    target: {
+      files: [
+        {
+          name: 'cohort-pack.json',
+          text: async () => JSON.stringify(exportedCohort.pack),
+        },
+      ],
+    },
+  });
+  assert.ok(mockCohortStatusEl.textContent.includes('Imported cohort pack:'));
+  assert.ok(mockCohortHostEl.innerHTML.includes('id="studio-book-compiler-panel"'));
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (11/11)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

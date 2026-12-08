@@ -111,6 +111,7 @@ export const PRECACHE_ASSETS = [
   "/api/hitl-arena/reviews",
   "/api/studio/pdf-compile-jobs",
   "/api/student/custom-pdf-mastery/export-pack",
+  "/api/sync/export-custom-pdf-cohort-pack",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES

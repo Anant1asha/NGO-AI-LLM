@@ -637,6 +637,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
         </div>
         <div class="teas-import-controls">
           <button type="button" id="teasSyncCustomBookBtn" onclick="TeasTelemetryPanel.syncCustomBookMasteryFromServer()">Sync Custom Book Mastery</button>
+          <button type="button" id="teasSyncCustomBookCohortBtn" onclick="TeasTelemetryPanel.syncCustomBookCohortFromServer()">Sync Cohort Pack</button>
           <button type="button" id="teasExportCustomBookPackBtn" onclick="TeasTelemetryPanel.exportCustomBookMasteryPackJson()">Export Custom Book Pack (v1)</button>
         </div>
       </div>
@@ -646,6 +647,8 @@ class OfflineTeacherCoPilotPackSynthesizer:
         <div class="teas-kpi-card"><div class="teas-kpi-label">Avg Score %</div><div class="teas-kpi-value" id="teasCustomBookAvgScorePct">0%</div></div>
         <div class="teas-kpi-card"><div class="teas-kpi-label">WM Taps</div><div class="teas-kpi-value" id="teasCustomBookWmTaps">0</div></div>
         <div class="teas-kpi-card"><div class="teas-kpi-label">Coins Earned</div><div class="teas-kpi-value" id="teasCustomBookCoins">0</div></div>
+        <div class="teas-kpi-card"><div class="teas-kpi-label">Compiled Books</div><div class="teas-kpi-value" id="teasCustomBookJobsCount">0</div></div>
+        <div class="teas-kpi-card"><div class="teas-kpi-label">Batch Benchmarks</div><div class="teas-kpi-value" id="teasCustomBookBenchmarksCount">0</div></div>
       </div>
       <div id="teasCustomBookEntriesList" class="teas-remediation-list">
         <div class="teas-empty-state">No custom school book mastery entries yet (localStorage key: AASHA_CUSTOM_PDF_OUTBOX).</div>
@@ -872,6 +875,8 @@ var CUSTOM_PDF_OUTBOX_KEY = 'AASHA_CUSTOM_PDF_OUTBOX';
 var TeasTelemetryPanel = {{
   events: [],
   customBookEntries: [],
+  compiledBookJobs: [],
+  batchBenchmarks: [],
   lastImportedPack: null,
   init: function() {{
     this.events = loadTeasTelemetryEvents();
@@ -1507,7 +1512,12 @@ var TeasTelemetryPanel = {{
     }}
     return payload;
   }},
-  loadCustomBookMastery: function() {{
+  loadCustomBookMastery: function(overrideEntries) {{
+    if (Array.isArray(overrideEntries)) {{
+      this.saveCustomBookMastery(overrideEntries);
+      this.renderCustomBookMastery();
+      return overrideEntries;
+    }}
     try {{
       var raw = localStorage.getItem(CUSTOM_PDF_OUTBOX_KEY);
       if (!raw) {{
@@ -1630,6 +1640,59 @@ var TeasTelemetryPanel = {{
         statusEl.textContent = 'Synced ' + list.length + ' custom book mastery entry(ies) from local Centre Server (' + centerId + ').';
       }}
       return {{ ok: true, count: list.length }};
+    }}).catch(function() {{
+      if (statusEl) {{
+        statusEl.textContent = 'Centre Server unreachable; showing offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) snapshot.';
+      }}
+      return {{ ok: false, offline: true }};
+    }});
+  }},
+  loadCustomBookCohortPack: function(pack) {{
+    var p = (pack && typeof pack === 'object') ? pack : {{}};
+    var masteryEntries = Array.isArray(p.customPdfMastery)
+      ? p.customPdfMastery
+      : (Array.isArray(p.entries) ? p.entries : []);
+    var compiledJobs = Array.isArray(p.compiledJobs) ? p.compiledJobs : [];
+    var batchBenchmarks = Array.isArray(p.batchBenchmarks) ? p.batchBenchmarks : [];
+    this.compiledBookJobs = compiledJobs;
+    this.batchBenchmarks = batchBenchmarks;
+    if (typeof document !== 'undefined') {{
+      var jobsEl = document.getElementById('teasCustomBookJobsCount');
+      if (jobsEl) jobsEl.textContent = String(compiledJobs.length);
+      var benchEl = document.getElementById('teasCustomBookBenchmarksCount');
+      if (benchEl) benchEl.textContent = String(batchBenchmarks.length);
+    }}
+    this.loadCustomBookMastery(masteryEntries);
+    return {{
+      ok: true,
+      entriesCount: masteryEntries.length,
+      compiledJobsCount: compiledJobs.length,
+      batchBenchmarksCount: batchBenchmarks.length
+    }};
+  }},
+  syncCustomBookCohortFromServer: function() {{
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Cohort Pack sync skipped offline).';
+      return Promise.resolve({{ ok: false, offline: true }});
+    }}
+    var endpoint = '/api/sync/export-custom-pdf-cohort-pack';
+    var self = this;
+    return fetch(endpoint, {{ method: 'GET' }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }}).then(function(data) {{
+      var summary = self.loadCustomBookCohortPack(data);
+      if (statusEl) {{
+        statusEl.textContent = 'Synced cohort pack: ' + summary.compiledJobsCount + ' compiled book(s), ' +
+          summary.batchBenchmarksCount + ' batch benchmark(s), ' + summary.entriesCount + ' mastery entry(ies).';
+      }}
+      return {{
+        ok: true,
+        entriesCount: summary.entriesCount,
+        compiledJobsCount: summary.compiledJobsCount,
+        batchBenchmarksCount: summary.batchBenchmarksCount
+      }};
     }}).catch(function() {{
       if (statusEl) {{
         statusEl.textContent = 'Centre Server unreachable; showing offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) snapshot.';
