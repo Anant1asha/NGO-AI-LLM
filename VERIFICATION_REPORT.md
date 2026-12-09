@@ -139,3 +139,8 @@
 - **Teacher CoPilot Batch Benchmark Panel**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`13/13` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
 - **PWA Studio Batch Benchmark UI & HTTP**: `tests/test_studio_book_compile_http.mjs` (`15/15` PASS), `tests/test_k12_curriculum_http.mjs` (`14/14` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
 - **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `4f6f3a13c50989da1f4d8487b2651493b004d712cbf52434d128b7276a385780`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`), `scripts/lint_perseus_k12_questions.py` (`28` chapters, `56` questions, `0` errors), `618` Python unit tests across `161` suites, `97/97` Visual Contract, `14/14` Live Fastify HTTP.
+
+### Cycle Verification (2026-12-09T11:01:52Z) — G77_BATCH_BENCHMARK_EXPORT
+- **Teacher CoPilot Batch Benchmark Export**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`14/14` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
+- **PWA Studio Batch Benchmark Export & HTTP**: `tests/test_studio_book_compile_http.mjs` (`16/16` PASS), `tests/test_k12_curriculum_http.mjs` (`14/14` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
+- **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `ac0309292ca6bf219e077b34445145bbfbd02250545c592f2e2e651af1256152`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`).

@@ -11295,6 +11295,29 @@ export async function fetchStudioBatchBenchmarks(apiBase = "", fetchFn = globalT
   }
 }
 
+export function buildStudioBatchBenchmarksExportPayload(benchmarks = [], centerId = "CENTER-UP-GN-01") {
+  const list = Array.isArray(benchmarks) ? benchmarks : [];
+  const all_within_20mib_cap = list.every((b) =>
+    b?.within20MiBChildCap !== undefined
+      ? Boolean(b.within20MiBChildCap)
+      : (b?.within_20mib_cap !== undefined ? Boolean(b.within_20mib_cap) : false)
+  );
+  const all_zero_external_urls = list.every((b) =>
+    b?.zeroExternalUrls !== undefined
+      ? Boolean(b.zeroExternalUrls)
+      : (b?.zero_external_urls !== undefined ? Boolean(b.zero_external_urls) : false)
+  );
+  return {
+    schema_version: "aasha.studio.batch_benchmarks.v1",
+    center_id: String(centerId || "CENTER-UP-GN-01"),
+    benchmarks_count: list.length,
+    all_within_20mib_cap,
+    all_zero_external_urls,
+    exported_at_utc: new Date().toISOString(),
+    benchmarks: list,
+  };
+}
+
 export async function recordStudioBatchBenchmark(payload = {}, apiBase = "", fetchFn = globalThis.fetch) {
   const base = String(apiBase || "").trim();
   try {
@@ -11414,6 +11437,7 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
         </label>
         <button type="button" id="studio-book-lan-share-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0284c7;color:#ffffff;font-weight:700;cursor:pointer;">Share QR / LAN Pack</button>
         <button type="button" id="studio-book-refresh-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0369a1;color:#ffffff;font-weight:700;cursor:pointer;">Batch Benchmarks</button>
+        <button type="button" id="studio-book-export-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">Export Benchmarks JSON</button>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
       <div id="studio-book-lan-share-card" style="margin-top:8px;"></div>
@@ -12144,6 +12168,54 @@ export function wireBookCompilerStudioHandlers(
       }
       if (typeof onCompiled === "function") {
         onCompiled({ action: "batch-benchmarks", ...benchRes });
+      }
+    });
+  }
+
+  const exportBenchmarksBtn = findEl("#studio-book-export-benchmarks-btn");
+  if (exportBenchmarksBtn && typeof exportBenchmarksBtn.addEventListener === "function") {
+    exportBenchmarksBtn.addEventListener("click", async () => {
+      setStatus("Exporting batch benchmarks JSON...");
+      const benchRes = await fetchStudioBatchBenchmarks(base, fetchFn);
+      const payload = buildStudioBatchBenchmarksExportPayload(benchRes.benchmarks, "CENTER-UP-GN-01");
+      const summaryEl = findEl("#studio-book-benchmarks-summary");
+      if (benchRes.ok) {
+        if (
+          typeof globalThis.Blob === "function" &&
+          typeof globalThis.URL?.createObjectURL === "function" &&
+          typeof globalThis.document?.createElement === "function"
+        ) {
+          const blob = new globalThis.Blob([JSON.stringify(payload, null, 2)], {
+            type: "application/json",
+          });
+          const objUrl = globalThis.URL.createObjectURL(blob);
+          const a = globalThis.document.createElement("a");
+          a.href = objUrl;
+          a.download = "aasha_studio_batch_benchmarks_v1.json";
+          if (typeof globalThis.document.body?.appendChild === "function") {
+            globalThis.document.body.appendChild(a);
+          }
+          if (typeof a.click === "function") a.click();
+          if (typeof a.remove === "function") a.remove();
+          if (typeof globalThis.URL.revokeObjectURL === "function") {
+            globalThis.URL.revokeObjectURL(objUrl);
+          }
+        }
+        if (summaryEl) {
+          const summaryHtml = `<div><strong>Exported Batch Benchmarks JSON (${escapeHitlHtml(String(payload.benchmarks_count))}):</strong> allWithin20MiBCap: ${escapeHitlHtml(String(payload.all_within_20mib_cap))}, allZeroExternalUrls: ${escapeHitlHtml(String(payload.all_zero_external_urls))}</div>`;
+          if ("innerHTML" in summaryEl) summaryEl.innerHTML = summaryHtml;
+          else if ("textContent" in summaryEl) summaryEl.textContent = summaryHtml.replace(/<[^>]+>/g, "");
+        }
+        setStatus(`Exported ${payload.benchmarks_count} batch benchmark(s) to aasha_studio_batch_benchmarks_v1.json.`);
+      } else {
+        setStatus(
+          benchRes.offline
+            ? "Offline: batch benchmarks export requires a connection to the Studio server."
+            : `Failed to export batch benchmarks: ${benchRes.error || "Unknown error"}`
+        );
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "export-batch-benchmarks", ok: benchRes.ok, payload });
       }
     });
   }

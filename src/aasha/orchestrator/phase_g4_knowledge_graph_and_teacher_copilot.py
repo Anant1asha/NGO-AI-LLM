@@ -641,6 +641,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
           <button type="button" id="teasExportCustomBookPackBtn" onclick="TeasTelemetryPanel.exportCustomBookMasteryPackJson()">Export Custom Book Pack (v1)</button>
           <button type="button" id="teasShareLanPackBtn" onclick="TeasTelemetryPanel.createLanPackShareOnServer()">Share QR / LAN</button>
           <button type="button" id="teasFetchBatchBenchmarksBtn" onclick="TeasTelemetryPanel.fetchBatchBenchmarksFromServer()">Fetch Benchmarks</button>
+          <button type="button" id="teasExportBatchBenchmarksBtn" onclick="TeasTelemetryPanel.exportBatchBenchmarksJson()">Export Benchmarks JSON</button>
         </div>
       </div>
       <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
@@ -1854,6 +1855,46 @@ var TeasTelemetryPanel = {{
       }}
       return {{ ok: false, offline: true }};
     }});
+  }},
+  exportBatchBenchmarksJson: function() {{
+    var benchmarks = Array.isArray(this.batchBenchmarks) ? this.batchBenchmarks : [];
+    var allWithin20MiB = true;
+    var allZeroUrls = true;
+    for (var i = 0; i < benchmarks.length; i++) {{
+      var b = benchmarks[i] || {{}};
+      if (b.within20MiBChildCap === false || b.within_20mib_child_cap === false) {{
+        allWithin20MiB = false;
+      }}
+      if (b.zeroExternalUrls === false || b.zero_external_urls === false) {{
+        allZeroUrls = false;
+      }}
+    }}
+    var payload = {{
+      schema_version: 'aasha.studio.batch_benchmarks.v1',
+      center_id: this.getCenterId(),
+      benchmarks_count: benchmarks.length,
+      all_within_20mib_cap: allWithin20MiB,
+      all_zero_external_urls: allZeroUrls,
+      exported_at_utc: new Date().toISOString(),
+      benchmarks: benchmarks
+    }};
+    var jsonText = JSON.stringify(payload, null, 2);
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {{
+      var blob = new Blob([jsonText], {{ type: 'application/json' }});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_batch_benchmarks_v1.json';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }}
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (statusEl) {{
+      statusEl.textContent = 'Exported aasha.studio.batch_benchmarks.v1 (' + payload.benchmarks_count + ' benchmark(s)).';
+    }}
+    return payload;
   }}
 }};
 
