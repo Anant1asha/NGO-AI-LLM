@@ -130,3 +130,7 @@
 ## [G77-BOOK-INDEX-FIX] 2026-12-08T22:51:58Z — Studio Book Index Endpoint & Chapter Routing Fix
 - **Server & PWA (`Aasha-AI/server/server.js`, `src/app.js`, `sw_cache_manifest.json`)**: Fixed `?chapter=arena|learn` in `/html`, added `GET /api/studio/pdf-compile-job/:jobId/index`, added `.studio-badge-chapters` & `fetchStudioBookIndex`, Merkle `54dc920af9f9fbcdb4f88473e84b3141fde5959416cb0e5cdda9b32cb58bf552`.
 - **Verification**: Studio HTTP `13/13` PASSED, K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
+
+## [G79-BENCHMARKS-AND-INDEX-UI] 2026-12-09T06:27:39Z — Batch Benchmarks GET API, 39th SW Route & PWA Book Index Inspector Drawer
+- **Server, SW & PWA (`Aasha-AI/server/server.js`, `sw.js`, `src/app.js`, `sw_cache_manifest.json`)**: `GET /api/studio/batch-benchmarks`, `39` SW routes, `.studio-book-index-btn` + `.studio-book-index-drawer` wired to `fetchStudioBookIndex`, `54` SW assets, Merkle `de64925872ee428588ba161e23e3bdba93914ba6aac6f57a3e0bba08706627ca`.
+- **Verification**: Studio HTTP `14/14` PASSED, K-12 HTTP `14/14` PASSED, HITL Review & Sync Replay PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.

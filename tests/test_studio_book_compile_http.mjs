@@ -7,6 +7,7 @@ import { buildServer } from '../Aasha-AI/server/server.js';
 import {
   createStudioLanPackShare,
   exportCustomPdfCohortPack,
+  fetchStudioBookIndex,
   fetchStudioCompileJobs,
   handleCustomPdfMasteryMessage,
   importCustomPdfCohortPack,
@@ -596,7 +597,43 @@ try {
   );
   assert.equal(missingIndexRes.status, 404);
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (13/13)');
+  // 14. Batch PDF benchmark GET route, fetchStudioBookIndex, and Book Index Inspector UI
+  const benchPostRes = await fetch(`${address}/api/studio/batch-pdf-benchmark`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      centerId: 'CENTER-UP-GN-01',
+      totalPdfs: 4,
+      passedPdfs: 4,
+      maxChildHtmlBytes: 185000,
+      avgCompileMs: 420,
+      zeroExternalUrls: true,
+    }),
+  });
+  assert.equal(benchPostRes.status, 200);
+  const benchGetRes = await fetch(`${address}/api/studio/batch-benchmarks`);
+  assert.equal(benchGetRes.status, 200);
+  const benchGetData = await benchGetRes.json();
+  assert.equal(benchGetData.status, 'ok');
+  assert.ok(benchGetData.count >= 1);
+  assert.equal(benchGetData.benchmarks[0].within20MiBChildCap, true);
+  assert.equal(benchGetData.benchmarks[0].zeroExternalUrls, true);
+
+  const idxClientRes = await fetchStudioBookIndex(created.jobId, address);
+  assert.equal(idxClientRes.ok, true);
+  assert.ok(idxClientRes.index.chaptersCompiled >= 1);
+
+  const studioIndexPanelHtml = renderBookCompilerStudioPanel([
+    {
+      ...created,
+      modules: idxClientRes.index.chapters,
+      chaptersCompiled: idxClientRes.index.chaptersCompiled,
+    },
+  ]);
+  assert.ok(studioIndexPanelHtml.includes('studio-book-index-btn'));
+  assert.ok(studioIndexPanelHtml.includes('studio-book-index-drawer'));
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (14/14)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

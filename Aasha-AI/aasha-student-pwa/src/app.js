@@ -11234,6 +11234,8 @@ function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
           <span class="studio-badge studio-badge-zero-urls" style="padding:2px 8px;border-radius:999px;background:${zeroExternalUrls ? "#dcfce7" : "#fee2e2"};color:${zeroExternalUrls ? "#166534" : "#991b1b"};font-size:0.75rem;font-weight:700;">${zeroExternalUrls ? "0 External URLs" : "External URLs Detected"}</span>
         </div>
         <div class="studio-book-launch-links">${launchLinksHtml}</div>
+        <button type="button" class="studio-book-index-btn" data-job-id="${escapeHitlHtml(jobId)}" style="display:inline-block;padding:6px 10px;border:1px solid #94a3b8;border-radius:8px;background:#f1f5f9;color:#0f172a;font-size:0.8rem;font-weight:700;cursor:pointer;margin-top:6px;">Inspect Book Index</button>
+        <div class="studio-book-index-drawer" data-job-id="${escapeHitlHtml(jobId)}" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:0.8rem;color:#334155;"></div>
       </div>
     `.trim();
   }).join("");
@@ -11802,6 +11804,7 @@ export function wireBookCompilerStudioHandlers(
       setStatus(`Compiled ${result.jobId} (${result.executionStatus}) — ${result.modules.length} module(s) ready.`);
       if (modulesListEl && "innerHTML" in modulesListEl) {
         modulesListEl.innerHTML = renderStudioBookModulesHtml([result], base);
+        wireIndexButtons();
       }
     } else {
       setStatus(
@@ -11963,6 +11966,88 @@ export function wireBookCompilerStudioHandlers(
       }
     });
   }
+
+  const findDrawerForJob = (jobId) => {
+    if (typeof rootEl.querySelectorAll === "function") {
+      const drawers = Array.from(rootEl.querySelectorAll(".studio-book-index-drawer") || []);
+      const matched = drawers.find((el) => {
+        const attrVal = typeof el?.getAttribute === "function" ? el.getAttribute("data-job-id") : undefined;
+        const dataVal = el?.dataset?.jobId;
+        return String(attrVal ?? dataVal ?? "").trim() === jobId;
+      });
+      if (matched) return matched;
+    }
+    if (typeof rootEl.querySelector === "function") {
+      return rootEl.querySelector(`.studio-book-index-drawer[data-job-id="${jobId}"]`);
+    }
+    return null;
+  };
+
+  const wireIndexButtons = () => {
+    if (typeof rootEl.querySelectorAll !== "function") return;
+    const indexBtns = Array.from(rootEl.querySelectorAll(".studio-book-index-btn") || []);
+    for (const btn of indexBtns) {
+      if (!btn || typeof btn.addEventListener !== "function" || btn._aashaBookIndexWired) continue;
+      btn._aashaBookIndexWired = true;
+      btn.addEventListener("click", async () => {
+        const attrJobId = typeof btn.getAttribute === "function" ? btn.getAttribute("data-job-id") : undefined;
+        const jobId = String(attrJobId ?? btn.dataset?.jobId ?? "").trim();
+        if (!jobId) {
+          setStatus("Missing job ID for book index.");
+          return;
+        }
+        setStatus(`Loading book index for ${jobId}...`);
+        const indexRes = await fetchStudioBookIndex(jobId, base, fetchFn);
+        const drawer = findDrawerForJob(jobId);
+        if (indexRes.ok && indexRes.index) {
+          const idx = indexRes.index;
+          const chapters = Array.isArray(idx.chapters) ? idx.chapters : [];
+          const indexSha256 = String(idx.indexSha256 || idx.index_sha256 || "").trim();
+          const topUnder20 = idx.under20MiB !== undefined
+            ? Boolean(idx.under20MiB)
+            : (idx.under_20mib !== undefined ? Boolean(idx.under_20mib) : true);
+          const topZeroUrls = idx.zeroExternalUrls !== undefined
+            ? Boolean(idx.zeroExternalUrls)
+            : (idx.zero_external_urls !== undefined ? Boolean(idx.zero_external_urls) : true);
+
+          const chaptersHtml = chapters.length > 0
+            ? `<ul style="margin:6px 0 0 0;padding-left:18px;">${chapters.map((ch, i) => {
+                const chTitle = String(ch?.title || ch?.chapter_id || ch?.chapterId || `Chapter ${i + 1}`).trim();
+                const sizeBytes = ch?.sizeBytes ?? ch?.size_bytes ?? null;
+                const chUnder20 = ch?.under20MiB !== undefined
+                  ? Boolean(ch.under20MiB)
+                  : (ch?.under_20mib !== undefined
+                      ? Boolean(ch.under_20mib)
+                      : (ch?.within20MiB !== undefined ? Boolean(ch.within20MiB) : topUnder20));
+                const chZeroUrls = ch?.zeroExternalUrls !== undefined
+                  ? Boolean(ch.zeroExternalUrls)
+                  : (ch?.zero_external_urls !== undefined ? Boolean(ch.zero_external_urls) : topZeroUrls);
+                const sizeText = sizeBytes !== null && sizeBytes !== undefined ? `${Number(sizeBytes)} B` : "N/A";
+                return `<li><strong>${escapeHitlHtml(chTitle)}</strong> — sizeBytes: ${escapeHitlHtml(sizeText)}, under20MiB: ${escapeHitlHtml(String(chUnder20))}, zeroExternalUrls: ${escapeHitlHtml(String(chZeroUrls))}</li>`;
+              }).join("")}</ul>`
+            : `<div style="margin-top:4px;color:#64748b;">No chapters listed.</div>`;
+
+          if (drawer) {
+            const drawerHtml = `<div><strong>indexSha256:</strong> <code>${escapeHitlHtml(indexSha256 || "N/A")}</code></div>${chaptersHtml}`;
+            if ("innerHTML" in drawer) drawer.innerHTML = drawerHtml;
+            if (drawer.style && typeof drawer.style === "object") {
+              drawer.style.display = "block";
+            } else {
+              drawer.style = { display: "block" };
+            }
+          }
+          setStatus(`Loaded book index for ${jobId} (${chapters.length} chapter(s)).`);
+        } else {
+          setStatus(`Failed to load book index for ${jobId}: ${indexRes.error || "Unknown error"}`);
+        }
+        if (typeof onCompiled === "function") {
+          onCompiled({ action: "inspect-book-index", jobId, ...indexRes });
+        }
+      });
+    }
+  };
+
+  wireIndexButtons();
 
   return true;
 }

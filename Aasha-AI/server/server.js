@@ -2614,6 +2614,21 @@ export function buildServer() {
     };
   });
 
+  app.get('/api/studio/batch-benchmarks', async () => {
+    const rows = db.prepare(`
+      SELECT center_id AS centerId, total_pdfs AS totalPdfs, passed_pdfs AS passedPdfs,
+             max_child_html_bytes AS maxChildHtmlBytes, avg_compile_ms AS avgCompileMs,
+             zero_external_urls AS zeroExternalUrls, benchmark_sha256 AS benchmarkSha256, created_at AS createdAt
+      FROM studio_batch_benchmarks
+      ORDER BY id DESC LIMIT 25
+    `).all().map((r) => ({
+      ...r,
+      within20MiBChildCap: r.maxChildHtmlBytes <= 20971520,
+      zeroExternalUrls: r.zeroExternalUrls === 1,
+    }));
+    return { status: 'ok', count: rows.length, benchmarks: rows };
+  });
+
   app.get('/api/sync/export-custom-pdf-cohort-pack', async () => {
     const jobs = db.prepare(`
       SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status, job_sha256 AS jobSha256, created_at AS createdAt

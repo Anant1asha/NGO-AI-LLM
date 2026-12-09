@@ -1,3 +1,9 @@
+## [G79-BENCHMARKS-AND-INDEX-UI] 2026-12-09T06:27:39Z — Batch Benchmarks GET API, 39th SW Route & PWA Book Index Inspector Drawer
+- Added `GET /api/studio/batch-benchmarks` in `Aasha-AI/server/server.js` returning persisted `studio_batch_benchmarks` rows with `within20MiBChildCap` and `zeroExternalUrls` flags.
+- Added `"/api/studio/batch-benchmarks"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`39` SW routes total; `54` SW assets, Merkle `de64925872ee4285...`).
+- Added `.studio-book-index-btn` and `.studio-book-index-drawer` in `Aasha-AI/aasha-student-pwa/src/app.js` wired to `fetchStudioBookIndex` for per-chapter byte-size, `<= 20 MiB`, `0`-URL, and `indexSha256` inspection.
+- Verified `tests/test_studio_book_compile_http.mjs` (`14/14`), `tests/test_k12_curriculum_http.mjs` (`14/14`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_audit_k12_ecosystem.mjs`, and `617` Python unit tests across `161` suites.
+
 ## [G77-BOOK-INDEX-FIX] 2026-12-08T22:51:58Z — Fix Studio HTML `?chapter=arena|learn` Routing, Add `/index` Endpoint & Chapter Badge
 - Fixed `GET /api/studio/pdf-compile-job/:jobId/html` in `Aasha-AI/server/server.js` to support `?chapter=arena`, `?chapter=learn`, and `?type=learn|arena` alongside numeric `?chapter=N` (while rejecting `0`/`-1`/invalid with `400`).
 - Added `GET /api/studio/pdf-compile-job/:jobId/index` in `Aasha-AI/server/server.js` returning `book_index.json` metadata (`chaptersCompiled`, `under20MiB`, `zeroExternalUrls`, `chapters`, `indexSha256`).
