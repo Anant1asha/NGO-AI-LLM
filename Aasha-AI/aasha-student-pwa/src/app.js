@@ -169,6 +169,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherArenaTournamentCard(cohortSummary)}
       ${renderStudentTournamentBadgeCard(cohortSummary)}
       ${renderParentSevaCertificateQrCard(cohortSummary)}
+      ${renderStudentSevaCertificatePreviewCard(null, cohortSummary?.studentId || "stu_local_01")}
       ${renderG100EcosystemAuditCard(cohortSummary)}
       ${renderSolarCentreWeeklyRollupCard(cohortSummary)}
       ${renderMultiCentreSolarCompareCard(cohortSummary)}

@@ -17,6 +17,7 @@ import {
   submitRemediationCompletion,
   fetchStudentSevaCertificate,
   renderStudentSevaCertificatePreviewCard,
+  renderTeacherCohortDashboard,
   wireHitlReviewQueueHandlers,
   wireK12ReadinessRemediationHandlers,
   wireStudentSevaCertificateHandlers
@@ -1203,7 +1204,18 @@ try {
   assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.parent_sms_hi));
   assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.parent_sms_en));
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (15/15)");
+  // 16. Main PWA dashboard mounts renderStudentSevaCertificatePreviewCard
+  const dashboardHtml16 = renderTeacherCohortDashboard({ studentId: sevaStudentId15 });
+  assert.ok(
+    dashboardHtml16.includes('id="student-seva-certificate-preview-card"'),
+    'Expected id="student-seva-certificate-preview-card" in renderTeacherCohortDashboard output'
+  );
+  assert.ok(
+    dashboardHtml16.includes('id="btn-fetch-seva-certificate"'),
+    'Expected id="btn-fetch-seva-certificate" in renderTeacherCohortDashboard output'
+  );
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (16/16)");
 } finally {
   await app.close();
 }
