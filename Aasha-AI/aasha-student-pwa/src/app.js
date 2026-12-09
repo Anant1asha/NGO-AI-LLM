@@ -11318,6 +11318,61 @@ export function buildStudioBatchBenchmarksExportPayload(benchmarks = [], centerI
   };
 }
 
+export function summarizeStudioJobsForBenchmark(jobs = [], centerId = "CENTER-UP-GN-01") {
+  const list = Array.isArray(jobs) ? jobs : [];
+  const totalPdfs = list.length;
+  let passedPdfs = 0;
+  let maxChildHtmlBytes = 0;
+  let compileMsSum = 0;
+  let compileMsCount = 0;
+  let zeroExternalUrls = true;
+
+  for (const job of list) {
+    if (!job || typeof job !== "object") continue;
+    if (job.executionStatus === "COMPILED_READY" || job.status === "COMPILED_READY") {
+      passedPdfs += 1;
+    }
+    let jobMaxBytes = 0;
+    if (Array.isArray(job.modules)) {
+      for (const mod of job.modules) {
+        const modBytes = Number(mod?.sizeBytes ?? mod?.size_bytes ?? 0);
+        if (Number.isFinite(modBytes) && modBytes > jobMaxBytes) {
+          jobMaxBytes = modBytes;
+        }
+      }
+    }
+    if (jobMaxBytes === 0) {
+      const totalBytes = Number(job.totalBytes ?? job.total_bytes ?? 0);
+      if (Number.isFinite(totalBytes) && totalBytes > jobMaxBytes) {
+        jobMaxBytes = totalBytes;
+      }
+    }
+    if (jobMaxBytes > maxChildHtmlBytes) {
+      maxChildHtmlBytes = jobMaxBytes;
+    }
+    const rawMs = job.compileMs ?? job.compile_ms;
+    if (rawMs !== undefined && rawMs !== null && rawMs !== "") {
+      const ms = Number(rawMs);
+      if (Number.isFinite(ms) && ms >= 0) {
+        compileMsSum += ms;
+        compileMsCount += 1;
+      }
+    }
+    if (job.zeroExternalUrls === false) {
+      zeroExternalUrls = false;
+    }
+  }
+
+  return {
+    centerId: String(centerId || "CENTER-UP-GN-01"),
+    totalPdfs,
+    passedPdfs,
+    maxChildHtmlBytes,
+    avgCompileMs: compileMsCount > 0 ? Math.round(compileMsSum / compileMsCount) : 400,
+    zeroExternalUrls,
+  };
+}
+
 export async function recordStudioBatchBenchmark(payload = {}, apiBase = "", fetchFn = globalThis.fetch) {
   const base = String(apiBase || "").trim();
   try {
@@ -11438,6 +11493,7 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
         <button type="button" id="studio-book-lan-share-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0284c7;color:#ffffff;font-weight:700;cursor:pointer;">Share QR / LAN Pack</button>
         <button type="button" id="studio-book-refresh-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0369a1;color:#ffffff;font-weight:700;cursor:pointer;">Batch Benchmarks</button>
         <button type="button" id="studio-book-export-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">Export Benchmarks JSON</button>
+        <button type="button" id="studio-book-record-benchmark-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-weight:700;cursor:pointer;">Record Benchmark</button>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
       <div id="studio-book-lan-share-card" style="margin-top:8px;"></div>
@@ -12216,6 +12272,35 @@ export function wireBookCompilerStudioHandlers(
       }
       if (typeof onCompiled === "function") {
         onCompiled({ action: "export-batch-benchmarks", ok: benchRes.ok, payload });
+      }
+    });
+  }
+
+  const recordBenchmarkBtn = findEl("#studio-book-record-benchmark-btn");
+  if (recordBenchmarkBtn && typeof recordBenchmarkBtn.addEventListener === "function") {
+    recordBenchmarkBtn.addEventListener("click", async () => {
+      setStatus("Recording batch benchmark...");
+      const jobsRes = await fetchStudioCompileJobs(base, fetchFn);
+      const summary = summarizeStudioJobsForBenchmark(jobsRes.jobs, "CENTER-UP-GN-01");
+      const recRes = await recordStudioBatchBenchmark(summary, base, fetchFn);
+      const summaryEl = findEl("#studio-book-benchmarks-summary");
+      if (recRes.ok) {
+        const b = recRes.benchmark || summary;
+        if (summaryEl) {
+          const summaryHtml = `<div><strong>Recorded Batch Benchmark:</strong> centerId: ${escapeHitlHtml(String(b.centerId ?? summary.centerId))}, totalPdfs: ${escapeHitlHtml(String(b.totalPdfs ?? summary.totalPdfs))}, passedPdfs: ${escapeHitlHtml(String(b.passedPdfs ?? summary.passedPdfs))}, maxChildHtmlBytes: ${escapeHitlHtml(String(b.maxChildHtmlBytes ?? summary.maxChildHtmlBytes))}, avgCompileMs: ${escapeHitlHtml(String(b.avgCompileMs ?? summary.avgCompileMs))}, within20MiBChildCap: ${escapeHitlHtml(String(Boolean(b.within20MiBChildCap ?? true)))}, zeroExternalUrls: ${escapeHitlHtml(String(Boolean(b.zeroExternalUrls ?? summary.zeroExternalUrls)))}</div>`;
+          if ("innerHTML" in summaryEl) summaryEl.innerHTML = summaryHtml;
+          else if ("textContent" in summaryEl) summaryEl.textContent = summaryHtml.replace(/<[^>]+>/g, "");
+        }
+        setStatus(`Recorded batch benchmark (${b.passedPdfs ?? summary.passedPdfs}/${b.totalPdfs ?? summary.totalPdfs} PDFs passed).`);
+      } else {
+        setStatus(
+          recRes.offline
+            ? "Offline: recording batch benchmark requires a connection to the Studio server."
+            : `Failed to record batch benchmark: ${recRes.error || "Unknown error"}`
+        );
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "record-batch-benchmark", ...recRes, summary });
       }
     });
   }

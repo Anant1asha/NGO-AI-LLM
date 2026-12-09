@@ -1382,5 +1382,165 @@ console.log(JSON.stringify({
         self.assertFalse(fail_payload["all_within_20mib_cap"])
         self.assertFalse(fail_payload["all_zero_external_urls"])
 
+    def test_g4_15_teacher_batch_benchmark_csv_export(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required CSV export button and handler
+        self.assertIn('id="teasExportBatchBenchmarksCsvBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.exportBatchBenchmarksCsv()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : '',
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const downloads = [];
+const blobs = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({
+    href: '',
+    download: '',
+    click() { downloads.push(this.download); },
+  }),
+};
+
+class Blob {
+  constructor(parts, opts) {
+    this.parts = parts;
+    this.opts = opts;
+    blobs.push({ parts, opts });
+  }
+}
+const URL = {
+  createObjectURL: () => 'blob:mock-local',
+  revokeObjectURL: () => {},
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob,
+  URL,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+panel.loadBatchBenchmarks([
+  {
+    centerId: 'CENTER-UP-GN-01',
+    totalPdfs: 4,
+    passedPdfs: 4,
+    maxChildHtmlBytes: 185000,
+    avgCompileMs: 420,
+    within20MiBChildCap: true,
+    zeroExternalUrls: true
+  },
+  {
+    center_id: 'CENTER-UP, "LKO-02"',
+    total_pdfs: 3,
+    passed_pdfs: 2,
+    max_child_html_bytes: 210000,
+    avg_compile_ms: 510,
+    within_20mib_child_cap: false,
+    zero_external_urls: true
+  }
+]);
+const exported = panel.exportBatchBenchmarksCsv();
+const syncStatus = elements.teasCustomBookSyncStatus.textContent;
+
+console.log(JSON.stringify({
+  exported,
+  syncStatus,
+  downloads,
+  blobType: blobs[0] && blobs[0].opts ? blobs[0].opts.type : null,
+}));
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        exported = out["exported"]
+        self.assertEqual(exported["rowCount"], 2)
+        lines = exported["csv"].split("\r\n")
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(
+            lines[0],
+            "center_id,total_pdfs,passed_pdfs,max_child_html_bytes,within_20mib_cap,avg_compile_ms,zero_external_urls",
+        )
+        self.assertEqual(lines[1], "CENTER-UP-GN-01,4,4,185000,true,420,true")
+        self.assertEqual(lines[2], '"CENTER-UP, ""LKO-02""",3,2,210000,false,510,true')
+        self.assertEqual(out["downloads"], ["aasha_batch_benchmarks_v1.csv"])
+        self.assertEqual(out["blobType"], "text/csv;charset=utf-8")
+        self.assertEqual(out["syncStatus"], "Exported aasha_batch_benchmarks_v1.csv (2 row(s)).")
+
 if __name__ == "__main__":
     unittest.main()

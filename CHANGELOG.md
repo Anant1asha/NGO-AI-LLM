@@ -1,3 +1,9 @@
+## [G77-BATCH-BENCHMARK-CSV-AND-RECORDER] 2026-12-09T14:58:02Z — Teacher CoPilot CSV Export & PWA Studio Benchmark Recorder
+- Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasExportBatchBenchmarksCsvBtn` and `TeasTelemetryPanel.exportBatchBenchmarksCsv()` (RFC-4180 CSV download `aasha_batch_benchmarks_v1.csv`, `0` external URLs).
+- Exported `summarizeStudioJobsForBenchmark` in `Aasha-AI/aasha-student-pwa/src/app.js` and added `#studio-book-record-benchmark-btn` inside `#studio-book-compiler-panel` wired to `POST /api/studio/batch-pdf-benchmark`.
+- Added `test_g4_15_teacher_batch_benchmark_csv_export` in `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`15/15` PASS, `qa/run_qa.js` `28/28` PASS) and Section 17 in `tests/test_studio_book_compile_http.mjs` (`17/17` PASS).
+- Verified `tests/test_k12_curriculum_http.mjs` (`14/14`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `327381ede1c808b1...`), and `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`).
+
 ## [G77-BATCH-BENCHMARK-EXPORT] 2026-12-09T11:01:52Z — Teacher CoPilot & PWA Studio Batch Benchmark JSON Export
 - Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasExportBatchBenchmarksBtn` and `TeasTelemetryPanel.exportBatchBenchmarksJson()` (`aasha.studio.batch_benchmarks.v1`, `aasha_batch_benchmarks_v1.json`, `0` external URLs).
 - Exported `buildStudioBatchBenchmarksExportPayload` in `Aasha-AI/aasha-student-pwa/src/app.js` and added `#studio-book-export-benchmarks-btn` inside `#studio-book-compiler-panel` wired to download `aasha_studio_batch_benchmarks_v1.json`.
