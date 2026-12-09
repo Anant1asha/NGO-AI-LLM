@@ -15,8 +15,11 @@ import {
   renderK12RemediationDrawer,
   evaluateRemediationPractice,
   submitRemediationCompletion,
+  fetchStudentSevaCertificate,
+  renderStudentSevaCertificatePreviewCard,
   wireHitlReviewQueueHandlers,
-  wireK12ReadinessRemediationHandlers
+  wireK12ReadinessRemediationHandlers,
+  wireStudentSevaCertificateHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import { enqueueK12TeasTelemetry, syncRemediationCompletionsWithServer } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
@@ -1130,7 +1133,77 @@ try {
   assert.equal(offlineRemediationState.syncedRemediations[0].xpEarned, 35);
   assert.match(offlineRemediationState.syncedRemediations[0].completion_sha256, /^[a-f0-9]{64}$/);
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (14/14)");
+  // 15. PWA Student Seva Certificate preview & client helper
+  const sevaStudentId15 = `stu_seva_${runSuffix14}`;
+  const sevaLive15 = await fetchStudentSevaCertificate(sevaStudentId15, base, fetch);
+  assert.equal(sevaLive15.ok, true);
+  assert.equal(sevaLive15.certificate?.status, "ok");
+  assert.equal(sevaLive15.certificate?.student_id, sevaStudentId15);
+  assert.ok(String(sevaLive15.certificate?.seva_mission || "").length > 0);
+  assert.equal(typeof sevaLive15.certificate?.chapters_passed, "number");
+  assert.equal(typeof sevaLive15.certificate?.coins_balance, "number");
+  assert.match(String(sevaLive15.certificate?.certificate_sha256 || ""), /^[a-f0-9]{64}$/);
+  assert.ok(String(sevaLive15.certificate?.parent_sms_hi || "").includes(sevaStudentId15));
+  assert.ok(String(sevaLive15.certificate?.parent_sms_en || "").includes(sevaStudentId15));
+
+  const sevaNoFetch15 = await fetchStudentSevaCertificate(sevaStudentId15, base, null);
+  assert.equal(sevaNoFetch15.ok, false);
+  assert.equal(sevaNoFetch15.offline, true);
+  assert.equal(sevaNoFetch15.error, "OFFLINE_NO_FETCH");
+
+  const sevaOfflineErr15 = await fetchStudentSevaCertificate(sevaStudentId15, base, async () => {
+    throw new Error("OFFLINE_SIMULATED");
+  });
+  assert.equal(sevaOfflineErr15.ok, false);
+  assert.equal(sevaOfflineErr15.offline, true);
+  assert.equal(sevaOfflineErr15.error, "OFFLINE_SIMULATED");
+
+  const sevaEmptyHtml15 = renderStudentSevaCertificatePreviewCard(null, sevaStudentId15);
+  assert.ok(sevaEmptyHtml15.includes('id="student-seva-certificate-preview-card"'));
+  assert.ok(sevaEmptyHtml15.includes('id="btn-fetch-seva-certificate"'));
+  assert.ok(sevaEmptyHtml15.includes("Refresh Seva Certificate"));
+  assert.ok(sevaEmptyHtml15.includes('id="student-seva-certificate-body"'));
+
+  const sevaPreviewHtml15 = renderStudentSevaCertificatePreviewCard(
+    {
+      ...sevaLive15.certificate,
+      seva_mission: `${sevaLive15.certificate.seva_mission} <script>alert(1)</script>`,
+    },
+    sevaStudentId15
+  );
+  assert.ok(!sevaPreviewHtml15.includes("<script>alert(1)</script>"), "seva_mission must be HTML-escaped");
+  assert.ok(sevaPreviewHtml15.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(sevaPreviewHtml15.includes(sevaLive15.certificate.certificate_sha256));
+  assert.ok(sevaPreviewHtml15.includes(String(sevaLive15.certificate.chapters_passed)));
+  assert.ok(sevaPreviewHtml15.includes(String(sevaLive15.certificate.coins_balance)));
+  assert.ok(sevaPreviewHtml15.includes(sevaLive15.certificate.parent_sms_hi));
+  assert.ok(sevaPreviewHtml15.includes(sevaLive15.certificate.parent_sms_en));
+
+  let sevaClickHandler15 = null;
+  const sevaBodyEl15 = { innerHTML: "" };
+  const sevaBtnEl15 = {
+    addEventListener: (evt, fn) => {
+      if (evt === "click") sevaClickHandler15 = fn;
+    },
+  };
+  const sevaRootEl15 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? sevaStudentId15 : null),
+    querySelector: (sel) => {
+      if (sel === "#btn-fetch-seva-certificate") return sevaBtnEl15;
+      if (sel === "#student-seva-certificate-body") return sevaBodyEl15;
+      return null;
+    },
+  };
+  const wiredSeva15 = wireStudentSevaCertificateHandlers(sevaRootEl15, base, fetch, sevaStudentId15);
+  assert.equal(wiredSeva15, true);
+  assert.equal(typeof sevaClickHandler15, "function", "#btn-fetch-seva-certificate click handler must be wired");
+  await sevaClickHandler15();
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.seva_mission));
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.certificate_sha256));
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.parent_sms_hi));
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.parent_sms_en));
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (15/15)");
 } finally {
   await app.close();
 }

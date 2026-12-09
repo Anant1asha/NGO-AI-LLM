@@ -12307,3 +12307,99 @@ export function wireBookCompilerStudioHandlers(
 
   return true;
 }
+
+
+function buildStudentSevaCertificateBodyHtml(certificate = null, studentId = "stu_local_01") {
+  const sid = String(studentId || "stu_local_01").trim() || "stu_local_01";
+  if (!certificate || typeof certificate !== "object") {
+    return `<p style="margin:0;color:#475569;">No Seva Certificate loaded yet for <code>${escapeHitlHtml(sid)}</code>. Click Refresh Seva Certificate to fetch.</p>`;
+  }
+  const mission = escapeHitlHtml(String(certificate.seva_mission ?? ""));
+  const chaptersPassed = escapeHitlHtml(String(certificate.chapters_passed ?? 0));
+  const coinsBalance = escapeHitlHtml(String(certificate.coins_balance ?? 0));
+  const sha256 = escapeHitlHtml(String(certificate.certificate_sha256 ?? ""));
+  const smsHi = escapeHitlHtml(String(certificate.parent_sms_hi ?? ""));
+  const smsEn = escapeHitlHtml(String(certificate.parent_sms_en ?? ""));
+  return [
+    `<div><strong>Seva Mission:</strong> ${mission}</div>`,
+    `<div><strong>Chapters Passed:</strong> ${chaptersPassed} • <strong>Coins Balance:</strong> ${coinsBalance}</div>`,
+    `<div><strong>Certificate SHA-256:</strong> <code>${sha256}</code></div>`,
+    `<div><strong>Parent SMS (HI):</strong> ${smsHi}</div>`,
+    `<div><strong>Parent SMS (EN):</strong> ${smsEn}</div>`,
+  ].join("");
+}
+
+export async function fetchStudentSevaCertificate(studentId = "stu_local_01", apiBase = "", fetchFn = globalThis.fetch) {
+  const sid = String(studentId || "stu_local_01").trim() || "stu_local_01";
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return { ok: false, offline: true, error: "OFFLINE_NAVIGATOR" };
+    }
+    if (typeof fetchFn !== "function") {
+      return { ok: false, offline: true, error: "OFFLINE_NO_FETCH" };
+    }
+    const res = await fetchFn(`${base}/api/student/${encodeURIComponent(sid)}/seva-certificate`);
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => null) : null;
+    if (!res || !res.ok || !data || data?.status === "error") {
+      return {
+        ok: false,
+        offline: false,
+        error: String(data?.error || `HTTP_${res?.status || 0}`),
+      };
+    }
+    return { ok: true, certificate: data };
+  } catch (err) {
+    const msg = String(err?.message || "FETCH_FAILED");
+    const offline =
+      msg === "OFFLINE_NAVIGATOR" ||
+      msg === "OFFLINE_NO_FETCH" ||
+      /network|fetch|offline/i.test(msg);
+    return { ok: false, offline, error: msg };
+  }
+}
+
+export function renderStudentSevaCertificatePreviewCard(certificate = null, studentId = "stu_local_01") {
+  const sid = String(studentId || "stu_local_01").trim() || "stu_local_01";
+  const bodyHtml = buildStudentSevaCertificateBodyHtml(certificate, sid);
+  return `
+    <section id="student-seva-certificate-preview-card" aria-label="Student Seva Certificate Preview" data-student-id="${escapeHitlHtml(sid)}"
+             style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #4ade80;margin-top:14px;">
+      <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1rem;color:#166534;">📜 Student Seva Certificate Preview</h3>
+        <button type="button" id="btn-fetch-seva-certificate" style="padding:6px 12px;border-radius:8px;border:1px solid #16a34a;background:#16a34a;color:#fff;cursor:pointer;">Refresh Seva Certificate</button>
+      </header>
+      <div id="student-seva-certificate-body" style="font-size:0.88rem;color:#14532d;display:flex;flex-direction:column;gap:4px;">${bodyHtml}</div>
+    </section>
+  `.trim();
+}
+
+export function wireStudentSevaCertificateHandlers(rootEl, apiBase = "", fetchFn = globalThis.fetch, studentId = "stu_local_01") {
+  if (!rootEl) return false;
+  const findEl = (sel) => {
+    if (typeof rootEl.querySelector === "function") return rootEl.querySelector(sel);
+    if (typeof rootEl.getElementById === "function") return rootEl.getElementById(sel.replace(/^#/, ""));
+    return null;
+  };
+  const btn = findEl("#btn-fetch-seva-certificate");
+  if (btn && typeof btn.addEventListener === "function") {
+    btn.addEventListener("click", async () => {
+      const sid = String(rootEl.getAttribute?.("data-student-id") || studentId || "stu_local_01").trim() || "stu_local_01";
+      const bodyEl = findEl("#student-seva-certificate-body");
+      const res = await fetchStudentSevaCertificate(sid, apiBase, fetchFn);
+      if (bodyEl) {
+        if (res.ok && res.certificate) {
+          const html = buildStudentSevaCertificateBodyHtml(res.certificate, sid);
+          if ("innerHTML" in bodyEl) bodyEl.innerHTML = html;
+          else if ("textContent" in bodyEl) bodyEl.textContent = html.replace(/<[^>]+>/g, " ").trim();
+        } else {
+          const errText = res.offline ? `Offline: ${res.error}` : `Error: ${res.error || "Unknown error"}`;
+          const errHtml = `<p style="margin:0;color:#b91c1c;">${escapeHitlHtml(errText)}</p>`;
+          if ("innerHTML" in bodyEl) bodyEl.innerHTML = errHtml;
+          else if ("textContent" in bodyEl) bodyEl.textContent = errText;
+        }
+      }
+    });
+  }
+  return true;
+}

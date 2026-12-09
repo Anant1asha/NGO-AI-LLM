@@ -1542,5 +1542,179 @@ console.log(JSON.stringify({
         self.assertEqual(out["blobType"], "text/csv;charset=utf-8")
         self.assertEqual(out["syncStatus"], "Exported aasha_batch_benchmarks_v1.csv (2 row(s)).")
 
+    def test_g4_16_teacher_student_seva_certificate_lookup(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required Seva certificate lookup elements and handler
+        self.assertIn('id="teasStudentSevaIdInput"', html_text)
+        self.assertIn('id="teasFetchSevaCertBtn"', html_text)
+        self.assertIn('id="teasSevaCertPreview"', html_text)
+        self.assertIn("TeasTelemetryPanel.fetchStudentSevaCertificate()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : ''),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({ href: '', download: '', click() {} }),
+};
+
+const fetchedUrls = [];
+let fetchMode = 'online';
+const fetchMock = async (url, opts) => {
+  fetchedUrls.push({ url, method: opts && opts.method });
+  if (fetchMode === 'reject') {
+    throw new Error('ECONNREFUSED');
+  }
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      student_id: 'stu_local_01',
+      chapters_passed: 7,
+      coins_balance: 140,
+      seva_mission: 'Plant 2 saplings & help peer <Aasha>',
+      certificate_sha256: 'abc123def456',
+      parent_sms_en: 'Great progress: 7 chapters passed!',
+      parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+    }),
+  };
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const onlineRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const onlinePreview = elements.teasSevaCertPreview.innerHTML;
+  const onlineStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  fetchMode = 'reject';
+  const rejectRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const rejectStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  delete sandbox.fetch;
+  elements.teasStudentSevaIdInput.value = 'stu_local_02';
+  const noFetchRes = await panel.fetchStudentSevaCertificate();
+  const noFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  console.log(JSON.stringify({
+    fetchedUrls,
+    onlineRes,
+    onlinePreview,
+    onlineStatus,
+    rejectRes,
+    rejectStatus,
+    noFetchRes,
+    noFetchStatus,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(
+            out["fetchedUrls"][0],
+            {"url": "/api/student/stu_local_01/seva-certificate", "method": "GET"},
+        )
+        self.assertTrue(out["onlineRes"]["ok"])
+        self.assertEqual(out["onlineRes"]["student_id"], "stu_local_01")
+        preview = out["onlinePreview"]
+        self.assertIn("stu_local_01", preview)
+        self.assertIn("7", preview)
+        self.assertIn("140", preview)
+        self.assertIn("Plant 2 saplings &amp; help peer &lt;Aasha&gt;", preview)
+        self.assertIn("abc123def456", preview)
+        self.assertIn("Great progress: 7 chapters passed!", preview)
+        self.assertIn("बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!", preview)
+        self.assertIn("stu_local_01", out["onlineStatus"])
+
+        self.assertFalse(out["rejectRes"]["ok"])
+        self.assertTrue(out["rejectRes"]["offline"])
+        self.assertIn("unreachable", out["rejectStatus"].lower())
+
+        self.assertFalse(out["noFetchRes"]["ok"])
+        self.assertTrue(out["noFetchRes"]["offline"])
+        self.assertEqual(out["noFetchRes"]["student_id"], "stu_local_02")
+        self.assertIn("offline", out["noFetchStatus"].lower())
+
+
 if __name__ == "__main__":
     unittest.main()

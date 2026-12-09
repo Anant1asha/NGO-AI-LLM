@@ -643,6 +643,8 @@ class OfflineTeacherCoPilotPackSynthesizer:
           <button type="button" id="teasFetchBatchBenchmarksBtn" onclick="TeasTelemetryPanel.fetchBatchBenchmarksFromServer()">Fetch Benchmarks</button>
           <button type="button" id="teasExportBatchBenchmarksBtn" onclick="TeasTelemetryPanel.exportBatchBenchmarksJson()">Export Benchmarks JSON</button>
           <button type="button" id="teasExportBatchBenchmarksCsvBtn" onclick="TeasTelemetryPanel.exportBatchBenchmarksCsv()">Export Benchmarks CSV</button>
+          <input id="teasStudentSevaIdInput" type="text" value="stu_local_01" placeholder="Student ID" />
+          <button type="button" id="teasFetchSevaCertBtn" onclick="TeasTelemetryPanel.fetchStudentSevaCertificate()">Fetch Seva Certificate</button>
         </div>
       </div>
       <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
@@ -659,6 +661,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
         <div class="teas-empty-state">No custom school book mastery entries yet (localStorage key: AASHA_CUSTOM_PDF_OUTBOX).</div>
       </div>
       <div id="teasBatchBenchmarksList" class="teas-remediation-list"><div class="teas-empty-state">No batch PDF benchmarks fetched yet (GET /api/studio/batch-benchmarks).</div></div>
+      <div id="teasSevaCertPreview" class="teas-remediation-list"><div class="teas-empty-state">No student Seva certificate fetched yet (GET /api/student/:id/seva-certificate).</div></div>
     </div>
     <pre id="teasSnapshotPreview" class="teas-snapshot-box">Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).</pre>
   </section>
@@ -1943,6 +1946,63 @@ var TeasTelemetryPanel = {{
       statusEl.textContent = 'Exported aasha_batch_benchmarks_v1.csv (' + benchmarks.length + ' row(s)).';
     }}
     return {{ csv: csvText, rowCount: benchmarks.length }};
+  }},
+  renderStudentSevaCertificate: function(cert) {{
+    var previewEl = typeof document !== 'undefined' ? document.getElementById('teasSevaCertPreview') : null;
+    if (!cert || typeof cert !== 'object') {{
+      var emptyHtml = '<div class="teas-empty-state">No student Seva certificate fetched yet (GET /api/student/:id/seva-certificate).</div>';
+      if (previewEl) previewEl.innerHTML = emptyHtml;
+      return emptyHtml;
+    }}
+    var sid = this.escapeHtml(String(cert.student_id !== undefined ? cert.student_id : (cert.studentId || 'stu_local_01')));
+    var chaptersPassed = this.escapeHtml(String(cert.chapters_passed !== undefined ? cert.chapters_passed : (cert.chaptersPassed !== undefined ? cert.chaptersPassed : 0)));
+    var coinsBalance = this.escapeHtml(String(cert.coins_balance !== undefined ? cert.coins_balance : (cert.coinsBalance !== undefined ? cert.coinsBalance : 0)));
+    var sevaMission = this.escapeHtml(String(cert.seva_mission !== undefined ? cert.seva_mission : (cert.sevaMission || '')));
+    var certSha = this.escapeHtml(String(cert.certificate_sha256 !== undefined ? cert.certificate_sha256 : (cert.certificateSha256 || '')));
+    var smsEn = this.escapeHtml(String(cert.parent_sms_en !== undefined ? cert.parent_sms_en : (cert.parentSmsEn || '')));
+    var smsHi = this.escapeHtml(String(cert.parent_sms_hi !== undefined ? cert.parent_sms_hi : (cert.parentSmsHi || '')));
+    var html =
+      '<div class="teas-center-card">' +
+      '<div class="teas-center-card-title">Seva Certificate: ' + sid + '</div>' +
+      '<div class="teas-center-card-meta">Chapters Passed: <strong>' + chaptersPassed + '</strong>' +
+      ' &middot; Coins Balance: <strong>' + coinsBalance + '</strong>' +
+      ' &middot; Seva Mission: <strong>' + sevaMission + '</strong></div>' +
+      '<div class="teas-center-card-meta">SHA-256: <code>' + certSha + '</code></div>' +
+      '<div class="teas-center-card-meta"><strong>Parent SMS (EN):</strong> ' + smsEn + '</div>' +
+      '<div class="teas-center-card-meta"><strong>Parent SMS (HI):</strong> ' + smsHi + '</div>' +
+      '</div>';
+    if (previewEl) {{
+      previewEl.innerHTML = html;
+    }}
+    return html;
+  }},
+  fetchStudentSevaCertificate: function(studentId) {{
+    var inputEl = typeof document !== 'undefined' ? document.getElementById('teasStudentSevaIdInput') : null;
+    var rawId = (studentId !== undefined && studentId !== null && String(studentId).trim() !== '')
+      ? String(studentId).trim()
+      : (inputEl && inputEl.value && String(inputEl.value).trim() !== '' ? String(inputEl.value).trim() : 'stu_local_01');
+    var sid = rawId || 'stu_local_01';
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (typeof fetch !== 'function') {{
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Seva certificate lookup skipped offline).';
+      return Promise.resolve({{ ok: false, offline: true, student_id: sid }});
+    }}
+    var self = this;
+    return fetch('/api/student/' + encodeURIComponent(sid) + '/seva-certificate', {{ method: 'GET' }}).then(function(res) {{
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }}).then(function(data) {{
+      self.renderStudentSevaCertificate(data);
+      if (statusEl) {{
+        statusEl.textContent = 'Fetched Seva certificate for ' + sid + ' from local Centre Server.';
+      }}
+      return {{ ok: true, student_id: sid, certificate: data }};
+    }}).catch(function() {{
+      if (statusEl) {{
+        statusEl.textContent = 'Centre Server unreachable; Seva certificate unavailable offline for ' + sid + '.';
+      }}
+      return {{ ok: false, offline: true, student_id: sid }};
+    }});
   }}
 }};
 
