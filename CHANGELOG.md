@@ -1,3 +1,9 @@
+## [G77-TEACHER-COPILOT-BATCH-BENCHMARK-PANEL] 2026-12-09T07:04:42Z — Teacher CoPilot & PWA Studio Batch Benchmark UI
+- Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasFetchBatchBenchmarksBtn`, `#teasBatchBenchmarksList`, `TeasTelemetryPanel.loadBatchBenchmarks`, and `TeasTelemetryPanel.fetchBatchBenchmarksFromServer` (`GET /api/studio/batch-benchmarks`, `0` external URLs).
+- Exported `fetchStudioBatchBenchmarks` and `recordStudioBatchBenchmark` in `Aasha-AI/aasha-student-pwa/src/app.js` and added `#studio-book-refresh-benchmarks-btn` + `#studio-book-benchmarks-summary` inside `#studio-book-compiler-panel`.
+- Added `test_g4_13_teacher_batch_benchmarks` in `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`13/13` PASS, `qa/run_qa.js` `28/28` PASS) and Section 15 in `tests/test_studio_book_compile_http.mjs` (`15/15` PASS).
+- Verified `tests/test_k12_curriculum_http.mjs` (`14/14`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `4f6f3a13c50989da...`), `scripts/audit_k12_ecosystem.mjs`, `scripts/lint_perseus_k12_questions.py`, `97/97` Visual Contract, `14/14` Live Fastify HTTP, and `618` Python unit tests across `161` suites.
+
 ## [G79-BENCHMARKS-AND-INDEX-UI] 2026-12-09T06:27:39Z — Batch Benchmarks GET API, 39th SW Route & PWA Book Index Inspector Drawer
 - Added `GET /api/studio/batch-benchmarks` in `Aasha-AI/server/server.js` returning persisted `studio_batch_benchmarks` rows with `within20MiBChildCap` and `zeroExternalUrls` flags.
 - Added `"/api/studio/batch-benchmarks"` to `PRECACHE_ASSETS` in `Aasha-AI/aasha-student-pwa/sw.js` (`39` SW routes total; `54` SW assets, Merkle `de64925872ee4285...`).

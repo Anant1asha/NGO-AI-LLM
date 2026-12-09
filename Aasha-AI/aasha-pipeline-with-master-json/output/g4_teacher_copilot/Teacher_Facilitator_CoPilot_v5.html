@@ -264,6 +264,7 @@
           <button type="button" id="teasSyncCustomBookCohortBtn" onclick="TeasTelemetryPanel.syncCustomBookCohortFromServer()">Sync Cohort Pack</button>
           <button type="button" id="teasExportCustomBookPackBtn" onclick="TeasTelemetryPanel.exportCustomBookMasteryPackJson()">Export Custom Book Pack (v1)</button>
           <button type="button" id="teasShareLanPackBtn" onclick="TeasTelemetryPanel.createLanPackShareOnServer()">Share QR / LAN</button>
+          <button type="button" id="teasFetchBatchBenchmarksBtn" onclick="TeasTelemetryPanel.fetchBatchBenchmarksFromServer()">Fetch Benchmarks</button>
         </div>
       </div>
       <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
@@ -279,6 +280,7 @@
       <div id="teasCustomBookEntriesList" class="teas-remediation-list">
         <div class="teas-empty-state">No custom school book mastery entries yet (localStorage key: AASHA_CUSTOM_PDF_OUTBOX).</div>
       </div>
+      <div id="teasBatchBenchmarksList" class="teas-remediation-list"><div class="teas-empty-state">No batch PDF benchmarks fetched yet (GET /api/studio/batch-benchmarks).</div></div>
     </div>
     <pre id="teasSnapshotPreview" class="teas-snapshot-box">Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).</pre>
   </section>
@@ -1281,12 +1283,18 @@ var TeasTelemetryPanel = {
     var compiledJobs = Array.isArray(p.compiledJobs) ? p.compiledJobs : [];
     var batchBenchmarks = Array.isArray(p.batchBenchmarks) ? p.batchBenchmarks : [];
     this.compiledBookJobs = compiledJobs;
-    this.batchBenchmarks = batchBenchmarks;
     if (typeof document !== 'undefined') {
       var jobsEl = document.getElementById('teasCustomBookJobsCount');
       if (jobsEl) jobsEl.textContent = String(compiledJobs.length);
-      var benchEl = document.getElementById('teasCustomBookBenchmarksCount');
-      if (benchEl) benchEl.textContent = String(batchBenchmarks.length);
+    }
+    if (Array.isArray(p.batchBenchmarks)) {
+      this.loadBatchBenchmarks(batchBenchmarks);
+    } else {
+      this.batchBenchmarks = [];
+      if (typeof document !== 'undefined') {
+        var benchEl = document.getElementById('teasCustomBookBenchmarksCount');
+        if (benchEl) benchEl.textContent = '0';
+      }
     }
     this.loadCustomBookMastery(masteryEntries);
     return {
@@ -1404,6 +1412,69 @@ var TeasTelemetryPanel = {
     }).catch(function() {
       if (statusEl) {
         statusEl.textContent = 'Centre Server unreachable; LAN pack share unavailable offline.';
+      }
+      return { ok: false, offline: true };
+    });
+  },
+  loadBatchBenchmarks: function(benchmarks) {
+    var list = Array.isArray(benchmarks) ? benchmarks : [];
+    this.batchBenchmarks = list;
+    if (typeof document !== 'undefined') {
+      var benchEl = document.getElementById('teasCustomBookBenchmarksCount');
+      if (benchEl) benchEl.textContent = String(list.length);
+      var listEl = document.getElementById('teasBatchBenchmarksList');
+      if (listEl) {
+        if (list.length === 0) {
+          listEl.innerHTML = '<div class="teas-empty-state">No batch PDF benchmarks fetched yet (GET /api/studio/batch-benchmarks).</div>';
+        } else {
+          var rows = [];
+          for (var i = 0; i < list.length; i++) {
+            var b = list[i] || {};
+            var centerId = this.escapeHtml(String(b.centerId || b.center_id || 'UNKNOWN_CENTER'));
+            var passedPdfs = Number(b.passedPdfs !== undefined ? b.passedPdfs : (b.passed_pdfs || 0));
+            var totalPdfs = Number(b.totalPdfs !== undefined ? b.totalPdfs : (b.total_pdfs || 0));
+            var maxChildHtmlBytes = Number(b.maxChildHtmlBytes !== undefined ? b.maxChildHtmlBytes : (b.max_child_html_bytes || 0));
+            var within20MiBCap = b.within20MiBChildCap !== undefined ? Boolean(b.within20MiBChildCap) : Boolean(b.within_20mib_child_cap);
+            var avgCompileMs = Number(b.avgCompileMs !== undefined ? b.avgCompileMs : (b.avg_compile_ms || 0));
+            var zeroExt = b.zeroExternalUrls !== undefined ? Boolean(b.zeroExternalUrls) : Boolean(b.zero_external_urls);
+            var capText = this.escapeHtml(within20MiBCap ? 'within20MiBChildCap: true' : 'within20MiBChildCap: false');
+            var zeroExtText = this.escapeHtml(zeroExt ? 'true' : 'false');
+            rows.push(
+              '<div class="teas-center-card">' +
+              '<div class="teas-center-card-title">' + centerId + '</div>' +
+              '<div class="teas-center-card-meta">Passed: <strong>' + passedPdfs + '/' + totalPdfs + '</strong>' +
+              ' &middot; maxChildHtmlBytes: <strong>' + maxChildHtmlBytes + '</strong> (' + capText + ')' +
+              ' &middot; avgCompileMs: <strong>' + avgCompileMs + '</strong>' +
+              ' &middot; zeroExternalUrls: <strong>' + zeroExtText + '</strong></div>' +
+              '</div>'
+            );
+          }
+          listEl.innerHTML = rows.join('');
+        }
+      }
+    }
+    return list.length;
+  },
+  fetchBatchBenchmarksFromServer: function() {
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (typeof fetch !== 'function') {
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Batch Benchmarks fetch skipped offline).';
+      return Promise.resolve({ ok: false, offline: true });
+    }
+    var self = this;
+    return fetch('/api/studio/batch-benchmarks', { method: 'GET' }).then(function(res) {
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }).then(function(data) {
+      var benchmarks = (data && Array.isArray(data.benchmarks)) ? data.benchmarks : [];
+      self.loadBatchBenchmarks(benchmarks);
+      if (statusEl) {
+        statusEl.textContent = 'Fetched ' + benchmarks.length + ' batch PDF benchmark(s) from local Centre Server.';
+      }
+      return { ok: true, count: benchmarks.length, benchmarks: benchmarks };
+    }).catch(function() {
+      if (statusEl) {
+        statusEl.textContent = 'Centre Server unreachable; batch PDF benchmarks unavailable offline.';
       }
       return { ok: false, offline: true };
     });

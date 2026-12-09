@@ -11263,6 +11263,72 @@ export async function fetchStudioBookIndex(jobId, apiBase = "", fetchFn = global
   }
 }
 
+export async function fetchStudioBatchBenchmarks(apiBase = "", fetchFn = globalThis.fetch) {
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return { ok: false, offline: true, error: "OFFLINE_NAVIGATOR", benchmarks: [] };
+    }
+    if (typeof fetchFn !== "function") {
+      return { ok: false, offline: true, error: "OFFLINE_NO_FETCH", benchmarks: [] };
+    }
+    const res = await fetchFn(`${base}/api/studio/batch-benchmarks`);
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => null) : null;
+    if (!res || !res.ok || data?.status === "error") {
+      return {
+        ok: false,
+        offline: false,
+        error: String(data?.error || `HTTP_${res?.status || 0}`),
+        benchmarks: [],
+      };
+    }
+    const benchmarks = Array.isArray(data?.benchmarks) ? data.benchmarks : (Array.isArray(data) ? data : []);
+    const count = Number.isFinite(Number(data?.count)) ? Number(data.count) : benchmarks.length;
+    return { ok: true, count, benchmarks };
+  } catch (err) {
+    return {
+      ok: false,
+      offline: false,
+      error: String(err?.message || "FETCH_FAILED"),
+      benchmarks: [],
+    };
+  }
+}
+
+export async function recordStudioBatchBenchmark(payload = {}, apiBase = "", fetchFn = globalThis.fetch) {
+  const base = String(apiBase || "").trim();
+  try {
+    if (globalThis.navigator?.onLine === false) {
+      return { ok: false, offline: true, error: "OFFLINE_NAVIGATOR" };
+    }
+    if (typeof fetchFn !== "function") {
+      return { ok: false, offline: true, error: "OFFLINE_NO_FETCH" };
+    }
+    const bodyObj = payload && typeof payload === "object" ? payload : {};
+    const res = await fetchFn(`${base}/api/studio/batch-pdf-benchmark`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyObj),
+    });
+    const data = res && typeof res.json === "function" ? await res.json().catch(() => null) : null;
+    if (!res || !res.ok || !data || data.status === "error") {
+      return {
+        ok: false,
+        offline: false,
+        error: String(data?.error || `HTTP_${res?.status || 0}`),
+      };
+    }
+    const benchmark = data?.benchmark && typeof data.benchmark === "object" ? data.benchmark : data;
+    return { ok: true, benchmark };
+  } catch (err) {
+    return {
+      ok: false,
+      offline: false,
+      error: String(err?.message || "RECORD_BENCHMARK_FAILED"),
+    };
+  }
+}
+
 export async function fetchStudioCompileJobs(apiBase = "", fetchFn = globalThis.fetch) {
   const base = String(apiBase || "").trim();
   try {
@@ -11347,9 +11413,11 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
           <input type="file" id="studio-book-import-cohort-input" accept=".json" style="font-size:0.8rem;" />
         </label>
         <button type="button" id="studio-book-lan-share-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0284c7;color:#ffffff;font-weight:700;cursor:pointer;">Share QR / LAN Pack</button>
+        <button type="button" id="studio-book-refresh-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0369a1;color:#ffffff;font-weight:700;cursor:pointer;">Batch Benchmarks</button>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
       <div id="studio-book-lan-share-card" style="margin-top:8px;"></div>
+      <div id="studio-book-benchmarks-summary" style="margin-top:8px;font-size:0.84rem;color:#334155;"></div>
       <div id="studio-book-modules-list">${modulesHtml}</div>
     </section>
   `.trim();
@@ -12048,6 +12116,37 @@ export function wireBookCompilerStudioHandlers(
   };
 
   wireIndexButtons();
+
+  const refreshBenchmarksBtn = findEl("#studio-book-refresh-benchmarks-btn");
+  if (refreshBenchmarksBtn && typeof refreshBenchmarksBtn.addEventListener === "function") {
+    refreshBenchmarksBtn.addEventListener("click", async () => {
+      setStatus("Loading batch benchmarks...");
+      const benchRes = await fetchStudioBatchBenchmarks(base, fetchFn);
+      const summaryEl = findEl("#studio-book-benchmarks-summary");
+      if (benchRes.ok) {
+        const latest = Array.isArray(benchRes.benchmarks) && benchRes.benchmarks.length > 0
+          ? benchRes.benchmarks[0]
+          : null;
+        if (summaryEl) {
+          const summaryHtml = latest
+            ? `<div><strong>Batch Benchmarks (${escapeHitlHtml(String(benchRes.count))}):</strong> totalPdfs: ${escapeHitlHtml(String(latest.totalPdfs ?? 0))}, passedPdfs: ${escapeHitlHtml(String(latest.passedPdfs ?? 0))}, maxChildHtmlBytes: ${escapeHitlHtml(String(latest.maxChildHtmlBytes ?? 0))}, avgCompileMs: ${escapeHitlHtml(String(latest.avgCompileMs ?? 0))}, within20MiBChildCap: ${escapeHitlHtml(String(Boolean(latest.within20MiBChildCap)))}, zeroExternalUrls: ${escapeHitlHtml(String(Boolean(latest.zeroExternalUrls)))}</div>`
+            : `<div><strong>Batch Benchmarks (0):</strong> No benchmarks recorded yet.</div>`;
+          if ("innerHTML" in summaryEl) summaryEl.innerHTML = summaryHtml;
+          else if ("textContent" in summaryEl) summaryEl.textContent = summaryHtml.replace(/<[^>]+>/g, "");
+        }
+        setStatus(`Loaded ${benchRes.count} batch benchmark(s).`);
+      } else {
+        setStatus(
+          benchRes.offline
+            ? "Offline: batch benchmarks require a connection to the Studio server."
+            : `Failed to load batch benchmarks: ${benchRes.error || "Unknown error"}`
+        );
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "batch-benchmarks", ...benchRes });
+      }
+    });
+  }
 
   return true;
 }

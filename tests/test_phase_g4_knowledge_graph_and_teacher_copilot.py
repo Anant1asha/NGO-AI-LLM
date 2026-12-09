@@ -1051,5 +1051,171 @@ panel.createLanPackShareOnServer('192.168.1.50').then((res) => {
         self.assertEqual(out["lanUrlText"], "http://192.168.1.50:8787/lan-pack/abc123sha256")
         self.assertIn("http://192.168.1.50:8787/lan-pack/abc123sha256", out["syncStatus"])
 
+    def test_g4_13_teacher_batch_benchmarks(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required batch benchmark elements and endpoint
+        self.assertIn('id="teasFetchBatchBenchmarksBtn"', html_text)
+        self.assertIn('id="teasBatchBenchmarksList"', html_text)
+        self.assertIn("TeasTelemetryPanel.fetchBatchBenchmarksFromServer()", html_text)
+        self.assertIn("/api/studio/batch-benchmarks", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : '',
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({ href: '', download: '', click() {} }),
+};
+
+const fetchCalls = [];
+let shouldFailFetch = false;
+const fetch = (url, opts) => {
+  fetchCalls.push({ url, opts });
+  if (shouldFailFetch) {
+    return Promise.reject(new Error('Network offline'));
+  }
+  if (url === '/api/studio/batch-benchmarks') {
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({
+        status: 'ok',
+        count: 1,
+        benchmarks: [{
+          centerId: 'CENTER-UP-GN-01',
+          totalPdfs: 4,
+          passedPdfs: 4,
+          maxChildHtmlBytes: 185000,
+          avgCompileMs: 420,
+          within20MiBChildCap: true,
+          zeroExternalUrls: true
+        }]
+      })
+    });
+  }
+  return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  fetch,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+panel.fetchBatchBenchmarksFromServer().then(async (res) => {
+  const onlineState = {
+    res,
+    fetchCallsCount: fetchCalls.length,
+    fetchUrl: fetchCalls[0] && fetchCalls[0].url,
+    fetchMethod: fetchCalls[0] && fetchCalls[0].opts && fetchCalls[0].opts.method,
+    benchmarksCount: elements.teasCustomBookBenchmarksCount.textContent,
+    benchmarksHtml: elements.teasBatchBenchmarksList.innerHTML,
+    syncStatus: elements.teasCustomBookSyncStatus.textContent,
+  };
+  shouldFailFetch = true;
+  const offlineRes = await panel.fetchBatchBenchmarksFromServer();
+  const offlineStatus = elements.teasCustomBookSyncStatus.textContent;
+  console.log(JSON.stringify({
+    onlineState,
+    offlineRes,
+    offlineStatus,
+  }));
+});
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        online = out["onlineState"]
+        self.assertTrue(online["res"]["ok"])
+        self.assertEqual(online["res"]["count"], 1)
+        self.assertEqual(online["fetchCallsCount"], 1)
+        self.assertEqual(online["fetchUrl"], "/api/studio/batch-benchmarks")
+        self.assertEqual(online["fetchMethod"], "GET")
+        self.assertEqual(online["benchmarksCount"], "1")
+        self.assertIn("CENTER-UP-GN-01", online["benchmarksHtml"])
+        self.assertIn("4/4", online["benchmarksHtml"])
+        self.assertIn("185000", online["benchmarksHtml"])
+        self.assertIn("420", online["benchmarksHtml"])
+        self.assertIn("within20MiBChildCap: true", online["benchmarksHtml"])
+        self.assertIn("zeroExternalUrls: <strong>true</strong>", online["benchmarksHtml"])
+        self.assertIn("1 batch PDF benchmark(s)", online["syncStatus"])
+        self.assertFalse(out["offlineRes"]["ok"])
+        self.assertTrue(out["offlineRes"]["offline"])
+        self.assertIn("unreachable", out["offlineStatus"])
+
 if __name__ == "__main__":
     unittest.main()
