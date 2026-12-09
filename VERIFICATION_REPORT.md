@@ -122,108 +122,20 @@
 - **Teacher CoPilot (`Teacher_Facilitator_CoPilot_v5.html`)**: `#teasCustomBookJobsCount`, `#teasCustomBookBenchmarksCount`, `#teasSyncCustomBookCohortBtn`, `loadCustomBookCohortPack`, `syncCustomBookCohortFromServer`, `0` external URLs.
 - **Verification**: Studio HTTP `11/11` PASSED, Teacher CoPilot `11/11` PASSED (`qa/run_qa.js` `28/28`), G81 LAN Pack Verify PASSED, K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `616` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
 
-### Cycle G92 (2026-11-22T02:53:36Z)
-- Python Suites: **465 unit tests across 94 suites PASSED**
-- G92 Teacher Copilot Lesson Prep: **PASS** (`5/5` syntax checks, `generate_offline_lesson_prep_from_pdf`, `POST/GET /api/teacher/lesson-prep-from-pdf`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`feec4a571e12ab7c...`)
-- Independent Certification: **PASS**
+## [G80-QR-LAN-UI] 2026-12-08T19:29:06Z — QR / LAN Pack Share List API, 38th SW Route, PWA & Teacher CoPilot QR UI
+- **Server, PWA & SW (`Aasha-AI/server/server.js`, `src/app.js`, `sw.js`, `sw_cache_manifest.json`)**: `GET /api/studio/lan-pack-shares`, `createStudioLanPackShare`, `#studio-book-lan-share-btn`, `#studio-book-lan-share-card`, `38` SW routes, `54` SW assets, Merkle `8450b741d45b52e9cec06e7d75283c4a74bcddc0f6b9f1fcca8dce1a19e9cc62`.
+- **Teacher CoPilot (`Teacher_Facilitator_CoPilot_v5.html`)**: `#teasShareLanPackBtn`, `#teasLanSharePreview`, `renderLanPackShare`, `createLanPackShareOnServer`, `0` external URLs.
+- **Verification**: Studio HTTP `12/12` PASSED, Teacher CoPilot `12/12` PASSED (`qa/run_qa.js` `28/28`), G80 QR LAN Share PASSED, G81 LAN Pack Verify PASSED, K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
 
-### Cycle G91 (2026-11-21T23:02:07Z)
-- Python Suites: **464 unit tests across 93 suites PASSED**
-- G91 Multi-Board Curriculum Audit: **PASS** (`5/5` syntax checks, NCERT/UPMSP/CBSE/NCVET 7-Agent pipeline, `GET /api/catalogue/multi-board-summary`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`cfbf2c16c14d6008...`)
-- Independent Certification: **PASS**
+## [G77-BOOK-INDEX-FIX] 2026-12-08T22:51:58Z — Studio Book Index Endpoint & Chapter Routing Fix
+- **Server & PWA (`Aasha-AI/server/server.js`, `src/app.js`, `sw_cache_manifest.json`)**: Fixed `?chapter=arena|learn` in `/html`, added `GET /api/studio/pdf-compile-job/:jobId/index`, added `.studio-badge-chapters` & `fetchStudioBookIndex`, Merkle `54dc920af9f9fbcdb4f88473e84b3141fde5959416cb0e5cdda9b32cb58bf552`.
+- **Verification**: Studio HTTP `13/13` PASSED, K-12 HTTP `14/14` PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
 
-### Cycle G90 (2026-11-21T19:00:25Z)
-- Python Suites: **463 unit tests across 92 suites PASSED**
-- G90 Dec 2026 MVP E2E System Certification: **PASS** (`5/5` syntax checks, `run_dec_2026_mvp_e2e_certification`, `GET /api/mvp/dec-2026-readiness-summary`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`d478422b6f725345...`)
-- Independent Certification: **PASS**
+## [G79-BENCHMARKS-AND-INDEX-UI] 2026-12-09T06:27:39Z — Batch Benchmarks GET API, 39th SW Route & PWA Book Index Inspector Drawer
+- **Server, SW & PWA (`Aasha-AI/server/server.js`, `sw.js`, `src/app.js`, `sw_cache_manifest.json`)**: `GET /api/studio/batch-benchmarks`, `39` SW routes, `.studio-book-index-btn` + `.studio-book-index-drawer` wired to `fetchStudioBookIndex`, `54` SW assets, Merkle `de64925872ee428588ba161e23e3bdba93914ba6aac6f57a3e0bba08706627ca`.
+- **Verification**: Studio HTTP `14/14` PASSED, K-12 HTTP `14/14` PASSED, HITL Review & Sync Replay PASSED, Live Fastify `14/14` PASSED, Visual Contract `97/97` PASSED, `617` Python unit tests across `161` suites PASSED, `lint_superbrain_parity` & `lint_workflows` PASSED.
 
-### Cycle G89 (2026-11-21T14:50:36Z)
-- Python Suites: **462 unit tests across 91 suites PASSED**
-- G89 Solar OTA Delta Verifier: **PASS** (`5/5` syntax checks, `verify_solar_ota_delta_bundle`, `POST /api/sync/verify-solar-ota-delta`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`2021ed07c5f168a0...`)
-- Independent Certification: **PASS**
-
-### Cycle G88 (2026-11-21T10:35:03Z)
-- Python Suites: **460 unit tests across 90 suites PASSED**
-- G88 Remedial Worksheet Print & QR Sync: **PASS** (`5/5` syntax checks, `build_printable_remedial_worksheet_pack`, `GET /api/teacher/remedial-worksheet-print/:chapterId`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`ea2c529981ae672b...`)
-- Independent Certification: **PASS**
-
-### Cycle G87 (2026-11-21T06:53:47Z)
-- Python Suites: **459 unit tests across 89 suites PASSED**
-- G87 NCVET Apprenticeship Portfolio Export: **PASS** (`5/5` syntax checks, `export_offline_ncvet_skill_portfolio`, `GET /api/student/:id/ncvet-apprenticeship-export`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`f9f734e7df63ab8b...`)
-- Independent Certification: **PASS**
-
-### Cycle G86 (2026-11-21T03:16:52Z)
-- Python Suites: **458 unit tests across 88 suites PASSED**
-- G86 Offline Voice Phoneme Pack: **PASS** (`5/5` syntax checks, `IndicPhonemeSyncCompiler` WebVTT, `POST/GET /api/student/voice-phoneme-pack`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`f97b4cca1e2969a8...`)
-- Independent Certification: **PASS**
-
-### Cycle G85 (2026-11-20T22:58:52Z)
-- Python Suites: **457 unit tests across 87 suites PASSED**
-- G85 Offline Leaderboard & Streak Badges: **PASS** (`5/5` syntax checks, `compute_offline_cohort_leaderboard_and_streaks`, `GET /api/student/offline-leaderboard/:centerId`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`492a6b900e173e9b...`)
-- Independent Certification: **PASS**
-
-### Cycle G84 (2026-11-20T19:03:04Z)
-- Python Suites: **454 unit tests across 86 suites PASSED**
-- G84 Federated Centre Health Panel: **PASS** (`buildFederatedCentreHealthSummary`, `GET /api/teacher/federated-health`, `GREEN_OFFLINE_PARITY`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`76b22772a42c4f8d...`)
-- Independent Certification: **PASS**
-
-### Cycle G83 (2026-11-20T18:22:01Z)
-- Python Suites: **454 unit tests across 86 suites PASSED**
-- G83 Federated CRDT Delta Merge & HTTP: **PASS** (`merge_federated_centre_deltas`, `POST /api/sync/federated-delta-merge`, `GET /api/sync/federated-delta-status`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`75a508aabe5b3d94...`)
-- Independent Certification: **PASS**
-
-### Cycle G82 (2026-11-20T17:49:48Z)
-- Python Suites: **452 unit tests across 85 suites PASSED**
-- G82 Parent Progress QR & Teacher Digest: **PASS** (`buildParentProgressQrCard`, `GET /api/student/parent-progress-qr/:studentId`, `GET /api/teacher/offline-digest/:centerId`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`5ece50cc42eb3f85...`)
-- Independent Certification: **PASS**
-
-### Cycle G81 (2026-11-20T14:47:07Z)
-- Python Suites: **452 unit tests across 85 suites PASSED**
-- G81 Offline LAN Pack Import & Verify: **PASS** (`importOfflineLanCohortPack`, `POST /api/sync/import-custom-pdf-cohort-pack`, SHA-256 tamper rejection `400 PACK_SHA256_MISMATCH`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`d29f3a4a9cfc6ac2...`)
-- Independent Certification: **PASS**
-
-### Cycle G80 (2026-11-20T10:47:46Z)
-- Python Suites: **452 unit tests across 85 suites PASSED**
-- G80 QR/LAN Share Integration: **PASS** (`buildOfflineQrLanSharePayload`, `renderTeacherBatchPackDownloadAndQrLanCard`, `POST/GET /api/studio/lan-pack-share`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS** (`92f31442ab14a6eb...`)
-- Independent Certification: **PASS**
-
-### Cycle G79 (2026-11-20T07:19:36Z)
-- Python Suites: **452 unit tests across 85 suites PASSED**
-- G79 Batch PDF Benchmark & Cohort ZIP Test: **PASS** (3 multi-subject PDFs -> 6 HTML5 modules, `<= 20 MiB` per child HTML, `0` external resource URLs)
-- Live Fastify HTTP Endpoints: **PASS** (14/14 + G79 `POST /api/studio/batch-pdf-benchmark` & `GET /api/sync/export-custom-pdf-cohort-pack`)
-- Visual Contract & SW Precache: **97/97 PASS**, **54/54 PASS**
-- Independent Certification: **PASS**
-
-# AASHA Verification Report — Phase G NCVET/PSSCIVE Practical Skill Portfolio & Signed Endpoint
-- **Timestamp**: `2026-11-15T11:15:38.224305+00:00`
-- **Branch**: `aios/v2-bootstrap`
-- **Completed Focus Unit**: `PHASE_G_NCVET_JOB_ROLE_PRACTICAL_CHECKLIST_AND_PORTFOLIO_EXPORT`
-- **Student PWA NCVET Checklist (`Aasha-AI/aasha-student-pwa/src/app.js` & `index.html`)**: `NCVET_PRACTICAL_CHECKLIST` (`SSC/Q0101`, `AGR/Q4301`, `FIC/Q0106`), `toggleNcvetPracticalTask` (`+25` Aasha Coins + `practical_<QP>` sync event), `exportSignedNcvetPortfolio` (`fnv1a32` signature), and `renderNcvetPortfolioChecklistCard`.
-- **Centre Server NCVET Portfolio Endpoint (`Aasha-AI/server/server.js`)**: `GET /api/student/:id/ncvet-portfolio` returning SHA-256 signed QP competency records.
-- **Merkle Precache Root**: `324af8834425f85c204a3e78e031433be6dc8053c53c9e097e417fb5838259f7` across 53 verified offline assets.
-
-### G96 Independent Verification (2026-11-22T19:04:19Z)
-- **Execution ID**: `EXEC-16STAGE-80D8B2E67DA4` | **Verdict**: `PASS`
-- **Tests**: `470/470` Python (`98` suites), `G96_PEER_ACCEPTANCE_HTTP_PASS`, `97/97` Visual Contract, `14/14` Live HTTP
-- **Bundle Ceiling**: `1,420,779` bytes <= `20,971,520` bytes (20 MiB), `0` external URLs, `0` secrets
-
-### Swarm-54 & Interactive G95/G96 Verification (2026-11-22T19:44:08Z)
-- **Execution ID**: `EXEC-16STAGE-47CC3163D6EA` | **Verdict**: `PASS`
-- **Tests**: `471/471` Python (`98` suites), `G96_INTERACTIVE_OFFLINE_HTTP_PASS` (`400`/`409` + offline queue flush), `97/97` Visual Contract, `14/14` Live HTTP
-
-## 3. Queued Next Focus Unit
-- **Next Phase**: `PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION`
-- **Next Focus Unit**: `PHASE_G_CHUNK_G31_UPLOADED_ARENA_CRICKET_V5_HARMONIZER_AND_EXPANDED_LLE_RECONCILER: Harmonize Uploaded Cricket/Arena Gamified Modes & Expanded Hindi Vocabulary (1,256 WM + 46 CONN) into v5-Engine Template & Self-Healing QA Rule 4 Modal Sanitizer.`
+### Cycle Verification (2026-12-09T07:04:42Z) — G77_TEACHER_COPILOT_BATCH_BENCHMARK_PANEL
+- **Teacher CoPilot Batch Benchmark Panel**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`13/13` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
+- **PWA Studio Batch Benchmark UI & HTTP**: `tests/test_studio_book_compile_http.mjs` (`15/15` PASS), `tests/test_k12_curriculum_http.mjs` (`14/14` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
+- **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `4f6f3a13c50989da1f4d8487b2651493b004d712cbf52434d128b7276a385780`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`), `scripts/lint_perseus_k12_questions.py` (`28` chapters, `56` questions, `0` errors), `618` Python unit tests across `161` suites, `97/97` Visual Contract, `14/14` Live Fastify HTTP.

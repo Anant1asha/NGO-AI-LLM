@@ -112,6 +112,8 @@ export const PRECACHE_ASSETS = [
   "/api/studio/pdf-compile-jobs",
   "/api/student/custom-pdf-mastery/export-pack",
   "/api/sync/export-custom-pdf-cohort-pack",
+  "/api/studio/lan-pack-shares",
+  "/api/studio/batch-benchmarks",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES

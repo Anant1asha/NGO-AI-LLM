@@ -23,6 +23,8 @@ const REQUIRED_SW_ROUTES = [
   '/api/studio/pdf-compile-jobs',
   '/api/student/custom-pdf-mastery/export-pack',
   '/api/sync/export-custom-pdf-cohort-pack',
+  '/api/studio/lan-pack-shares',
+  '/api/studio/batch-benchmarks',
 ];
 
 function sha256File(filePath) {

@@ -5,11 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
 import {
+  createStudioLanPackShare,
   exportCustomPdfCohortPack,
+  fetchStudioBatchBenchmarks,
+  fetchStudioBookIndex,
   fetchStudioCompileJobs,
   handleCustomPdfMasteryMessage,
   importCustomPdfCohortPack,
   loadStudioCompileJobsIntoPwa,
+  recordStudioBatchBenchmark,
   renderBookCompilerStudioPanel,
   renderHitlReviewQueuePanel,
   submitBookCompileJob,
@@ -502,7 +506,206 @@ try {
   assert.ok(mockCohortStatusEl.textContent.includes('Imported cohort pack:'));
   assert.ok(mockCohortHostEl.innerHTML.includes('id="studio-book-compiler-panel"'));
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (11/11)');
+  // 12. G80 QR / LAN Pack Share API list route & PWA Studio QR/LAN Share UI
+  assert.ok(cohortPanelHtml.includes('id="studio-book-lan-share-btn"'));
+  assert.ok(cohortPanelHtml.includes('Share QR / LAN Pack'));
+  assert.ok(cohortPanelHtml.includes('id="studio-book-lan-share-card"'));
+
+  const directShare = await createStudioLanPackShare({}, address);
+  assert.equal(directShare.ok, true);
+  assert.match(directShare.shareId, /^LANSHARE-/);
+  assert.ok(directShare.lanUrl.includes(encodeURIComponent(directShare.shareId)));
+  assert.ok(directShare.qrSvgDataUri.startsWith('data:image/svg+xml;utf8,'));
+  assert.equal(directShare.packSha256, exportedCohort.pack.pack_sha256);
+  assert.equal(directShare.moduleCount, exportedCohort.pack.compiledJobs.length);
+
+  const mockLanShareBtn = makeMockBtn();
+  const mockLanShareCard = { innerHTML: '' };
+  const mockLanStatusEl = { textContent: '' };
+  const mockLanRoot = {
+    querySelector: (sel) => {
+      if (sel === '#studio-book-compile-btn') return makeMockBtn();
+      if (sel === '#studio-book-lan-share-btn') return mockLanShareBtn;
+      if (sel === '#studio-book-lan-share-card') return mockLanShareCard;
+      if (sel === '#studio-book-status') return mockLanStatusEl;
+      return null;
+    },
+  };
+  assert.equal(wireBookCompilerStudioHandlers(mockLanRoot, address, fetch, null, {}), true);
+  assert.equal(mockLanShareBtn.listeners.click.length, 1);
+
+  await mockLanShareBtn.listeners.click[0]();
+  assert.ok(mockLanStatusEl.textContent.includes('LAN Pack share ready (LANSHARE-'));
+  assert.ok(mockLanShareCard.innerHTML.includes('<img src="data:image/svg+xml;utf8,'));
+  assert.ok(mockLanShareCard.innerHTML.includes('LANSHARE-'));
+  assert.ok(mockLanShareCard.innerHTML.includes('/api/sync/export-custom-pdf-cohort-pack?shareId='));
+
+  const listSharesRes = await fetch(`${address}/api/studio/lan-pack-shares`);
+  assert.equal(listSharesRes.status, 200);
+  const listSharesData = await listSharesRes.json();
+  assert.equal(listSharesData.status, 'ok');
+  assert.equal(listSharesData.count, listSharesData.shares.length);
+  assert.ok(listSharesData.count >= 2);
+  assert.equal(listSharesData.shares[0].within20MiBChildCap, true);
+  assert.ok(listSharesData.shares.some((s) => s.shareId === directShare.shareId));
+
+  // 13. ?chapter=arena / ?chapter=learn / ?chapter=0 / ?type=learn & GET /api/studio/pdf-compile-job/:jobId/index
+  const arenaRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=arena`
+  );
+  assert.equal(arenaRes.status, 200);
+  const arenaHtml = await arenaRes.text();
+  assert.ok(arenaHtml.includes('<html') || arenaHtml.includes('<!DOCTYPE html'));
+
+  const learnRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=learn`
+  );
+  assert.equal(learnRes.status, 200);
+  const learnHtml = await learnRes.text();
+  assert.ok(learnHtml.includes('<html') || learnHtml.includes('<!DOCTYPE html'));
+
+  const ch1LearnRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1&type=learn`
+  );
+  assert.equal(ch1LearnRes.status, 200);
+
+  const ch0Res = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=0`
+  );
+  assert.equal(ch0Res.status, 400);
+  const ch0Data = await ch0Res.json();
+  assert.equal(ch0Data.error, 'Invalid chapter index');
+
+  const chNegRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=-1`
+  );
+  assert.equal(chNegRes.status, 400);
+
+  const indexRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/index`
+  );
+  assert.equal(indexRes.status, 200);
+  const indexData = await indexRes.json();
+  assert.equal(indexData.status, 'ok');
+  assert.equal(indexData.jobId, created.jobId);
+  assert.ok(indexData.chaptersCompiled >= 1);
+  assert.equal(indexData.under20MiB, true);
+  assert.equal(indexData.zeroExternalUrls, true);
+  assert.ok(Array.isArray(indexData.chapters) && indexData.chapters.length >= 1);
+  assert.match(indexData.indexSha256, /^[a-f0-9]{64}$/);
+
+  const missingIndexRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/NONEXISTENT-JOB-ID/index`
+  );
+  assert.equal(missingIndexRes.status, 404);
+
+  // 14. Batch PDF benchmark GET route, fetchStudioBookIndex, and Book Index Inspector UI
+  const benchPostRes = await fetch(`${address}/api/studio/batch-pdf-benchmark`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      centerId: 'CENTER-UP-GN-01',
+      totalPdfs: 4,
+      passedPdfs: 4,
+      maxChildHtmlBytes: 185000,
+      avgCompileMs: 420,
+      zeroExternalUrls: true,
+    }),
+  });
+  assert.equal(benchPostRes.status, 200);
+  const benchGetRes = await fetch(`${address}/api/studio/batch-benchmarks`);
+  assert.equal(benchGetRes.status, 200);
+  const benchGetData = await benchGetRes.json();
+  assert.equal(benchGetData.status, 'ok');
+  assert.ok(benchGetData.count >= 1);
+  assert.equal(benchGetData.benchmarks[0].within20MiBChildCap, true);
+  assert.equal(benchGetData.benchmarks[0].zeroExternalUrls, true);
+
+  const idxClientRes = await fetchStudioBookIndex(created.jobId, address);
+  assert.equal(idxClientRes.ok, true);
+  assert.ok(idxClientRes.index.chaptersCompiled >= 1);
+
+  const studioIndexPanelHtml = renderBookCompilerStudioPanel([
+    {
+      ...created,
+      modules: idxClientRes.index.chapters,
+      chaptersCompiled: idxClientRes.index.chaptersCompiled,
+    },
+  ]);
+  assert.ok(studioIndexPanelHtml.includes('studio-book-index-btn'));
+  assert.ok(studioIndexPanelHtml.includes('studio-book-index-drawer'));
+
+  // 15. PWA Studio Batch Benchmark client helpers & UI strip
+  const recBenchRes = await recordStudioBatchBenchmark(
+    {
+      centerId: 'CENTER-UP-GN-02',
+      totalPdfs: 6,
+      passedPdfs: 6,
+      maxChildHtmlBytes: 245760,
+      avgCompileMs: 390,
+      zeroExternalUrls: true,
+    },
+    address
+  );
+  assert.equal(recBenchRes.ok, true);
+  assert.equal(recBenchRes.benchmark.centerId, 'CENTER-UP-GN-02');
+  assert.equal(recBenchRes.benchmark.totalPdfs, 6);
+  assert.equal(recBenchRes.benchmark.passedPdfs, 6);
+  assert.equal(recBenchRes.benchmark.within20MiBChildCap, true);
+  assert.equal(recBenchRes.benchmark.zeroExternalUrls, true);
+
+  const offlineRecRes = await recordStudioBatchBenchmark({ totalPdfs: 1 }, address, null);
+  assert.equal(offlineRecRes.ok, false);
+  assert.equal(offlineRecRes.offline, true);
+
+  const fetchedBenchRes = await fetchStudioBatchBenchmarks(address);
+  assert.equal(fetchedBenchRes.ok, true);
+  assert.ok(fetchedBenchRes.count >= 2);
+  assert.equal(fetchedBenchRes.benchmarks[0].centerId, 'CENTER-UP-GN-02');
+  assert.equal(fetchedBenchRes.benchmarks[0].totalPdfs, 6);
+  assert.equal(fetchedBenchRes.benchmarks[0].passedPdfs, 6);
+  assert.equal(fetchedBenchRes.benchmarks[0].maxChildHtmlBytes, 245760);
+  assert.equal(fetchedBenchRes.benchmarks[0].avgCompileMs, 390);
+  assert.equal(fetchedBenchRes.benchmarks[0].within20MiBChildCap, true);
+  assert.equal(fetchedBenchRes.benchmarks[0].zeroExternalUrls, true);
+
+  const offlineFetchBenchRes = await fetchStudioBatchBenchmarks(address, null);
+  assert.equal(offlineFetchBenchRes.ok, false);
+  assert.equal(offlineFetchBenchRes.offline, true);
+  assert.deepEqual(offlineFetchBenchRes.benchmarks, []);
+
+  const emptyStudioPanelHtml = renderBookCompilerStudioPanel([]);
+  assert.ok(emptyStudioPanelHtml.includes('id="studio-book-refresh-benchmarks-btn"'));
+  assert.ok(emptyStudioPanelHtml.includes('id="studio-book-benchmarks-summary"'));
+
+  const benchHandlers = {};
+  const mockBenchEls = {
+    '#studio-book-compile-btn': { addEventListener: () => {} },
+    '#studio-book-refresh-benchmarks-btn': {
+      addEventListener: (evt, fn) => {
+        benchHandlers[evt] = fn;
+      },
+    },
+    '#studio-book-benchmarks-summary': { innerHTML: '', textContent: '' },
+    '#studio-book-status': { textContent: '', innerHTML: '' },
+  };
+  const mockBenchRoot = {
+    querySelector: (sel) => mockBenchEls[sel] || null,
+    querySelectorAll: () => [],
+  };
+  assert.equal(wireBookCompilerStudioHandlers(mockBenchRoot, address, fetch, null, {}), true);
+  assert.equal(typeof benchHandlers.click, 'function');
+  await benchHandlers.click();
+  const summaryHtml = mockBenchEls['#studio-book-benchmarks-summary'].innerHTML;
+  assert.ok(summaryHtml.includes('totalPdfs: 6'));
+  assert.ok(summaryHtml.includes('passedPdfs: 6'));
+  assert.ok(summaryHtml.includes('maxChildHtmlBytes: 245760'));
+  assert.ok(summaryHtml.includes('avgCompileMs: 390'));
+  assert.ok(summaryHtml.includes('within20MiBChildCap: true'));
+  assert.ok(summaryHtml.includes('zeroExternalUrls: true'));
+  assert.ok(mockBenchEls['#studio-book-status'].textContent.includes('batch benchmark'));
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (15/15)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });
