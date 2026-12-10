@@ -520,15 +520,15 @@ def execute_chunk_g2_infinity_rap_and_p2p_regional_sync(
         sandbox = StackedWorktreeSandbox(
             workspace_root=root,
             chunk_id="G2",
-            allowed_relative_files=["PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json"],
+            allowed_relative_files=["manifests/PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json"],
         )
         staged_meta = sandbox.stage_isolated_edit(
             sandbox_dir=tmp_dir,
-            rel_path="PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json",
+            rel_path="manifests/PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json",
             content_bytes=b'{"staged": true}',
         )
 
-    manifest_path = root / "PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json"
+    manifest_path = root / "manifests/PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json"
     manifest_payload = {
         "schema_version": "3.0.0-PHASE-G2-INFINITY-RAP-P2P",
         "chunk_id": "G2",
@@ -561,7 +561,7 @@ def execute_chunk_g2_infinity_rap_and_p2p_regional_sync(
         claimed_files=[
             "src/aasha/orchestrator/infinity_rap_worktree_and_g2_sync.py",
             ".agents/rap_servers.json",
-            "PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json",
+            "manifests/PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json",
         ],
         invariants={
             "branch": REQUIRED_TARGET_BRANCH,

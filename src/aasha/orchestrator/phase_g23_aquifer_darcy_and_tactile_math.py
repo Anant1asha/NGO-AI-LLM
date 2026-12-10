@@ -17,7 +17,7 @@ Implements:
      chunks `A1..G23`), synthesizes the QA-certified Aquifer Darcy-Flow & Tactile Math Board Hub
      HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g23_aquifer_darcy_tactile_math/Aquifer_Darcy_Tactile_Math_Board_Hub_v5.html`),
-     emits `PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json`, and advances the cursor to
      **Chunk `G24: Autonomous Offline Rural Bio-Compost & Soil Microbiome Stoichiometry Lab, Vernacular Peer-Led Library Book-Bank Ledger & 100,000,000-Learner Sovereign Centennial Seal`**.
 """
 from __future__ import annotations
@@ -401,7 +401,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Aquifer_Darcy_Tactile_Math_Board_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G23-AQUIFER-DARCY-TACTILE",
             "chunk_id": "G23",
@@ -455,7 +455,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g23_aquifer_darcy_and_tactile_math.py",
-                "PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json",
+                "manifests/PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

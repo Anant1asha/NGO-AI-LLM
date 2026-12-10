@@ -303,7 +303,7 @@ def run_phase_g35_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Compile NCVET/PSSCIVE Vocational Role Simulators with Offline Delta-Pack OTA Verification."
         ),
     }
-    (root / "PHASE_G35_10PACK_SQLITE_AND_FACILITATOR_BRIDGE_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G35_10PACK_SQLITE_AND_FACILITATOR_BRIDGE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

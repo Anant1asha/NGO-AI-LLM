@@ -139,3 +139,38 @@
 - **Teacher CoPilot Batch Benchmark Panel**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`13/13` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
 - **PWA Studio Batch Benchmark UI & HTTP**: `tests/test_studio_book_compile_http.mjs` (`15/15` PASS), `tests/test_k12_curriculum_http.mjs` (`14/14` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
 - **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `4f6f3a13c50989da1f4d8487b2651493b004d712cbf52434d128b7276a385780`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`), `scripts/lint_perseus_k12_questions.py` (`28` chapters, `56` questions, `0` errors), `618` Python unit tests across `161` suites, `97/97` Visual Contract, `14/14` Live Fastify HTTP.
+
+### Cycle Verification (2026-12-09T11:01:52Z) — G77_BATCH_BENCHMARK_EXPORT
+- **Teacher CoPilot Batch Benchmark Export**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`14/14` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
+- **PWA Studio Batch Benchmark Export & HTTP**: `tests/test_studio_book_compile_http.mjs` (`16/16` PASS), `tests/test_k12_curriculum_http.mjs` (`14/14` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
+- **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `ac0309292ca6bf219e077b34445145bbfbd02250545c592f2e2e651af1256152`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`).
+
+### Cycle Verification (2026-12-09T14:58:02Z) — G77_BATCH_BENCHMARK_CSV_AND_RECORDER
+- **Teacher CoPilot Batch Benchmark CSV Export**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`15/15` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
+- **PWA Studio Batch Benchmark Recorder & HTTP**: `tests/test_studio_book_compile_http.mjs` (`17/17` PASS), `tests/test_k12_curriculum_http.mjs` (`14/14` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
+- **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `327381ede1c808b1891396adad4ab8186ab98dd3262b74957dd2738936177d3e`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`).
+
+### Cycle Verification (2026-12-09T19:19:28Z) — G46_SEVA_CERTIFICATE_PREVIEW_AND_COPILOT_LOOKUP
+- **Teacher CoPilot Seva Certificate Lookup**: `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`16/16` PASS) & `node qa/run_qa.js output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html` (`28/28` PASS, `0` external URLs).
+- **PWA Seva Certificate Preview & HTTP**: `tests/test_k12_curriculum_http.mjs` (`15/15` PASS), `tests/test_studio_book_compile_http.mjs` (`17/17` PASS), `tests/test_hitl_review_http.mjs` PASS, `tests/test_hitl_sync_replay_http.mjs` PASS.
+- **SW Precache & Audit**: `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `2a56e015c6cbd9d5063bd4056d7e0bc73feab381297da9d812faf2399519e4c7`), `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`).
+
+### Cycle Verification (2026-12-09T23:16:49Z) — G46_DASHBOARD_MOUNT_AND_SEVA_EXPORT
+- **PWA Dashboard Seva Certificate Mount**: Mounted `renderStudentSevaCertificatePreviewCard` in `renderTeacherCohortDashboard` (`Aasha-AI/aasha-student-pwa/src/app.js`); `tests/test_k12_curriculum_http.mjs` PASSED (`16/16`).
+- **Teacher CoPilot Seva Certificate JSON Export**: Added `#teasExportSevaCertBtn` and `TeasTelemetryPanel.exportStudentSevaCertificateJson()` (`aasha.seva_certificate.v1`, `aasha_seva_certificate_v1.json`) in `Teacher_Facilitator_CoPilot_v5.html` (`0` external URLs); `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` PASSED (`17/17`) and `qa/run_qa.js` PASSED (`28/28`).
+- **Full Regression & SW Merkle**: `tests/test_studio_book_compile_http.mjs` (`17/17`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `9c2cd4d2cb6bfe60d5e6352b17f757acf33471b53e774027073b6b33b1e46f4d`), and `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `12` grades, `39` SW routes, `failures: []`) PASSED.
+
+### Cycle Verification (2026-12-10T02:42:30Z) — G46_DASHBOARD_WIRE_AND_SEVA_SMS_COPY
+- **PWA Dashboard Seva Handler Wiring**: Exported idempotent `wireTeacherCohortDashboardHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`; `tests/test_k12_curriculum_http.mjs` PASSED (`17/17`).
+- **Teacher CoPilot Seva Parent SMS Copy**: Added `#teasCopySevaSmsBtn` and `TeasTelemetryPanel.copyStudentSevaSms()` in `Teacher_Facilitator_CoPilot_v5.html` (`0` external URLs); `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` PASSED (`18/18`) and `qa/run_qa.js` PASSED (`28/28`).
+- **Full Regression & SW Merkle**: `tests/test_studio_book_compile_http.mjs` (`17/17`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `cd00d10b5b36f888362143a3ab6c2683f9e2b4ba395688d06d277eea3e4d684d`), and `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `12` grades, `39` SW routes, `failures: []`) PASSED.
+
+### Cycle Verification (2026-12-10T07:14:21Z) — G46_APP_SHELL_SEVA_MOUNT_AND_PRINT_CARD
+- **PWA Active-Tab Handler Wiring**: Exported `wireActiveTabHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js`; `tests/test_k12_curriculum_http.mjs` PASSED (`18/18`).
+- **Teacher CoPilot Printable Seva Card**: Added `#teasPrintSevaCertBtn` and `TeasTelemetryPanel.printStudentSevaCertificate()` in `Teacher_Facilitator_CoPilot_v5.html` (`0` external URLs); `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` PASSED (`19/19`) and `qa/run_qa.js` PASSED (`28/28`).
+- **Full Regression & SW Merkle**: `tests/test_studio_book_compile_http.mjs` (`17/17`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `a77bf1185f287f6a5aaa80abf90fc33b58648357d427b2e7f20e6184bfb5d30c`), and `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `12` grades, `39` SW routes, `failures: []`) PASSED.
+
+### Cycle Verification (2026-12-10T11:04:49Z) — G46_OFFLINE_SEVA_CACHE_AND_STUDIO_TAB_WIRING
+- **SW 40th Route & Offline Seva Fallback (PWA)**: Added `"/api/student/stu_local_01/seva-certificate"` to `Aasha-AI/aasha-student-pwa/sw.js`, added `localStorage` offline fallback in `fetchStudentSevaCertificate`, and wired `#studio-book-compiler-panel` in `wireActiveTabHandlers`; `tests/test_k12_curriculum_http.mjs` PASSED (`19/19`).
+- **Teacher CoPilot Offline Seva Fallback**: Added `localStorage` cache + offline fallback in `TeasTelemetryPanel.fetchStudentSevaCertificate` in `Teacher_Facilitator_CoPilot_v5.html` (`0` external URLs); `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` PASSED (`20/20`) and `qa/run_qa.js` PASSED (`28/28`).
+- **Full Regression & SW Merkle**: `tests/test_studio_book_compile_http.mjs` (`17/17`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `acccd2a75420eab51b3fd920617d05b3ed6701b0d538d5e562351ea871b200af`), and `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `12` grades, `failures: []`) PASSED.

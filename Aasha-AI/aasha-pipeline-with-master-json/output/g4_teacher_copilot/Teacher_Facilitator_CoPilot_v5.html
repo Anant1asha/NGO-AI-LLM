@@ -265,6 +265,13 @@
           <button type="button" id="teasExportCustomBookPackBtn" onclick="TeasTelemetryPanel.exportCustomBookMasteryPackJson()">Export Custom Book Pack (v1)</button>
           <button type="button" id="teasShareLanPackBtn" onclick="TeasTelemetryPanel.createLanPackShareOnServer()">Share QR / LAN</button>
           <button type="button" id="teasFetchBatchBenchmarksBtn" onclick="TeasTelemetryPanel.fetchBatchBenchmarksFromServer()">Fetch Benchmarks</button>
+          <button type="button" id="teasExportBatchBenchmarksBtn" onclick="TeasTelemetryPanel.exportBatchBenchmarksJson()">Export Benchmarks JSON</button>
+          <button type="button" id="teasExportBatchBenchmarksCsvBtn" onclick="TeasTelemetryPanel.exportBatchBenchmarksCsv()">Export Benchmarks CSV</button>
+          <input id="teasStudentSevaIdInput" type="text" value="stu_local_01" placeholder="Student ID" />
+          <button type="button" id="teasFetchSevaCertBtn" onclick="TeasTelemetryPanel.fetchStudentSevaCertificate()">Fetch Seva Certificate</button>
+          <button type="button" id="teasExportSevaCertBtn" onclick="TeasTelemetryPanel.exportStudentSevaCertificateJson()">Export Seva Cert JSON</button>
+          <button type="button" id="teasCopySevaSmsBtn" onclick="TeasTelemetryPanel.copyStudentSevaSms()">Copy Parent SMS</button>
+          <button type="button" id="teasPrintSevaCertBtn" onclick="TeasTelemetryPanel.printStudentSevaCertificate()">Export Printable Seva Card</button>
         </div>
       </div>
       <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
@@ -281,6 +288,7 @@
         <div class="teas-empty-state">No custom school book mastery entries yet (localStorage key: AASHA_CUSTOM_PDF_OUTBOX).</div>
       </div>
       <div id="teasBatchBenchmarksList" class="teas-remediation-list"><div class="teas-empty-state">No batch PDF benchmarks fetched yet (GET /api/studio/batch-benchmarks).</div></div>
+      <div id="teasSevaCertPreview" class="teas-remediation-list"><div class="teas-empty-state">No student Seva certificate fetched yet (GET /api/student/:id/seva-certificate).</div></div>
     </div>
     <pre id="teasSnapshotPreview" class="teas-snapshot-box">Offline snapshot empty (localStorage key: AASHA_K12_TEAS_TELEMETRY).</pre>
   </section>
@@ -1478,6 +1486,283 @@ var TeasTelemetryPanel = {
       }
       return { ok: false, offline: true };
     });
+  },
+  exportBatchBenchmarksJson: function() {
+    var benchmarks = Array.isArray(this.batchBenchmarks) ? this.batchBenchmarks : [];
+    var allWithin20MiB = true;
+    var allZeroUrls = true;
+    for (var i = 0; i < benchmarks.length; i++) {
+      var b = benchmarks[i] || {};
+      if (b.within20MiBChildCap === false || b.within_20mib_child_cap === false) {
+        allWithin20MiB = false;
+      }
+      if (b.zeroExternalUrls === false || b.zero_external_urls === false) {
+        allZeroUrls = false;
+      }
+    }
+    var payload = {
+      schema_version: 'aasha.studio.batch_benchmarks.v1',
+      center_id: this.getCenterId(),
+      benchmarks_count: benchmarks.length,
+      all_within_20mib_cap: allWithin20MiB,
+      all_zero_external_urls: allZeroUrls,
+      exported_at_utc: new Date().toISOString(),
+      benchmarks: benchmarks
+    };
+    var jsonText = JSON.stringify(payload, null, 2);
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
+      var blob = new Blob([jsonText], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_batch_benchmarks_v1.json';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (statusEl) {
+      statusEl.textContent = 'Exported aasha.studio.batch_benchmarks.v1 (' + payload.benchmarks_count + ' benchmark(s)).';
+    }
+    return payload;
+  },
+  exportBatchBenchmarksCsv: function() {
+    var benchmarks = Array.isArray(this.batchBenchmarks) ? this.batchBenchmarks : [];
+    var csvEscape = function(val) {
+      var s = String(val === null || val === undefined ? '' : val);
+      if (s.indexOf('"') !== -1 || s.indexOf(',') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    };
+    var lines = ['center_id,total_pdfs,passed_pdfs,max_child_html_bytes,within_20mib_cap,avg_compile_ms,zero_external_urls'];
+    for (var i = 0; i < benchmarks.length; i++) {
+      var b = benchmarks[i] || {};
+      var centerId = b.centerId !== undefined ? b.centerId : (b.center_id !== undefined ? b.center_id : '');
+      var totalPdfs = Number(b.totalPdfs !== undefined ? b.totalPdfs : (b.total_pdfs || 0));
+      var passedPdfs = Number(b.passedPdfs !== undefined ? b.passedPdfs : (b.passed_pdfs || 0));
+      var maxChildHtmlBytes = Number(b.maxChildHtmlBytes !== undefined ? b.maxChildHtmlBytes : (b.max_child_html_bytes || 0));
+      var within20MiBCap = b.within20MiBChildCap !== undefined ? Boolean(b.within20MiBChildCap) : (b.within_20mib_child_cap !== undefined ? Boolean(b.within_20mib_child_cap) : Boolean(b.within_20mib_cap));
+      var avgCompileMs = Number(b.avgCompileMs !== undefined ? b.avgCompileMs : (b.avg_compile_ms || 0));
+      var zeroExt = b.zeroExternalUrls !== undefined ? Boolean(b.zeroExternalUrls) : Boolean(b.zero_external_urls);
+      lines.push([
+        csvEscape(centerId),
+        csvEscape(totalPdfs),
+        csvEscape(passedPdfs),
+        csvEscape(maxChildHtmlBytes),
+        csvEscape(within20MiBCap),
+        csvEscape(avgCompileMs),
+        csvEscape(zeroExt)
+      ].join(','));
+    }
+    var csvText = lines.join('\r\n');
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
+      var blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_batch_benchmarks_v1.csv';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (statusEl) {
+      statusEl.textContent = 'Exported aasha_batch_benchmarks_v1.csv (' + benchmarks.length + ' row(s)).';
+    }
+    return { csv: csvText, rowCount: benchmarks.length };
+  },
+  renderStudentSevaCertificate: function(cert) {
+    var previewEl = typeof document !== 'undefined' ? document.getElementById('teasSevaCertPreview') : null;
+    if (!cert || typeof cert !== 'object') {
+      var emptyHtml = '<div class="teas-empty-state">No student Seva certificate fetched yet (GET /api/student/:id/seva-certificate).</div>';
+      if (previewEl) previewEl.innerHTML = emptyHtml;
+      return emptyHtml;
+    }
+    this.lastSevaCertificate = cert;
+    var sid = this.escapeHtml(String(cert.student_id !== undefined ? cert.student_id : (cert.studentId || 'stu_local_01')));
+    var chaptersPassed = this.escapeHtml(String(cert.chapters_passed !== undefined ? cert.chapters_passed : (cert.chaptersPassed !== undefined ? cert.chaptersPassed : 0)));
+    var coinsBalance = this.escapeHtml(String(cert.coins_balance !== undefined ? cert.coins_balance : (cert.coinsBalance !== undefined ? cert.coinsBalance : 0)));
+    var sevaMission = this.escapeHtml(String(cert.seva_mission !== undefined ? cert.seva_mission : (cert.sevaMission || '')));
+    var certSha = this.escapeHtml(String(cert.certificate_sha256 !== undefined ? cert.certificate_sha256 : (cert.certificateSha256 || '')));
+    var smsEn = this.escapeHtml(String(cert.parent_sms_en !== undefined ? cert.parent_sms_en : (cert.parentSmsEn || '')));
+    var smsHi = this.escapeHtml(String(cert.parent_sms_hi !== undefined ? cert.parent_sms_hi : (cert.parentSmsHi || '')));
+    var html =
+      '<div class="teas-center-card">' +
+      '<div class="teas-center-card-title">Seva Certificate: ' + sid + '</div>' +
+      '<div class="teas-center-card-meta">Chapters Passed: <strong>' + chaptersPassed + '</strong>' +
+      ' &middot; Coins Balance: <strong>' + coinsBalance + '</strong>' +
+      ' &middot; Seva Mission: <strong>' + sevaMission + '</strong></div>' +
+      '<div class="teas-center-card-meta">SHA-256: <code>' + certSha + '</code></div>' +
+      '<div class="teas-center-card-meta"><strong>Parent SMS (EN):</strong> ' + smsEn + '</div>' +
+      '<div class="teas-center-card-meta"><strong>Parent SMS (HI):</strong> ' + smsHi + '</div>' +
+      '</div>';
+    if (previewEl) {
+      previewEl.innerHTML = html;
+    }
+    return html;
+  },
+  fetchStudentSevaCertificate: function(studentId) {
+    var inputEl = typeof document !== 'undefined' ? document.getElementById('teasStudentSevaIdInput') : null;
+    var rawId = (studentId !== undefined && studentId !== null && String(studentId).trim() !== '')
+      ? String(studentId).trim()
+      : (inputEl && inputEl.value && String(inputEl.value).trim() !== '' ? String(inputEl.value).trim() : 'stu_local_01');
+    var sid = rawId || 'stu_local_01';
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    var self = this;
+    var cacheKey = 'aasha_teas_seva_cert_' + sid;
+    var loadCachedOffline = function() {
+      try {
+        if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+          var raw = localStorage.getItem(cacheKey);
+          if (raw) {
+            var cached = JSON.parse(raw);
+            if (cached && typeof cached === 'object' && !Array.isArray(cached)) {
+              self.renderStudentSevaCertificate(cached);
+              if (statusEl) {
+                statusEl.textContent = 'Loaded cached offline Seva certificate for ' + sid + '.';
+              }
+              return { ok: true, cachedOffline: true, certificate: cached };
+            }
+          }
+        }
+      } catch (e) {}
+      return null;
+    };
+    if (typeof fetch !== 'function') {
+      var cachedNoFetch = loadCachedOffline();
+      if (cachedNoFetch) return Promise.resolve(cachedNoFetch);
+      if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Seva certificate lookup skipped offline).';
+      return Promise.resolve({ ok: false, offline: true, student_id: sid });
+    }
+    return fetch('/api/student/' + encodeURIComponent(sid) + '/seva-certificate', { method: 'GET' }).then(function(res) {
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      return res.json();
+    }).then(function(data) {
+      if (data && typeof data === 'object') {
+        try {
+          if (typeof localStorage !== 'undefined') localStorage.setItem(cacheKey, JSON.stringify(data));
+        } catch (e) {}
+      }
+      self.renderStudentSevaCertificate(data);
+      if (statusEl) {
+        statusEl.textContent = 'Fetched Seva certificate for ' + sid + ' from local Centre Server.';
+      }
+      return { ok: true, student_id: sid, certificate: data };
+    }).catch(function() {
+      var cachedErr = loadCachedOffline();
+      if (cachedErr) return cachedErr;
+      if (statusEl) {
+        statusEl.textContent = 'Centre Server unreachable; Seva certificate unavailable offline for ' + sid + '.';
+      }
+      return { ok: false, offline: true, student_id: sid };
+    });
+  },
+  exportStudentSevaCertificateJson: function() {
+    var cert = this.lastSevaCertificate;
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (!cert || typeof cert !== 'object') {
+      if (statusEl) {
+        statusEl.textContent = 'No student Seva certificate loaded to export. Fetch a Seva certificate first.';
+      }
+      return { ok: false, error: 'NO_SEVA_CERTIFICATE' };
+    }
+    var payload = {
+      schema_version: 'aasha.seva_certificate.v1',
+      center_id: this.getCenterId(),
+      exported_at_utc: new Date().toISOString(),
+      certificate: cert
+    };
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_seva_certificate_v1.json';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Exported aasha_seva_certificate_v1.json for ' + String(cert.student_id || cert.studentId || 'stu_local_01') + '.';
+    }
+    return { ok: true, payload: payload };
+  },
+  copyStudentSevaSms: function() {
+    var cert = this.lastSevaCertificate;
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (!cert || typeof cert !== 'object') {
+      if (statusEl) {
+        statusEl.textContent = 'No student Seva certificate loaded to copy SMS. Fetch a Seva certificate first.';
+      }
+      return { ok: false, error: 'NO_SEVA_CERTIFICATE' };
+    }
+    var hi = String(cert.parent_sms_hi || '').trim();
+    var en = String(cert.parent_sms_en || '').trim();
+    var smsText = (hi && en) ? (hi + '\n\n' + en) : (hi || en);
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        var p = navigator.clipboard.writeText(smsText);
+        if (p && typeof p.catch === 'function') p.catch(function(){});
+      } catch (e) {}
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Copied bilingual Parent SMS for ' + String(cert.student_id || cert.studentId || 'stu_local_01') + '.';
+    }
+    return { ok: true, smsText: smsText };
+  },
+  printStudentSevaCertificate: function() {
+    var cert = this.lastSevaCertificate;
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (!cert || typeof cert !== 'object') {
+      if (statusEl) {
+        statusEl.textContent = 'No student Seva certificate loaded to print. Fetch a Seva certificate first.';
+      }
+      return { ok: false, error: 'NO_SEVA_CERTIFICATE' };
+    }
+    var sidRaw = String(cert.student_id !== undefined ? cert.student_id : (cert.studentId || 'stu_local_01'));
+    var sid = this.escapeHtml(sidRaw);
+    var chaptersPassed = this.escapeHtml(String(cert.chapters_passed !== undefined ? cert.chapters_passed : (cert.chaptersPassed !== undefined ? cert.chaptersPassed : 0)));
+    var coinsBalance = this.escapeHtml(String(cert.coins_balance !== undefined ? cert.coins_balance : (cert.coinsBalance !== undefined ? cert.coinsBalance : 0)));
+    var sevaMission = this.escapeHtml(String(cert.seva_mission !== undefined ? cert.seva_mission : (cert.sevaMission || '')));
+    var certSha = this.escapeHtml(String(cert.certificate_sha256 !== undefined ? cert.certificate_sha256 : (cert.certificateSha256 || '')));
+    var smsHi = this.escapeHtml(String(cert.parent_sms_hi !== undefined ? cert.parent_sms_hi : (cert.parentSmsHi || '')));
+    var smsEn = this.escapeHtml(String(cert.parent_sms_en !== undefined ? cert.parent_sms_en : (cert.parentSmsEn || '')));
+    var html =
+      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />' +
+      '<title>AASHA Seva Certificate - ' + sid + '</title>' +
+      '<style>body{font-family:system-ui,-apple-system,sans-serif;margin:24px;color:#111827;background:#fff;}' +
+      '.card{max-width:680px;margin:0 auto;border:2px solid #0f766e;border-radius:12px;padding:24px;}' +
+      'h1{margin:0 0 8px;font-size:22px;color:#0f766e;}' +
+      '.meta{margin:8px 0;font-size:14px;line-height:1.5;}' +
+      '.sms{margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;}' +
+      '@media print{body{margin:0;}.no-print{display:none;}}</style></head><body>' +
+      '<div class="card">' +
+      '<h1>AASHA Seva Certificate</h1>' +
+      '<div class="meta"><strong>Student ID:</strong> ' + sid + '</div>' +
+      '<div class="meta"><strong>Seva Mission:</strong> ' + sevaMission + '</div>' +
+      '<div class="meta"><strong>Chapters Passed:</strong> ' + chaptersPassed + ' &middot; <strong>Coins Balance:</strong> ' + coinsBalance + '</div>' +
+      '<div class="meta"><strong>Certificate SHA-256:</strong> <code>' + certSha + '</code></div>' +
+      '<div class="sms"><div><strong>Parent SMS (HI):</strong> ' + smsHi + '</div><div><strong>Parent SMS (EN):</strong> ' + smsEn + '</div></div>' +
+      '</div></body></html>';
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'aasha_seva_certificate_card_v1.html';
+      if (document.body && document.body.appendChild) document.body.appendChild(a);
+      if (typeof a.click === 'function') a.click();
+      if (document.body && document.body.removeChild) document.body.removeChild(a);
+      if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Prepared printable Seva card (aasha_seva_certificate_card_v1.html) for ' + sidRaw + '.';
+    }
+    return { ok: true, html: html };
   }
 };
 

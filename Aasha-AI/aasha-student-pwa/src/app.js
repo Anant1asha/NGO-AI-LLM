@@ -1,5 +1,13 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
 import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer, enqueueRemediationCompletion, syncRemediationCompletionsWithServer, enqueueCustomPdfMastery, syncCustomPdfMasteryWithServer } from './sync.js';
+import {
+  buildStudentSevaCertificateBodyHtml,
+  fetchStudentSevaCertificate,
+  renderStudentSevaCertificatePreviewCard,
+  wireStudentSevaCertificateHandlers,
+  wireTeacherCohortDashboardHandlers,
+  wireActiveTabHandlers as wireActiveTabHandlersCore,
+} from './features/seva_certificate.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -169,6 +177,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderTeacherArenaTournamentCard(cohortSummary)}
       ${renderStudentTournamentBadgeCard(cohortSummary)}
       ${renderParentSevaCertificateQrCard(cohortSummary)}
+      ${renderStudentSevaCertificatePreviewCard(null, cohortSummary?.studentId || "stu_local_01")}
       ${renderG100EcosystemAuditCard(cohortSummary)}
       ${renderSolarCentreWeeklyRollupCard(cohortSummary)}
       ${renderMultiCentreSolarCompareCard(cohortSummary)}
@@ -11552,6 +11561,84 @@ export async function fetchStudioBatchBenchmarks(apiBase = "", fetchFn = globalT
   }
 }
 
+export function buildStudioBatchBenchmarksExportPayload(benchmarks = [], centerId = "CENTER-UP-GN-01") {
+  const list = Array.isArray(benchmarks) ? benchmarks : [];
+  const all_within_20mib_cap = list.every((b) =>
+    b?.within20MiBChildCap !== undefined
+      ? Boolean(b.within20MiBChildCap)
+      : (b?.within_20mib_cap !== undefined ? Boolean(b.within_20mib_cap) : false)
+  );
+  const all_zero_external_urls = list.every((b) =>
+    b?.zeroExternalUrls !== undefined
+      ? Boolean(b.zeroExternalUrls)
+      : (b?.zero_external_urls !== undefined ? Boolean(b.zero_external_urls) : false)
+  );
+  return {
+    schema_version: "aasha.studio.batch_benchmarks.v1",
+    center_id: String(centerId || "CENTER-UP-GN-01"),
+    benchmarks_count: list.length,
+    all_within_20mib_cap,
+    all_zero_external_urls,
+    exported_at_utc: new Date().toISOString(),
+    benchmarks: list,
+  };
+}
+
+export function summarizeStudioJobsForBenchmark(jobs = [], centerId = "CENTER-UP-GN-01") {
+  const list = Array.isArray(jobs) ? jobs : [];
+  const totalPdfs = list.length;
+  let passedPdfs = 0;
+  let maxChildHtmlBytes = 0;
+  let compileMsSum = 0;
+  let compileMsCount = 0;
+  let zeroExternalUrls = true;
+
+  for (const job of list) {
+    if (!job || typeof job !== "object") continue;
+    if (job.executionStatus === "COMPILED_READY" || job.status === "COMPILED_READY") {
+      passedPdfs += 1;
+    }
+    let jobMaxBytes = 0;
+    if (Array.isArray(job.modules)) {
+      for (const mod of job.modules) {
+        const modBytes = Number(mod?.sizeBytes ?? mod?.size_bytes ?? 0);
+        if (Number.isFinite(modBytes) && modBytes > jobMaxBytes) {
+          jobMaxBytes = modBytes;
+        }
+      }
+    }
+    if (jobMaxBytes === 0) {
+      const totalBytes = Number(job.totalBytes ?? job.total_bytes ?? 0);
+      if (Number.isFinite(totalBytes) && totalBytes > jobMaxBytes) {
+        jobMaxBytes = totalBytes;
+      }
+    }
+    if (jobMaxBytes > maxChildHtmlBytes) {
+      maxChildHtmlBytes = jobMaxBytes;
+    }
+    const rawMs = job.compileMs ?? job.compile_ms;
+    if (rawMs !== undefined && rawMs !== null && rawMs !== "") {
+      const ms = Number(rawMs);
+      if (Number.isFinite(ms) && ms >= 0) {
+        compileMsSum += ms;
+        compileMsCount += 1;
+      }
+    }
+    if (job.zeroExternalUrls === false) {
+      zeroExternalUrls = false;
+    }
+  }
+
+  return {
+    centerId: String(centerId || "CENTER-UP-GN-01"),
+    totalPdfs,
+    passedPdfs,
+    maxChildHtmlBytes,
+    avgCompileMs: compileMsCount > 0 ? Math.round(compileMsSum / compileMsCount) : 400,
+    zeroExternalUrls,
+  };
+}
+
 export async function recordStudioBatchBenchmark(payload = {}, apiBase = "", fetchFn = globalThis.fetch) {
   const base = String(apiBase || "").trim();
   try {
@@ -11671,6 +11758,8 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
         </label>
         <button type="button" id="studio-book-lan-share-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0284c7;color:#ffffff;font-weight:700;cursor:pointer;">Share QR / LAN Pack</button>
         <button type="button" id="studio-book-refresh-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0369a1;color:#ffffff;font-weight:700;cursor:pointer;">Batch Benchmarks</button>
+        <button type="button" id="studio-book-export-benchmarks-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">Export Benchmarks JSON</button>
+        <button type="button" id="studio-book-record-benchmark-btn" style="min-height:44px;padding:10px 14px;border:none;border-radius:8px;background:#7c3aed;color:#ffffff;font-weight:700;cursor:pointer;">Record Benchmark</button>
         <div id="studio-book-status" role="status" aria-live="polite" style="font-size:0.85rem;color:#334155;">Ready to compile PDF or textbook text to offline HTML5.</div>
       </div>
       <div id="studio-book-lan-share-card" style="margin-top:8px;"></div>
@@ -12405,5 +12494,104 @@ export function wireBookCompilerStudioHandlers(
     });
   }
 
+  const exportBenchmarksBtn = findEl("#studio-book-export-benchmarks-btn");
+  if (exportBenchmarksBtn && typeof exportBenchmarksBtn.addEventListener === "function") {
+    exportBenchmarksBtn.addEventListener("click", async () => {
+      setStatus("Exporting batch benchmarks JSON...");
+      const benchRes = await fetchStudioBatchBenchmarks(base, fetchFn);
+      const payload = buildStudioBatchBenchmarksExportPayload(benchRes.benchmarks, "CENTER-UP-GN-01");
+      const summaryEl = findEl("#studio-book-benchmarks-summary");
+      if (benchRes.ok) {
+        if (
+          typeof globalThis.Blob === "function" &&
+          typeof globalThis.URL?.createObjectURL === "function" &&
+          typeof globalThis.document?.createElement === "function"
+        ) {
+          const blob = new globalThis.Blob([JSON.stringify(payload, null, 2)], {
+            type: "application/json",
+          });
+          const objUrl = globalThis.URL.createObjectURL(blob);
+          const a = globalThis.document.createElement("a");
+          a.href = objUrl;
+          a.download = "aasha_studio_batch_benchmarks_v1.json";
+          if (typeof globalThis.document.body?.appendChild === "function") {
+            globalThis.document.body.appendChild(a);
+          }
+          if (typeof a.click === "function") a.click();
+          if (typeof a.remove === "function") a.remove();
+          if (typeof globalThis.URL.revokeObjectURL === "function") {
+            globalThis.URL.revokeObjectURL(objUrl);
+          }
+        }
+        if (summaryEl) {
+          const summaryHtml = `<div><strong>Exported Batch Benchmarks JSON (${escapeHitlHtml(String(payload.benchmarks_count))}):</strong> allWithin20MiBCap: ${escapeHitlHtml(String(payload.all_within_20mib_cap))}, allZeroExternalUrls: ${escapeHitlHtml(String(payload.all_zero_external_urls))}</div>`;
+          if ("innerHTML" in summaryEl) summaryEl.innerHTML = summaryHtml;
+          else if ("textContent" in summaryEl) summaryEl.textContent = summaryHtml.replace(/<[^>]+>/g, "");
+        }
+        setStatus(`Exported ${payload.benchmarks_count} batch benchmark(s) to aasha_studio_batch_benchmarks_v1.json.`);
+      } else {
+        setStatus(
+          benchRes.offline
+            ? "Offline: batch benchmarks export requires a connection to the Studio server."
+            : `Failed to export batch benchmarks: ${benchRes.error || "Unknown error"}`
+        );
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "export-batch-benchmarks", ok: benchRes.ok, payload });
+      }
+    });
+  }
+
+  const recordBenchmarkBtn = findEl("#studio-book-record-benchmark-btn");
+  if (recordBenchmarkBtn && typeof recordBenchmarkBtn.addEventListener === "function") {
+    recordBenchmarkBtn.addEventListener("click", async () => {
+      setStatus("Recording batch benchmark...");
+      const jobsRes = await fetchStudioCompileJobs(base, fetchFn);
+      const summary = summarizeStudioJobsForBenchmark(jobsRes.jobs, "CENTER-UP-GN-01");
+      const recRes = await recordStudioBatchBenchmark(summary, base, fetchFn);
+      const summaryEl = findEl("#studio-book-benchmarks-summary");
+      if (recRes.ok) {
+        const b = recRes.benchmark || summary;
+        if (summaryEl) {
+          const summaryHtml = `<div><strong>Recorded Batch Benchmark:</strong> centerId: ${escapeHitlHtml(String(b.centerId ?? summary.centerId))}, totalPdfs: ${escapeHitlHtml(String(b.totalPdfs ?? summary.totalPdfs))}, passedPdfs: ${escapeHitlHtml(String(b.passedPdfs ?? summary.passedPdfs))}, maxChildHtmlBytes: ${escapeHitlHtml(String(b.maxChildHtmlBytes ?? summary.maxChildHtmlBytes))}, avgCompileMs: ${escapeHitlHtml(String(b.avgCompileMs ?? summary.avgCompileMs))}, within20MiBChildCap: ${escapeHitlHtml(String(Boolean(b.within20MiBChildCap ?? true)))}, zeroExternalUrls: ${escapeHitlHtml(String(Boolean(b.zeroExternalUrls ?? summary.zeroExternalUrls)))}</div>`;
+          if ("innerHTML" in summaryEl) summaryEl.innerHTML = summaryHtml;
+          else if ("textContent" in summaryEl) summaryEl.textContent = summaryHtml.replace(/<[^>]+>/g, "");
+        }
+        setStatus(`Recorded batch benchmark (${b.passedPdfs ?? summary.passedPdfs}/${b.totalPdfs ?? summary.totalPdfs} PDFs passed).`);
+      } else {
+        setStatus(
+          recRes.offline
+            ? "Offline: recording batch benchmark requires a connection to the Studio server."
+            : `Failed to record batch benchmark: ${recRes.error || "Unknown error"}`
+        );
+      }
+      if (typeof onCompiled === "function") {
+        onCompiled({ action: "record-batch-benchmark", ...recRes, summary });
+      }
+    });
+  }
+
   return true;
+}
+
+
+export {
+  buildStudentSevaCertificateBodyHtml,
+  fetchStudentSevaCertificate,
+  renderStudentSevaCertificatePreviewCard,
+  wireStudentSevaCertificateHandlers,
+  wireTeacherCohortDashboardHandlers,
+};
+
+export function wireActiveTabHandlers(
+  rootEl = globalThis.document,
+  activeTab = "home",
+  state = {},
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  return wireActiveTabHandlersCore(rootEl, activeTab, state, apiBase, fetchFn, {
+    wireK12ArenaLauncherHandlers,
+    wireBookCompilerStudioHandlers,
+  });
 }

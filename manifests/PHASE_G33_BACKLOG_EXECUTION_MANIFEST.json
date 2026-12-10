@@ -1,10 +1,20 @@
 {
   "phase": "G33",
-  "generated_at_utc": "2026-12-08T21:26:52.012846+00:00",
+  "generated_at_utc": "2026-12-09T07:01:37.148540+00:00",
   "backlog_01_node_vm_lle": {
-    "wm_count": 1176,
+    "wm_count": 1216,
     "conn_count": 85,
     "sources_harvested": [
+      {
+        "source": "Chapter3_LPG_Learning.html",
+        "wm_extracted": 402,
+        "conn_extracted": 18
+      },
+      {
+        "source": "Class8_Science_Cricket.html",
+        "wm_extracted": 172,
+        "conn_extracted": 18
+      },
       {
         "source": "Fractions_Gamified_v5_3.html",
         "wm_extracted": 296,
@@ -18,19 +28,19 @@
     ],
     "compounding_db": {
       "db_path": "aasha_operational.db",
-      "wm_rows_stored": 1176,
+      "wm_rows_stored": 1216,
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 171
+      "build_cache_records": 1169
     }
   },
   "backlog_02_g3_fractions_upgrade": {
     "swarm_final_state": "CERTIFIED_CHECKPOINT",
-    "qa_checks_passed": 32,
-    "qa_checks_total": 32,
-    "size_bytes": 102113,
+    "qa_checks_passed": 28,
+    "qa_checks_total": 28,
+    "size_bytes": 106395,
     "under_20mib_ceiling": true,
-    "sha256": "294224b7f7de787444e1af03aca0b1f7861edef272d3537beb6a3cf7ab49d6b5"
+    "sha256": "2551fc4ca13bdd88d811ca83ecaf903b30d35e32eca7ce1fc9de04d53925499b"
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "phase": "G46_PARENT_PROGRESS_CARD_AND_SEVA_CERTIFICATE_SIGNER",
-  "generated_at_utc": "2026-12-08T21:36:31.033395+00:00",
+  "generated_at_utc": "2026-12-09T07:02:47.257857+00:00",
   "sample_certificate": {
     "schema_version": "1.0.0",
     "student_id": "stu_ananya_01",
@@ -16,11 +16,11 @@
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Parent_Progress_And_Seva_Certificate_Signer_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 32,
-    "qa_total": 32,
-    "size_bytes": 101766,
+    "qa_passed": 28,
+    "qa_total": 28,
+    "size_bytes": 107035,
     "under_20mib": true,
-    "sha256": "ee13df2a0a31b61b142c156ca98e2b0c490a73c307c33168c9654c5d7d9b7a23"
+    "sha256": "282a3d3decefdab7d9eac02df17256daf43daba89f5dc292e331b98179fac2a3"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G47_DEC_2026_MVP_RELEASE_FREEZE_AND_FULL_TELEMETRY_RECONCILIATION: Run end-to-end pre-release freeze audit across all 23 certified HTML5 modules, 14 HTTP endpoints, and SQLite catalogues."
 }

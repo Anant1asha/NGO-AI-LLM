@@ -17,7 +17,7 @@ Implements:
      chunks `A1..G21`), synthesizes the QA-certified Handloom Geometry & Block Exam Generator Hub
      HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g21_handloom_geometry_exam_gen/Handloom_Geometry_Block_Exam_Generator_Hub_v5.html`),
-     emits `PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json`, and advances the cursor to
      **Chunk `G22: Autonomous Offline Rural Solar Cold-Storage & Post-Harvest Physics Lab, Vernacular Community Radio Lesson Compiler & 25,000,000-Learner Perpetual Sovereign Seal`**.
 """
 from __future__ import annotations
@@ -360,7 +360,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Handloom_Geometry_Block_Exam_Generator_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G21-HANDLOOM-GEOMETRY-EXAM-GEN",
             "chunk_id": "G21",
@@ -414,7 +414,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g21_handloom_geometry_and_exam_generator.py",
-                "PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json",
+                "manifests/PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

@@ -15,7 +15,7 @@ Implements:
      Audits 10,000 schools across 100 rural districts (`30/30` completed chunks `A1..G12`),
      synthesizes the QA-certified Socratic Debate & FLN Remediation Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g12_socratic_debate_fln/Socratic_Debate_FLN_Remediation_Hub_v5.html`),
-     emits `PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json`, and advances the cursor to
      **Chunk `G13: Autonomous Offline Rural Micro-Scholarship & Girl-Child Retention Predictor, Interactive Science Virtual Lab Kit & 25,000-Centre Block Federation Seal`**.
 """
 from __future__ import annotations
@@ -395,7 +395,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Socratic_Debate_FLN_Remediation_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G12-SOCRATIC-DEBATE-FLN",
             "chunk_id": "G12",
@@ -447,7 +447,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g12_socratic_debate_and_fln_remediation.py",
-                "PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json",
+                "manifests/PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

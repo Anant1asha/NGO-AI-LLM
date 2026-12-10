@@ -253,7 +253,7 @@ def run_phase_g33_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
         "backlog_01_node_vm_lle": b1,
         "backlog_02_g3_fractions_upgrade": b2,
     }
-    (root / "PHASE_G33_BACKLOG_EXECUTION_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G33_BACKLOG_EXECUTION_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

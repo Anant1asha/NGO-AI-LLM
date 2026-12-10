@@ -15,8 +15,15 @@ import {
   renderK12RemediationDrawer,
   evaluateRemediationPractice,
   submitRemediationCompletion,
+  fetchStudentSevaCertificate,
+  renderActiveTab,
+  renderStudentSevaCertificatePreviewCard,
+  renderTeacherCohortDashboard,
+  wireActiveTabHandlers,
   wireHitlReviewQueueHandlers,
-  wireK12ReadinessRemediationHandlers
+  wireK12ReadinessRemediationHandlers,
+  wireStudentSevaCertificateHandlers,
+  wireTeacherCohortDashboardHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import { enqueueK12TeasTelemetry, syncRemediationCompletionsWithServer } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
@@ -1130,7 +1137,325 @@ try {
   assert.equal(offlineRemediationState.syncedRemediations[0].xpEarned, 35);
   assert.match(offlineRemediationState.syncedRemediations[0].completion_sha256, /^[a-f0-9]{64}$/);
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (14/14)");
+  // 15. PWA Student Seva Certificate preview & client helper
+  const sevaStudentId15 = `stu_seva_${runSuffix14}`;
+  const sevaLive15 = await fetchStudentSevaCertificate(sevaStudentId15, base, fetch);
+  assert.equal(sevaLive15.ok, true);
+  assert.equal(sevaLive15.certificate?.status, "ok");
+  assert.equal(sevaLive15.certificate?.student_id, sevaStudentId15);
+  assert.ok(String(sevaLive15.certificate?.seva_mission || "").length > 0);
+  assert.equal(typeof sevaLive15.certificate?.chapters_passed, "number");
+  assert.equal(typeof sevaLive15.certificate?.coins_balance, "number");
+  assert.match(String(sevaLive15.certificate?.certificate_sha256 || ""), /^[a-f0-9]{64}$/);
+  assert.ok(String(sevaLive15.certificate?.parent_sms_hi || "").includes(sevaStudentId15));
+  assert.ok(String(sevaLive15.certificate?.parent_sms_en || "").includes(sevaStudentId15));
+
+  const sevaNoFetch15 = await fetchStudentSevaCertificate(sevaStudentId15, base, null);
+  assert.equal(sevaNoFetch15.ok, false);
+  assert.equal(sevaNoFetch15.offline, true);
+  assert.equal(sevaNoFetch15.error, "OFFLINE_NO_FETCH");
+
+  const sevaOfflineErr15 = await fetchStudentSevaCertificate(sevaStudentId15, base, async () => {
+    throw new Error("OFFLINE_SIMULATED");
+  });
+  assert.equal(sevaOfflineErr15.ok, false);
+  assert.equal(sevaOfflineErr15.offline, true);
+  assert.equal(sevaOfflineErr15.error, "OFFLINE_SIMULATED");
+
+  const sevaEmptyHtml15 = renderStudentSevaCertificatePreviewCard(null, sevaStudentId15);
+  assert.ok(sevaEmptyHtml15.includes('id="student-seva-certificate-preview-card"'));
+  assert.ok(sevaEmptyHtml15.includes('id="btn-fetch-seva-certificate"'));
+  assert.ok(sevaEmptyHtml15.includes("Refresh Seva Certificate"));
+  assert.ok(sevaEmptyHtml15.includes('id="student-seva-certificate-body"'));
+
+  const sevaPreviewHtml15 = renderStudentSevaCertificatePreviewCard(
+    {
+      ...sevaLive15.certificate,
+      seva_mission: `${sevaLive15.certificate.seva_mission} <script>alert(1)</script>`,
+    },
+    sevaStudentId15
+  );
+  assert.ok(!sevaPreviewHtml15.includes("<script>alert(1)</script>"), "seva_mission must be HTML-escaped");
+  assert.ok(sevaPreviewHtml15.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(sevaPreviewHtml15.includes(sevaLive15.certificate.certificate_sha256));
+  assert.ok(sevaPreviewHtml15.includes(String(sevaLive15.certificate.chapters_passed)));
+  assert.ok(sevaPreviewHtml15.includes(String(sevaLive15.certificate.coins_balance)));
+  assert.ok(sevaPreviewHtml15.includes(sevaLive15.certificate.parent_sms_hi));
+  assert.ok(sevaPreviewHtml15.includes(sevaLive15.certificate.parent_sms_en));
+
+  let sevaClickHandler15 = null;
+  const sevaBodyEl15 = { innerHTML: "" };
+  const sevaBtnEl15 = {
+    addEventListener: (evt, fn) => {
+      if (evt === "click") sevaClickHandler15 = fn;
+    },
+  };
+  const sevaRootEl15 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? sevaStudentId15 : null),
+    querySelector: (sel) => {
+      if (sel === "#btn-fetch-seva-certificate") return sevaBtnEl15;
+      if (sel === "#student-seva-certificate-body") return sevaBodyEl15;
+      return null;
+    },
+  };
+  const wiredSeva15 = wireStudentSevaCertificateHandlers(sevaRootEl15, base, fetch, sevaStudentId15);
+  assert.equal(wiredSeva15, true);
+  assert.equal(typeof sevaClickHandler15, "function", "#btn-fetch-seva-certificate click handler must be wired");
+  await sevaClickHandler15();
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.seva_mission));
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.certificate_sha256));
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.parent_sms_hi));
+  assert.ok(sevaBodyEl15.innerHTML.includes(sevaLive15.certificate.parent_sms_en));
+
+  // 16. Main PWA dashboard mounts renderStudentSevaCertificatePreviewCard
+  const dashboardHtml16 = renderTeacherCohortDashboard({ studentId: sevaStudentId15 });
+  assert.ok(
+    dashboardHtml16.includes('id="student-seva-certificate-preview-card"'),
+    'Expected id="student-seva-certificate-preview-card" in renderTeacherCohortDashboard output'
+  );
+  assert.ok(
+    dashboardHtml16.includes('id="btn-fetch-seva-certificate"'),
+    'Expected id="btn-fetch-seva-certificate" in renderTeacherCohortDashboard output'
+  );
+
+  // 17. wireTeacherCohortDashboardHandlers wires #student-seva-certificate-preview-card idempotently
+  const nullRootRes17 = wireTeacherCohortDashboardHandlers(null, base, fetch, { studentId: "stu_local_01" });
+  assert.deepEqual(nullRootRes17, { ok: false, wiredSevaCertificate: false });
+
+  const dashboardHtml17 = renderTeacherCohortDashboard({
+    studentId: "stu_local_01",
+    centerName: "Noida Pilot Centre",
+    totalLearners: 12,
+  });
+  assert.ok(
+    dashboardHtml17.includes('id="student-seva-certificate-preview-card"'),
+    'Expected id="student-seva-certificate-preview-card" in renderTeacherCohortDashboard output'
+  );
+  assert.ok(
+    dashboardHtml17.includes('id="btn-fetch-seva-certificate"'),
+    'Expected id="btn-fetch-seva-certificate" in renderTeacherCohortDashboard output'
+  );
+
+  const sevaClickListeners17 = [];
+  const sevaBodyEl17 = { innerHTML: "" };
+  const sevaBtnEl17 = {
+    dataset: {},
+    addEventListener: (evt, fn) => {
+      if (evt === "click") sevaClickListeners17.push(fn);
+    },
+  };
+  const sevaCardEl17 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? "stu_local_01" : null),
+    querySelector: (sel) => {
+      if (sel === "#btn-fetch-seva-certificate") return sevaBtnEl17;
+      if (sel === "#student-seva-certificate-body") return sevaBodyEl17;
+      return null;
+    },
+  };
+  const dashboardRootEl17 = {
+    id: "teacher-cohort-dashboard",
+    querySelector: (sel) => {
+      if (sel === "#student-seva-certificate-preview-card") return sevaCardEl17;
+      return null;
+    },
+  };
+
+  const wiredDash17 = wireTeacherCohortDashboardHandlers(
+    dashboardRootEl17,
+    base,
+    fetch,
+    { studentId: "stu_local_01" }
+  );
+  assert.deepEqual(wiredDash17, {
+    ok: true,
+    wiredSevaCertificate: true,
+    studentId: "stu_local_01",
+  });
+  assert.equal(sevaClickListeners17.length, 1, "Expected 1 click listener attached");
+
+  // Idempotency check: second call must not attach a duplicate listener
+  const wiredDash17Repeat = wireTeacherCohortDashboardHandlers(
+    dashboardRootEl17,
+    base,
+    fetch,
+    { studentId: "stu_local_01" }
+  );
+  assert.deepEqual(wiredDash17Repeat, {
+    ok: true,
+    wiredSevaCertificate: true,
+    studentId: "stu_local_01",
+  });
+  assert.equal(sevaClickListeners17.length, 1, "Expected idempotent wiring (still 1 listener)");
+
+  const expectedSeva17 = await fetchStudentSevaCertificate("stu_local_01", base, fetch);
+  assert.equal(expectedSeva17.ok, true);
+  await sevaClickListeners17[0]();
+  assert.ok(
+    sevaBodyEl17.innerHTML.includes(expectedSeva17.certificate.certificate_sha256),
+    "Expected live certificate_sha256 in #student-seva-certificate-body.innerHTML"
+  );
+  assert.ok(
+    sevaBodyEl17.innerHTML.includes(expectedSeva17.certificate.parent_sms_en),
+    "Expected live parent_sms_en in #student-seva-certificate-body.innerHTML"
+  );
+  assert.ok(
+    sevaBodyEl17.innerHTML.includes(expectedSeva17.certificate.parent_sms_hi),
+    "Expected live parent_sms_hi in #student-seva-certificate-body.innerHTML"
+  );
+
+  // 18. renderActiveTab("facilitator") + wireActiveTabHandlers end-to-end wiring
+  const tabState18 = {
+    cohortSummary: {
+      studentId: "stu_local_01",
+      centerName: "Noida Pilot Centre",
+      totalLearners: 12,
+    },
+  };
+  const facilitatorHtml18 = renderActiveTab(tabState18, "facilitator");
+  assert.ok(
+    facilitatorHtml18.includes('id="teacher-cohort-dashboard"'),
+    'Expected id="teacher-cohort-dashboard" in renderActiveTab(state, "facilitator")'
+  );
+  assert.ok(
+    facilitatorHtml18.includes('id="student-seva-certificate-preview-card"'),
+    'Expected id="student-seva-certificate-preview-card" in renderActiveTab(state, "facilitator")'
+  );
+
+  const sevaClickListeners18 = [];
+  const sevaBodyEl18 = { innerHTML: "" };
+  const sevaBtnEl18 = {
+    dataset: {},
+    addEventListener: (evt, fn) => {
+      if (evt === "click") sevaClickListeners18.push(fn);
+    },
+  };
+  const sevaCardEl18 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? "stu_local_01" : null),
+    querySelector: (sel) => {
+      if (sel === "#btn-fetch-seva-certificate") return sevaBtnEl18;
+      if (sel === "#student-seva-certificate-body") return sevaBodyEl18;
+      return null;
+    },
+  };
+  const mockRoot18 = {
+    id: "teacher-cohort-dashboard",
+    querySelector: (sel) => {
+      if (sel === "#student-seva-certificate-preview-card") return sevaCardEl18;
+      return null;
+    },
+  };
+
+  const wiredFac18 = wireActiveTabHandlers(
+    mockRoot18,
+    "facilitator",
+    tabState18,
+    base,
+    fetch
+  );
+  assert.deepEqual(wiredFac18, {
+    ok: true,
+    tab: "facilitator",
+    wiredSevaCertificate: true,
+    studentId: "stu_local_01",
+  });
+  assert.equal(sevaClickListeners18.length, 1, "Expected 1 click listener on #btn-fetch-seva-certificate");
+
+  const expectedSeva18 = await fetchStudentSevaCertificate("stu_local_01", base, fetch);
+  assert.equal(expectedSeva18.ok, true);
+  await sevaClickListeners18[0]();
+  assert.ok(
+    sevaBodyEl18.innerHTML.includes(expectedSeva18.certificate.certificate_sha256),
+    "Expected live certificate_sha256 in #student-seva-certificate-body.innerHTML"
+  );
+  assert.ok(
+    sevaBodyEl18.innerHTML.includes(expectedSeva18.certificate.parent_sms_en),
+    "Expected live parent_sms_en in #student-seva-certificate-body.innerHTML"
+  );
+  assert.ok(
+    sevaBodyEl18.innerHTML.includes(expectedSeva18.certificate.parent_sms_hi),
+    "Expected live parent_sms_hi in #student-seva-certificate-body.innerHTML"
+  );
+
+  const wiredHome18 = wireActiveTabHandlers(mockRoot18, "home", {}, base, fetch);
+  assert.deepEqual(wiredHome18, {
+    ok: true,
+    tab: "home",
+    wiredSevaCertificate: false,
+  });
+
+  const wiredNull18 = wireActiveTabHandlers(null, "facilitator", {}, base, fetch);
+  assert.deepEqual(wiredNull18, {
+    ok: false,
+    tab: "facilitator",
+    wiredSevaCertificate: false,
+  });
+
+  // 19. G46_PWA_OFFLINE_SEVA_CACHE_AND_TAB_STUDIO: SW precache + Seva offline cache + Learn/Practice Studio wiring
+  const { PRECACHE_ASSETS: swPrecache19 } = await import("../Aasha-AI/aasha-student-pwa/sw.js");
+  assert.ok(
+    Array.isArray(swPrecache19) && swPrecache19.includes("/api/student/stu_local_01/seva-certificate"),
+    "Expected PRECACHE_ASSETS in sw.js to include /api/student/stu_local_01/seva-certificate"
+  );
+  assert.ok(
+    swPrecache19.length >= 40,
+    `Expected PRECACHE_ASSETS to have >= 40 routes, got ${swPrecache19.length}`
+  );
+
+  const prevLocalStorage19 = globalThis.localStorage;
+  const mockStore19 = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mockStore19.has(k) ? mockStore19.get(k) : null),
+    setItem: (k, v) => {
+      mockStore19.set(k, String(v));
+    },
+    removeItem: (k) => mockStore19.delete(k),
+  };
+  try {
+    const liveSeva19 = await fetchStudentSevaCertificate("stu_local_01", base, fetch);
+    assert.equal(liveSeva19.ok, true);
+    assert.ok(
+      mockStore19.has("aasha_seva_cert_stu_local_01"),
+      "Expected fetchStudentSevaCertificate to cache response under aasha_seva_cert_stu_local_01"
+    );
+
+    const offlineFetch19 = async () => {
+      throw new Error("Network offline");
+    };
+    const offlineSeva19 = await fetchStudentSevaCertificate("stu_local_01", base, offlineFetch19);
+    assert.deepEqual(offlineSeva19, {
+      ok: true,
+      cachedOffline: true,
+      certificate: liveSeva19.certificate,
+    });
+  } finally {
+    if (prevLocalStorage19 === undefined) {
+      delete globalThis.localStorage;
+    } else {
+      globalThis.localStorage = prevLocalStorage19;
+    }
+  }
+
+  const studioCompileBtn19 = {
+    dataset: {},
+    addEventListener: () => {},
+  };
+  const studioPanelEl19 = { id: "studio-book-compiler-panel" };
+  const mockLearnRoot19 = {
+    querySelector: (sel) => {
+      if (sel === "#studio-book-compiler-panel") return studioPanelEl19;
+      if (sel === "#studio-book-compile-btn") return studioCompileBtn19;
+      return null;
+    },
+  };
+  const wiredLearnStudio19 = wireActiveTabHandlers(mockLearnRoot19, "learn", {}, base, fetch);
+  assert.deepEqual(wiredLearnStudio19, {
+    ok: true,
+    tab: "learn",
+    wiredSevaCertificate: false,
+    wiredStudioCompiler: true,
+  });
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (19/19)");
 } finally {
   await app.close();
 }

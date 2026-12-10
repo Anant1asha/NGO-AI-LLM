@@ -1,0 +1,25 @@
+{
+  "schema_version": "7.0.0",
+  "phase": "G41_V7_SYSTEM_WIDE_AUDIT_AND_OBSERVABILITY",
+  "generated_at_utc": "2026-12-09T07:02:20.124332+00:00",
+  "v7_deliverables_generated": {
+    "AASHA_AUTOMATION_COVERAGE_AUDIT.json": "f6b0411a04249dcd423bbf26bb7780526cd8f8db35fd3cade2980cd204685871",
+    "AASHA_TECHNICAL_DEBT_AND_REUSE_REGISTER.json": "3fd93092fb861ee128d82ae5e05ea4ca63324bd9a37550fb76f68689c6b2a6b1",
+    "AASHA_PRIORITIZED_RECOVERY_ROADMAP.json": "f6e65cced4b794baa2bbda76f5ddf44d303e942bd5ace2406f02f8299c03db4e",
+    "AASHA_LIVE_ACCESS_AND_INFRASTRUCTURE_MATRIX.json": "76624a3774e50c43919dbbaeb1521a76fccb3028e22882de5deb0a57c7d1bbe1",
+    "AASHA_AGENT_CAPABILITY_AND_ROLE_REGISTRY.json": "3db57028e2565042bc5f65ed746502d0bd6944e69303f678e74eeed9762ef039",
+    "AASHA_AUTOMATION_RELIABILITY_AUDIT.json": "b4c40d19ecaae77635d03228d1118d2eeb99933966f391fefee37c46d87149c1",
+    "AASHA_TOOL_API_MCP_UTILIZATION_AUDIT.json": "3c163fe17804c4e0de9151351034fbafcf7b4a7cbc3e35d7a28be509f875b454"
+  },
+  "total_v7_deliverables_present": 27,
+  "html5_hub": {
+    "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/V7_System_Wide_Audit_And_Argon_Swarm_Observability_Hub_v5.html",
+    "swarm_state": "CERTIFIED_CHECKPOINT",
+    "qa_passed": 28,
+    "qa_total": 28,
+    "size_bytes": 106956,
+    "under_20mib": true,
+    "sha256": "54acb4f2681de2693ee6f4b5e39b8076f725103c57397801f4de2bdf4655cb9f"
+  },
+  "next_focus_unit": "PHASE_G_CHUNK_G42_MULTI_CENTRE_COHORT_DELTA_MERGE_AND_TEACHER_RUBRIC_VALIDATOR: Implement deterministic multi-centre SQLite cohort delta merge and NCVET/PSSCIVE teacher rubric validator."
+}

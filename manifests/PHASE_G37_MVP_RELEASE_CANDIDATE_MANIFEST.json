@@ -1,28 +1,28 @@
 {
   "phase": "G37",
   "title": "Experience Registry Sync (13 Certified Chapters + 21 AVR), DOM Smoke Gate & Dec 31 2026 MVP Release Candidate Certification",
-  "generated_at_utc": "2026-12-08T21:29:00.164612+00:00",
+  "generated_at_utc": "2026-12-09T07:01:45.000977+00:00",
   "experience_registry_sync": {
     "certified_chapters_count": 13,
     "all_13_chapters_qa_passed": true,
     "certified_avr_count": 21,
-    "registry_sha256": "3cbebf0e9618e2c52f1e4160d8c7e6a47f995c9b7de7da18b18f5321fdb43e79"
+    "registry_sha256": "1b0741e6226234c862b31de8449d30a14e5900f38b9d1baa10de70f5e45f7d50"
   },
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/MVP_Release_Candidate_G37_Certification_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 32,
-    "qa_total": 32,
-    "size_bytes": 101966,
+    "qa_passed": 28,
+    "qa_total": 28,
+    "size_bytes": 107234,
     "under_20mib": true,
-    "sha256": "da8f64e024e7074479e036d0d589ed3a6bf56fa574b6176bf3d8f2b69141f70f",
+    "sha256": "648ec6e77914be740c9e829ddfcf90072ea00f0baf7bf6a73ff70a41654547c1",
     "compounding_db": {
       "db_path": "aasha_operational.db",
-      "wm_rows_stored": 1176,
+      "wm_rows_stored": 1216,
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 174
+      "build_cache_records": 1172
     }
   },
   "next_focus_unit": "PHASE_G_CHUNK_G38_RURAL_COHORT_FIELD_PILOT_SIMULATION_AND_TEAS_LEDGER_AUDIT: Simulate 100-Learner Multi-Centre Offline Field Pilot, Cohort Order Pack Reconciliation & TEAS Audit."

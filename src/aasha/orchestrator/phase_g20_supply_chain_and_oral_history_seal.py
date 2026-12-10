@@ -16,7 +16,7 @@ Implements:
      chunks `A1..G20`), synthesizes the QA-certified Soil-to-Market Supply-Chain & Oral-History
      Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g20_supply_chain_oral_history/Soil_To_Market_Oral_History_MVP_Hub_v5.html`),
-     emits `PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json`, and advances the cursor to
      **Chunk `G21: Autonomous Offline Rural Handicraft & Handloom Geometry Simulator, Block-Level Offline Exam Paper Generator & 10,000,000-Learner Sovereign Bharat Seal`**.
 """
 from __future__ import annotations
@@ -356,7 +356,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Soil_To_Market_Oral_History_MVP_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G20-SUPPLY-CHAIN-ORAL-HISTORY",
             "chunk_id": "G20",
@@ -410,7 +410,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g20_supply_chain_and_oral_history_seal.py",
-                "PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json",
+                "manifests/PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

@@ -18,8 +18,8 @@ class TestPhaseW0AEngineeringExecutionAudit(unittest.TestCase):
         self.assertTrue(res["visual_contract_passed"])
         self.assertTrue(res["sec001_passed"])
         for fn in (
-            "AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md",
-            "AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md",
+            "docs/audits/AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md",
+            "docs/audits/AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md",
             "AASHA_IMPLEMENTATION_VS_REPORTING_GAP_REGISTER.json",
             "AASHA_ENGINEERING_LOOP_REFERENCE_RUN.json",
         ):

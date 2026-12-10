@@ -222,7 +222,7 @@ def run_phase_g43_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Rebuild teas_content.db.gz with upgraded 10-chapter 1,129 WM specs and certify offline PWA service-worker cache manifest."
         ),
     }
-    (root / "PHASE_G43_SERVER_DELTA_RUBRIC_AND_10PACK_1129WM_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G43_SERVER_DELTA_RUBRIC_AND_10PACK_1129WM_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

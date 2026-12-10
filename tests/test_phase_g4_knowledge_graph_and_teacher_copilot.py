@@ -1217,5 +1217,1209 @@ panel.fetchBatchBenchmarksFromServer().then(async (res) => {
         self.assertTrue(out["offlineRes"]["offline"])
         self.assertIn("unreachable", out["offlineStatus"])
 
+    def test_g4_14_teacher_batch_benchmark_export(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required export button and handler
+        self.assertIn('id="teasExportBatchBenchmarksBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.exportBatchBenchmarksJson()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : '',
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const downloads = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({
+    href: '',
+    download: '',
+    click() { downloads.push(this.download); },
+  }),
+};
+
+class Blob {
+  constructor(parts, opts) { this.parts = parts; this.opts = opts; }
+}
+const URL = {
+  createObjectURL: () => 'blob:mock-local',
+  revokeObjectURL: () => {},
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob,
+  URL,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+panel.loadBatchBenchmarks([
+  {
+    centerId: 'CENTER-UP-GN-01',
+    totalPdfs: 4,
+    passedPdfs: 4,
+    maxChildHtmlBytes: 185000,
+    avgCompileMs: 420,
+    within20MiBChildCap: true,
+    zeroExternalUrls: true
+  },
+  {
+    center_id: 'CENTER-UP-LKO-02',
+    total_pdfs: 2,
+    passed_pdfs: 2,
+    max_child_html_bytes: 210000,
+    avg_compile_ms: 510,
+    within_20mib_child_cap: true,
+    zero_external_urls: true
+  }
+]);
+const exportedAllTrue = panel.exportBatchBenchmarksJson();
+const syncStatusAfterExport = elements.teasCustomBookSyncStatus.textContent;
+
+panel.loadBatchBenchmarks([
+  {
+    centerId: 'CENTER-UP-GN-01',
+    within20MiBChildCap: false,
+    zeroExternalUrls: false
+  }
+]);
+const exportedWithFail = panel.exportBatchBenchmarksJson();
+
+console.log(JSON.stringify({
+  exportedAllTrue,
+  syncStatusAfterExport,
+  exportedWithFail,
+  downloads,
+}));
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        payload = out["exportedAllTrue"]
+        self.assertEqual(payload["schema_version"], "aasha.studio.batch_benchmarks.v1")
+        self.assertEqual(payload["benchmarks_count"], 2)
+        self.assertTrue(payload["all_within_20mib_cap"])
+        self.assertTrue(payload["all_zero_external_urls"])
+        self.assertEqual(len(payload["benchmarks"]), 2)
+        self.assertIn("Exported aasha.studio.batch_benchmarks.v1 (2 benchmark(s)).", out["syncStatusAfterExport"])
+        self.assertEqual(out["downloads"], ["aasha_batch_benchmarks_v1.json", "aasha_batch_benchmarks_v1.json"])
+
+        fail_payload = out["exportedWithFail"]
+        self.assertEqual(fail_payload["schema_version"], "aasha.studio.batch_benchmarks.v1")
+        self.assertEqual(fail_payload["benchmarks_count"], 1)
+        self.assertFalse(fail_payload["all_within_20mib_cap"])
+        self.assertFalse(fail_payload["all_zero_external_urls"])
+
+    def test_g4_15_teacher_batch_benchmark_csv_export(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required CSV export button and handler
+        self.assertIn('id="teasExportBatchBenchmarksCsvBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.exportBatchBenchmarksCsv()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : '',
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const downloads = [];
+const blobs = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({
+    href: '',
+    download: '',
+    click() { downloads.push(this.download); },
+  }),
+};
+
+class Blob {
+  constructor(parts, opts) {
+    this.parts = parts;
+    this.opts = opts;
+    blobs.push({ parts, opts });
+  }
+}
+const URL = {
+  createObjectURL: () => 'blob:mock-local',
+  revokeObjectURL: () => {},
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob,
+  URL,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+const panel = sandbox.TeasTelemetryPanel;
+panel.init();
+
+panel.loadBatchBenchmarks([
+  {
+    centerId: 'CENTER-UP-GN-01',
+    totalPdfs: 4,
+    passedPdfs: 4,
+    maxChildHtmlBytes: 185000,
+    avgCompileMs: 420,
+    within20MiBChildCap: true,
+    zeroExternalUrls: true
+  },
+  {
+    center_id: 'CENTER-UP, "LKO-02"',
+    total_pdfs: 3,
+    passed_pdfs: 2,
+    max_child_html_bytes: 210000,
+    avg_compile_ms: 510,
+    within_20mib_child_cap: false,
+    zero_external_urls: true
+  }
+]);
+const exported = panel.exportBatchBenchmarksCsv();
+const syncStatus = elements.teasCustomBookSyncStatus.textContent;
+
+console.log(JSON.stringify({
+  exported,
+  syncStatus,
+  downloads,
+  blobType: blobs[0] && blobs[0].opts ? blobs[0].opts.type : null,
+}));
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        exported = out["exported"]
+        self.assertEqual(exported["rowCount"], 2)
+        lines = exported["csv"].split("\r\n")
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(
+            lines[0],
+            "center_id,total_pdfs,passed_pdfs,max_child_html_bytes,within_20mib_cap,avg_compile_ms,zero_external_urls",
+        )
+        self.assertEqual(lines[1], "CENTER-UP-GN-01,4,4,185000,true,420,true")
+        self.assertEqual(lines[2], '"CENTER-UP, ""LKO-02""",3,2,210000,false,510,true')
+        self.assertEqual(out["downloads"], ["aasha_batch_benchmarks_v1.csv"])
+        self.assertEqual(out["blobType"], "text/csv;charset=utf-8")
+        self.assertEqual(out["syncStatus"], "Exported aasha_batch_benchmarks_v1.csv (2 row(s)).")
+
+    def test_g4_16_teacher_student_seva_certificate_lookup(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required Seva certificate lookup elements and handler
+        self.assertIn('id="teasStudentSevaIdInput"', html_text)
+        self.assertIn('id="teasFetchSevaCertBtn"', html_text)
+        self.assertIn('id="teasSevaCertPreview"', html_text)
+        self.assertIn("TeasTelemetryPanel.fetchStudentSevaCertificate()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : ''),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: () => ({ href: '', download: '', click() {} }),
+};
+
+const fetchedUrls = [];
+let fetchMode = 'online';
+const fetchMock = async (url, opts) => {
+  fetchedUrls.push({ url, method: opts && opts.method });
+  if (fetchMode === 'reject') {
+    throw new Error('ECONNREFUSED');
+  }
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      student_id: 'stu_local_01',
+      chapters_passed: 7,
+      coins_balance: 140,
+      seva_mission: 'Plant 2 saplings & help peer <Aasha>',
+      certificate_sha256: 'abc123def456',
+      parent_sms_en: 'Great progress: 7 chapters passed!',
+      parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+    }),
+  };
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const onlineRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const onlinePreview = elements.teasSevaCertPreview.innerHTML;
+  const onlineStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  fetchMode = 'reject';
+  const rejectRes = await panel.fetchStudentSevaCertificate('stu_local_03');
+  const rejectStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  delete sandbox.fetch;
+  elements.teasStudentSevaIdInput.value = 'stu_local_02';
+  const noFetchRes = await panel.fetchStudentSevaCertificate();
+  const noFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  console.log(JSON.stringify({
+    fetchedUrls,
+    onlineRes,
+    onlinePreview,
+    onlineStatus,
+    rejectRes,
+    rejectStatus,
+    noFetchRes,
+    noFetchStatus,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(
+            out["fetchedUrls"][0],
+            {"url": "/api/student/stu_local_01/seva-certificate", "method": "GET"},
+        )
+        self.assertTrue(out["onlineRes"]["ok"])
+        self.assertEqual(out["onlineRes"]["student_id"], "stu_local_01")
+        preview = out["onlinePreview"]
+        self.assertIn("stu_local_01", preview)
+        self.assertIn("7", preview)
+        self.assertIn("140", preview)
+        self.assertIn("Plant 2 saplings &amp; help peer &lt;Aasha&gt;", preview)
+        self.assertIn("abc123def456", preview)
+        self.assertIn("Great progress: 7 chapters passed!", preview)
+        self.assertIn("बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!", preview)
+        self.assertIn("stu_local_01", out["onlineStatus"])
+
+        self.assertFalse(out["rejectRes"]["ok"])
+        self.assertTrue(out["rejectRes"]["offline"])
+        self.assertIn("unreachable", out["rejectStatus"].lower())
+
+        self.assertFalse(out["noFetchRes"]["ok"])
+        self.assertTrue(out["noFetchRes"]["offline"])
+        self.assertEqual(out["noFetchRes"]["student_id"], "stu_local_02")
+        self.assertIn("offline", out["noFetchStatus"].lower())
+
+
+    def test_g4_17_teacher_seva_certificate_export(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required export button and handler
+        self.assertIn('id="teasExportSevaCertBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.exportStudentSevaCertificateJson()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : (id === 'teasCenterIdInput' ? 'ctr_noida_01' : '')),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+
+const downloads = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: (tag) => {
+    const el = {
+      tagName: tag,
+      href: '',
+      download: '',
+      clicked: false,
+      click() {
+        this.clicked = true;
+        downloads.push({ href: this.href, download: this.download, clicked: this.clicked });
+      },
+    };
+    return el;
+  },
+};
+
+class MockBlob {
+  constructor(parts, opts) {
+    this.parts = parts;
+    this.type = opts && opts.type;
+  }
+}
+
+let blobCounter = 0;
+const createdBlobs = [];
+const MockURL = {
+  createObjectURL(blob) {
+    blobCounter += 1;
+    const u = 'blob:local/' + blobCounter;
+    createdBlobs.push({ url: u, type: blob.type, text: blob.parts.join('') });
+    return u;
+  },
+  revokeObjectURL() {},
+};
+
+const fetchMock = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    student_id: 'stu_local_01',
+    chapters_passed: 7,
+    coins_balance: 140,
+    seva_mission: 'Plant 2 saplings',
+    certificate_sha256: 'abc123def456',
+    parent_sms_en: 'Great progress: 7 chapters passed!',
+    parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+  }),
+});
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob: MockBlob,
+  URL: MockURL,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const beforeFetchRes = panel.exportStudentSevaCertificateJson();
+  const beforeFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  await panel.fetchStudentSevaCertificate('stu_local_01');
+  const afterFetchRes = panel.exportStudentSevaCertificateJson();
+  const afterFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  console.log(JSON.stringify({
+    beforeFetchRes,
+    beforeFetchStatus,
+    afterFetchRes,
+    afterFetchStatus,
+    downloads,
+    createdBlobs,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(out["beforeFetchRes"], {"ok": False, "error": "NO_SEVA_CERTIFICATE"})
+        self.assertEqual(
+            out["beforeFetchStatus"],
+            "No student Seva certificate loaded to export. Fetch a Seva certificate first.",
+        )
+
+        self.assertTrue(out["afterFetchRes"]["ok"])
+        payload = out["afterFetchRes"]["payload"]
+        self.assertEqual(payload["schema_version"], "aasha.seva_certificate.v1")
+        self.assertEqual(payload["center_id"], "ctr_noida_01")
+        self.assertEqual(payload["certificate"]["student_id"], "stu_local_01")
+        self.assertEqual(payload["certificate"]["certificate_sha256"], "abc123def456")
+        self.assertIn("exported_at_utc", payload)
+
+        self.assertEqual(len(out["downloads"]), 1)
+        self.assertEqual(out["downloads"][0]["download"], "aasha_seva_certificate_v1.json")
+        self.assertTrue(out["downloads"][0]["clicked"])
+        self.assertEqual(len(out["createdBlobs"]), 1)
+        self.assertEqual(out["createdBlobs"][0]["type"], "application/json")
+        parsed_blob = json.loads(out["createdBlobs"][0]["text"])
+        self.assertEqual(parsed_blob["schema_version"], "aasha.seva_certificate.v1")
+        self.assertEqual(
+            out["afterFetchStatus"],
+            "Exported aasha_seva_certificate_v1.json for stu_local_01.",
+        )
+
+    def test_g4_18_teacher_seva_sms_copy(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required copy SMS button and handler
+        self.assertIn('id="teasCopySevaSmsBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.copyStudentSevaSms()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : (id === 'teasCenterIdInput' ? 'ctr_noida_01' : '')),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: (tag) => ({ tagName: tag, style: {} }),
+};
+
+const clipboardCalls = [];
+const navigator = {
+  clipboard: {
+    writeText: (txt) => {
+      clipboardCalls.push(String(txt));
+      return Promise.resolve();
+    },
+  },
+};
+
+const fetchMock = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    student_id: 'stu_local_01',
+    chapters_passed: 7,
+    coins_balance: 140,
+    seva_mission: 'Plant 2 saplings',
+    certificate_sha256: 'abc123def456',
+    parent_sms_en: 'Great progress: 7 chapters passed!',
+    parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+  }),
+});
+
+const sandbox = {
+  localStorage,
+  document,
+  navigator,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const beforeFetchRes = panel.copyStudentSevaSms();
+  const beforeFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  await panel.fetchStudentSevaCertificate('stu_local_01');
+  const afterFetchRes = panel.copyStudentSevaSms();
+  const afterFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  console.log(JSON.stringify({
+    beforeFetchRes,
+    beforeFetchStatus,
+    afterFetchRes,
+    afterFetchStatus,
+    clipboardCalls,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(out["beforeFetchRes"], {"ok": False, "error": "NO_SEVA_CERTIFICATE"})
+        self.assertEqual(
+            out["beforeFetchStatus"],
+            "No student Seva certificate loaded to copy SMS. Fetch a Seva certificate first.",
+        )
+
+        self.assertTrue(out["afterFetchRes"]["ok"])
+        sms_text = out["afterFetchRes"]["smsText"]
+        self.assertIn("बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!", sms_text)
+        self.assertIn("Great progress: 7 chapters passed!", sms_text)
+        self.assertEqual(
+            sms_text,
+            "बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!\n\nGreat progress: 7 chapters passed!",
+        )
+        self.assertEqual(out["clipboardCalls"], [sms_text])
+        self.assertEqual(
+            out["afterFetchStatus"],
+            "Copied bilingual Parent SMS for stu_local_01.",
+        )
+
+    def test_g4_19_teacher_seva_print_card(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required print Seva card button and handler
+        self.assertIn('id="teasPrintSevaCertBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.printStudentSevaCertificate()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : (id === 'teasCenterIdInput' ? 'ctr_noida_01' : '')),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+
+const downloads = [];
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: (tag) => {
+    const el = {
+      tagName: tag,
+      href: '',
+      download: '',
+      clicked: false,
+      click() {
+        this.clicked = true;
+        downloads.push({ href: this.href, download: this.download, clicked: this.clicked });
+      },
+    };
+    return el;
+  },
+};
+
+class MockBlob {
+  constructor(parts, opts) {
+    this.parts = parts;
+    this.type = opts && opts.type;
+  }
+}
+
+let blobCounter = 0;
+const createdBlobs = [];
+const MockURL = {
+  createObjectURL(blob) {
+    blobCounter += 1;
+    const u = 'blob:local/' + blobCounter;
+    createdBlobs.push({ url: u, type: blob.type, text: blob.parts.join('') });
+    return u;
+  },
+  revokeObjectURL() {},
+};
+
+const fetchMock = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    student_id: 'stu_local_01',
+    chapters_passed: 7,
+    coins_balance: 140,
+    seva_mission: 'Plant 2 saplings',
+    certificate_sha256: 'abc123def456',
+    parent_sms_en: 'Great progress: 7 chapters passed!',
+    parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+  }),
+});
+
+const sandbox = {
+  localStorage,
+  document,
+  Blob: MockBlob,
+  URL: MockURL,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const beforeFetchRes = panel.printStudentSevaCertificate();
+  const beforeFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  await panel.fetchStudentSevaCertificate('stu_local_01');
+  const afterFetchRes = panel.printStudentSevaCertificate();
+  const afterFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  console.log(JSON.stringify({
+    beforeFetchRes,
+    beforeFetchStatus,
+    afterFetchRes,
+    afterFetchStatus,
+    downloads,
+    createdBlobs,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(out["beforeFetchRes"], {"ok": False, "error": "NO_SEVA_CERTIFICATE"})
+        self.assertEqual(
+            out["beforeFetchStatus"],
+            "No student Seva certificate loaded to print. Fetch a Seva certificate first.",
+        )
+
+        self.assertTrue(out["afterFetchRes"]["ok"])
+        card_html = out["afterFetchRes"]["html"]
+        self.assertIn("stu_local_01", card_html)
+        self.assertIn("abc123def456", card_html)
+        self.assertIn("Plant 2 saplings", card_html)
+        self.assertIn("7", card_html)
+        self.assertIn("140", card_html)
+        self.assertIn("बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!", card_html)
+        self.assertIn("Great progress: 7 chapters passed!", card_html)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", card_html), [])
+
+        self.assertEqual(len(out["downloads"]), 1)
+        self.assertEqual(out["downloads"][0]["download"], "aasha_seva_certificate_card_v1.html")
+        self.assertTrue(out["downloads"][0]["clicked"])
+        self.assertEqual(len(out["createdBlobs"]), 1)
+        self.assertEqual(out["createdBlobs"][0]["type"], "text/html;charset=utf-8")
+        self.assertEqual(out["createdBlobs"][0]["text"], card_html)
+        self.assertEqual(
+            out["afterFetchStatus"],
+            "Prepared printable Seva card (aasha_seva_certificate_card_v1.html) for stu_local_01.",
+        )
+
+    def test_g4_20_teacher_seva_offline_cache_fallback(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : (id === 'teasCenterIdInput' ? 'ctr_noida_01' : '')),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: (tag) => ({ tagName: tag, style: {} }),
+};
+
+let onlineMode = true;
+const fetchMock = async () => {
+  if (!onlineMode) {
+    throw new Error('Network offline');
+  }
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      student_id: 'stu_local_01',
+      chapters_passed: 7,
+      coins_balance: 140,
+      seva_mission: 'Plant 2 saplings',
+      certificate_sha256: 'abc123def456',
+      parent_sms_en: 'Great progress: 7 chapters passed!',
+      parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+    }),
+  };
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const onlineRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const cachedRaw = localStorage.getItem('aasha_teas_seva_cert_stu_local_01');
+
+  // Clear preview and status, then go offline with rejecting fetch
+  elements.teasSevaCertPreview.innerHTML = '';
+  elements.teasCustomBookSyncStatus.textContent = '';
+  panel.lastSevaCertificate = null;
+  onlineMode = false;
+
+  const offlineRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const offlineStatus = elements.teasCustomBookSyncStatus.textContent;
+  const offlinePreviewHtml = elements.teasSevaCertPreview.innerHTML;
+
+  console.log(JSON.stringify({
+    onlineRes,
+    cachedRaw,
+    offlineRes,
+    offlineStatus,
+    offlinePreviewHtml,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertTrue(out["onlineRes"]["ok"])
+        self.assertIsNotNone(out["cachedRaw"])
+        cached_obj = json.loads(out["cachedRaw"])
+        self.assertEqual(cached_obj["student_id"], "stu_local_01")
+        self.assertEqual(cached_obj["certificate_sha256"], "abc123def456")
+
+        self.assertEqual(
+            out["offlineRes"],
+            {
+                "ok": True,
+                "cachedOffline": True,
+                "certificate": cached_obj,
+            },
+        )
+        self.assertEqual(
+            out["offlineStatus"],
+            "Loaded cached offline Seva certificate for stu_local_01.",
+        )
+        self.assertIn("stu_local_01", out["offlinePreviewHtml"])
+        self.assertIn("abc123def456", out["offlinePreviewHtml"])
+        self.assertIn("Plant 2 saplings", out["offlinePreviewHtml"])
+
 if __name__ == "__main__":
     unittest.main()

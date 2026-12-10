@@ -2,8 +2,8 @@
 Phase W0A: Engineering Foundation & Code Execution Capability Audit (`MASTER_PROMPT_v7`).
 
 Produces the 4 new `v7` deliverables from live repository & runtime probes:
-  - AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md
-  - AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md
+  - docs/audits/AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md
+  - docs/audits/AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md
   - AASHA_IMPLEMENTATION_VS_REPORTING_GAP_REGISTER.json
   - AASHA_ENGINEERING_LOOP_REFERENCE_RUN.json
 """
@@ -81,7 +81,7 @@ def run_w0a_engineering_capability_audit(repo_root: Path | str = ".") -> Dict[st
     )
 
     # Engineering Execution Capability Audit
-    (root / "AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md").write_text(
         f"""# AASHA Engineering Execution Capability Audit (`MASTER_PROMPT_v7`)
 Generated: `{now_utc}` | Branch: `{git_branch}` | HEAD: `{git_head}`
 
@@ -92,7 +92,7 @@ Generated: `{now_utc}` | Branch: `{git_branch}` | HEAD: `{git_head}`
     )
 
     # Code-Build-Test-Debug Pipeline Audit
-    (root / "AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md").write_text(
         f"""# AASHA Code-Build-Test-Debug Pipeline Audit
 Generated: `{now_utc}`
 

@@ -15,7 +15,7 @@ Implements:
      Audits 1,000,000 anonymous rural learner profiles across 500,000 centres (`36/36` completed chunks
      `A1..G18`), synthesizes the QA-certified Renewable Micro-Grid & Alumni Mentorship Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g18_microgrid_alumni_mentorship/Renewable_MicroGrid_Alumni_Mentorship_Hub_v5.html`),
-     emits `PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json`, and advances the cursor to
      **Chunk `G19: Autonomous Offline Rural Maternal/Child Nutrition Math & Hygiene Lab, Gram-Sabha Open Impact Audit Portal & 2,000,000-Learner Sovereign Bharat Seal`**.
 """
 from __future__ import annotations
@@ -337,7 +337,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Renewable_MicroGrid_Alumni_Mentorship_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G18-MICROGRID-ALUMNI",
             "chunk_id": "G18",
@@ -392,7 +392,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g18_microgrid_and_alumni_mentorship.py",
-                "PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json",
+                "manifests/PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

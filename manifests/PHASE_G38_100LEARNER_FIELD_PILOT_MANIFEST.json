@@ -1,7 +1,7 @@
 {
   "phase": "G38",
   "title": "100-Learner Multi-Centre Rural Cohort Offline Field Pilot & Double-Entry TEAS Ledger Audit",
-  "generated_at_utc": "2026-12-08T21:29:07.726667+00:00",
+  "generated_at_utc": "2026-12-09T07:01:45.451841+00:00",
   "field_pilot_100_learners": {
     "centres_count": 4,
     "learners_simulated": 100,
@@ -15,23 +15,23 @@
     "double_entry_conserved": true,
     "hotspot_chapters_detected": 3,
     "cohort_pack_verified": true,
-    "cohort_pack_hash": "fnv1a32:ff6f1c73"
+    "cohort_pack_hash": "fnv1a32:df1df815"
   },
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Field_Pilot_100Learner_TEAS_Audit_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 32,
-    "qa_total": 32,
-    "size_bytes": 101788,
+    "qa_passed": 28,
+    "qa_total": 28,
+    "size_bytes": 107056,
     "under_20mib": true,
-    "sha256": "87658036ee13a41a6b830eff10976abacbd9996af31623e24e0d3e1e2f5e5051",
+    "sha256": "e7ec4df40d82e64b32c84184374ff9ccdd36c9b410be04c82e5fe03b50804598",
     "compounding_db": {
       "db_path": "aasha_operational.db",
-      "wm_rows_stored": 1176,
+      "wm_rows_stored": 1216,
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 175
+      "build_cache_records": 1173
     }
   },
   "next_focus_unit": "PHASE_G_CHUNK_G39_END_TO_END_REGRESSION_SUITE_AND_WINDOWS_COLAB_FINAL_SYNC_GATE: Execute full 60-suite Python + Visual Contract + 16-Module QA regression gate and tag December 31 2026 MVP Release Candidate."

@@ -655,7 +655,7 @@ def run_phase_g24_biocompost_stoichiometry_and_book_bank_cycle(
     hub_meta = generate_biocompost_book_bank_html5_hub(manifest, html_out)
     manifest["html5_hub"] = hub_meta
 
-    manifest_path = root / "PHASE_G24_BIOCOMPOST_STOICHIOMETRY_AND_BOOK_BANK_MANIFEST.json"
+    manifest_path = root / "manifests/PHASE_G24_BIOCOMPOST_STOICHIOMETRY_AND_BOOK_BANK_MANIFEST.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",

@@ -792,7 +792,7 @@ def run_phase_g29_multi_chapter_v5_and_centre_server_sync_cycle(
     hub_meta = generate_multi_chapter_centre_server_html5_hub(manifest, html_out)
     manifest["html5_hub"] = hub_meta
 
-    manifest_path = root / "PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json"
+    manifest_path = root / "manifests/PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",

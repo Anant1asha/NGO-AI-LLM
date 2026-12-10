@@ -213,7 +213,7 @@ def run_phase_g34_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
         "phonetic_lle_closure": phonetic_res,
         "g3_10chapter_pack_upgrade": pack_res,
     }
-    (root / "PHASE_G34_10CHAPTER_GAMIFIED_UPGRADE_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G34_10CHAPTER_GAMIFIED_UPGRADE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

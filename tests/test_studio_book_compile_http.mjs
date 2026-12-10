@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../Aasha-AI/server/server.js';
 import {
+  buildStudioBatchBenchmarksExportPayload,
   createStudioLanPackShare,
   exportCustomPdfCohortPack,
   fetchStudioBatchBenchmarks,
@@ -17,6 +18,7 @@ import {
   renderBookCompilerStudioPanel,
   renderHitlReviewQueuePanel,
   submitBookCompileJob,
+  summarizeStudioJobsForBenchmark,
   wireBookCompilerStudioHandlers,
 } from '../Aasha-AI/aasha-student-pwa/src/app.js';
 import {
@@ -705,7 +707,158 @@ try {
   assert.ok(summaryHtml.includes('zeroExternalUrls: true'));
   assert.ok(mockBenchEls['#studio-book-status'].textContent.includes('batch benchmark'));
 
-  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (15/15)');
+  // 16. PWA Studio Batch Benchmark JSON export helper, button & click wiring
+  const builtExportPayload = buildStudioBatchBenchmarksExportPayload(
+    [
+      {
+        centerId: 'CENTER-UP-GN-01',
+        totalPdfs: 4,
+        passedPdfs: 4,
+        maxChildHtmlBytes: 185000,
+        within20MiBChildCap: true,
+        zeroExternalUrls: true,
+      },
+      {
+        centerId: 'CENTER-UP-GN-02',
+        totalPdfs: 6,
+        passedPdfs: 6,
+        maxChildHtmlBytes: 245760,
+        within20MiBChildCap: true,
+        zeroExternalUrls: true,
+      },
+    ],
+    'CENTER-UP-GN-01'
+  );
+  assert.equal(builtExportPayload.schema_version, 'aasha.studio.batch_benchmarks.v1');
+  assert.equal(builtExportPayload.center_id, 'CENTER-UP-GN-01');
+  assert.equal(builtExportPayload.benchmarks_count, 2);
+  assert.equal(builtExportPayload.all_within_20mib_cap, true);
+  assert.equal(builtExportPayload.all_zero_external_urls, true);
+  assert.ok(typeof builtExportPayload.exported_at_utc === 'string' && builtExportPayload.exported_at_utc.length > 0);
+  assert.equal(builtExportPayload.benchmarks.length, 2);
+
+  const failingExportPayload = buildStudioBatchBenchmarksExportPayload([
+    { within20MiBChildCap: false, zeroExternalUrls: true },
+  ]);
+  assert.equal(failingExportPayload.all_within_20mib_cap, false);
+  assert.equal(failingExportPayload.all_zero_external_urls, true);
+
+  assert.ok(emptyStudioPanelHtml.includes('id="studio-book-export-benchmarks-btn"'));
+
+  const exportBenchHandlers = {};
+  const mockExportEls = {
+    '#studio-book-compile-btn': { addEventListener: () => {} },
+    '#studio-book-export-benchmarks-btn': {
+      addEventListener: (evt, fn) => {
+        exportBenchHandlers[evt] = fn;
+      },
+    },
+    '#studio-book-benchmarks-summary': { innerHTML: '', textContent: '' },
+    '#studio-book-status': { textContent: '', innerHTML: '' },
+  };
+  const mockExportRoot = {
+    querySelector: (sel) => mockExportEls[sel] || null,
+    querySelectorAll: () => [],
+  };
+  let exportCallbackResult = null;
+  assert.equal(
+    wireBookCompilerStudioHandlers(
+      mockExportRoot,
+      address,
+      fetch,
+      (res) => {
+        exportCallbackResult = res;
+      },
+      {}
+    ),
+    true
+  );
+  assert.equal(typeof exportBenchHandlers.click, 'function');
+  await exportBenchHandlers.click();
+  assert.ok(exportCallbackResult !== null);
+  assert.equal(exportCallbackResult.action, 'export-batch-benchmarks');
+  assert.equal(exportCallbackResult.ok, true);
+  assert.equal(exportCallbackResult.payload.schema_version, 'aasha.studio.batch_benchmarks.v1');
+  assert.equal(exportCallbackResult.payload.center_id, 'CENTER-UP-GN-01');
+  assert.ok(exportCallbackResult.payload.benchmarks_count >= 2);
+  assert.equal(exportCallbackResult.payload.all_within_20mib_cap, true);
+  assert.equal(exportCallbackResult.payload.all_zero_external_urls, true);
+  assert.ok(mockExportEls['#studio-book-benchmarks-summary'].innerHTML.includes('Exported Batch Benchmarks JSON'));
+  assert.ok(mockExportEls['#studio-book-status'].textContent.includes('aasha_studio_batch_benchmarks_v1.json'));
+
+  // 17. PWA Studio Batch Benchmark recorder helper, button & live click wiring
+  const summarizedBench = summarizeStudioJobsForBenchmark(
+    [
+      {
+        executionStatus: 'COMPILED_READY',
+        compileMs: 320,
+        zeroExternalUrls: true,
+        modules: [{ sizeBytes: 12000 }, { size_bytes: 28500 }],
+      },
+      {
+        status: 'QUEUED',
+        compileMs: 480,
+        totalBytes: 15000,
+      },
+    ],
+    'CENTER-UP-GN-01'
+  );
+  assert.equal(summarizedBench.centerId, 'CENTER-UP-GN-01');
+  assert.equal(summarizedBench.totalPdfs, 2);
+  assert.equal(summarizedBench.passedPdfs, 1);
+  assert.equal(summarizedBench.maxChildHtmlBytes, 28500);
+  assert.equal(summarizedBench.avgCompileMs, 400);
+  assert.equal(summarizedBench.zeroExternalUrls, true);
+
+  const defaultSummary = summarizeStudioJobsForBenchmark([
+    { status: 'COMPILED_READY', totalBytes: 4200, zeroExternalUrls: false },
+  ], '');
+  assert.equal(defaultSummary.centerId, 'CENTER-UP-GN-01');
+  assert.equal(defaultSummary.passedPdfs, 1);
+  assert.equal(defaultSummary.maxChildHtmlBytes, 4200);
+  assert.equal(defaultSummary.avgCompileMs, 400);
+  assert.equal(defaultSummary.zeroExternalUrls, false);
+
+  assert.ok(emptyStudioPanelHtml.includes('id="studio-book-record-benchmark-btn"'));
+
+  const recordBenchHandlers = {};
+  const mockRecordEls = {
+    '#studio-book-compile-btn': { addEventListener: () => {} },
+    '#studio-book-record-benchmark-btn': {
+      addEventListener: (evt, fn) => {
+        recordBenchHandlers[evt] = fn;
+      },
+    },
+    '#studio-book-benchmarks-summary': { innerHTML: '', textContent: '' },
+    '#studio-book-status': { textContent: '', innerHTML: '' },
+  };
+  const mockRecordRoot = {
+    querySelector: (sel) => mockRecordEls[sel] || null,
+    querySelectorAll: () => [],
+  };
+  let recordCallbackResult = null;
+  assert.equal(
+    wireBookCompilerStudioHandlers(
+      mockRecordRoot,
+      address,
+      fetch,
+      (res) => {
+        recordCallbackResult = res;
+      },
+      {}
+    ),
+    true
+  );
+  assert.equal(typeof recordBenchHandlers.click, 'function');
+  await recordBenchHandlers.click();
+  assert.ok(recordCallbackResult !== null);
+  assert.equal(recordCallbackResult.action, 'record-batch-benchmark');
+  assert.equal(recordCallbackResult.ok, true);
+  assert.ok(recordCallbackResult.benchmark && recordCallbackResult.benchmark.totalPdfs >= 1);
+  assert.ok(mockRecordEls['#studio-book-benchmarks-summary'].innerHTML.includes('Recorded Batch Benchmark'));
+  assert.ok(mockRecordEls['#studio-book-status'].textContent.includes('Recorded batch benchmark'));
+
+  console.log('✅ Studio Book-to-HTML5 Compile & Serve HTTP Test PASSED (17/17)');
 } finally {
   await app.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

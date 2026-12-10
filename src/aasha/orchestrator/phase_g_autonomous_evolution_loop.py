@@ -146,7 +146,7 @@ class AutonomousCurriculumEvolutionEngine:
     Chunk G1: Inspects aggregated cohort telemetry, detects any TLN node with mean mastery
     below `MASTERY_REMEDIATION_THRESHOLD` (`0.75`), synthesizes a zero-spoiler bilingual
     Socratic remedial micro-step using `EightLayerLLEBilingualInjector`, validates it with
-    `run_self_healing_html_qa_pass(max_attempts=2)`, and emits `PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json`.
+    `run_self_healing_html_qa_pass(max_attempts=2)`, and emits `manifests/PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json`.
     """
 
     def __init__(self, repo_root: str | pathlib.Path = ".") -> None:
@@ -209,7 +209,7 @@ class AutonomousCurriculumEvolutionEngine:
         total_eco_seva = sum(r.eco_seva_actions_verified for r in records)
         total_jal_seva_liters = sum(r.jal_seva_liters_conserved for r in records)
 
-        manifest_path = self.repo_root / "PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G1-EVOLUTION",
             "chunk_id": "G1",
@@ -242,7 +242,7 @@ class AutonomousCurriculumEvolutionEngine:
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g_autonomous_evolution_loop.py",
-                "PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json",
+                "manifests/PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json",
                 "RELEASE_READINESS_MANIFEST.json",
             ],
             invariants={

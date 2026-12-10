@@ -19,7 +19,7 @@ Implements:
      zero cost bleed (`<= $1.00/day` CON-008 cap), and 100% Merkle consistency, synthesizes the
      QA-certified Offline Exam Readiness & Vocational Apprenticeship Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g9_exam_apprenticeship/Exam_Readiness_Vocational_Apprenticeship_Hub_v5.html`),
-     emits `PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json`, and advances the cursor to
      **Chunk `G10: Autonomous Multi-Modal Braille/Sign-Language Accessibility Compiler, Offline Olympiad Challenge Generator & Perpetual 24/7 Self-Evolving Ecosystem Seal`**.
 """
 from __future__ import annotations
@@ -369,7 +369,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Exam_Readiness_Vocational_Apprenticeship_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G9-EXAM-APPRENTICESHIP",
             "chunk_id": "G9",
@@ -417,7 +417,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g9_exam_simulator_and_apprenticeship_matcher.py",
-                "PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json",
+                "manifests/PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

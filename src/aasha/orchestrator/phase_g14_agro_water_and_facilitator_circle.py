@@ -14,7 +14,7 @@ Implements:
      Audits 50,000 rural learning centres across 1,000 blocks (`32/32` completed chunks `A1..G14`),
      synthesizes the QA-certified Agro-Weather, Water-Quality & Facilitator Mentoring Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g14_agro_water_mentoring/Agro_Water_Quality_Facilitator_Circle_Hub_v5.html`),
-     emits `PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json`, and advances the cursor to
      **Chunk `G15: Autonomous Offline Rural Solar-Powered Library & Open-Textbook Harvester, Inter-District STEM Innovation Fair Judge & 100,000-Centre Sovereign AIOS Seal`**.
 """
 from __future__ import annotations
@@ -372,7 +372,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Agro_Water_Quality_Facilitator_Circle_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G14-AGRO-WATER-MENTORING",
             "chunk_id": "G14",
@@ -425,7 +425,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g14_agro_water_and_facilitator_circle.py",
-                "PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json",
+                "manifests/PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

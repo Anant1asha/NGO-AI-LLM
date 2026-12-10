@@ -343,7 +343,7 @@ def run_phase_g44_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Generate printable/offline bilingual teacher remediation worksheets from top misconception hotspots."
         ),
     }
-    (root / "PHASE_G44_SQLITE_CATALOGUE_AND_PWA_CACHE_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G44_SQLITE_CATALOGUE_AND_PWA_CACHE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

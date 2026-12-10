@@ -136,12 +136,12 @@
   ],
   "teacher_copilot_bundle": {
     "html_rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html",
-    "bundle_size_bytes": 129012,
+    "bundle_size_bytes": 152691,
     "under_20mib_ceiling": true,
     "ten_critical_qa_rules_passed": 10,
-    "html_sha256": "aeb0ade95bc3b54a51d1ef8007f9cfad279361214d89da4a6ecc0903232ccf19"
+    "html_sha256": "cc657fc36c2be62eccdcbdfdc61e5b4a774e1bbd98534df315a0ae25566c58b9"
   },
   "daily_spend_cap_usd": 1.0,
   "next_focus_unit": "G5: Autonomous 100-School Multi-District Field Resilience, Solar-Battery Power Governor & Zero-Downtime OTA Bundle Verifier",
-  "g4_manifest_sha256": "68f8c704aedf64c0f3c62ce1bf2c17db776630521ad0075e7ee537af7330e7a5"
+  "g4_manifest_sha256": "6335b031f3cf1df73cf01f63368cfecbdb9f84b1e8901edcdff0efd7d6cb8230"
 }

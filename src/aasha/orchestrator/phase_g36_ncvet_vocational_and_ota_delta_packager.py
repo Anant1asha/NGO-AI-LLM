@@ -227,7 +227,7 @@ App.init();
             "Execute Colab-side bundle push (scripts/apply_bundle_and_push.sh), live Playwright DOM smoke gate, and December 31 2026 MVP Release Candidate Certification."
         ),
     }
-    (root / "PHASE_G36_NCVET_VOCATIONAL_AND_OTA_DELTA_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G36_NCVET_VOCATIONAL_AND_OTA_DELTA_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

@@ -397,9 +397,9 @@
     "tln_nodes_exported": 16,
     "wm_vocabulary_exported": 296,
     "raw_db_bytes": 188416,
-    "gzip_db_bytes": 15131,
+    "gzip_db_bytes": 12746,
     "under_20mib_ceiling": true,
-    "gzip_sha256": "518cb6a68403041a8e9ecafce02828b61a26bee030caaedaab0a4609f58de0e5"
+    "gzip_sha256": "2c347d125cf8dfcdf9d48699c2accca21967ffb34cdd8d760607c2efcd573bcd"
   },
   "centre_server_fastify_store_sync": {
     "serverHealthStatus": "ok",
@@ -416,7 +416,7 @@
     "cohortPackLocalValid": true,
     "cohortPackServerStatus": "ingested",
     "cohortPackReconciledOrders": 1,
-    "cohortPackIntegrityHash": "fnv1a32:36cec08d",
+    "cohortPackIntegrityHash": "fnv1a32:0ca3d3a6",
     "snapshotLocalValid": true,
     "snapshotBackupStatus": "backed_up",
     "snapshotRestoredChaptersCount": 3,
@@ -424,8 +424,8 @@
   },
   "html5_hub": {
     "file_name": "Multi_Chapter_V5_Batch_Centre_Server_Store_Sync_Hub_v5.html",
-    "file_path": "C:\\Users\\Ritik\\Downloads\\NGO AI LLM\\AASHA_Visual_Mass_Harvest_Phase3\\Multi_Chapter_V5_Batch_Centre_Server_Store_Sync_Hub_v5.html",
-    "size_bytes": 9137,
+    "file_path": "/working_dir/c_dc69f23207b9a38d/aasha_aios_unified_repo/AASHA_Visual_Mass_Harvest_Phase3/Multi_Chapter_V5_Batch_Centre_Server_Store_Sync_Hub_v5.html",
+    "size_bytes": 8942,
     "under_20mib_ceiling": true,
     "self_healing_qa_report": {
       "initial_violation_count": 0,
@@ -437,6 +437,6 @@
       "final_violations": [],
       "passed": true
     },
-    "sha256": "32e9a72f9a7ebf9c27de1bc0434451161df04b66bb7bc14bf55efa6df4340f5b"
+    "sha256": "cbba029c9b9dd5621bddac79608abe78da3018cc933f7d2f4fc5474b27652a1b"
   }
 }

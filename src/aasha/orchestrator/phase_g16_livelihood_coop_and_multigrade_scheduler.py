@@ -16,7 +16,7 @@ Implements:
      Audits 250,000 rural learning centres across 5,000 blocks (`34/34` completed chunks `A1..G16`),
      synthesizes the QA-certified Livelihood Micro-Coop & Multi-Grade Scheduler Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g16_livelihood_multigrade/Livelihood_Coop_MultiGrade_Scheduler_Hub_v5.html`),
-     emits `PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json`, and advances the cursor to
      **Chunk `G17: Autonomous Offline Rural Disaster-Resilience & First-Aid Simulator, Inter-State Vernacular Glossary Harmonizer & 500,000-Centre Sovereign Bharat Golden Seal`**.
 """
 from __future__ import annotations
@@ -366,7 +366,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Livelihood_Coop_MultiGrade_Scheduler_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G16-LIVELIHOOD-MULTIGRADE",
             "chunk_id": "G16",
@@ -423,7 +423,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g16_livelihood_coop_and_multigrade_scheduler.py",
-                "PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json",
+                "manifests/PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

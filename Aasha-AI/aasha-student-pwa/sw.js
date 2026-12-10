@@ -100,6 +100,7 @@ export const PRECACHE_ASSETS = [
   "/src/app.js",
   "/src/rewards.js",
   "/src/sync.js",
+  "/src/features/seva_certificate.js",
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",
@@ -114,6 +115,7 @@ export const PRECACHE_ASSETS = [
   "/api/sync/export-custom-pdf-cohort-pack",
   "/api/studio/lan-pack-shares",
   "/api/studio/batch-benchmarks",
+  "/api/student/stu_local_01/seva-certificate",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES

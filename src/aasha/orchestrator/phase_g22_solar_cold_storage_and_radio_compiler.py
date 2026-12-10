@@ -17,7 +17,7 @@ Implements:
      chunks `A1..G22`), synthesizes the QA-certified Solar Cold-Storage & Community Radio Hub
      HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g22_solar_cold_storage_radio/Solar_Cold_Storage_Community_Radio_Hub_v5.html`),
-     emits `PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json`, and advances the cursor to
      **Chunk `G23: Autonomous Offline Rural Groundwater & Aquifer Darcy-Flow Simulator, Vernacular Braille-Tactile Math Board Compiler & 50,000,000-Learner Sovereign Bharat Seal`**.
 """
 from __future__ import annotations
@@ -367,7 +367,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Solar_Cold_Storage_Community_Radio_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G22-COLD-STORAGE-RADIO",
             "chunk_id": "G22",
@@ -418,7 +418,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g22_solar_cold_storage_and_radio_compiler.py",
-                "PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json",
+                "manifests/PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

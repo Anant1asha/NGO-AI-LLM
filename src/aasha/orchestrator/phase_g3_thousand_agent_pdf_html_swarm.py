@@ -24,7 +24,7 @@ Implements:
      Compiles the 10-Chapter NCERT (Grades 6–10 Math/Science) + NCVET/PSSCIVE Vocational batch in parallel
      via the 1,080-agent swarm, certifies every generated `.html` file against `audit_ten_critical_html_qa_rules`
      and `run_self_healing_html_qa_pass(max_attempts=2)`, exports the unified `teas_content.db.gz`, and writes
-     `PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json`, advancing the cursor to **Chunk `G4`**.
+     `manifests/PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json`, advancing the cursor to **Chunk `G4`**.
 """
 from __future__ import annotations
 
@@ -594,7 +594,7 @@ class TenChapterProductionBatchPackager:
     """
     Chunk G3: Orchestrates the 1,080-agent Infinity Swarm to compile all 10 NCERT + NCVET/PSSCIVE
     chapters into verified child HTML5 modules, updates `teas_content.db.gz` with all 10 chapters
-    (40 TLN nodes + 40 TEAS assessments), and emits `PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json`.
+    (40 TLN nodes + 40 TEAS assessments), and emits `manifests/PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json`.
     """
 
     def __init__(self, repo_root: str | pathlib.Path = ".") -> None:
@@ -621,7 +621,7 @@ class TenChapterProductionBatchPackager:
         sqlite_verify = DualOutputSQLiteExporter.verify_teas_sqlite_gz(gz_path)
 
         total_html_bytes = sum(c.bundle_size_bytes for c in certificates)
-        manifest_path = self.repo_root / "PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G3-1000-AGENT-SWARM-10CHAPTER-PACK",
             "chunk_id": "G3",
@@ -653,7 +653,7 @@ class TenChapterProductionBatchPackager:
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g3_thousand_agent_pdf_html_swarm.py",
-                "PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json",
+                "manifests/PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json",
                 "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
                 *claimed_html_files,
             ],

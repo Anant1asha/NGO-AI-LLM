@@ -652,7 +652,7 @@ export function buildServer() {
 
   // Phase D/E: Dual Learn & Arena 26-Module Catalogue Endpoint
   app.get('/api/catalogue/learn-arena-modules', async () => {
-    const manifestPath = path.resolve(__dirname, '../../PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json');
+    const manifestPath = path.resolve(__dirname, '../../manifests/PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json');
     let manifest = { chapters_compiled: 13, total_html5_modules_generated: 26, total_qa_checks_passed: '871/871', modules: [] };
     try {
       if (fs.existsSync(manifestPath)) {

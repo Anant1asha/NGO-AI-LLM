@@ -198,7 +198,7 @@ async function executeIteration(iterationNumber) {
     ROOT_DIR,
     [
       'src/aasha/orchestrator/phase_g30_teacher_misconception_analytics_and_full_synthesis_plugin_bundler.py',
-      'PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json',
+      'manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json',
       g30Summary.teacher_misconception_bundler_html_bundle.html_rel_path,
       'tests/test_phase_g30_teacher_misconception_analytics_and_full_synthesis_plugin_bundler.py'
     ],
@@ -259,7 +259,7 @@ async function executeIteration(iterationNumber) {
 
   runCmd('git checkout -B aios/v2-bootstrap', ROOT_DIR, { silent: true });
   runCmd(
-    `git add -f scripts/aasha_continuous_loop.mjs src/aasha/orchestrator/phase_g30_teacher_misconception_analytics_and_full_synthesis_plugin_bundler.py tests/test_phase_g30_teacher_misconception_analytics_and_full_synthesis_plugin_bundler.py PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json "${g30Summary.teacher_misconception_bundler_html_bundle.html_rel_path}"`,
+    `git add -f scripts/aasha_continuous_loop.mjs src/aasha/orchestrator/phase_g30_teacher_misconception_analytics_and_full_synthesis_plugin_bundler.py tests/test_phase_g30_teacher_misconception_analytics_and_full_synthesis_plugin_bundler.py manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json "${g30Summary.teacher_misconception_bundler_html_bundle.html_rel_path}"`,
     ROOT_DIR,
     { silent: true }
   );
@@ -306,7 +306,7 @@ AsyncLocalIDEBridgeBus.write_local_ide_sync_artifacts('.', json.load(open('IDE_C
     updateChangelog(tests, activePlane, nextFocusUnitG31, timestamp, headShaBefore, g30Summary);
     runCmd(`python3 -c "${syncG30ToStatePy(headShaBefore).replace(/\n/g, '; ')}"`, ROOT_DIR, { silent: true });
     runCmd(
-      'git add PC_ANTIGRAVITY_STATE.json COLAB_ANTIGRAVITY_STATE.json IDE_CLOUD_ASYNC_BUS.json .serena/memories/active_chunk_context.md CHANGELOG.md VERIFICATION_REPORT.md PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json',
+      'git add PC_ANTIGRAVITY_STATE.json COLAB_ANTIGRAVITY_STATE.json IDE_CLOUD_ASYNC_BUS.json .serena/memories/active_chunk_context.md CHANGELOG.md VERIFICATION_REPORT.md manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json',
       ROOT_DIR,
       { silent: true }
     );

@@ -16,7 +16,7 @@ Implements:
      Audits 25,000 rural learning centres across 500 blocks (`31/31` completed chunks `A1..G13`),
      synthesizes the QA-certified Micro-Scholarship & Virtual Science Lab Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g13_scholarship_virtual_lab/Scholarship_Science_Virtual_Lab_Hub_v5.html`),
-     emits `PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json`, and advances the cursor to
      **Chunk `G14: Autonomous Offline Rural Agro-Weather & Water-Quality Field Kit, Vernacular Facilitator Peer-Mentoring Circle & 50,000-Centre National Golden Seal`**.
 """
 from __future__ import annotations
@@ -366,7 +366,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Scholarship_Science_Virtual_Lab_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G13-SCHOLARSHIP-VIRTUAL-LAB",
             "chunk_id": "G13",
@@ -418,7 +418,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g13_scholarship_and_virtual_lab.py",
-                "PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json",
+                "manifests/PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={
