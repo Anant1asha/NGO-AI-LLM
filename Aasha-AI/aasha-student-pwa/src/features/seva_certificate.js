@@ -130,7 +130,10 @@ export function renderStudentSevaCertificatePreviewCard(
              style="padding:14px;border-radius:14px;background:#f0fdf4;border:1px solid #4ade80;margin-top:14px;">
       <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
         <h3 style="margin:0;font-size:1rem;color:#166534;">📜 Student Seva Certificate Preview</h3>
-        <button type="button" id="btn-fetch-seva-certificate" style="padding:6px 12px;border-radius:8px;border:1px solid #16a34a;background:#16a34a;color:#fff;cursor:pointer;">Refresh Seva Certificate</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input id="seva-student-id-input" type="text" value="${esc(sid)}" aria-label="Student ID for Seva Certificate" style="padding:5px 8px;border-radius:6px;border:1px solid #86efac;font-size:0.85rem;width:130px;" />
+          <button type="button" id="btn-fetch-seva-certificate" style="padding:6px 12px;border-radius:8px;border:1px solid #16a34a;background:#16a34a;color:#fff;cursor:pointer;">Refresh Seva Certificate</button>
+        </div>
       </header>
       <div id="student-seva-certificate-body" style="font-size:0.88rem;color:#14532d;display:flex;flex-direction:column;gap:4px;">${bodyHtml}</div>
     </section>
@@ -167,7 +170,7 @@ export function wireStudentSevaCertificateHandlers(
       if (btn.dataset) btn.dataset.sevaWired = "1";
       btn.__sevaWired = true;
       btn.addEventListener("click", async () => {
-        const sid = String(rootEl.getAttribute?.("data-student-id") || studentId || "stu_local_01").trim() || "stu_local_01";
+        const sid = String(findEl("#seva-student-id-input")?.value || rootEl.getAttribute?.("data-student-id") || studentId || "stu_local_01").trim() || "stu_local_01";
         const bodyEl = findEl("#student-seva-certificate-body");
         const res = await fetchStudentSevaCertificate(sid, apiBase, fetchFn);
         if (bodyEl) {

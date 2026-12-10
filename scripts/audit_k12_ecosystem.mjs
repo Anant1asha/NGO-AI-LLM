@@ -25,6 +25,7 @@ const REQUIRED_SW_ROUTES = [
   '/api/sync/export-custom-pdf-cohort-pack',
   '/api/studio/lan-pack-shares',
   '/api/studio/batch-benchmarks',
+  '/api/student/stu_local_01/seva-certificate',
 ];
 
 function sha256File(filePath) {
