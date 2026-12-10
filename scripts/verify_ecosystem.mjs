@@ -7,6 +7,8 @@ const checks = [
   ["HITL Sync Replay HTTP", "node", ["tests/test_hitl_sync_replay_http.mjs"]],
   ["PWA SW Precache & Merkle", "node", ["tests/test_phase_fg_offline_pwa_sw_precache.mjs"]],
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
+  ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],
+  ["Anti-Reward-Hacking Cryptographic Receipt", "node", ["scripts/anti_reward_hack_gate.mjs"]],
   [
     "Teacher CoPilot Python Unit Tests",
     "python3",
@@ -35,4 +37,4 @@ for (const [label, cmd, args, extraEnv] of checks) {
   }
 }
 
-console.log("\n✅ All 8 AASHA Learning Ecosystem verification suites PASSED.");
+console.log(`\n✅ All ${checks.length} AASHA Learning Ecosystem verification suites PASSED.`);
