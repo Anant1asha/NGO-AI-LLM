@@ -12427,3 +12427,40 @@ export function wireTeacherCohortDashboardHandlers(
   const wired = wireStudentSevaCertificateHandlers(sevaCard || rootEl, apiBase, fetchFn, studentId);
   return { ok: true, wiredSevaCertificate: Boolean(wired), studentId };
 }
+
+export function wireActiveTabHandlers(
+  rootEl = globalThis.document,
+  activeTab = "home",
+  state = {},
+  apiBase = "",
+  fetchFn = globalThis.fetch
+) {
+  const tab = String(activeTab || "home").trim().toLowerCase();
+  if (!rootEl) {
+    return { ok: false, tab, wiredSevaCertificate: false };
+  }
+  if (tab === "facilitator") {
+    const dashRes = wireTeacherCohortDashboardHandlers(
+      rootEl,
+      apiBase,
+      fetchFn,
+      state?.cohortSummary || {}
+    );
+    return {
+      ok: true,
+      tab,
+      wiredSevaCertificate: Boolean(dashRes.wiredSevaCertificate),
+      studentId: dashRes.studentId || "stu_local_01",
+    };
+  }
+  if (tab === "learn" || tab === "practice") {
+    const hasLauncher =
+      rootEl.querySelector?.("#k12-arena-launcher") ||
+      rootEl.getElementById?.("k12-arena-launcher");
+    if (hasLauncher) {
+      wireK12ArenaLauncherHandlers(rootEl, state?.chapters || [], apiBase);
+    }
+    return { ok: true, tab, wiredSevaCertificate: false };
+  }
+  return { ok: true, tab, wiredSevaCertificate: false };
+}

@@ -5,10 +5,10 @@
   "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
   "total_assets": 54,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28916689,
+  "total_precache_bytes": 28917740,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "cd00d10b5b36f888362143a3ab6c2683f9e2b4ba395688d06d277eea3e4d684d",
+  "merkle_root_sha256": "a77bf1185f287f6a5aaa80abf90fc33b58648357d427b2e7f20e6184bfb5d30c",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -262,8 +262,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 620617,
-      "sha256": "fdee89a8d3247bd87d5383f874d61cf03f795df5f2f0888b5bc6adcb73983cf7"
+      "size_bytes": 621668,
+      "sha256": "825a3b8e54cad386be4a205a5a67b1ad9a6ab97ca1fb7ea3e6e3351e6e9f4d4b"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/rewards.js",

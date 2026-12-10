@@ -1,3 +1,9 @@
+## [G46-APP-SHELL-SEVA-MOUNT-AND-PRINT-CARD] 2026-12-10T07:14:21Z — PWA Active-Tab Handler Wiring & Teacher CoPilot Printable Seva Card
+- Exported `wireActiveTabHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js` routing `"facilitator"` to `wireTeacherCohortDashboardHandlers` (and `"learn"`/`"practice"` to `wireK12ArenaLauncherHandlers` when `#k12-arena-launcher` is present).
+- Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasPrintSevaCertBtn` and `TeasTelemetryPanel.printStudentSevaCertificate()` (`aasha_seva_certificate_card_v1.html`, `0` external URLs).
+- Added Section 18 in `tests/test_k12_curriculum_http.mjs` (`18/18` PASS) and `test_g4_19_teacher_seva_print_card` in `tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py` (`19/19` PASS, `qa/run_qa.js` `28/28` PASS).
+- Verified `tests/test_studio_book_compile_http.mjs` (`17/17`), `tests/test_hitl_review_http.mjs`, `tests/test_hitl_sync_replay_http.mjs`, `tests/test_phase_fg_offline_pwa_sw_precache.mjs` (`54` assets, Merkle `a77bf1185f287f6a...`), and `scripts/audit_k12_ecosystem.mjs` (`28` chapters, `39` SW routes, `failures: []`).
+
 ## [G46-DASHBOARD-WIRE-AND-SEVA-SMS-COPY] 2026-12-10T02:42:30Z — PWA Dashboard Seva Wiring & Teacher CoPilot Parent SMS Copy
 - Exported idempotent `wireTeacherCohortDashboardHandlers` in `Aasha-AI/aasha-student-pwa/src/app.js` wiring `#student-seva-certificate-preview-card` / `#btn-fetch-seva-certificate` inside `#teacher-cohort-dashboard` to `GET /api/student/:id/seva-certificate`.
 - Extended `#teasCustomBookMasteryPanel` in `Teacher_Facilitator_CoPilot_v5.html` (`src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py`) with `#teasCopySevaSmsBtn` and `TeasTelemetryPanel.copyStudentSevaSms()` (`navigator.clipboard.writeText`, bilingual `parent_sms_hi`/`parent_sms_en`, `0` external URLs).
