@@ -1987,21 +1987,49 @@ var TeasTelemetryPanel = {{
       : (inputEl && inputEl.value && String(inputEl.value).trim() !== '' ? String(inputEl.value).trim() : 'stu_local_01');
     var sid = rawId || 'stu_local_01';
     var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    var self = this;
+    var cacheKey = 'aasha_teas_seva_cert_' + sid;
+    var loadCachedOffline = function() {{
+      try {{
+        if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {{
+          var raw = localStorage.getItem(cacheKey);
+          if (raw) {{
+            var cached = JSON.parse(raw);
+            if (cached && typeof cached === 'object' && !Array.isArray(cached)) {{
+              self.renderStudentSevaCertificate(cached);
+              if (statusEl) {{
+                statusEl.textContent = 'Loaded cached offline Seva certificate for ' + sid + '.';
+              }}
+              return {{ ok: true, cachedOffline: true, certificate: cached }};
+            }}
+          }}
+        }}
+      }} catch (e) {{}}
+      return null;
+    }};
     if (typeof fetch !== 'function') {{
+      var cachedNoFetch = loadCachedOffline();
+      if (cachedNoFetch) return Promise.resolve(cachedNoFetch);
       if (statusEl) statusEl.textContent = 'Offline localStorage mode active (Seva certificate lookup skipped offline).';
       return Promise.resolve({{ ok: false, offline: true, student_id: sid }});
     }}
-    var self = this;
     return fetch('/api/student/' + encodeURIComponent(sid) + '/seva-certificate', {{ method: 'GET' }}).then(function(res) {{
       if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
       return res.json();
     }}).then(function(data) {{
+      if (data && typeof data === 'object') {{
+        try {{
+          if (typeof localStorage !== 'undefined') localStorage.setItem(cacheKey, JSON.stringify(data));
+        }} catch (e) {{}}
+      }}
       self.renderStudentSevaCertificate(data);
       if (statusEl) {{
         statusEl.textContent = 'Fetched Seva certificate for ' + sid + ' from local Centre Server.';
       }}
       return {{ ok: true, student_id: sid, certificate: data }};
     }}).catch(function() {{
+      var cachedErr = loadCachedOffline();
+      if (cachedErr) return cachedErr;
       if (statusEl) {{
         statusEl.textContent = 'Centre Server unreachable; Seva certificate unavailable offline for ' + sid + '.';
       }}

@@ -12333,11 +12333,26 @@ function buildStudentSevaCertificateBodyHtml(certificate = null, studentId = "st
 export async function fetchStudentSevaCertificate(studentId = "stu_local_01", apiBase = "", fetchFn = globalThis.fetch) {
   const sid = String(studentId || "stu_local_01").trim() || "stu_local_01";
   const base = String(apiBase || "").trim();
+  const cacheKey = "aasha_seva_cert_" + sid;
+  const readCachedCert = () => {
+    try {
+      const raw = globalThis.localStorage?.getItem?.(cacheKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  };
   try {
     if (globalThis.navigator?.onLine === false) {
+      const cached = readCachedCert();
+      if (cached) return { ok: true, cachedOffline: true, certificate: cached };
       return { ok: false, offline: true, error: "OFFLINE_NAVIGATOR" };
     }
     if (typeof fetchFn !== "function") {
+      const cached = readCachedCert();
+      if (cached) return { ok: true, cachedOffline: true, certificate: cached };
       return { ok: false, offline: true, error: "OFFLINE_NO_FETCH" };
     }
     const res = await fetchFn(`${base}/api/student/${encodeURIComponent(sid)}/seva-certificate`);
@@ -12349,8 +12364,13 @@ export async function fetchStudentSevaCertificate(studentId = "stu_local_01", ap
         error: String(data?.error || `HTTP_${res?.status || 0}`),
       };
     }
+    try {
+      globalThis.localStorage?.setItem?.(cacheKey, JSON.stringify(data));
+    } catch (_) {}
     return { ok: true, certificate: data };
   } catch (err) {
+    const cached = readCachedCert();
+    if (cached) return { ok: true, cachedOffline: true, certificate: cached };
     const msg = String(err?.message || "FETCH_FAILED");
     const offline =
       msg === "OFFLINE_NAVIGATOR" ||
@@ -12459,6 +12479,13 @@ export function wireActiveTabHandlers(
       rootEl.getElementById?.("k12-arena-launcher");
     if (hasLauncher) {
       wireK12ArenaLauncherHandlers(rootEl, state?.chapters || [], apiBase);
+    }
+    const hasStudioCompiler =
+      rootEl.querySelector?.("#studio-book-compiler-panel") ||
+      rootEl.getElementById?.("studio-book-compiler-panel");
+    if (hasStudioCompiler) {
+      wireBookCompilerStudioHandlers(rootEl, apiBase, fetchFn, null, state?.syncState || null);
+      return { ok: true, tab, wiredSevaCertificate: false, wiredStudioCompiler: true };
     }
     return { ok: true, tab, wiredSevaCertificate: false };
   }

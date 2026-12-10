@@ -1390,7 +1390,72 @@ try {
     wiredSevaCertificate: false,
   });
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (18/18)");
+  // 19. G46_PWA_OFFLINE_SEVA_CACHE_AND_TAB_STUDIO: SW precache + Seva offline cache + Learn/Practice Studio wiring
+  const { PRECACHE_ASSETS: swPrecache19 } = await import("../Aasha-AI/aasha-student-pwa/sw.js");
+  assert.ok(
+    Array.isArray(swPrecache19) && swPrecache19.includes("/api/student/stu_local_01/seva-certificate"),
+    "Expected PRECACHE_ASSETS in sw.js to include /api/student/stu_local_01/seva-certificate"
+  );
+  assert.ok(
+    swPrecache19.length >= 40,
+    `Expected PRECACHE_ASSETS to have >= 40 routes, got ${swPrecache19.length}`
+  );
+
+  const prevLocalStorage19 = globalThis.localStorage;
+  const mockStore19 = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mockStore19.has(k) ? mockStore19.get(k) : null),
+    setItem: (k, v) => {
+      mockStore19.set(k, String(v));
+    },
+    removeItem: (k) => mockStore19.delete(k),
+  };
+  try {
+    const liveSeva19 = await fetchStudentSevaCertificate("stu_local_01", base, fetch);
+    assert.equal(liveSeva19.ok, true);
+    assert.ok(
+      mockStore19.has("aasha_seva_cert_stu_local_01"),
+      "Expected fetchStudentSevaCertificate to cache response under aasha_seva_cert_stu_local_01"
+    );
+
+    const offlineFetch19 = async () => {
+      throw new Error("Network offline");
+    };
+    const offlineSeva19 = await fetchStudentSevaCertificate("stu_local_01", base, offlineFetch19);
+    assert.deepEqual(offlineSeva19, {
+      ok: true,
+      cachedOffline: true,
+      certificate: liveSeva19.certificate,
+    });
+  } finally {
+    if (prevLocalStorage19 === undefined) {
+      delete globalThis.localStorage;
+    } else {
+      globalThis.localStorage = prevLocalStorage19;
+    }
+  }
+
+  const studioCompileBtn19 = {
+    dataset: {},
+    addEventListener: () => {},
+  };
+  const studioPanelEl19 = { id: "studio-book-compiler-panel" };
+  const mockLearnRoot19 = {
+    querySelector: (sel) => {
+      if (sel === "#studio-book-compiler-panel") return studioPanelEl19;
+      if (sel === "#studio-book-compile-btn") return studioCompileBtn19;
+      return null;
+    },
+  };
+  const wiredLearnStudio19 = wireActiveTabHandlers(mockLearnRoot19, "learn", {}, base, fetch);
+  assert.deepEqual(wiredLearnStudio19, {
+    ok: true,
+    tab: "learn",
+    wiredSevaCertificate: false,
+    wiredStudioCompiler: true,
+  });
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (19/19)");
 } finally {
   await app.close();
 }

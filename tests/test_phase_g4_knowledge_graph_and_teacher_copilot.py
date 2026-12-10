@@ -1655,7 +1655,7 @@ vm.runInContext(scriptCode, sandbox);
   const onlineStatus = elements.teasCustomBookSyncStatus.textContent;
 
   fetchMode = 'reject';
-  const rejectRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const rejectRes = await panel.fetchStudentSevaCertificate('stu_local_03');
   const rejectStatus = elements.teasCustomBookSyncStatus.textContent;
 
   delete sandbox.fetch;
@@ -2260,6 +2260,166 @@ vm.runInContext(scriptCode, sandbox);
             out["afterFetchStatus"],
             "Prepared printable Seva card (aasha_seva_certificate_card_v1.html) for stu_local_01.",
         )
+
+    def test_g4_20_teacher_seva_offline_cache_fallback(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : (id === 'teasCenterIdInput' ? 'ctr_noida_01' : '')),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: (tag) => ({ tagName: tag, style: {} }),
+};
+
+let onlineMode = true;
+const fetchMock = async () => {
+  if (!onlineMode) {
+    throw new Error('Network offline');
+  }
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({
+      student_id: 'stu_local_01',
+      chapters_passed: 7,
+      coins_balance: 140,
+      seva_mission: 'Plant 2 saplings',
+      certificate_sha256: 'abc123def456',
+      parent_sms_en: 'Great progress: 7 chapters passed!',
+      parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+    }),
+  };
+};
+
+const sandbox = {
+  localStorage,
+  document,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const onlineRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const cachedRaw = localStorage.getItem('aasha_teas_seva_cert_stu_local_01');
+
+  // Clear preview and status, then go offline with rejecting fetch
+  elements.teasSevaCertPreview.innerHTML = '';
+  elements.teasCustomBookSyncStatus.textContent = '';
+  panel.lastSevaCertificate = null;
+  onlineMode = false;
+
+  const offlineRes = await panel.fetchStudentSevaCertificate('stu_local_01');
+  const offlineStatus = elements.teasCustomBookSyncStatus.textContent;
+  const offlinePreviewHtml = elements.teasSevaCertPreview.innerHTML;
+
+  console.log(JSON.stringify({
+    onlineRes,
+    cachedRaw,
+    offlineRes,
+    offlineStatus,
+    offlinePreviewHtml,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertTrue(out["onlineRes"]["ok"])
+        self.assertIsNotNone(out["cachedRaw"])
+        cached_obj = json.loads(out["cachedRaw"])
+        self.assertEqual(cached_obj["student_id"], "stu_local_01")
+        self.assertEqual(cached_obj["certificate_sha256"], "abc123def456")
+
+        self.assertEqual(
+            out["offlineRes"],
+            {
+                "ok": True,
+                "cachedOffline": True,
+                "certificate": cached_obj,
+            },
+        )
+        self.assertEqual(
+            out["offlineStatus"],
+            "Loaded cached offline Seva certificate for stu_local_01.",
+        )
+        self.assertIn("stu_local_01", out["offlinePreviewHtml"])
+        self.assertIn("abc123def456", out["offlinePreviewHtml"])
+        self.assertIn("Plant 2 saplings", out["offlinePreviewHtml"])
 
 if __name__ == "__main__":
     unittest.main()
