@@ -100,6 +100,7 @@ export const PRECACHE_ASSETS = [
   "/src/app.js",
   "/src/rewards.js",
   "/src/sync.js",
+  "/src/features/seva_certificate.js",
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",

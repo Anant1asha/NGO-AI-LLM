@@ -2,7 +2,7 @@
   "name": "aasha-learning-ecosystem-root",
   "version": "1.0.0",
   "private": true,
-  "description": "AASHA Learning & Impact Ecosystem — Unified Root Orchestrator",
+  "description": "AASHA Learning & Impact Ecosystem \u2014 Unified Root Orchestrator",
   "scripts": {
     "audit:identity": "node scripts/audit_identity.mjs",
     "lint:superbrain": "node scripts/lint_superbrain_parity.mjs",
@@ -24,7 +24,6 @@
     "harvest:vendor": "node scripts/harvest_engine.mjs --vendor",
     "n8n:check": "node scripts/n8n_headless_client.mjs --check",
     "test:browser": "node scripts/verify_prestack_assets_browser.mjs",
-
     "start": "node scripts/aasha_root_orchestrator.js",
     "orchestrator": "node scripts/aasha_root_orchestrator.js",
     "studio": "npm --prefix aasha-studio run studio",
@@ -54,7 +53,8 @@
     "chapter:test:offline": "cd Aasha-AI/aasha-pipeline-with-master-json && .\\.venv\\Scripts\\python.exe -m pytest tests/test_deep_vectorizer.py tests/test_offline_chapter_compilation.py -v",
     "chapter:test:integration": "cd Aasha-AI/aasha-pipeline-with-master-json && .\\.venv\\Scripts\\python.exe -m pytest tests/test_e2e_smoke.py::TestCLIImport -v",
     "chapter:test:e2e": "cd Aasha-AI/aasha-pipeline-with-master-json && .\\.venv\\Scripts\\python.exe -m pytest tests/test_e2e_smoke.py::TestFullE2EPipeline -v --timeout=600",
-    "setup:rust": "powershell -ExecutionPolicy Bypass -File ./scripts/setup_rust_windows.ps1"
+    "setup:rust": "powershell -ExecutionPolicy Bypass -File ./scripts/setup_rust_windows.ps1",
+    "verify": "node scripts/verify_ecosystem.mjs"
   },
   "engines": {
     "node": ">=20"
