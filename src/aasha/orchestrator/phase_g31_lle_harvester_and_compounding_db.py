@@ -528,7 +528,7 @@ def run_phase_g31_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
         "reusable_mechanics_count": len(REUSABLE_ENGINE_MECHANICS),
         "swarm_synthesized_module": synth_res,
     }
-    (root / "PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

@@ -18,7 +18,7 @@ Implements:
      hotspots, synthesizes upgraded child HTML5 remedial variants via the 1,080-Agent Hydro Infinity Swarm,
      certifies them against `node qa/run_qa.js` (`10/10` Critical QA Rules, `< 20 MiB` ceiling, `0` external URLs),
      writes `Aasha-AI/aasha-pipeline-with-master-json/output/g8_statewide_federation/StateWide_1000Centre_Guild_Federation_v5.html`,
-     emits `PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json`, and advances the cursor to
      **Chunk `G9: Autonomous Offline Exam-Board Readiness Simulator, Vocational Apprenticeship Matcher & National Scale Telemetry Audit`**.
 """
 from __future__ import annotations
@@ -337,7 +337,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "StateWide_1000Centre_Guild_Federation_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G8-1000-CENTRE-FEDERATION",
             "chunk_id": "G8",
@@ -378,7 +378,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g8_thousand_centre_federation_and_guilds.py",
-                "PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json",
+                "manifests/PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

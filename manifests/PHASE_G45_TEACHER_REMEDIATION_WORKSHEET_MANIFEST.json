@@ -1,20 +1,20 @@
 {
   "schema_version": "7.0.0",
   "phase": "G45_OFFLINE_TEACHER_REMEDIATION_WORKSHEET_AND_COHORT_EXPORT",
-  "generated_at_utc": "2026-11-16T12:11:37.280607+00:00",
+  "generated_at_utc": "2026-12-09T07:02:46.980052+00:00",
   "remediation_worksheets": {
     "rel_path": "Aasha-AI/experience_registry/remediation_worksheets_v1.json",
-    "total_worksheets": 3,
-    "sha256": "9bcd0ec77261fbb9f6f843a39abc1ccef8ebb2bbdc3dc1afa29ae1f0a389fee4"
+    "total_worksheets": 12,
+    "sha256": "9a800b63d9044a12097c3df2a2f7d5021679a9f777c3670066b0deec39f6b833"
   },
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Teacher_Remediation_Worksheet_And_Cohort_Export_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
     "qa_passed": 28,
     "qa_total": 28,
-    "size_bytes": 97637,
+    "size_bytes": 107046,
     "under_20mib": true,
-    "sha256": "9b7156fe34b31377fed00f1cf2b25bb44c69991ad17a5da4a7dc00584e695c17"
+    "sha256": "e95b20f4da1e661ee13bfd17f6d66ba925ae5da820563f2a1c283db729bb20af"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G46_OFFLINE_PARENT_SMS_PROGRESS_CARD_AND_SEVA_CERTIFICATE_SIGNER: Build offline bilingual parent progress report card generator and Eco/Jal Seva certificate signer."
 }

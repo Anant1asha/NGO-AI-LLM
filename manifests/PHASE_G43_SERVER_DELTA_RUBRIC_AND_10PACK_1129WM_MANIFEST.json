@@ -1,312 +1,312 @@
 {
   "schema_version": "7.0.0",
   "phase": "G43_SERVER_DELTA_RUBRIC_API_AND_10PACK_1129WM_UPGRADE",
-  "generated_at_utc": "2026-11-16T12:11:36.754958+00:00",
+  "generated_at_utc": "2026-12-09T07:02:46.253986+00:00",
   "ten_chapter_pack_upgrade": {
     "modules_upgraded": 30,
-    "wm_entries_per_module": 1129,
+    "wm_entries_per_module": 1216,
     "conn_entries_per_module": 85,
     "all_passed_28_of_28": true,
     "modules": [
       {
         "file": "NCERT-G06-MATH-CH07-FRACTIONS_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1410867,
+        "size_bytes": 1419352,
         "under_20mib": true,
-        "sha256": "a8b3deaff8aca3d418c3f0130b63a8cd000aa573ec13ea47ecbeef21dac88ba9"
+        "sha256": "7c13098db59f2630d3424700c1d4f545b44f23fe0acd6914d7d731a4c82ed93c"
       },
       {
         "file": "NCERT-G06-MATH-CH07-FRACTIONS_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 125831,
+        "size_bytes": 135239,
         "under_20mib": true,
-        "sha256": "a6be7570d6456f6b15cc840e213e72b5e5994e6a8a3ec206e19f44ae214f1ed6"
+        "sha256": "647d0f5a890500f4a289da0dd549b8d600b25bd93845687280c6ee8f31d6e0d0"
       },
       {
         "file": "NCERT-G06-MATH-CH07-FRACTIONS_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539593,
+        "size_bytes": 548202,
         "under_20mib": true,
-        "sha256": "c0a85ec3be65486a1523a25a9fa99676c387a6912f0698fe36abed46c0857434"
+        "sha256": "77a51e141b27569f4307bc67e8ea56e477bc869657df52ae3bfc5f88c2c6f3c2"
       },
       {
         "file": "NCERT-G07-MATH-CH11-PERIMETER-AREA_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1410945,
+        "size_bytes": 1419430,
         "under_20mib": true,
-        "sha256": "da00dee0b98ba6a3ef3336d71e799967c8d195649b0d1b5ec39934cb3af08af7"
+        "sha256": "b95d5dcc6b7d84bfa3c720daf66d9396671133d84928071ef2b4bb8b39222461"
       },
       {
         "file": "NCERT-G07-MATH-CH11-PERIMETER-AREA_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 127682,
+        "size_bytes": 137090,
         "under_20mib": true,
-        "sha256": "1402c355bfbe4ab30ed1dd8d9393c6b8cf6941d75a52fcf35bcbe909d3998fc8"
+        "sha256": "97d0a91bba5db8f7152bb77511c313a1de12492482a52dd79fdfcfec75b5bde3"
       },
       {
         "file": "NCERT-G07-MATH-CH11-PERIMETER-AREA_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539317,
+        "size_bytes": 547926,
         "under_20mib": true,
-        "sha256": "931135640b25263e7733c767d6ee397c0fc313eb7f8d0714fe7faebd20348f89"
+        "sha256": "9f7b67201e4bef1e9005de877470271171ffb94380614558fadef7071ef35f46"
       },
       {
         "file": "NCERT-G08-MATH-CH08-COMPARING-QUANTITIES_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411184,
+        "size_bytes": 1419669,
         "under_20mib": true,
-        "sha256": "2cdd023dc51440cc4d0dd828f054c405f1e22bda532a5288588529b65cb59461"
+        "sha256": "821756ab16029d5b1470ff8993ccefc85cdf37aeb147ae3631e2d79f5df4d825"
       },
       {
         "file": "NCERT-G08-MATH-CH08-COMPARING-QUANTITIES_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 125451,
+        "size_bytes": 134859,
         "under_20mib": true,
-        "sha256": "5ca27228fe51783d7450b3e76b4c870a235abfc60ffc85ed89063776c964e34f"
+        "sha256": "178fbf191f4dd165db9825b88d67901418f838d3915e91b934ccc4ca79ae3ca7"
       },
       {
         "file": "NCERT-G08-MATH-CH08-COMPARING-QUANTITIES_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539635,
+        "size_bytes": 548244,
         "under_20mib": true,
-        "sha256": "36ae9997bf0ae670436c6f13e191064539d6a459a587a9726300274b8757e34b"
+        "sha256": "12a655dfa82c0466fdf832ce9822f0b11ac71e195a6fd844a5205a70be96ac84"
       },
       {
         "file": "NCERT-G09-SCI-CH08-FORCE-MOTION_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411440,
+        "size_bytes": 1419913,
         "under_20mib": true,
-        "sha256": "fdb2a876c1222baf8499c2e0af21a2e777e2347ddefffef32c83d43c2f6e8a1d"
+        "sha256": "d2e44ceeaa1cf22cb5a6e699f6175ec92f12a94da3e8841d8060d160a4567cd5"
       },
       {
         "file": "NCERT-G09-SCI-CH08-FORCE-MOTION_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 124444,
+        "size_bytes": 133852,
         "under_20mib": true,
-        "sha256": "b3c0f66d10303eeb37273128c05bad0f26f3d7baac37cd84ad108d6e3dba273d"
+        "sha256": "62eab552d2427fad27b0cd118e7da16306421bceecfc50b7145af6e01c097913"
       },
       {
         "file": "NCERT-G09-SCI-CH08-FORCE-MOTION_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539597,
+        "size_bytes": 548194,
         "under_20mib": true,
-        "sha256": "84d40685da1333f518085cd34344c6c62f6523ffaa8343409477640e7aa11f7c"
+        "sha256": "711e32d4b15e08641f7d8a41016acebad83afe2aee92816cd2e51d98985b1a10"
       },
       {
         "file": "NCERT-G09-SCI-CH10-WORK-ENERGY_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411395,
+        "size_bytes": 1419868,
         "under_20mib": true,
-        "sha256": "cbc77f7c5e3f59c3d4cafdcd097e64e42353358c078defa34579d35bdee045fd"
+        "sha256": "3ec478972836ec81e3ad3b47cf9113be3b4ba6554f5fc79d44bd8c5c7fc5ebc4"
       },
       {
         "file": "NCERT-G09-SCI-CH10-WORK-ENERGY_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 127371,
+        "size_bytes": 136779,
         "under_20mib": true,
-        "sha256": "b1a96c356e9a901ce27d955dda86e9d86636eb45015827fa139bff192a58de64"
+        "sha256": "41859154d0bc2fb4b430b9862b25269227510b8b25db1869b695d4f518d7ff07"
       },
       {
         "file": "NCERT-G09-SCI-CH10-WORK-ENERGY_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539598,
+        "size_bytes": 548195,
         "under_20mib": true,
-        "sha256": "2610831a4cc73bac75735fe11b0864337a11086872dac8c42e4d029ed3b21116"
+        "sha256": "a57366c0fdf1ef24a138dd8b78af3e1cc231aac0f7528d25b07d418de74241fe"
       },
       {
         "file": "NCERT-G10-MATH-CH02-POLYNOMIALS_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411446,
+        "size_bytes": 1419931,
         "under_20mib": true,
-        "sha256": "9a4374dac32a5d5be9e77b188d11cc7a5a9cd78aa7f935c641f54ec7148f23d1"
+        "sha256": "64f8a9b1b785d5ccda3a37b32b3f535235c6001ec1d3df438412c8eb137ace9e"
       },
       {
         "file": "NCERT-G10-MATH-CH02-POLYNOMIALS_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 126302,
+        "size_bytes": 135710,
         "under_20mib": true,
-        "sha256": "caadc93539b758dfb47ee021647a79859e75da149dedabb0bf381ab0ee83b69b"
+        "sha256": "ba64e8c123aadff8e85857cf6b52ede6c26d00c3eeed86876084f00055f0ff39"
       },
       {
         "file": "NCERT-G10-MATH-CH02-POLYNOMIALS_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539689,
+        "size_bytes": 548298,
         "under_20mib": true,
-        "sha256": "11d9b9d0461dabb35d89e487a82839a8700773468fb6c7b1a42fc6cf06448bfb"
+        "sha256": "6c8c5dd07581f5156448cc04e010484033230bd3a5b0a972239ea515d76c357e"
       },
       {
         "file": "NCERT-G10-SCI-CH06-LIFE-PROCESSES-PHOTOSYNTHESIS_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411659,
+        "size_bytes": 1420132,
         "under_20mib": true,
-        "sha256": "983b8d2e168513237eeb9241d789d418b0e4c8cfb9648bc0a3fee53cb87dc045"
+        "sha256": "7bf0e3ce1cd31738d036a1a5cbf7d360d1b6022e46897bfcdb6370854e7c032a"
       },
       {
         "file": "NCERT-G10-SCI-CH06-LIFE-PROCESSES-PHOTOSYNTHESIS_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 126805,
+        "size_bytes": 136213,
         "under_20mib": true,
-        "sha256": "0409137320754bd75c7516aef5ab8ba1072e52b52e4e24af6a9db763253e775f"
+        "sha256": "3b59004e16b04937ef2b33e66d0ac8ed09cb12e0cd2add9e5ac52d59462ca6c5"
       },
       {
         "file": "NCERT-G10-SCI-CH06-LIFE-PROCESSES-PHOTOSYNTHESIS_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539780,
+        "size_bytes": 548377,
         "under_20mib": true,
-        "sha256": "8953cae15be0ea0e62a757becbdfa0736550dd718f01cdf97227d989cb563905"
+        "sha256": "9c59a2d5a3f938e1bcae4f8c1d3f020e8ddba406d07c1eb4722761c5db11d8ad"
       },
       {
         "file": "NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411591,
+        "size_bytes": 1420064,
         "under_20mib": true,
-        "sha256": "cba3ad0ccc0abe9e116553139fbca485a3e2bd14712d3ab205c9b7089908d9ad"
+        "sha256": "80e91f7492d4cd9f6ac5cf12f26c518666dbfd93238a45ad0a4835ed90ab6ccd"
       },
       {
         "file": "NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 124426,
+        "size_bytes": 133834,
         "under_20mib": true,
-        "sha256": "9724b61e7c35c7832ae18c4b3491d37530518e5583b6d155a815f5701f74d942"
+        "sha256": "95206be8bb16a078ed0dd684d453728fa3bcb110a38bc2015400cdb1f02514e2"
       },
       {
         "file": "NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539745,
+        "size_bytes": 548342,
         "under_20mib": true,
-        "sha256": "98fc71140ad503de50f9aa4485545f923f034d98c55d9a841e58ad3db3f00498"
+        "sha256": "652108485e6b1a2f34bed8083780499f4edba9af1e5400985bbd5b0c127145c3"
       },
       {
         "file": "NCVET-PSSCIVE-L3-IT-DIGITAL-VILLAGE-LEDGER_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1411740,
+        "size_bytes": 1420225,
         "under_20mib": true,
-        "sha256": "80f637b0f12e9f1c72a5e5d33bb04e388ad4e421b278825cc72984295e897cc6"
+        "sha256": "3c3117af24f06b9eccd2251e1109a650032a3dc6f47c14d89db52dbeef270834"
       },
       {
         "file": "NCVET-PSSCIVE-L3-IT-DIGITAL-VILLAGE-LEDGER_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 128360,
+        "size_bytes": 137768,
         "under_20mib": true,
-        "sha256": "f52deb18c1ebfbb09517bc466729631e0c84083d69c498445cb3f73f1706703d"
+        "sha256": "fe037e10f7ff609d48d03e58b7f9233f517a78a5b530b5eecda244ee0cdb4203"
       },
       {
         "file": "NCVET-PSSCIVE-L3-IT-DIGITAL-VILLAGE-LEDGER_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 539751,
+        "size_bytes": 548360,
         "under_20mib": true,
-        "sha256": "99ec4d497c11292805fd1551f519eb3508a83ad9c8930fb403ee9d8845539670"
+        "sha256": "e3ccef5d52e8c938bce9b6edf188c1553be82b40c048eadcb6fa650247d11d83"
       },
       {
         "file": "NCVET-PSSCIVE-L4-AGRI-PRECISION-DRIP-JAL-SEVA_Arena.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 34,
         "qa_total": 34,
-        "size_bytes": 1412090,
+        "size_bytes": 1420595,
         "under_20mib": true,
-        "sha256": "e83b80f569fa44de08d853f3960a7802f3934a7d6dc921552e916653f7755b6c"
+        "sha256": "69f4bb338dae46a7a824028e3429d9b353a979cc6943fba6846a704da33d74b9"
       },
       {
         "file": "NCVET-PSSCIVE-L4-AGRI-PRECISION-DRIP-JAL-SEVA_Interactive_v5.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 28,
         "qa_total": 28,
-        "size_bytes": 126791,
+        "size_bytes": 136199,
         "under_20mib": true,
-        "sha256": "7fc48876bffeeb904c73ed177b301f89823940f11a2ed967ba03895741aa6bd7"
+        "sha256": "b91ad21d456c458ed9a08a937b2634ad7abb348742c1887ae74fbd269f1d7cab"
       },
       {
         "file": "NCVET-PSSCIVE-L4-AGRI-PRECISION-DRIP-JAL-SEVA_Learning.html",
-        "wm_entries": 1129,
+        "wm_entries": 1216,
         "conn_entries": 85,
         "qa_passed": 33,
         "qa_total": 33,
-        "size_bytes": 540003,
+        "size_bytes": 548632,
         "under_20mib": true,
-        "sha256": "407ef62926790fe0478534896b2d61bc41a64b623118f86dfdef4e35d65881e9"
+        "sha256": "746fd1c1b80e5825b34e3d8243274b88cfa7a3030827ed0bd73dd57a1aaf89e5"
       }
     ]
   },
@@ -315,9 +315,9 @@
     "swarm_state": "CERTIFIED_CHECKPOINT",
     "qa_passed": 28,
     "qa_total": 28,
-    "size_bytes": 97546,
+    "size_bytes": 106954,
     "under_20mib": true,
-    "sha256": "0bd3adc89a5127fefe0c25966bd5ce262ea1f3976fc780454541dcfdd252a164"
+    "sha256": "960a20b3d1452d108f0d5245362301cdeba8ca58657bed53f7739860093f9e13"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G44_SQLITE_GZIP_CATALOGUE_REBUILD_AND_OFFLINE_PWA_BUNDLE_AUDITOR: Rebuild teas_content.db.gz with upgraded 10-chapter 1,129 WM specs and certify offline PWA service-worker cache manifest."
 }

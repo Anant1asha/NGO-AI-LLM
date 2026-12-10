@@ -257,7 +257,7 @@ def run_phase_g37_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Simulate 100-Learner Multi-Centre Offline Field Pilot, Cohort Order Pack Reconciliation & TEAS Audit."
         ),
     }
-    (root / "PHASE_G37_MVP_RELEASE_CANDIDATE_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G37_MVP_RELEASE_CANDIDATE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

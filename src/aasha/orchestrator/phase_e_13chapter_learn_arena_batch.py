@@ -1089,7 +1089,7 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
         "sqlite_gz_bytes": gz_path.stat().st_size,
         "modules": results,
     }
-    manifest_out = REPO_ROOT / "PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json"
+    manifest_out = REPO_ROOT / "manifests/PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json"
     manifest_out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 

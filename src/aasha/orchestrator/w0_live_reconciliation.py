@@ -98,8 +98,8 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
 
     # 3. G29 / G30 state reconciliation
     colab_state = json.loads((root / "COLAB_ANTIGRAVITY_STATE.json").read_text(encoding="utf-8"))
-    g29_manifest_path = root / "PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json"
-    g30_manifest_path = root / "PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json"
+    g29_manifest_path = root / "manifests/PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json"
+    g30_manifest_path = root / "manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json"
     g29_exists = g29_manifest_path.is_file()
     g30_exists = g30_manifest_path.is_file()
     g30_data = json.loads(g30_manifest_path.read_text(encoding="utf-8")) if g30_exists else {}

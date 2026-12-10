@@ -353,7 +353,7 @@ def run_phase_g38_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Execute full 60-suite Python + Visual Contract + 16-Module QA regression gate and tag December 31 2026 MVP Release Candidate."
         ),
     }
-    (root / "PHASE_G38_100LEARNER_FIELD_PILOT_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G38_100LEARNER_FIELD_PILOT_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

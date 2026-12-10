@@ -16,7 +16,7 @@ Implements:
      Audits 100,000 rural learning centres across 2,000 blocks (`33/33` completed chunks `A1..G15`),
      synthesizes the QA-certified Solar Library & STEM Fair Judge Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g15_solar_library_stem_fair/Solar_Library_STEM_Fair_Sovereign_Hub_v5.html`),
-     emits `PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json`, and advances the cursor to
      **Chunk `G16: Autonomous Offline Rural Livelihood Micro-Coop Ledger, Multi-Grade Bridge Classroom Scheduler & 250,000-Centre Sovereign Bharat Seal`**.
 """
 from __future__ import annotations
@@ -388,7 +388,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Solar_Library_STEM_Fair_Sovereign_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G15-SOLAR-LIBRARY-STEM-FAIR",
             "chunk_id": "G15",
@@ -444,7 +444,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g15_solar_library_and_stem_fair.py",
-                "PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json",
+                "manifests/PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

@@ -17,7 +17,7 @@ Implements:
      chunks `A1..G19`), synthesizes the QA-certified Nutrition Math, Hygiene & Gram-Sabha Audit
      Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g19_nutrition_gram_sabha/Nutrition_Hygiene_GramSabha_Audit_Hub_v5.html`),
-     emits `PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json`, and advances the cursor to
      **Chunk `G20: Autonomous Offline Rural Soil-to-Market Supply-Chain Math Simulator, Inter-Generational Village Oral-History Archive & 5,000,000-Learner December-2026 MVP Golden Master Seal`**.
 """
 from __future__ import annotations
@@ -363,7 +363,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Nutrition_Hygiene_GramSabha_Audit_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G19-NUTRITION-GRAM-SABHA",
             "chunk_id": "G19",
@@ -417,7 +417,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g19_nutrition_math_and_gram_sabha_portal.py",
-                "PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json",
+                "manifests/PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

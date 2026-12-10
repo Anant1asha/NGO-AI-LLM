@@ -15,7 +15,7 @@ Implements:
      Audits a 5,000-village hash-chained Eco/Jal Seva impact ledger across 29 completed chunks (`A1..G11`),
      synthesizes the QA-certified Rural Climate Lab & USSD Bridge HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g11_climate_ussd_village_ledger/Rural_Climate_Lab_USSD_Impact_Hub_v5.html`),
-     emits `PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json`, and advances the cursor to
      **Chunk `G12: Autonomous Offline Peer-to-Peer Socratic Debate Arena, Foundational FLN Numeracy/Phonics Remediation Engine & 10,000-School District Readiness Seal`**.
 """
 from __future__ import annotations
@@ -349,7 +349,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Rural_Climate_Lab_USSD_Impact_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G11-CLIMATE-USSD-VILLAGE-LEDGER",
             "chunk_id": "G11",
@@ -405,7 +405,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g11_climate_resilience_lab_and_ussd_bridge.py",
-                "PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json",
+                "manifests/PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

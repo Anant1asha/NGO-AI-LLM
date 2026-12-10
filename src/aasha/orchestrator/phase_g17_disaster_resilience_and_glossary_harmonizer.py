@@ -16,7 +16,7 @@ Implements:
      Audits 500,000 rural learning centres across 6,000 blocks (`35/35` completed chunks `A1..G17`),
      synthesizes the QA-certified Disaster-Resilience & Vernacular Glossary Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g17_disaster_resilience_glossary/Disaster_Resilience_Vernacular_Glossary_Hub_v5.html`),
-     emits `PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json`, and advances the cursor to
      **Chunk `G18: Autonomous Offline Rural Renewable Micro-Grid Load Balancer, Alumni-to-Sathi Peer Mentorship Ledger & 1,000,000-Learner Sovereign Impact Seal`**.
 """
 from __future__ import annotations
@@ -408,7 +408,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Disaster_Resilience_Vernacular_Glossary_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G17-DISASTER-RESILIENCE-GLOSSARY",
             "chunk_id": "G17",
@@ -461,7 +461,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g17_disaster_resilience_and_glossary_harmonizer.py",
-                "PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json",
+                "manifests/PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

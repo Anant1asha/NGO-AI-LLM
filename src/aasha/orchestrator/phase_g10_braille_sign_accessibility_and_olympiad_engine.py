@@ -16,7 +16,7 @@ Implements:
      Audits all 28 completed chunks (`A1..A3`, `B1..B4`, `C1..C3`, `D1..D3`, `E1..E3`, `F1..F2`, `G1..G10`),
      synthesizes the QA-certified Multi-Modal Braille/ISL Accessibility & Olympiad Challenge Hub HTML5 module
      (`Aasha-AI/aasha-pipeline-with-master-json/output/g10_braille_sign_olympiad/Braille_Sign_Olympiad_Accessibility_Hub_v5.html`),
-     emits `PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json`, and advances the cursor to
+     emits `manifests/PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json`, and advances the cursor to
      **Chunk `G11: Autonomous Rural Climate-Resilience Lab Simulator, Vernacular Parent-Teacher SMS/USSD Offline Bridge & 5,000-Village Impact Ledger`**.
 """
 from __future__ import annotations
@@ -220,7 +220,7 @@ class PerpetualSelfEvolvingEcosystemSeal:
     """
     Audits all 28 completed chunks (`A1..G10`), synthesizes the QA-certified Braille/ISL Accessibility
     & Olympiad Challenge Hub HTML5 module (`Braille_Sign_Olympiad_Accessibility_Hub_v5.html`), and seals
-    `PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json`.
+    `manifests/PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json`.
     """
 
     ALL_28_CHUNKS: List[str] = [
@@ -403,7 +403,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Braille_Sign_Olympiad_Accessibility_Hub_v5.html"
         )
 
-        manifest_path = self.repo_root / "PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G10-BRAILLE-SIGN-OLYMPIAD",
             "chunk_id": "G10",
@@ -453,7 +453,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g10_braille_sign_accessibility_and_olympiad_engine.py",
-                "PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json",
+                "manifests/PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

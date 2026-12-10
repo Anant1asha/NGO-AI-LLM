@@ -58,7 +58,7 @@ class TestPhaseG1AutonomousEvolutionLoop(unittest.TestCase):
         self.assertTrue(summary["oracle_proof"]["passed"])
         self.assertTrue(summary["autonomous_authorization"]["authorized"])
 
-        manifest_path = self.repo_root / "PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json"
         self.assertTrue(manifest_path.is_file())
         parsed = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(parsed["chunk_id"], "G1")

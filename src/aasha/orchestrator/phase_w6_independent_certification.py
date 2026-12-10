@@ -137,7 +137,7 @@ def run_w6_independent_certification(repo_root: Path | str = ".") -> Dict[str, A
         },
         "priority_4_qa_replay": qa_replays,
     }
-    (root / "PHASE_W6_INDEPENDENT_CERTIFICATION_REPORT.json").write_text(
+    (root / "manifests/PHASE_W6_INDEPENDENT_CERTIFICATION_REPORT.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
     )
     return report

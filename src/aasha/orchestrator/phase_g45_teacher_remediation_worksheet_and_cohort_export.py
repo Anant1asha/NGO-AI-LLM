@@ -343,7 +343,7 @@ def run_phase_g45_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Build offline bilingual parent progress report card generator and Eco/Jal Seva certificate signer."
         ),
     }
-    (root / "PHASE_G45_TEACHER_REMEDIATION_WORKSHEET_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G45_TEACHER_REMEDIATION_WORKSHEET_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

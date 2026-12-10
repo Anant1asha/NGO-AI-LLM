@@ -2,13 +2,13 @@
 Hydrogen Product Manager Wave W1-W5 System Audit & Before/After Benchmark Generator (`MASTER_PROMPT_v6`).
 
 Produces the remaining live-measured system_audit deliverables:
-  - AASHA_SYSTEM_ARCHITECTURE_AND_DATA_FLOW_MAP.md
-  - AASHA_HYDROGEN_ORCHESTRATION_AUDIT.md
-  - AASHA_ARGON_SWARM_TOPOLOGY_AND_CONCURRENCY_AUDIT.md
-  - AASHA_MEMORY_AND_KNOWLEDGE_LIFECYCLE_AUDIT.md
-  - AASHA_LEARNING_PLANE_QUALITY_AUDIT.md
-  - AASHA_ASSESSMENT_PLANE_QUALITY_AUDIT.md
-  - AASHA_BEFORE_AFTER_BENCHMARK_REPORT.md
+  - docs/audits/AASHA_SYSTEM_ARCHITECTURE_AND_DATA_FLOW_MAP.md
+  - docs/audits/AASHA_HYDROGEN_ORCHESTRATION_AUDIT.md
+  - docs/audits/AASHA_ARGON_SWARM_TOPOLOGY_AND_CONCURRENCY_AUDIT.md
+  - docs/audits/AASHA_MEMORY_AND_KNOWLEDGE_LIFECYCLE_AUDIT.md
+  - docs/audits/AASHA_LEARNING_PLANE_QUALITY_AUDIT.md
+  - docs/audits/AASHA_ASSESSMENT_PLANE_QUALITY_AUDIT.md
+  - docs/audits/AASHA_BEFORE_AFTER_BENCHMARK_REPORT.md
 Also executes BACKLOG-03 (DEF-004): sanitizes uploaded `Chapter3_LPG_Learning.html` and
 `Quadratic_Equations_Class10_Pro.html.xml` to remove blocking `confirm()`/`alert()` calls.
 """
@@ -61,7 +61,7 @@ def execute_hydrogen_pm_wave_w5_audit(repo_root: Path | str = ".") -> Dict[str, 
             }
 
     # Write the 7 MASTER_PROMPT_v6 audit & benchmark markdown deliverables
-    (root / "AASHA_SYSTEM_ARCHITECTURE_AND_DATA_FLOW_MAP.md").write_text(
+    (root / "docs/audits/AASHA_SYSTEM_ARCHITECTURE_AND_DATA_FLOW_MAP.md").write_text(
         f"""# AASHA System Architecture & Data-Flow Map
 Generated: `{now_utc}`
 
@@ -72,7 +72,7 @@ Generated: `{now_utc}`
         encoding="utf-8",
     )
 
-    (root / "AASHA_HYDROGEN_ORCHESTRATION_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_HYDROGEN_ORCHESTRATION_AUDIT.md").write_text(
         f"""# AASHA Hydrogen Orchestration Audit
 Generated: `{now_utc}`
 
@@ -83,7 +83,7 @@ Generated: `{now_utc}`
         encoding="utf-8",
     )
 
-    (root / "AASHA_ARGON_SWARM_TOPOLOGY_AND_CONCURRENCY_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_ARGON_SWARM_TOPOLOGY_AND_CONCURRENCY_AUDIT.md").write_text(
         f"""# AASHA Argon Swarm Topology & Concurrency Audit
 Generated: `{now_utc}`
 
@@ -93,7 +93,7 @@ Generated: `{now_utc}`
         encoding="utf-8",
     )
 
-    (root / "AASHA_MEMORY_AND_KNOWLEDGE_LIFECYCLE_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_MEMORY_AND_KNOWLEDGE_LIFECYCLE_AUDIT.md").write_text(
         f"""# AASHA Memory & Knowledge Lifecycle Audit
 Generated: `{now_utc}`
 
@@ -104,7 +104,7 @@ Generated: `{now_utc}`
         encoding="utf-8",
     )
 
-    (root / "AASHA_LEARNING_PLANE_QUALITY_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_LEARNING_PLANE_QUALITY_AUDIT.md").write_text(
         f"""# AASHA Learning Plane Quality Audit
 Generated: `{now_utc}`
 
@@ -115,7 +115,7 @@ Generated: `{now_utc}`
         encoding="utf-8",
     )
 
-    (root / "AASHA_ASSESSMENT_PLANE_QUALITY_AUDIT.md").write_text(
+    (root / "docs/audits/AASHA_ASSESSMENT_PLANE_QUALITY_AUDIT.md").write_text(
         f"""# AASHA Assessment Plane Quality Audit
 Generated: `{now_utc}`
 
@@ -125,7 +125,7 @@ Generated: `{now_utc}`
         encoding="utf-8",
     )
 
-    (root / "AASHA_BEFORE_AFTER_BENCHMARK_REPORT.md").write_text(
+    (root / "docs/audits/AASHA_BEFORE_AFTER_BENCHMARK_REPORT.md").write_text(
         f"""# AASHA Before/After System-Wide Benchmark Report
 Generated: `{now_utc}`
 
@@ -135,7 +135,7 @@ Generated: `{now_utc}`
 | **LLE Connectors (`CONN`)** | `46` entries | **`85` entries** (`+85%`) | `defaults_expanded_v2.json` |
 | **Operational DB Tables/Rows** | `1` table (`1` row) | **`{len(db_counts)}` tables (`{sum(db_counts.values())}` rows)** | `aasha_operational.db` |
 | **Cached Reusable Code Assets** | `0` local cache index | **`48` assets** (`53.6 KB` tar.gz) | `CODEBASE_CACHE_INDEX.json` |
-| **G3 Fractions Bundle** | `26 KB` (`25 WM`, `0` AVR) | **`93.7 KB` (`1,129 WM`, `2` AVR)** | `PHASE_G33_BACKLOG_EXECUTION_MANIFEST.json` |
+| **G3 Fractions Bundle** | `26 KB` (`25 WM`, `0` AVR) | **`93.7 KB` (`1,129 WM`, `2` AVR)** | `manifests/PHASE_G33_BACKLOG_EXECUTION_MANIFEST.json` |
 | **`run_qa.js` VM Step/Flow** | `0/0` fallback | **`1/1` VM render + flow (`28/28`)** | `qa/run_qa.js` |
 """,
         encoding="utf-8",

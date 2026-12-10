@@ -387,7 +387,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         html_path.write_text(healed["healed_html"], encoding="utf-8")
         rel_html_path = "Aasha-AI/aasha-pipeline-with-master-json/output/g6_multiboard_seva/MultiBoard_Curriculum_Seva_Certifier_v5.html"
 
-        manifest_path = self.repo_root / "PHASE_G6_MULTIBOARD_CURRICULUM_AND_SEVA_CERTIFIER_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G6_MULTIBOARD_CURRICULUM_AND_SEVA_CERTIFIER_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G6-MULTIBOARD-SEVA",
             "chunk_id": "G6",
@@ -426,7 +426,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g6_multiboard_harvester_and_seva_certifier.py",
-                "PHASE_G6_MULTIBOARD_CURRICULUM_AND_SEVA_CERTIFIER_MANIFEST.json",
+                "manifests/PHASE_G6_MULTIBOARD_CURRICULUM_AND_SEVA_CERTIFIER_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

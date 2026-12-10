@@ -413,7 +413,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         html_path.write_text(healed["healed_html"], encoding="utf-8")
         rel_html_path = "Aasha-AI/aasha-pipeline-with-master-json/output/g5_field_resilience/Field_Resilience_Solar_OTA_Console_v5.html"
 
-        manifest_path = self.repo_root / "PHASE_G5_100_SCHOOL_FIELD_RESILIENCE_AND_OTA_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G5_100_SCHOOL_FIELD_RESILIENCE_AND_OTA_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G5-100-SCHOOL-SOLAR-OTA",
             "chunk_id": "G5",
@@ -458,7 +458,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g5_field_resilience_solar_ota.py",
-                "PHASE_G5_100_SCHOOL_FIELD_RESILIENCE_AND_OTA_MANIFEST.json",
+                "manifests/PHASE_G5_100_SCHOOL_FIELD_RESILIENCE_AND_OTA_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

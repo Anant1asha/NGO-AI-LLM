@@ -18,7 +18,7 @@ Implements:
      with an embedded K-12 HITL Arena Review Queue (`#teacher-hitl-review-queue`) covering all 20 NCERT K-12
      chapters from `HITL_REVIEW_QUEUE/K12_CURRICULUM_INDEX.json` (with safe fallback if absent),
      certified against all 10 Critical QA Rules (`node qa/run_qa.js`), `<= 20 MiB` ceiling, and zero external URLs,
-     plus emits `PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json` and advances the 3-plane CRDT
+     plus emits `manifests/PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json` and advances the 3-plane CRDT
      cursor to **Chunk `G5: Autonomous 100-School Multi-District Field Resilience, Solar-Battery Power Governor & Zero-Downtime OTA Bundle Verifier`**.
 """
 from __future__ import annotations
@@ -278,7 +278,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
     Synthesizes the self-contained Offline Teacher & Centre Facilitator Co-Pilot HTML5 Dashboard
     (`Teacher_Facilitator_CoPilot_v5.html`), embeds the 20-chapter K-12 HITL Arena Review Queue
     (`#teacher-hitl-review-queue`), validates it against `node qa/run_qa.js` and all 10
-    Critical QA Rules, and emits `PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json`.
+    Critical QA Rules, and emits `manifests/PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json`.
     """
 
     def __init__(self, repo_root: str | pathlib.Path = ".") -> None:
@@ -2188,7 +2188,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         html_path.write_text(healed["healed_html"], encoding="utf-8")
         rel_html_path = "Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html"
 
-        manifest_path = self.repo_root / "PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests/PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json"
         payload = {
             "schema_version": "3.0.0-PHASE-G4-KNOWLEDGE-GRAPH-COPILOT",
             "chunk_id": "G4",
@@ -2224,7 +2224,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g4_knowledge_graph_and_teacher_copilot.py",
-                "PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json",
+                "manifests/PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={

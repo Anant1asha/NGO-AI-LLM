@@ -343,7 +343,7 @@ def run_phase_g41_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Implement deterministic multi-centre SQLite cohort delta merge and NCVET/PSSCIVE teacher rubric validator."
         ),
     }
-    (root / "PHASE_G41_V7_SYSTEM_WIDE_AUDIT_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G41_V7_SYSTEM_WIDE_AUDIT_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

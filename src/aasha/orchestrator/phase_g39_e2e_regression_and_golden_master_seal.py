@@ -220,7 +220,7 @@ def run_phase_g39_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Execute Continuous Offline Field Telemetry Sentinel & Teacher Authoring Template Pack."
         ),
     }
-    (root / "PHASE_G39_E2E_REGRESSION_AND_GOLDEN_MASTER_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G39_E2E_REGRESSION_AND_GOLDEN_MASTER_MANIFEST.json").write_text(
         json.dumps(gm_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     (root / "DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json").write_text(

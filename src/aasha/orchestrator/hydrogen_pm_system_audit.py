@@ -73,10 +73,10 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
             "operational_db_tables": db_tables,
         },
         "verified_waves": [
-            {"wave": "G29", "evidence": "PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
-            {"wave": "G30", "evidence": "PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
+            {"wave": "G29", "evidence": "manifests/PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
+            {"wave": "G30", "evidence": "manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
             {"wave": "W0_SWARM", "evidence": "tests/test_hydrogen_argon_swarm_router.py (4/4)", "status": "LIVE_VERIFIED_PASS"},
-            {"wave": "G31", "evidence": "PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
+            {"wave": "G31", "evidence": "manifests/PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
             {"wave": "G32", "evidence": "CODEBASE_CACHE_INDEX.json (48 assets)", "status": "LIVE_VERIFIED_PASS"},
         ],
     }
@@ -92,7 +92,7 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
                 "severity": "HIGH",
                 "plane": "Learning & LLE",
                 "description": "LPG (1,256 WM) & Cricket (536 WM) use non-string/multi-line JS dictionary syntax, yielding only 2 entries each in G31 regex pass.",
-                "evidence": "PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json",
+                "evidence": "manifests/PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json",
             },
             {
                 "defect_id": "DEF-002",

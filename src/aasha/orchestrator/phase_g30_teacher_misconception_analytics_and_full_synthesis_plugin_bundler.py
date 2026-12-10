@@ -796,7 +796,7 @@ def run_phase_g30_teacher_misconception_and_full_synthesis_bundler_cycle(
     hub_meta = generate_teacher_misconception_full_synthesis_html5_hub(manifest, html_out)
     manifest["html5_hub"] = hub_meta
 
-    manifest_path = root / "PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json"
+    manifest_path = root / "manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json"
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",

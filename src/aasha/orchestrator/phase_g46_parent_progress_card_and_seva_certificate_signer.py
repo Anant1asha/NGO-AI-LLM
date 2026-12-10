@@ -210,7 +210,7 @@ def run_phase_g46_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
             "Run end-to-end pre-release freeze audit across all 23 certified HTML5 modules, 14 HTTP endpoints, and SQLite catalogues."
         ),
     }
-    (root / "PHASE_G46_PARENT_PROGRESS_AND_SEVA_CERTIFICATE_MANIFEST.json").write_text(
+    (root / "manifests/PHASE_G46_PARENT_PROGRESS_AND_SEVA_CERTIFICATE_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest
