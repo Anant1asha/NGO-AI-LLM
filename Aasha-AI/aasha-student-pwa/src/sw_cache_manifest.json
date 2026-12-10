@@ -5,10 +5,10 @@
   "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
   "total_assets": 57,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28826923,
+  "total_precache_bytes": 28775421,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "ad8108e94228880c8679eca3ef42415adc84436af3a23a7e73ad6325f6089f80",
+  "merkle_root_sha256": "6d0933c05e7f150dc142d156b24745fea898bb4e09caefbb1798148947ca990c",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -262,8 +262,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 557899,
-      "sha256": "8071e020f1cc215bf2555d1b3a4394a7845cba976e52e6ccb6556403dd703d70"
+      "size_bytes": 506359,
+      "sha256": "b9fa404aa41ba9e14d8eef05a526458dd88e95d40b8039d24563bb80ef4f3aa8"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/hitl_queue.js",
@@ -292,8 +292,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 6861,
-      "sha256": "4b477694583ac9cfeda75bf38192b1792a811b325c6c6d456d72cefaeba4e932"
+      "size_bytes": 6899,
+      "sha256": "0c51772cd1ee88927bc9b5c835ca34ed6916051218d04f0f56ec9ac7d2baedf2"
     }
   ]
 }

@@ -189,6 +189,16 @@ export async function auditK12Ecosystem(repoRoot = path.resolve(path.dirname(fil
           swRoutesChecked += 1;
         }
       }
+
+      const featureDir = path.join(root, 'Aasha-AI/aasha-student-pwa/src/features');
+      if (fs.existsSync(featureDir)) {
+        for (const f of fs.readdirSync(featureDir).filter((n) => n.endsWith('.js'))) {
+          const featureRoute = `/src/features/${f}`;
+          if (!precacheSet.has(featureRoute)) {
+            failures.push(`Missing feature module "${featureRoute}" in sw.js PRECACHE_ASSETS`);
+          }
+        }
+      }
     } catch (err) {
       failures.push(`Failed to import sw.js: ${err.message}`);
     }
