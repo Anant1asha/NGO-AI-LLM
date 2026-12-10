@@ -1907,5 +1907,166 @@ vm.runInContext(scriptCode, sandbox);
             "Exported aasha_seva_certificate_v1.json for stu_local_01.",
         )
 
+    def test_g4_18_teacher_seva_sms_copy(self) -> None:
+        summary = execute_chunk_g4_knowledge_graph_and_teacher_copilot_sync(self.repo_root)
+        html_path = self.repo_root / summary["teacher_copilot_bundle"]["html_rel_path"]
+        html_text = html_path.read_text(encoding="utf-8")
+
+        # Zero external URLs (excluding W3C SVG xmlns URI)
+        cleaned = re.sub(r"http://www\.w3\.org/[0-9]{4}/[a-zA-Z0-9_-]+", "", html_text)
+        self.assertEqual(re.findall(r"https?://[^\s\"'<>)]+", cleaned), [])
+
+        # Required copy SMS button and handler
+        self.assertIn('id="teasCopySevaSmsBtn"', html_text)
+        self.assertIn("TeasTelemetryPanel.copyStudentSevaSms()", html_text)
+
+        script_match = re.search(r"<script>([\s\S]*?)</script>", html_text)
+        self.assertIsNotNone(script_match)
+        script_code = script_match.group(1)
+
+        node_driver = r"""
+const vm = require('vm');
+const fs = require('fs');
+const scriptCode = fs.readFileSync(process.argv[2], 'utf8');
+
+const storageMap = {};
+const localStorage = {
+  getItem: (k) => (Object.prototype.hasOwnProperty.call(storageMap, k) ? storageMap[k] : null),
+  setItem: (k, v) => { storageMap[k] = String(v); },
+};
+
+const elemIds = [
+  'teasTotalEvents', 'teasAvgScorePct', 'teasPerseusAccuracyPct', 'teasActiveChaptersCount',
+  'teasBandG1G5', 'teasBandG6G8', 'teasBandG9G10', 'teasBandG11G12',
+  'teasGradeBandChart', 'teasSnapshotPreview', 'teasSyncStatus', 'teasDropZone',
+  'teasCenterIdInput', 'teasChapterFilter', 'teasBandFilter', 'teasLowMasteryOnly',
+  'teasCenterComparisonGrid', 'teasRemediationDrilldownList',
+  'teasCustomBookMasteryPanel', 'teasCustomBookEntriesCount', 'teasCustomBookAvgScorePct',
+  'teasCustomBookWmTaps', 'teasCustomBookCoins', 'teasCustomBookJobsCount',
+  'teasCustomBookBenchmarksCount', 'teasCustomBookEntriesList', 'teasCustomBookSyncStatus',
+  'teasBatchBenchmarksList', 'teasLanSharePreview', 'teasLanShareImg', 'teasLanShareUrl',
+  'teasStudentSevaIdInput', 'teasSevaCertPreview',
+  'hitlSummaryCounts', 'hitlSyncStatus'
+];
+const elements = {};
+for (const id of elemIds) {
+  elements[id] = {
+    id,
+    textContent: '',
+    innerHTML: '',
+    src: '',
+    value: (id === 'teasChapterFilter' || id === 'teasBandFilter') ? 'ALL' : (id === 'teasStudentSevaIdInput' ? 'stu_local_01' : (id === 'teasCenterIdInput' ? 'ctr_noida_01' : '')),
+    checked: false,
+    style: id === 'teasLanSharePreview' ? { display: 'none' } : {},
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+  };
+}
+
+const document = {
+  getElementById: (id) => elements[id] || null,
+  querySelector: () => null,
+  body: { appendChild() {}, removeChild() {} },
+  createElement: (tag) => ({ tagName: tag, style: {} }),
+};
+
+const clipboardCalls = [];
+const navigator = {
+  clipboard: {
+    writeText: (txt) => {
+      clipboardCalls.push(String(txt));
+      return Promise.resolve();
+    },
+  },
+};
+
+const fetchMock = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    student_id: 'stu_local_01',
+    chapters_passed: 7,
+    coins_balance: 140,
+    seva_mission: 'Plant 2 saplings',
+    certificate_sha256: 'abc123def456',
+    parent_sms_en: 'Great progress: 7 chapters passed!',
+    parent_sms_hi: 'बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!'
+  }),
+});
+
+const sandbox = {
+  localStorage,
+  document,
+  navigator,
+  fetch: fetchMock,
+  console,
+  Math,
+  Number,
+  String,
+  Array,
+  Object,
+  JSON,
+  Promise,
+  Date,
+  encodeURIComponent,
+};
+vm.createContext(sandbox);
+vm.runInContext(scriptCode, sandbox);
+
+(async () => {
+  const panel = sandbox.TeasTelemetryPanel;
+  panel.init();
+
+  const beforeFetchRes = panel.copyStudentSevaSms();
+  const beforeFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  await panel.fetchStudentSevaCertificate('stu_local_01');
+  const afterFetchRes = panel.copyStudentSevaSms();
+  const afterFetchStatus = elements.teasCustomBookSyncStatus.textContent;
+
+  console.log(JSON.stringify({
+    beforeFetchRes,
+    beforeFetchStatus,
+    afterFetchRes,
+    afterFetchStatus,
+    clipboardCalls,
+  }));
+})();
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            js_file = tmp_path / "extracted.js"
+            driver_file = tmp_path / "driver.js"
+            js_file.write_text(script_code, encoding="utf-8")
+            driver_file.write_text(node_driver, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(driver_file), str(js_file)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+
+        self.assertEqual(out["beforeFetchRes"], {"ok": False, "error": "NO_SEVA_CERTIFICATE"})
+        self.assertEqual(
+            out["beforeFetchStatus"],
+            "No student Seva certificate loaded to copy SMS. Fetch a Seva certificate first.",
+        )
+
+        self.assertTrue(out["afterFetchRes"]["ok"])
+        sms_text = out["afterFetchRes"]["smsText"]
+        self.assertIn("बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!", sms_text)
+        self.assertIn("Great progress: 7 chapters passed!", sms_text)
+        self.assertEqual(
+            sms_text,
+            "बढ़िया प्रगति: 7 अध्याय उत्तीर्ण!\n\nGreat progress: 7 chapters passed!",
+        )
+        self.assertEqual(out["clipboardCalls"], [sms_text])
+        self.assertEqual(
+            out["afterFetchStatus"],
+            "Copied bilingual Parent SMS for stu_local_01.",
+        )
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,8 @@ import {
   renderTeacherCohortDashboard,
   wireHitlReviewQueueHandlers,
   wireK12ReadinessRemediationHandlers,
-  wireStudentSevaCertificateHandlers
+  wireStudentSevaCertificateHandlers,
+  wireTeacherCohortDashboardHandlers
 } from "../Aasha-AI/aasha-student-pwa/src/app.js";
 import { enqueueK12TeasTelemetry, syncRemediationCompletionsWithServer } from "../Aasha-AI/aasha-student-pwa/src/sync.js";
 import assert from "node:assert/strict";
@@ -1215,7 +1216,92 @@ try {
     'Expected id="btn-fetch-seva-certificate" in renderTeacherCohortDashboard output'
   );
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (16/16)");
+  // 17. wireTeacherCohortDashboardHandlers wires #student-seva-certificate-preview-card idempotently
+  const nullRootRes17 = wireTeacherCohortDashboardHandlers(null, base, fetch, { studentId: "stu_local_01" });
+  assert.deepEqual(nullRootRes17, { ok: false, wiredSevaCertificate: false });
+
+  const dashboardHtml17 = renderTeacherCohortDashboard({
+    studentId: "stu_local_01",
+    centerName: "Noida Pilot Centre",
+    totalLearners: 12,
+  });
+  assert.ok(
+    dashboardHtml17.includes('id="student-seva-certificate-preview-card"'),
+    'Expected id="student-seva-certificate-preview-card" in renderTeacherCohortDashboard output'
+  );
+  assert.ok(
+    dashboardHtml17.includes('id="btn-fetch-seva-certificate"'),
+    'Expected id="btn-fetch-seva-certificate" in renderTeacherCohortDashboard output'
+  );
+
+  const sevaClickListeners17 = [];
+  const sevaBodyEl17 = { innerHTML: "" };
+  const sevaBtnEl17 = {
+    dataset: {},
+    addEventListener: (evt, fn) => {
+      if (evt === "click") sevaClickListeners17.push(fn);
+    },
+  };
+  const sevaCardEl17 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? "stu_local_01" : null),
+    querySelector: (sel) => {
+      if (sel === "#btn-fetch-seva-certificate") return sevaBtnEl17;
+      if (sel === "#student-seva-certificate-body") return sevaBodyEl17;
+      return null;
+    },
+  };
+  const dashboardRootEl17 = {
+    id: "teacher-cohort-dashboard",
+    querySelector: (sel) => {
+      if (sel === "#student-seva-certificate-preview-card") return sevaCardEl17;
+      return null;
+    },
+  };
+
+  const wiredDash17 = wireTeacherCohortDashboardHandlers(
+    dashboardRootEl17,
+    base,
+    fetch,
+    { studentId: "stu_local_01" }
+  );
+  assert.deepEqual(wiredDash17, {
+    ok: true,
+    wiredSevaCertificate: true,
+    studentId: "stu_local_01",
+  });
+  assert.equal(sevaClickListeners17.length, 1, "Expected 1 click listener attached");
+
+  // Idempotency check: second call must not attach a duplicate listener
+  const wiredDash17Repeat = wireTeacherCohortDashboardHandlers(
+    dashboardRootEl17,
+    base,
+    fetch,
+    { studentId: "stu_local_01" }
+  );
+  assert.deepEqual(wiredDash17Repeat, {
+    ok: true,
+    wiredSevaCertificate: true,
+    studentId: "stu_local_01",
+  });
+  assert.equal(sevaClickListeners17.length, 1, "Expected idempotent wiring (still 1 listener)");
+
+  const expectedSeva17 = await fetchStudentSevaCertificate("stu_local_01", base, fetch);
+  assert.equal(expectedSeva17.ok, true);
+  await sevaClickListeners17[0]();
+  assert.ok(
+    sevaBodyEl17.innerHTML.includes(expectedSeva17.certificate.certificate_sha256),
+    "Expected live certificate_sha256 in #student-seva-certificate-body.innerHTML"
+  );
+  assert.ok(
+    sevaBodyEl17.innerHTML.includes(expectedSeva17.certificate.parent_sms_en),
+    "Expected live parent_sms_en in #student-seva-certificate-body.innerHTML"
+  );
+  assert.ok(
+    sevaBodyEl17.innerHTML.includes(expectedSeva17.certificate.parent_sms_hi),
+    "Expected live parent_sms_hi in #student-seva-certificate-body.innerHTML"
+  );
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (17/17)");
 } finally {
   await app.close();
 }

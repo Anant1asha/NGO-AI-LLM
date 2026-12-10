@@ -12384,23 +12384,46 @@ export function wireStudentSevaCertificateHandlers(rootEl, apiBase = "", fetchFn
   };
   const btn = findEl("#btn-fetch-seva-certificate");
   if (btn && typeof btn.addEventListener === "function") {
-    btn.addEventListener("click", async () => {
-      const sid = String(rootEl.getAttribute?.("data-student-id") || studentId || "stu_local_01").trim() || "stu_local_01";
-      const bodyEl = findEl("#student-seva-certificate-body");
-      const res = await fetchStudentSevaCertificate(sid, apiBase, fetchFn);
-      if (bodyEl) {
-        if (res.ok && res.certificate) {
-          const html = buildStudentSevaCertificateBodyHtml(res.certificate, sid);
-          if ("innerHTML" in bodyEl) bodyEl.innerHTML = html;
-          else if ("textContent" in bodyEl) bodyEl.textContent = html.replace(/<[^>]+>/g, " ").trim();
-        } else {
-          const errText = res.offline ? `Offline: ${res.error}` : `Error: ${res.error || "Unknown error"}`;
-          const errHtml = `<p style="margin:0;color:#b91c1c;">${escapeHitlHtml(errText)}</p>`;
-          if ("innerHTML" in bodyEl) bodyEl.innerHTML = errHtml;
-          else if ("textContent" in bodyEl) bodyEl.textContent = errText;
+    const alreadyWired = Boolean(btn.dataset?.sevaWired === "1" || btn.__sevaWired);
+    if (!alreadyWired) {
+      if (btn.dataset) btn.dataset.sevaWired = "1";
+      btn.__sevaWired = true;
+      btn.addEventListener("click", async () => {
+        const sid = String(rootEl.getAttribute?.("data-student-id") || studentId || "stu_local_01").trim() || "stu_local_01";
+        const bodyEl = findEl("#student-seva-certificate-body");
+        const res = await fetchStudentSevaCertificate(sid, apiBase, fetchFn);
+        if (bodyEl) {
+          if (res.ok && res.certificate) {
+            const html = buildStudentSevaCertificateBodyHtml(res.certificate, sid);
+            if ("innerHTML" in bodyEl) bodyEl.innerHTML = html;
+            else if ("textContent" in bodyEl) bodyEl.textContent = html.replace(/<[^>]+>/g, " ").trim();
+          } else {
+            const errText = res.offline ? `Offline: ${res.error}` : `Error: ${res.error || "Unknown error"}`;
+            const errHtml = `<p style="margin:0;color:#b91c1c;">${escapeHitlHtml(errText)}</p>`;
+            if ("innerHTML" in bodyEl) bodyEl.innerHTML = errHtml;
+            else if ("textContent" in bodyEl) bodyEl.textContent = errText;
+          }
         }
-      }
-    });
+      });
+    }
   }
   return true;
+}
+
+export function wireTeacherCohortDashboardHandlers(
+  rootEl = globalThis.document,
+  apiBase = "",
+  fetchFn = globalThis.fetch,
+  cohortSummary = {}
+) {
+  if (!rootEl) return { ok: false, wiredSevaCertificate: false };
+  const sevaCard =
+    rootEl.querySelector?.("#student-seva-certificate-preview-card") ||
+    rootEl.getElementById?.("student-seva-certificate-preview-card") ||
+    null;
+  const studentId =
+    String(cohortSummary?.studentId || sevaCard?.getAttribute?.("data-student-id") || "stu_local_01").trim() ||
+    "stu_local_01";
+  const wired = wireStudentSevaCertificateHandlers(sevaCard || rootEl, apiBase, fetchFn, studentId);
+  return { ok: true, wiredSevaCertificate: Boolean(wired), studentId };
 }

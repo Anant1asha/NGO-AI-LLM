@@ -646,6 +646,7 @@ class OfflineTeacherCoPilotPackSynthesizer:
           <input id="teasStudentSevaIdInput" type="text" value="stu_local_01" placeholder="Student ID" />
           <button type="button" id="teasFetchSevaCertBtn" onclick="TeasTelemetryPanel.fetchStudentSevaCertificate()">Fetch Seva Certificate</button>
           <button type="button" id="teasExportSevaCertBtn" onclick="TeasTelemetryPanel.exportStudentSevaCertificateJson()">Export Seva Cert JSON</button>
+          <button type="button" id="teasCopySevaSmsBtn" onclick="TeasTelemetryPanel.copyStudentSevaSms()">Copy Parent SMS</button>
         </div>
       </div>
       <div id="teasCustomBookSyncStatus" class="hitl-sync-status">Offline localStorage (AASHA_CUSTOM_PDF_OUTBOX) mode active &middot; optional local sync: GET /api/student/custom-pdf-mastery/export-pack</div>
@@ -2036,6 +2037,29 @@ var TeasTelemetryPanel = {{
       statusEl.textContent = 'Exported aasha_seva_certificate_v1.json for ' + String(cert.student_id || cert.studentId || 'stu_local_01') + '.';
     }}
     return {{ ok: true, payload: payload }};
+  }},
+  copyStudentSevaSms: function() {{
+    var cert = this.lastSevaCertificate;
+    var statusEl = typeof document !== 'undefined' ? document.getElementById('teasCustomBookSyncStatus') : null;
+    if (!cert || typeof cert !== 'object') {{
+      if (statusEl) {{
+        statusEl.textContent = 'No student Seva certificate loaded to copy SMS. Fetch a Seva certificate first.';
+      }}
+      return {{ ok: false, error: 'NO_SEVA_CERTIFICATE' }};
+    }}
+    var hi = String(cert.parent_sms_hi || '').trim();
+    var en = String(cert.parent_sms_en || '').trim();
+    var smsText = (hi && en) ? (hi + '\\n\\n' + en) : (hi || en);
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {{
+      try {{
+        var p = navigator.clipboard.writeText(smsText);
+        if (p && typeof p.catch === 'function') p.catch(function(){{}});
+      }} catch (e) {{}}
+    }}
+    if (statusEl) {{
+      statusEl.textContent = 'Copied bilingual Parent SMS for ' + String(cert.student_id || cert.studentId || 'stu_local_01') + '.';
+    }}
+    return {{ ok: true, smsText: smsText }};
   }}
 }};
 
