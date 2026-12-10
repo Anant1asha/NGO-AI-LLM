@@ -103,6 +103,7 @@ export const PRECACHE_ASSETS = [
   "/src/features/seva_certificate.js",
   "/src/features/studio_compiler.js",
   "/src/features/hitl_queue.js",
+  "/src/features/resilience_queues.js",
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",

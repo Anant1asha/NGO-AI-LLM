@@ -1,3 +1,8 @@
+## [G46-RESILIENCE-QUEUES-MODULARIZATION] 2026-12-10T23:17:38Z — Extract Offline Resilience & Sync Queues into src/features/resilience_queues.js
+- Extracted the 4 offline resilience & sync queue cards (`DR_REPLAY_QUEUE_KEY` Disaster-Recovery Snapshot Replay, `PEER_MESH_QUEUE_KEY` Peer-Mesh Ledger Merger, `RESILIENCE_CERT_QUEUE_KEY` Resilience E2E Certifier, `AUDIO_PACK_QUEUE_KEY` Multilingual TTS Audio Pack Verifier — `20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`10,117 -> 9,754` lines) into `Aasha-AI/aasha-student-pwa/src/features/resilience_queues.js` with full re-exports in `app.js`.
+- Registered `"/src/features/resilience_queues.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`58` assets, `28,777,137` bytes, Merkle `44399117d3d8b6add483beefcc8f394c7b4277c9d6afa9151c9f9dabd41360fe`).
+- Added `tests/test_resilience_queues_feature.mjs` (`20/20` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`11/11` suites PASS).
+
 ## [G46-STUDIO-COMPILER-DEDUP-AND-FEATURE-SW-PARITY] 2026-12-10T19:25:50Z — Deduplicate Studio Compiler in app.js & Enforce Feature-SW Precache Parity
 - Removed `1,128` duplicate lines (`51,502` bytes) of the Studio Book Compiler block from `Aasha-AI/aasha-student-pwa/src/app.js` (`11,214 -> 10,086` lines), replacing them with clean imports and re-exports of all `14` symbols from `./features/studio_compiler.js`.
 - Registered `"/src/features/studio_compiler.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) so all `src/features/*.js` modules (`seva_certificate.js`, `studio_compiler.js`, `hitl_queue.js`) are precached offline.

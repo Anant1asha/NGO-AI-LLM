@@ -5,6 +5,7 @@ const checks = [
   ["K-12 Curriculum & Seva HTTP", "node", ["tests/test_k12_curriculum_http.mjs"]],
   ["HITL Review HTTP", "node", ["tests/test_hitl_review_http.mjs"]],
   ["HITL Sync Replay HTTP", "node", ["tests/test_hitl_sync_replay_http.mjs"]],
+  ["Resilience Queues Feature", "node", ["tests/test_resilience_queues_feature.mjs"]],
   ["PWA SW Precache & Merkle", "node", ["tests/test_phase_fg_offline_pwa_sw_precache.mjs"]],
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
   ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],
