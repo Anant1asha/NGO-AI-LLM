@@ -1,3 +1,9 @@
+## [PLATFORM-BOOT-PWA-SERVING-AND-DEPLOY-FIX] 2026-12-11T19:40:59Z — Fix Server Direct Boot, PWA Static Serving, Verified Modules API & Docker Healthcheck
+- Fixed critical deploy bug in `Aasha-AI/server/server.js` where `node Aasha-AI/server/server.js` (used by `Dockerfile` and `docker-compose.yml`) exited immediately without calling `app.listen()`; added `isDirectRun` entrypoint boot (`HOST`/`PORT`).
+- Added path-traversal-guarded Student PWA static serving (`/`, `/index.html`, `/manifest.json`, `/sw.js`, `/src/*`, `/public/*`), `GET /api/verified-modules`, `GET /verified-modules/:filename`, and `GET /api/platform/3plane-status` to `Aasha-AI/server/server.js`.
+- Updated `docker-compose.yml` (`builder-qa` runs full `npm run verify`) and `docker-compose.production.yml` (healthcheck `/api/health`).
+- Added real child-process HTTP integration test `tests/test_platform_boot_and_deploy_http.mjs` (`9/9` checks) and wired it into `scripts/verify_ecosystem.mjs` (`20/20` suites PASS).
+
 ## [KOLIBRI-VERIFY-GATE-STRICT-AND-3PLANE-LOOP] 2026-12-11T19:35:06Z — Strict verify-gate.mjs Parity & 3-Plane Loop State Reconciliation
 - Upgraded `build_offline_bilingual_bundle()` in `scripts/kolibri_colab_harvester.py` with full K-12 platform UI (`LLE`, finger scratchpad, chapter sim canvas, progressive hints, WebAudio SFX, Perseus widgets) and `__AASHA_QA_HARNESS__` (`getState`, `step`, `answerQuestion`, `toggleLanguage`, `cleanupGpu`, `emitBlobUrl`) so generated offline HTML5 bundles pass **100%** of `scripts/verify-gate.mjs` (`ok: true`, `k12PlatformUiOk: true`, `hasPlayableQaHook: true`, `playableQaSmokeOk: true`).
 - Added `reconcile_3plane_loop_state()` in `scripts/colab_kaggle_dispatch.py` to track Colab + Kaggle Dual T4 + Windows PC queue/HITL counts atomically in `PC_ANTIGRAVITY_STATE.json`.

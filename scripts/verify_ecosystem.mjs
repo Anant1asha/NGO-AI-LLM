@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 const checks = [
+  ["Live Platform Boot & Deploy HTTP", "node", ["tests/test_platform_boot_and_deploy_http.mjs"]],
   ["Studio Book Compile HTTP", "node", ["tests/test_studio_book_compile_http.mjs"]],
   ["K-12 Curriculum & Seva HTTP", "node", ["tests/test_k12_curriculum_http.mjs"]],
   ["HITL Review HTTP", "node", ["tests/test_hitl_review_http.mjs"]],
