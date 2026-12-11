@@ -30,3 +30,15 @@ node scripts/n8n_headless_client.mjs --check
 node scripts/n8n_headless_client.mjs trigger /webhook/curriculum-ingest
 node scripts/n8n_headless_client.mjs trigger /webhook/state-backup
 ```
+
+## Telegram Mentor Bot & Outbound Poller
+* **Live Workflow**: `AASHA Telegram & Worker Bridge` (`bBpi3uibVFF4ukT0`)
+  * Ingress: `POST /webhook/aasha-telegram-ingress`
+  * Poll: `GET /webhook/aasha-worker/next-job` (treat empty 200 body as `{ empty: true }`)
+  * Sync: `POST /webhook/aasha-worker/sync`
+* **Data Tables**: `aasha_telegram_teachers` (`jgp2kmAee5sXjJO1`), `aasha_compile_jobs` (`877CgtIcqR852VJH`), `aasha_mentor_feedback` (`FiaTRv2dxWoSsOg9`)
+* **Local Worker**: `npm run bot:worker` (`scripts/telegram_n8n_worker.mjs`) — polls outbound over HTTPS, keeps `TELEGRAM_BOT_TOKEN` in `Aasha-AI/.env` only.
+
+## n8n Agent Anti-Bleed Guard
+* Attaching a new OpenRouter credential in the n8n Agent UI can reset `model` to a paid default (e.g. `openrouter/anthropic/claude-sonnet-5.5`).
+* Always inspect `get_agent` after credential attachment and `mutate_agent` (`config.patch` `/model`) back to an approved `:free` model before `validate_agent` and `publish_agent`.
