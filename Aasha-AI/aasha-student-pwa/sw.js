@@ -105,6 +105,7 @@ export const PRECACHE_ASSETS = [
   "/src/features/hitl_queue.js",
   "/src/features/resilience_queues.js",
   "/src/features/field_rollout.js",
+  "/src/features/cold_boot_release.js",
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",

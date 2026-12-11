@@ -1,3 +1,8 @@
+## [G46-COLD-BOOT-RELEASE-MODULARIZATION] 2026-12-11T07:24:53Z — Extract Solar P2P E2E, MVP Release Gate & Cold-Boot Cards into src/features/cold_boot_release.js
+- Extracted the 4 Solar P2P E2E, Dec 2026 MVP Release Gate, Cold-Boot Kit, and Cold-Boot Self-Check cards (`16` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`9,435 -> 9,025` lines) into `Aasha-AI/aasha-student-pwa/src/features/cold_boot_release.js` with full re-exports in `app.js`.
+- Registered `"/src/features/cold_boot_release.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`60` assets, `28,779,871` bytes, Merkle `8a712098ed08e9a927bb81fa3eaf8a0e57bd7803c182bb20b12b967f95c5094e`).
+- Added `tests/test_cold_boot_release_feature.mjs` (`16/16` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`13/13` suites PASS).
+
 ## [G46-FIELD-ROLLOUT-MODULARIZATION] 2026-12-11T03:17:12Z — Extract Field Signoff, Rollout, WAL Recovery & USB Snapshot into src/features/field_rollout.js
 - Extracted the 4 field deployment & recovery cards (`buildFieldSignoffSummary`, `buildFieldRolloutSummary`, `buildWalRecoverySummary`, `buildUsbSnapshotSummary` and their render/flush/handler helpers — `16` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`9,797 -> 9,400` lines) into `Aasha-AI/aasha-student-pwa/src/features/field_rollout.js` with full re-exports in `app.js`.
 - Registered `"/src/features/field_rollout.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`59` assets, `28,778,454` bytes, Merkle `d27197db9797629cfb50010760c4a31ab69dad3477fa66e75ce49a735432beeb`).
