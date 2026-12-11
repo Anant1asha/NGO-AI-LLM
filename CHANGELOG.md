@@ -1,3 +1,7 @@
+## [KOLIBRI-API-TOKEN-ENV-HOOK] 2026-12-11T17:29:06Z — Wire Optional KOLIBRI_API_TOKEN Studio Metadata Hook into kolibri_colab_harvester.py
+- Added `get_kolibri_api_token()` and `fetch_studio_channel_metadata()` in `scripts/kolibri_colab_harvester.py` reading `os.environ.get("KOLIBRI_API_TOKEN")` strictly at runtime (zero hardcoded tokens) to enrich `kolibri_harvest_manifest.json` with Kolibri Studio channel metadata when available.
+- Added `test_optional_kolibri_api_token_env_hook_never_leaks` in `tests/test_kolibri_colab_harvester.py` (`4/4` OK) and verified `16/16` suites via `npm run verify`.
+
 ## [KOLIBRI-COLAB-HARVESTER-AND-N8N-HITL] 2026-12-11T17:18:00Z — Add Hardened Kolibri Colab Async Harvester & Telegram HITL Workflow
 - Added `scripts/kolibri_colab_harvester.py` with atomic `colab_queue/processing/` job claiming, `</script>` and DOM XSS-safe word chips (`44px` touch targets), `window.AASHA_TLN` / `aasha:teas` telemetry hooks, `0`-external-URL validation, `<= 20 MiB` Base64 pre-check, and atomic `HITL_REVIEW_QUEUE/`, `kolibri_harvest_manifest.json`, and `PC_ANTIGRAVITY_STATE.json` updates.
 - Added `automation/n8n/kolibri_colab_harvester_hitl.json` with `Is Valid /harvest?` routing, Super Admin `chatId` allowlist guards, `Answer Callback Query`, and `Filter HTML Bundles` on `HITL_REVIEW_QUEUE`.

@@ -131,5 +131,38 @@ class TestKolibriColabHarvester(unittest.TestCase):
         self.assertIn("Filter HTML Bundles", wf["connections"])
 
 
+    def test_optional_kolibri_api_token_env_hook_never_leaks(self):
+        from unittest import mock
+
+        os.environ["KOLIBRI_API_TOKEN"] = "test_dummy_token_do_not_leak"
+        try:
+            self.assertEqual(kch.get_kolibri_api_token(), "test_dummy_token_do_not_leak")
+            captured = {}
+
+            class _FakeResp:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return False
+
+                def read(self):
+                    return json.dumps({"id": "chan001", "name": "NCERT Science", "version": 4, "language": "en"}).encode("utf-8")
+
+            def _fake_urlopen(req, timeout=10):
+                captured["auth"] = req.get_header("Authorization")
+                captured["url"] = req.full_url
+                return _FakeResp()
+
+            with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+                meta = kch.fetch_studio_channel_metadata("chan001")
+
+            self.assertEqual(captured["auth"], "Token test_dummy_token_do_not_leak")
+            self.assertTrue(captured["url"].endswith("/api/public/v1/channels/chan001"))
+            self.assertEqual(meta["name"], "NCERT Science")
+        finally:
+            os.environ.pop("KOLIBRI_API_TOKEN", None)
+
+
 if __name__ == "__main__":
     unittest.main()

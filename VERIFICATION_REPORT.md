@@ -208,3 +208,7 @@
 - **Kolibri Colab Harvester & n8n HITL**: Added `scripts/kolibri_colab_harvester.py`, `automation/n8n/kolibri_colab_harvester_hitl.json`, and `tests/test_kolibri_colab_harvester.py` (`3/3` PASS).
 - **Unified `npm run verify` (`16/16` Suites PASS)**: All 15 prior suites plus `Kolibri Colab Harvester & n8n HITL` (`3/3` OK), Merkle `86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60` (`62` SW assets, `40` SW routes, `92` test files clean).
 
+### Cycle Verification (2026-12-11T17:29:06Z) — KOLIBRI_API_TOKEN_ENV_HOOK
+- **Kolibri Studio API Token Hook**: Wired `KOLIBRI_API_TOKEN` env-var lookup and `fetch_studio_channel_metadata()` into `scripts/kolibri_colab_harvester.py` with `4/4` unit tests passing in `tests/test_kolibri_colab_harvester.py`.
+- **Unified `npm run verify` (`16/16` Suites PASS)** & `lint_staged_secrets: Clean` (0 secrets detected).
+

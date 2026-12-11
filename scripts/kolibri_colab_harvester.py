@@ -21,6 +21,7 @@ import shutil
 import sqlite3
 import subprocess
 import time
+import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -86,6 +87,47 @@ def load_json_safe(target: Path, default: dict) -> dict:
         return json.loads(target.read_text(encoding="utf-8"))
     except Exception:
         return default
+
+
+def get_kolibri_api_token() -> str | None:
+    """Reads optional Kolibri Studio API token strictly from runtime environment."""
+    tok = (os.environ.get("KOLIBRI_API_TOKEN") or "").strip()
+    return tok or None
+
+
+def fetch_studio_channel_metadata(
+    channel_id: str,
+    token: str | None = None,
+    studio_base: str | None = None,
+    timeout_sec: int = 10,
+) -> dict | None:
+    """Fetches channel metadata from Kolibri Studio when KOLIBRI_API_TOKEN is set."""
+    api_token = (token or get_kolibri_api_token() or "").strip()
+    if not api_token:
+        return None
+    base = (studio_base or os.environ.get("KOLIBRI_STUDIO_URL") or "https://studio.learningequality.org").rstrip("/")
+    req = urllib.request.Request(
+        f"{base}/api/public/v1/channels/{channel_id}",
+        headers={
+            "Authorization": f"Token {api_token}",
+            "Accept": "application/json",
+            "User-Agent": "AASHA-Kolibri-Harvester/1.0",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if isinstance(data, dict):
+                return {
+                    "id": data.get("id", channel_id),
+                    "name": data.get("name"),
+                    "version": data.get("version"),
+                    "language": data.get("language"),
+                }
+    except Exception:
+        return None
+    return None
 
 
 def sha256_file(path: Path) -> str:
@@ -421,6 +463,10 @@ def process_job(job_file: Path, paths: dict[str, Path] | None = None) -> dict:
 
     for raw_path in raw_paths_to_prune:
         raw_path.unlink(missing_ok=True)
+
+    studio_meta = fetch_studio_channel_metadata(channel_id)
+    if studio_meta:
+        manifest.setdefault("channels", {})[channel_id] = studio_meta
 
     now_utc = datetime.now(timezone.utc).isoformat()
     manifest["last_sync_utc"] = now_utc
