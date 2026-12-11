@@ -24,6 +24,12 @@ const checks = [
     { PYTHONPATH: "." },
   ],
   [
+    "Full-System Telegram & n8n Loop Notifier",
+    "python3",
+    ["-m", "unittest", "tests/test_telegram_loop_notifier.py"],
+    { PYTHONPATH: "." },
+  ],
+  [
     "Kolibri Colab Harvester & n8n HITL",
     "python3",
     ["-m", "unittest", "tests/test_kolibri_colab_harvester.py"],
@@ -53,8 +59,14 @@ for (const [label, cmd, args, extraEnv] of checks) {
   });
   if (res.status !== 0) {
     console.error(`❌ Verification failed at: ${label}`);
+    if (process.env.TELEGRAM_BOT_TOKEN && process.env.AASHA_SUPERADMIN_TELEGRAM_CHAT_ID) {
+      spawnSync("python3", ["scripts/telegram_loop_notifier.py", "--status", "FAIL", "--summary", `Failed at: ${label}`], { stdio: "inherit", env: { ...process.env, PYTHONPATH: "." } });
+    }
     process.exit(res.status || 1);
   }
 }
 
+if (process.env.TELEGRAM_BOT_TOKEN && process.env.AASHA_SUPERADMIN_TELEGRAM_CHAT_ID) {
+  spawnSync("python3", ["scripts/telegram_loop_notifier.py", "--status", "PASS", "--summary", `All ${checks.length}/${checks.length} verification suites PASSED`], { stdio: "inherit", env: { ...process.env, PYTHONPATH: "." } });
+}
 console.log(`\n✅ All ${checks.length} AASHA Learning Ecosystem verification suites PASSED.`);

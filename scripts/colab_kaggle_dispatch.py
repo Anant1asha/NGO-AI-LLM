@@ -186,7 +186,17 @@ def dispatch_from_colab(
             check=True,
         )
 
-    reconcile_3plane_loop_state(ws, kernel_slug=kernel_slug, ds_slug=ds_slug)
+    state_3p = reconcile_3plane_loop_state(ws, kernel_slug=kernel_slug, ds_slug=ds_slug)
+    try:
+        from scripts.telegram_loop_notifier import notify_build_cycle
+        notify_build_cycle(
+            plane="COLAB_KAGGLE_3PLANE",
+            objective_id="KAGGLE_GPU_DISPATCH",
+            status="DISPATCHED",
+            summary=f"Kernel={kernel_slug} | Queue={state_3p.get('planes', {}).get('kaggle_gpu', {}).get('queue_count', 0)}",
+        )
+    except Exception:
+        pass
     k_dir = Path("/content/aasha_kaggle_kernel")
     if (k_dir / "kernel-metadata.json").exists():
         subprocess.run(["kaggle", "kernels", "push", "-p", str(k_dir), "-t", "7200"], check=True)

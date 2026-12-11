@@ -1,3 +1,8 @@
+## [FULL-SYSTEM-TELEGRAM-AND-N8N-LOOP] 2026-12-11T19:46:54Z — Direct Colab/Kaggle Telegram Notifier, Super Admin Command Poller & Cloud n8n Full-System Build/Deploy HITL
+- Added `scripts/telegram_loop_notifier.py` (`TELEGRAM_BOT_TOKEN` & `AASHA_SUPERADMIN_TELEGRAM_CHAT_ID` strictly from env vars; zero hardcoded secrets) supporting `send_telegram_message()`, `notify_build_cycle()`, and allowlist-enforced `poll_telegram_commands()` (`/build`, `/verify`, `/deploy`, `/gpubuild`, `/harvest`, `/status`) when local PC/n8n is offline.
+- Added `automation/n8n/aasha_full_system_build_deploy_hitl.json` for cloud-hosted n8n to trigger full-system builds/verifications/deploys via Telegram and watch Drive `EXECUTION_REPORT` artifacts with inline HITL Approve/Hold buttons.
+- Wired `telegram_loop_notifier` into `scripts/colab_kaggle_dispatch.py` and `scripts/verify_ecosystem.mjs`, added `tests/test_telegram_loop_notifier.py` (`4/4` OK), and verified `21/21` suites via `npm run verify`.
+
 ## [PLATFORM-BOOT-PWA-SERVING-AND-DEPLOY-FIX] 2026-12-11T19:40:59Z — Fix Server Direct Boot, PWA Static Serving, Verified Modules API & Docker Healthcheck
 - Fixed critical deploy bug in `Aasha-AI/server/server.js` where `node Aasha-AI/server/server.js` (used by `Dockerfile` and `docker-compose.yml`) exited immediately without calling `app.listen()`; added `isDirectRun` entrypoint boot (`HOST`/`PORT`).
 - Added path-traversal-guarded Student PWA static serving (`/`, `/index.html`, `/manifest.json`, `/sw.js`, `/src/*`, `/public/*`), `GET /api/verified-modules`, `GET /verified-modules/:filename`, and `GET /api/platform/3plane-status` to `Aasha-AI/server/server.js`.

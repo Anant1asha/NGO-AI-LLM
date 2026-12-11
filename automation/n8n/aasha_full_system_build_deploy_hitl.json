@@ -1,0 +1,256 @@
+{
+  "name": "AASHA Full-System Build, Verify & Deploy HITL (Cloud n8n + Colab/Kaggle)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message", "callback_query"]
+      },
+      "id": "tg-trigger-full-system",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [200, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "AASHA Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.callback_query ? 'callback' : 'message' }}",
+              "operation": "equals",
+              "value2": "callback"
+            }
+          ]
+        }
+      },
+      "id": "if-callback-full-system",
+      "name": "Is Callback Query?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json.message || {};\nconst text = (msg.text || '').trim();\nconst chatId = msg.chat?.id;\nconst allowed = String($env.AASHA_SUPERADMIN_TELEGRAM_CHAT_ID || 'YOUR_SUPERADMIN_TELEGRAM_CHAT_ID');\nif (String(chatId) !== allowed) {\n  return [{ json: { valid: false, authorized: false, chatId, help: 'Unauthorized Telegram chat.' } }];\n}\nconst cmd = text.split(/\\s+/)[0].toLowerCase();\nconst supported = ['/build', '/verify', '/deploy', '/gpubuild', '/harvest', '/status'];\nif (!supported.includes(cmd)) {\n  return [{ json: { valid: false, authorized: true, chatId, help: 'Usage: /build | /verify | /deploy | /gpubuild | /harvest | /status [args]' } }];\n}\nconst args = text.slice(cmd.length).trim();\nconst jobId = 'sys_' + Date.now();\nconst payload = {\n  job_id: jobId,\n  job_type: cmd.slice(1),\n  args,\n  branch: 'aios/v2-bootstrap',\n  workspace_root: '/content/drive/Other computers/My Laptop/NGO AI LLM',\n  verify_command: 'npm run verify',\n  requested_by_chat_id: String(chatId),\n  queued_at_utc: new Date().toISOString()\n};\nreturn [{ json: { valid: true, authorized: true, chatId, fileName: `job_${jobId}.json`, fileContent: JSON.stringify(payload, null, 2), payload } }];"
+      },
+      "id": "parse-full-system-cmd",
+      "name": "Parse Full-System Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 420]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.valid }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-valid-full-cmd",
+      "name": "Is Valid System Command?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [880, 420]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.help }}"
+      },
+      "id": "tg-send-system-help",
+      "name": "Send Usage Help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1120, 560],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "AASHA Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "name": "={{ $json.fileName }}",
+        "content": "={{ $json.fileContent }}",
+        "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
+        "folderId": { "__rl": true, "mode": "id", "value": "YOUR_COLAB_QUEUE_FOLDER_ID" }
+      },
+      "id": "drive-queue-system-job",
+      "name": "Queue Job to Drive colab_queue",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1120, 320],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "AASHA Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Full-System Command').item.json.chatId }}",
+        "text": "=Queued full-system job {{ $('Parse Full-System Command').item.json.payload.job_id }} ({{ $('Parse Full-System Command').item.json.payload.job_type }}) on aios/v2-bootstrap for Colab/Kaggle."
+      },
+      "id": "tg-ack-system-job",
+      "name": "Acknowledge Queued System Job",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1360, 320],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "AASHA Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "triggerOn": "specificFolder",
+        "folderToWatch": { "__rl": true, "mode": "id", "value": "1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD" },
+        "event": "fileCreated"
+      },
+      "id": "drive-watch-reports",
+      "name": "Watch Drive Sync Folder for Reports/Bundles",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [200, 760],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "AASHA Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.name }}",
+              "operation": "contains",
+              "value2": "EXECUTION_REPORT"
+            }
+          ]
+        }
+      },
+      "id": "filter-exec-reports",
+      "name": "Filter Execution Reports",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [440, 760]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_SUPERADMIN_TELEGRAM_CHAT_ID",
+        "text": "=AASHA Build Cycle Report Ready: {{ $json.name }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Approve & Promote",
+                    "additionalFields": { "callback_data": "=approve|{{ $json.id }}" }
+                  },
+                  {
+                    "text": "Hold / Reject",
+                    "additionalFields": { "callback_data": "=reject|{{ $json.id }}" }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "tg-send-report-card",
+      "name": "Send Build Report HITL Card",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [700, 760],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "AASHA Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cb = $input.first().json.callback_query;\nconst chatId = cb.message.chat.id;\nconst allowed = String($env.AASHA_SUPERADMIN_TELEGRAM_CHAT_ID || 'YOUR_SUPERADMIN_TELEGRAM_CHAT_ID');\nif (String(chatId) !== allowed) {\n  throw new Error('Unauthorized Telegram callback');\n}\nconst [action, fileId] = (cb.data || '').split('|');\nreturn [{ json: { action, fileId, chatId, messageId: cb.message.message_id, callbackQueryId: cb.id } }];"
+      },
+      "id": "parse-system-callback",
+      "name": "Parse HITL Callback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 140]
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $json.callbackQueryId }}",
+        "additionalFields": {
+          "text": "=Recorded {{ $json.action }} for {{ $json.fileId }}"
+        }
+      },
+      "id": "tg-answer-system-callback",
+      "name": "Answer Callback Query",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [900, 140],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "AASHA Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [[{ "node": "Is Callback Query?", "type": "main", "index": 0 }]]
+    },
+    "Is Callback Query?": {
+      "main": [
+        [{ "node": "Parse HITL Callback", "type": "main", "index": 0 }],
+        [{ "node": "Parse Full-System Command", "type": "main", "index": 0 }]
+      ]
+    },
+    "Parse Full-System Command": {
+      "main": [[{ "node": "Is Valid System Command?", "type": "main", "index": 0 }]]
+    },
+    "Is Valid System Command?": {
+      "main": [
+        [{ "node": "Queue Job to Drive colab_queue", "type": "main", "index": 0 }],
+        [{ "node": "Send Usage Help", "type": "main", "index": 0 }]
+      ]
+    },
+    "Queue Job to Drive colab_queue": {
+      "main": [[{ "node": "Acknowledge Queued System Job", "type": "main", "index": 0 }]]
+    },
+    "Watch Drive Sync Folder for Reports/Bundles": {
+      "main": [[{ "node": "Filter Execution Reports", "type": "main", "index": 0 }]]
+    },
+    "Filter Execution Reports": {
+      "main": [[{ "node": "Send Build Report HITL Card", "type": "main", "index": 0 }]]
+    },
+    "Parse HITL Callback": {
+      "main": [[{ "node": "Answer Callback Query", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
