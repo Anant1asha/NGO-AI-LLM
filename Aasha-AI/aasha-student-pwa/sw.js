@@ -108,6 +108,7 @@ export const PRECACHE_ASSETS = [
   "/src/features/cold_boot_release.js",
   "/src/features/solar_og_hachi.js",
   "/src/features/attendance_dignity.js",
+  "/src/features/weekly_sw_cache.js",
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",

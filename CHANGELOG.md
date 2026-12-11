@@ -1,3 +1,8 @@
+## [G46-WEEKLY-SW-CACHE-MODULARIZATION] 2026-12-11T17:38:11Z — Extract G126-G130 Weekly SW Manifest, Cache Verifier & Repair Delta into src/features/weekly_sw_cache.js
+- Extracted the 5 Weekly SW Manifest Signer, Student SW Cache Verifier, Cache Repair Delta, Cache Repair Confirm, and Weekly SW E2E Audit cards (`20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`7,769 -> 7,278` lines) into `Aasha-AI/aasha-student-pwa/src/features/weekly_sw_cache.js` with full re-exports in `app.js`.
+- Registered `"/src/features/weekly_sw_cache.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`63` assets, `28,786,028` bytes, Merkle `ec7f4eccdf90226a2567e8e7c352af2ba1f1a3fd02db72f5f7c831f3489bc22c`).
+- Added `tests/test_weekly_sw_cache_feature.mjs` (`20/20` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`17/17` suites PASS).
+
 ## [KOLIBRI-API-TOKEN-ENV-HOOK] 2026-12-11T17:29:06Z — Wire Optional KOLIBRI_API_TOKEN Studio Metadata Hook into kolibri_colab_harvester.py
 - Added `get_kolibri_api_token()` and `fetch_studio_channel_metadata()` in `scripts/kolibri_colab_harvester.py` reading `os.environ.get("KOLIBRI_API_TOKEN")` strictly at runtime (zero hardcoded tokens) to enrich `kolibri_harvest_manifest.json` with Kolibri Studio channel metadata when available.
 - Added `test_optional_kolibri_api_token_env_hook_never_leaks` in `tests/test_kolibri_colab_harvester.py` (`4/4` OK) and verified `16/16` suites via `npm run verify`.

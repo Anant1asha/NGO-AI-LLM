@@ -212,3 +212,7 @@
 - **Kolibri Studio API Token Hook**: Wired `KOLIBRI_API_TOKEN` env-var lookup and `fetch_studio_channel_metadata()` into `scripts/kolibri_colab_harvester.py` with `4/4` unit tests passing in `tests/test_kolibri_colab_harvester.py`.
 - **Unified `npm run verify` (`16/16` Suites PASS)** & `lint_staged_secrets: Clean` (0 secrets detected).
 
+### Cycle Verification (2026-12-11T17:38:11Z) — G46_WEEKLY_SW_CACHE_MODULARIZATION
+- **Weekly SW Cache Extraction**: Extracted `20` exports into `Aasha-AI/aasha-student-pwa/src/features/weekly_sw_cache.js`, re-exported in `app.js`, and registered `"/src/features/weekly_sw_cache.js"` in `sw.js`.
+- **Unified `npm run verify` (`17/17` Suites PASS)**: Studio Book Compile HTTP (`17/17`), K-12 Curriculum & Seva HTTP (`20/20`), HITL Review HTTP (PASS), HITL Sync Replay HTTP (PASS), Resilience Queues (`20/20`), Field Rollout (`16/16`), Cold-Boot & MVP Release (`16/16`), Solar OG & Hachi (`24/24`), Attendance & Dignity (`32/32`), Weekly SW Cache (`20/20`), PWA SW Precache (`63` assets, `28,786,028` bytes, Merkle `ec7f4eccdf90226a2567e8e7c352af2ba1f1a3fd02db72f5f7c831f3489bc22c`), K-12 Ecosystem Audit (`28` chapters, `12` grades, `40` SW routes, `failures: []`), Anti-Reward-Hacking & Game Rules Gate (`63` assets, `93` test files clean), Cryptographic Receipt (PASS), Kolibri Colab Harvester (`4/4`), Teacher CoPilot Unittest (`20/20`), and `qa/run_qa.js` (`28/28`).
+
