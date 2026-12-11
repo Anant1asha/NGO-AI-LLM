@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "updated_at_utc": "2026-12-11T14:32:47Z",
+  "updated_at_utc": "2026-12-11T14:46:36Z",
   "git_branch": "aios/v2-bootstrap",
-  "git_head_sha": "1b00c950224438ed20a72f3ed70e9ae4fe94e7ca",
+  "git_head_sha": "913a353da2732cc6cd63032ff666d26e034f21ab",
   "active_milestone": "M4",
   "milestones": [
     {
