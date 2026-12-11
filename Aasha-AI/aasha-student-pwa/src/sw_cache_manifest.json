@@ -3,12 +3,12 @@
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
   "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
-  "total_assets": 61,
+  "total_assets": 62,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28781796,
+  "total_precache_bytes": 28784463,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "dd0780cff7803ddb5521828777253c96a476ee0091e9093afdbbf76d04b6b55b",
+  "merkle_root_sha256": "86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -262,8 +262,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 430333,
-      "sha256": "57e047e33b2c56b6f1950462cc18f680d8a418d9e18073227c89ffebe68f9f26"
+      "size_bytes": 394819,
+      "sha256": "71ab822fc09ad19a3102368247a1890a35cf673fe8a7657f5fec65128b5f08a8"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/hitl_queue.js",
@@ -292,8 +292,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 7052,
-      "sha256": "7b7ee17a7c3110e3b8b4758ecc09841406fad1e5dde22173e8ab02a32eed69eb"
+      "size_bytes": 7093,
+      "sha256": "ca85a1d74ecf0b84dfff576cf050c5e8a97dd19f8d0a75c994d8d5393141e77d"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/resilience_queues.js",
@@ -314,6 +314,11 @@
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/solar_og_hachi.js",
       "size_bytes": 27744,
       "sha256": "d86e5a66a0520bc761e770ae1d29b87f880987feb73aba133b50594831d96177"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",
+      "size_bytes": 38140,
+      "sha256": "6408fdb18fe5b4a1ddfe40dc6696704176fcb89637583091b1a6589e8d7cae46"
     }
   ]
 }
