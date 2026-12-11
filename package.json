@@ -25,6 +25,7 @@
     "harvest:search": "node scripts/harvest_engine.mjs --search",
     "harvest:vendor": "node scripts/harvest_engine.mjs --vendor",
     "n8n:check": "node scripts/n8n_headless_client.mjs --check",
+    "bot:worker": "node scripts/telegram_n8n_worker.mjs",
     "test:browser": "node scripts/verify_prestack_assets_browser.mjs",
     "test:git:staging": "node tests/test_git_output_staging.mjs",
     "hachi": "node scripts/hachi_bridge.mjs",
