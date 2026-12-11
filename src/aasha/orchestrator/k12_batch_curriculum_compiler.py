@@ -94,6 +94,6 @@ def compile_all_k12_chapters(
 
 if __name__ == "__main__":
     _repo_root = Path(__file__).resolve().parents[3]
-    _state_path = _repo_root / "PC_ANTIGRAVITY_STATE.json"
+    _state_path = _repo_root / "docs" / "archive" / "state" / "PC_ANTIGRAVITY_STATE.json"
     _summary = compile_all_k12_chapters(_repo_root, _state_path)
     print(json.dumps(_summary, indent=2))

@@ -10,7 +10,7 @@
  * 4. Pre-Commit Zero-Secret Scanner (SEC-002)
  * 5. Superbrain 1:1 Rule Parity Audit
  *
- * Emits a structured Markdown scorecard (SPRINT_VERIFICATION_REPORT.md).
+ * Emits a structured Markdown scorecard (.scratch/SPRINT_VERIFICATION_REPORT.md by default).
  */
 
 import { execSync } from 'child_process';
@@ -23,7 +23,7 @@ const isJson = args.includes('--json');
 const reportIdx = args.indexOf('--report');
 const reportPath = reportIdx > -1 && args[reportIdx + 1]
   ? path.resolve(process.cwd(), args[reportIdx + 1])
-  : path.resolve(process.cwd(), 'SPRINT_VERIFICATION_REPORT.md');
+  : path.resolve(process.cwd(), '.scratch', 'SPRINT_VERIFICATION_REPORT.md');
 
 const CHECKS = [
   {
@@ -51,6 +51,14 @@ const CHECKS = [
     quickAllowed: true,
   },
   {
+    id: 'PLANNING-SSOT',
+    pillar: 'Planning SSOT',
+    name: 'Persistent Planning SSOT Reconciliation',
+    targetInvariant: '100% deliverable paths, commands, plan/ledger parity, and Serena active context match',
+    command: 'node scripts/reconcile_planning_ssot.mjs',
+    quickAllowed: true,
+  },
+  {
     id: 'RG-001',
     pillar: 'Pillar 1: Concurrency',
     name: 'Bounded Async Concurrency Suite',
@@ -70,7 +78,7 @@ const CHECKS = [
     id: 'OI-001',
     pillar: 'Pillar 3: Billing & Reserve',
     name: 'Live USD Billing Telemetry Suite',
-    targetInvariant: 'Live dollar cost tracking, $1.00 daily spend cap (CON-008 / OI-001), high-worth task auth',
+    targetInvariant: 'Live dollar cost tracking, $10.00 daily spend cap (CON-008 / OI-001), high-worth task auth',
     command: 'cd Aasha-AI && npx tsx tests/test_billing_observability_and_gemini_authorization.ts',
     quickAllowed: false,
   },
@@ -180,6 +188,7 @@ function main() {
   } else {
     const markdown = formatMarkdownReport(results, overallPassed, totalDurationMs);
     try {
+      fs.mkdirSync(path.dirname(reportPath), { recursive: true });
       fs.writeFileSync(reportPath, markdown, 'utf-8');
       console.log(`\n📄 Scorecard report saved to: ${path.relative(process.cwd(), reportPath)}`);
     } catch (err) {

@@ -34,6 +34,7 @@ export interface SystemHealthReport {
   enginePatched: boolean;
   memoriesFound: string[];
   memoriesMissing: string[];
+  stubbedMemories: string[];
   graphifyNodes: number;
   offlineEpisodicActive: boolean;
   operationalDbActive: boolean;
@@ -76,16 +77,30 @@ export function runJagiyeMaaKiran(): SystemHealthReport {
 
   const found: string[] = [];
   const missing: string[] = [];
+  const stubbed: string[] = [];
 
   if (!fs.existsSync(SERENA_MEMORIES_DIR)) {
     fs.mkdirSync(SERENA_MEMORIES_DIR, { recursive: true });
   }
   for (const mem of CORE_MEMORIES) {
     const memFile = path.join(SERENA_MEMORIES_DIR, `${mem}.md`);
-    if (!fs.existsSync(memFile)) {
-      fs.writeFileSync(memFile, `# Serena Core Memory: ${mem}\n- Status: Auto-seeded by Jagiye Maa Kiran self-healing guard.\n`, 'utf-8');
+    if (fs.existsSync(memFile)) {
+      const existingBytes = fs.statSync(memFile).size;
+      // Rich-memory protection guard: NEVER overwrite existing rich memory files (> 200 bytes)
+      // with auto-seeded stub placeholders.
+      if (existingBytes <= 200) {
+        stubbed.push(mem);
+      }
+      found.push(mem);
+    } else {
+      fs.writeFileSync(
+        memFile,
+        `# Serena Core Memory: ${mem}\n- Status: Auto-seeded stub by Jagiye Maa Kiran self-healing guard (restore rich content).\n`,
+        'utf-8'
+      );
+      stubbed.push(mem);
+      found.push(mem);
     }
-    found.push(mem);
   }
 
   let graphifyNodes = 0;
@@ -108,6 +123,7 @@ export function runJagiyeMaaKiran(): SystemHealthReport {
     enginePatched,
     memoriesFound: found,
     memoriesMissing: missing,
+    stubbedMemories: stubbed,
     graphifyNodes,
     offlineEpisodicActive: episodicActive,
     operationalDbActive,
@@ -128,7 +144,11 @@ export function printJagiyeMaaKiranReport(report: SystemHealthReport): void {
   console.log(`• Engine Patch     : ${report.enginePatched ? '✅ Active (Self-Healing Fallback)' : 'ℹ️ Standard'}`);
   console.log(`• Serena Memories  : ${report.memoriesFound.length}/${CORE_MEMORIES.length} verified`);
   for (const m of report.memoriesFound) {
-    console.log(`    └─ mem:${m} [ONLINE]`);
+    const isStub = report.stubbedMemories.includes(m);
+    console.log(`    └─ mem:${m} [${isStub ? 'STUBBED (<=200B)' : 'ONLINE'}]`);
+  }
+  if (report.stubbedMemories.length > 0) {
+    console.log(`  ⚠️ Stubbed Memories (<=200B): ${report.stubbedMemories.join(', ')}`);
   }
   if (report.memoriesMissing.length > 0) {
     console.log(`  Missing Memories: ${report.memoriesMissing.join(', ')}`);

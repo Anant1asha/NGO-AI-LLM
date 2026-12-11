@@ -20,8 +20,8 @@ class TestPhaseW0AEngineeringExecutionAudit(unittest.TestCase):
         for fn in (
             "docs/audits/AASHA_ENGINEERING_EXECUTION_CAPABILITY_AUDIT.md",
             "docs/audits/AASHA_CODE_BUILD_TEST_DEBUG_PIPELINE_AUDIT.md",
-            "AASHA_IMPLEMENTATION_VS_REPORTING_GAP_REGISTER.json",
-            "AASHA_ENGINEERING_LOOP_REFERENCE_RUN.json",
+            "docs/archive/state/AASHA_IMPLEMENTATION_VS_REPORTING_GAP_REGISTER.json",
+            "docs/archive/state/AASHA_ENGINEERING_LOOP_REFERENCE_RUN.json",
         ):
             self.assertTrue((self.repo_root / fn).is_file(), f"Missing v7 deliverable {fn}")
 

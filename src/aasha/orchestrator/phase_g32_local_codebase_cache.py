@@ -239,7 +239,9 @@ class LocalCodebaseCacheManager:
                 )
 
         # 3. Create compressed tar.gz archive of vendor_cache/ for single-file Drive sync
-        archive_path = self.repo_root / "aasha_codebase_cache_pack.tar.gz"
+        state_dir = self.repo_root / "docs" / "archive" / "state"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        archive_path = state_dir / "aasha_codebase_cache_pack.tar.gz"
         with tarfile.open(archive_path, "w:gz") as tar:
             tar.add(self.cache_dir, arcname="vendor_cache")
 
@@ -253,7 +255,7 @@ class LocalCodebaseCacheManager:
             "archive_sha256": _sha256_bytes(archive_path.read_bytes()),
             "assets": entries,
         }
-        (self.repo_root / "CODEBASE_CACHE_INDEX.json").write_text(
+        (state_dir / "CODEBASE_CACHE_INDEX.json").write_text(
             json.dumps(index_payload, indent=2) + "\n", encoding="utf-8"
         )
         return index_payload

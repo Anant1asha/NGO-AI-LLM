@@ -17,7 +17,9 @@ def build_and_verify_bundles(repo_root: Path, output_dir: Path) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "gc", "--prune=now"], cwd=repo_root, check=True)
 
-    bundle_in_workspace = repo_root.parent / "aasha_aios_v2_bootstrap_full.bundle"
+    bundle_dir = repo_root / ".scratch"
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+    bundle_in_workspace = bundle_dir / "aasha_aios_v2_bootstrap_full.bundle"
     subprocess.run(
         ["git", "bundle", "create", str(bundle_in_workspace), "--all"],
         cwd=repo_root,
@@ -33,7 +35,7 @@ def build_and_verify_bundles(repo_root: Path, output_dir: Path) -> dict:
     shutil.copy2(bundle_in_workspace, bundle_out)
 
     zip_out = output_dir / "aasha_aios_v2_bootstrap_bundle.zip"
-    exclude_dirs = {"node_modules", "__pycache__", ".git", "vendor_cache"}
+    exclude_dirs = {"node_modules", "__pycache__", ".git", ".venv", ".scratch", "vendor_cache"}
     with zipfile.ZipFile(zip_out, "w", zipfile.ZIP_DEFLATED) as zf:
         for root, dirs, files in os.walk(repo_root):
             dirs[:] = [d for d in dirs if d not in exclude_dirs]
@@ -65,6 +67,6 @@ def build_and_verify_bundles(repo_root: Path, output_dir: Path) -> dict:
 
 if __name__ == "__main__":
     repo = Path(__file__).resolve().parents[1]
-    out = repo.parent / "artifacts" / "file_generation" / "ttl=63d" / "output"
+    out = repo / ".scratch" / "bundles"
     res = build_and_verify_bundles(repo, out)
     print(res)

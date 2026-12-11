@@ -37,7 +37,7 @@ GOLDEN_FLOW_STAGES = ("WHAT", "WHY", "HOW", "SHOW", "TRY", "FEEDBACK", "CONNECT"
 
 CHUNK_TARGET_FILES_MAP: Dict[str, Tuple[str, ...]] = {
     "A1": ("src/aasha/orchestrator/phase_a_foundation_hardening.py", "scripts/ensure_9router.js"),
-    "A2": ("PC_ANTIGRAVITY_STATE.json", "COLAB_ANTIGRAVITY_STATE.json"),
+    "A2": ("docs/archive/state/PC_ANTIGRAVITY_STATE.json", "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json"),
     "A3": ("scripts/aasha_continuous_loop.mjs", "scripts/aasha_phase_a_foundation_hardening.js"),
     "B1": ("src/aasha/orchestrator/zero_approval_async_ide_bus.py", "scripts/aasha_zero_approval_async_ide_bus.js"),
     "B2": ("src/aasha/orchestrator/method_b_orchestrator.py", "Aasha-AI/aasha-pipeline-with-master-json/config/defaults.json"),
@@ -53,7 +53,7 @@ CHUNK_TARGET_FILES_MAP: Dict[str, Tuple[str, ...]] = {
     "E2": ("apsl-backend-foundation/api/bridge.py",),
     "E3": ("tests/test_cycle4_unified_e2e_pipeline.py",),
     "F1": ("tests/test_fork_join_cycle3_consensus_work_stealing.py",),
-    "F2": ("src/aasha/orchestrator/release_readiness_certifier.py", "RELEASE_READINESS_MANIFEST.json"),
+    "F2": ("src/aasha/orchestrator/release_readiness_certifier.py", "manifests/RELEASE_READINESS_MANIFEST.json"),
 }
 
 
@@ -363,7 +363,7 @@ class AsyncLocalIDEBridgeBus:
             "git_commit_sha": git_sha,
             "local_ide_mcp_bridge": {
                 "serena_memory_file": ".serena/memories/active_chunk_context.md",
-                "ide_bus_file": "IDE_CLOUD_ASYNC_BUS.json",
+                "ide_bus_file": "docs/archive/state/IDE_CLOUD_ASYNC_BUS.json",
                 "conflict_resolution_policy": "CRDT_JOIN_SEMILATTICE_AND_DISJOINT_FILE_LEASE",
                 "contradictions_detected": 0,
             },
@@ -378,7 +378,9 @@ class AsyncLocalIDEBridgeBus:
         bus_manifest: Dict[str, Any],
     ) -> Dict[str, str]:
         root = pathlib.Path(workspace_root)
-        bus_path = root / "IDE_CLOUD_ASYNC_BUS.json"
+        state_dir = root / "docs" / "archive" / "state"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        bus_path = state_dir / "IDE_CLOUD_ASYNC_BUS.json"
         bus_path.write_text(json.dumps(bus_manifest, indent=2), encoding="utf-8")
 
         serena_dir = root / ".serena" / "memories"
@@ -692,10 +694,14 @@ def _attach_unified_api() -> None:
         auth_proof_token: str = "",
         timestamp_utc: str = "2026-11-08T02:25:00Z",
     ) -> Dict[str, Any]:
-        pc_path = self.workspace_root / "PC_ANTIGRAVITY_STATE.json"
-        colab_path = self.workspace_root / "COLAB_ANTIGRAVITY_STATE.json"
-        pc_state = json.loads(pc_path.read_text(encoding="utf-8").lstrip("\ufeff")) if pc_path.is_file() else {}
-        colab_state = json.loads(colab_path.read_text(encoding="utf-8").lstrip("\ufeff")) if colab_path.is_file() else {}
+        state_dir = self.workspace_root / "docs" / "archive" / "state"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        pc_path = state_dir / "PC_ANTIGRAVITY_STATE.json"
+        colab_path = state_dir / "COLAB_ANTIGRAVITY_STATE.json"
+        pc_read = pc_path if pc_path.is_file() else (self.workspace_root / "PC_ANTIGRAVITY_STATE.json")
+        colab_read = colab_path if colab_path.is_file() else (self.workspace_root / "COLAB_ANTIGRAVITY_STATE.json")
+        pc_state = json.loads(pc_read.read_text(encoding="utf-8").lstrip("\ufeff")) if pc_read.is_file() else {}
+        colab_state = json.loads(colab_read.read_text(encoding="utf-8").lstrip("\ufeff")) if colab_read.is_file() else {}
 
         if newly_completed_chunk:
             colab_done = list(colab_state.get("completed_chunks", ["A1", "A2", "A3"]))

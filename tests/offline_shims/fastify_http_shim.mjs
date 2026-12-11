@@ -6,23 +6,32 @@ function compilePath(pattern) {
     keys.push(k);
     return '([^/]+)';
   }) + '$';
-  return { regex: new RegExp(regexStr), keys };
+  return { pattern, regex: new RegExp(regexStr), keys, isStatic: keys.length === 0 };
 }
 
 export default function Fastify() {
   const routes = [];
+  const onCloseHooks = [];
   let server = null;
+
+  function addRoute(method, pattern, handler) {
+    routes.push({ method, ...compilePath(pattern), handler });
+    return app;
+  }
 
   const app = {
     register() { return app; },
-    get(pattern, handler) {
-      routes.push({ method: 'GET', ...compilePath(pattern), handler });
+    addHook(hookName, fn) {
+      if (hookName === 'onClose' && typeof fn === 'function') {
+        onCloseHooks.push(fn);
+      }
       return app;
     },
-    post(pattern, handler) {
-      routes.push({ method: 'POST', ...compilePath(pattern), handler });
-      return app;
-    },
+    get(pattern, handler) { return addRoute('GET', pattern, handler); },
+    post(pattern, handler) { return addRoute('POST', pattern, handler); },
+    put(pattern, handler) { return addRoute('PUT', pattern, handler); },
+    delete(pattern, handler) { return addRoute('DELETE', pattern, handler); },
+    patch(pattern, handler) { return addRoute('PATCH', pattern, handler); },
     async listen({ port = 0, host = '127.0.0.1' } = {}) {
       server = http.createServer(async (req, res) => {
         const url = new URL(req.url, `http://${host}`);
@@ -37,8 +46,12 @@ export default function Fastify() {
 
         let matched = null;
         let params = {};
-        for (const r of routes) {
-          if (r.method !== method) continue;
+        const methodRoutes = routes.filter((r) => r.method === method);
+        const orderedRoutes = [
+          ...methodRoutes.filter((r) => r.isStatic),
+          ...methodRoutes.filter((r) => !r.isStatic),
+        ];
+        for (const r of orderedRoutes) {
           const m = url.pathname.match(r.regex);
           if (m) {
             matched = r;
@@ -55,25 +68,51 @@ export default function Fastify() {
 
         let statusCode = 200;
         let sent = false;
+        const headers = { 'content-type': 'application/json' };
+        function sendPayload(payload) {
+          const ct = String(headers['content-type'] || 'application/json').toLowerCase();
+          const isJson = ct.includes('json');
+          res.writeHead(statusCode, headers);
+          if (isJson) {
+            res.end(JSON.stringify(payload));
+          } else {
+            res.end(Buffer.isBuffer(payload) ? payload : String(payload ?? ''));
+          }
+        }
         const reply = {
           code(c) { statusCode = c; return reply; },
+          header(k, v) {
+            if (k !== undefined && v !== undefined) {
+              headers[String(k).toLowerCase()] = v;
+            }
+            return reply;
+          },
+          type(ct) {
+            if (ct !== undefined) {
+              headers['content-type'] = String(ct);
+            }
+            return reply;
+          },
           send(payload) {
             sent = true;
-            res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(payload));
+            sendPayload(payload);
             return reply;
           }
         };
 
         try {
-          const result = await matched.handler({ params, body, query: Object.fromEntries(url.searchParams) }, reply);
+          const result = await matched.handler({ params, body, headers: req.headers || {}, query: Object.fromEntries(url.searchParams) }, reply);
           if (!sent && result !== undefined) {
-            res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(result));
+            sendPayload(result);
+          } else if (!sent && !res.writableEnded) {
+            res.writeHead(statusCode, headers);
+            res.end();
           }
         } catch (err) {
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: err.message }));
+          if (!res.headersSent) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: err.message }));
+          }
         }
       });
 
@@ -84,6 +123,9 @@ export default function Fastify() {
     async close() {
       if (server) {
         await new Promise((resolve) => server.close(resolve));
+      }
+      for (const hook of onCloseHooks) {
+        try { await hook(app); } catch {}
       }
     }
   };

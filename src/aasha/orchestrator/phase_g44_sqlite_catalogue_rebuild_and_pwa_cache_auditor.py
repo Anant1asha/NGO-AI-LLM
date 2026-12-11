@@ -111,8 +111,8 @@ def rebuild_teas_sqlite_gzip_catalogue(repo_root: Path) -> Dict[str, Any]:
     if _pub_gz.parent.exists():
         _shutil.copy2(gz_path, _pub_gz)
     return {
-        "db_rel_path": str(db_path.relative_to(repo_root)),
-        "gzip_rel_path": str(gz_path.relative_to(repo_root)),
+        "db_rel_path": db_path.relative_to(repo_root).as_posix(),
+        "gzip_rel_path": gz_path.relative_to(repo_root).as_posix(),
         "chapters_count": ch_cnt,
         "tln_nodes_count": nd_cnt,
         "wm_entries_count": len(wm_dict),
@@ -276,7 +276,7 @@ App.init();
         repo_root / "Aasha-AI/aasha-student-pwa/src/sync.js",
         repo_root / "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
     ]
-    all_assets = sorted(set(pwa_assets + [p for p in pwa_core_extra if p.exists()]), key=lambda p: str(p.relative_to(repo_root)))
+    all_assets = sorted(set(pwa_assets + [p for p in pwa_core_extra if p.exists()]), key=lambda p: p.relative_to(repo_root).as_posix())
     entries: List[Dict[str, Any]] = []
     total_bytes = 0
     for ap in all_assets:
@@ -285,7 +285,7 @@ App.init();
         total_bytes += sz
         entries.append(
             {
-                "rel_path": str(ap.relative_to(repo_root)),
+                "rel_path": ap.relative_to(repo_root).as_posix(),
                 "size_bytes": sz,
                 "sha256": sha,
             }
@@ -317,7 +317,7 @@ App.init();
         "under_20mib": target_path.stat().st_size < 20_971_520,
         "sha256": _sha256_file(target_path),
         "sw_cache_manifest": {
-            "rel_path": str(sw_manifest_path.relative_to(repo_root)),
+            "rel_path": sw_manifest_path.relative_to(repo_root).as_posix(),
             "total_assets": sw_manifest["total_assets"],
             "certified_html5_modules_count": sw_manifest["certified_html5_modules_count"],
             "total_precache_bytes": sw_manifest["total_precache_bytes"],

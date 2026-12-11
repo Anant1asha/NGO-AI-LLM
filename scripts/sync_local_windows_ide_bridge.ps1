@@ -1,14 +1,14 @@
-<#
+﻿<#
 .SYNOPSIS
   Plane 3 (Local Windows Workstation & IDE) <-> Plane 1 (Google Drive) <-> GitHub Bridge Script.
-  Fetches verified .bundle files from H:\Other computers\My Laptop\NGO AI LLM\ (never syncing live .git/ or LOCK/cache.journal over Drive)
+  Fetches verified .bundle files from the synced My Drive workspace (never syncing live .git/ or LOCK/cache.journal over Drive)
   and pushes to origin/aios/v2-bootstrap (and optionally master on NGO-AI-LLM).
 #>
 param(
   [ValidateSet("PullFromDrive", "PushToDriveAndGitHub", "FullBidirectionalSync")]
   [string]$Direction = "FullBidirectionalSync",
-  [string]$WorkspaceRoot = "c:\Users\Ritik\Downloads\NGO AI LLM",
-  [string]$DriveFolder = "H:\Other computers\My Laptop\NGO AI LLM",
+  [string]$WorkspaceRoot = (Split-Path -Parent $PSScriptRoot),
+  [string]$DriveFolder = $(if ($env:AASHA_MY_DRIVE_ROOT) { $env:AASHA_MY_DRIVE_ROOT } else { Join-Path $env:USERPROFILE "My Drive\NGO AI LLM" }),
   [switch]$PushTrunk
 )
 
@@ -42,9 +42,11 @@ if ($Direction -in @("PullFromDrive", "FullBidirectionalSync")) {
     Write-Warning "Drive folder not found ($DriveFolder); skipping bundle fetch."
   }
 
-  Write-Host "==> [2/4] Reconciling aasha_operational_mirror.json into local SQLite (aasha_operational.db) ..."
+  Write-Host "==> [2/4] Reconciling docs/archive/state/aasha_operational_mirror.json into local SQLite (aasha_operational.db) ..."
   $env:PYTHONPATH = ".;src"
-  python scripts/reconcile_windows_mirror.py
+  $pyExe = Join-Path $WorkspaceRoot ".venv\Scripts\python.exe"
+  if (-not (Test-Path $pyExe)) { $pyExe = "python" }
+  & $pyExe scripts/reconcile_windows_mirror.py
 }
 
 if ($Direction -in @("PushToDriveAndGitHub", "FullBidirectionalSync")) {
@@ -59,10 +61,12 @@ if ($Direction -in @("PushToDriveAndGitHub", "FullBidirectionalSync")) {
   }
 
   Write-Host "==> [4/4] Rebuilding .bundle & dropping ONLY .bundle + report files to Google Drive (never .git/ or LOCK/cache.journal) ..."
-  git bundle create aasha_aios_v2_bootstrap_full.bundle $TargetBranch
-  git bundle verify aasha_aios_v2_bootstrap_full.bundle
+  New-Item -ItemType Directory -Force -Path ".scratch" | Out-Null
+  $BundleOut = Join-Path ".scratch" "aasha_aios_v2_bootstrap_full.bundle"
+  git bundle create $BundleOut $TargetBranch
+  git bundle verify $BundleOut
   if ($DriveFolder -and (Test-Path $DriveFolder)) {
-    Copy-Item -Force aasha_aios_v2_bootstrap_full.bundle, AASHA_16_STAGE_LAST_EXECUTION_REPORT.json "$DriveFolder\"
+    Copy-Item -Force $BundleOut, "docs/archive/state/AASHA_16_STAGE_LAST_EXECUTION_REPORT.json" "$DriveFolder\"
     Write-Host "✅ Synced verified bundle and execution report to $DriveFolder"
   }
 }

@@ -413,7 +413,8 @@ def map_chapter_to_ncvet_qualification(chapter_id: str, mastery_score: float = 0
     async def execute_chunk_f2(self, prior_results: Sequence[AsyncChunkExecutionResult]) -> AsyncChunkExecutionResult:
         await asyncio.sleep(0)
         cert_path = self.repo_root / "src" / "aasha" / "orchestrator" / "release_readiness_certifier.py"
-        manifest_path = self.repo_root / "RELEASE_READINESS_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests" / "RELEASE_READINESS_MANIFEST.json"
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
         all_18_chunks = [
             "A1", "A2", "A3",
@@ -448,7 +449,7 @@ def map_chapter_to_ncvet_qualification(chapter_id: str, mastery_score: float = 0
             chunk_id="F2",
             phase="PHASE_F_PRODUCTION_RELEASE_READINESS",
             status="RELEASE_CANDIDATE_CERTIFIED_100_PERCENT",
-            verified_files=["src/aasha/orchestrator/release_readiness_certifier.py", "RELEASE_READINESS_MANIFEST.json"],
+            verified_files=["src/aasha/orchestrator/release_readiness_certifier.py", "manifests/RELEASE_READINESS_MANIFEST.json"],
             assertions_passed=16,
             proof_sha256=digest,
             metrics={"release_manifest_sha256": manifest_sha, "all_18_chunks_completed": True},

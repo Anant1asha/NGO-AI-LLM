@@ -39,7 +39,10 @@ def run_w6_independent_certification(repo_root: Path | str = ".") -> Dict[str, A
     now_utc = datetime.now(timezone.utc).isoformat()
 
     # Priority 1: Verify all 48 cached assets by SHA-256 on disk
-    cache_idx = json.loads((root / "CODEBASE_CACHE_INDEX.json").read_text(encoding="utf-8"))
+    cache_idx_path = root / "docs" / "archive" / "state" / "CODEBASE_CACHE_INDEX.json"
+    if not cache_idx_path.is_file():
+        cache_idx_path = root / "CODEBASE_CACHE_INDEX.json"
+    cache_idx = json.loads(cache_idx_path.read_text(encoding="utf-8"))
     assets_verified = 0
     assets_mismatched: List[str] = []
     for asset in cache_idx.get("assets", []):

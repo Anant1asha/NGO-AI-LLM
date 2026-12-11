@@ -31,15 +31,16 @@ description: >-
 
 ## 5. Pulling `aios/v2-bootstrap` Bundles on Windows
 1. **Acquire & Verify**:
+   - If a pasted command references another workstation's profile path (e.g., `C:\Users\admin\Downloads\NGO AI LLM`), verify with `Test-Path` and map to `%USERPROFILE%\Downloads\NGO AI LLM` before running.
    - Check Google Drive for Desktop's synced computer folder first (`H:\Other computers\My Laptop\NGO AI LLM\` or `G:\Other computers\My Laptop\NGO AI LLM\`) for the latest `aasha_aios_v2_bootstrap_delta_<sha>.bundle` before asking the user to manually download `.zip` files. Never sync live `.git/` folders over Google Drive.
    - If `gdrive` fails with `exebox: creating sandbox: CreateProcessSecurityEnvironment: The filename or extension is too long..`, do not bypass `gdrive` auth/sandbox; run local `git`/PowerShell commands with `BypassSandbox: true` (when authorized) or extract `aasha_aios_v2_bootstrap_full.bundle` from `%USERPROFILE%\Downloads\aasha_aios_v2_bootstrap_bundle*.zip` into an isolated scratch path (`System.IO.Compression.ZipFile`).
-   - Always run `git bundle list-heads <bundle>` and `git -C <repo> bundle verify <bundle>`. If a delta bundle fails with `Repository lacks these prerequisite commits`, sort `aasha_aios_v2_bootstrap_delta_*.bundle` by `LastWriteTime` and `git fetch` the intermediate delta bundles in chronological order into `refs/remotes/bundle/aios-v2-bootstrap` (or use `aasha_aios_v2_bootstrap_full.bundle`).
+   - Always run `git bundle list-heads <bundle>` and `git -C <repo> bundle verify <bundle>`. If a delta bundle fails with `Repository lacks these prerequisite commits`, sort `aasha_aios_v2_bootstrap_delta_*.bundle` by `LastWriteTime`, run `git bundle verify` to find the **latest bundle that reports `okay`**, and `git fetch` only from that bundle forward in chronological order into `refs/remotes/bundle/aios-v2-bootstrap` (or use `aasha_aios_v2_bootstrap_full.bundle`).
 2. **Safe Fetch & Merge (Checked-Out / Diverged Branch)**:
    - Purge `.git/**/desktop.ini`, `.git/refs/**/*(*)*`, and stale `.git/index.lock` (only when no `git` process is running).
    - Create a backup branch (`git branch -f backup/pre-pull-<sha> HEAD`) and stash local edits (`git stash push -m "pre-pull-<sha>"`).
    - Fetch into a remote tracking ref rather than the checked-out branch:
      `git fetch "<bundle>" "+refs/heads/aios/v2-bootstrap:refs/remotes/bundle/aios-v2-bootstrap"`
-   - Fast-forward (`git merge --ff-only refs/remotes/bundle/aios-v2-bootstrap`) or merge (`git merge --no-edit refs/remotes/bundle/aios-v2-bootstrap`), resolving any conflicts individually (`git checkout --theirs -- "<file>"; git add -- "<file>"`).
+   - Fast-forward (`git merge --ff-only refs/remotes/bundle/aios-v2-bootstrap`) or merge (`git merge --no-edit refs/remotes/bundle/aios-v2-bootstrap`). For generated state/report/manifest files, resolve individually with `--theirs` (`git checkout --theirs -- "<file>"; git add -- "<file>"`); for source files (e.g., `Aasha-AI/server/server.js`), inspect `git show bundle/aios-v2-bootstrap:<file>` around conflicts so both local security guards/headers and incoming SQLite/route changes are preserved.
 3. **Stash Restoration & Verification**:
    - Re-apply `git stash pop` only if the stashed changes are intentional edits; if a secondary mirror had pre-existing deletions of core files (`.gitignore`, `package.json`, `.serena/memories/*`), leave `stash@{0}` unpopped.
    - Verify `git merge-base --is-ancestor <target_sha> HEAD`, zero conflict markers (`git grep -n "^<<<<<<< " -- . ":!*.html" ":!*.db" ":!*.gz"`), and syntax (`node --check` / `JSON.parse`) on resolved files.

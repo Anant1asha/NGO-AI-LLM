@@ -1,0 +1,7 @@
+search-path = [
+  "src",
+  "packages/hachi/src",
+  "Aasha-AI/aasha-pipeline-with-master-json/src",
+  ".",
+]
+python-interpreter-path = ".venv/Scripts/python.exe"

@@ -69,7 +69,7 @@ class TestPhasesCToFAsyncCompletion(unittest.TestCase):
 
     def test_cf_06_phase_f_release_readiness_manifest_written_and_locked(self) -> None:
         summary = execute_all_pending_chunks_c_to_f_sync(self.repo_root)
-        manifest_path = self.repo_root / "RELEASE_READINESS_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests" / "RELEASE_READINESS_MANIFEST.json"
         self.assertTrue(manifest_path.is_file())
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["roadmap_completion_ratio"], "18/18 (100.0%)")

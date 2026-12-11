@@ -37,8 +37,19 @@ Poster = Callable[[str, dict[str, Any], dict[str, str]], tuple[int, str]]
 # WhatsApp rejects messages longer than this; truncate so a long reply still posts.
 MAX_TEXT = 4096
 
+# Meta rejects document captions longer than this.
+MAX_CAPTION = 1024
+
+# Meta chunked-media upload session size (POST /media uses the single-shot form below).
+MAX_DOCUMENT_BYTES = 100 * 1024 * 1024
+
 _META_API = "https://graph.facebook.com/v18.0/{phone_number_id}/messages"
+_META_MEDIA = "https://graph.facebook.com/v18.0/{phone_number_id}/media"
 _TWILIO_API = "https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json"
+
+# Guards a document send: the filename must reach WhatsApp with an extension it
+# will accept, and the payload must stay under the provider ceiling.
+ALLOWED_DOCUMENT_SUFFIXES = frozenset({".html", ".htm", ".pdf", ".txt", ".zip"})
 
 
 class WhatsAppError(RuntimeError):
@@ -58,6 +69,26 @@ def _default_poster(url: str, payload: dict[str, Any], headers: dict[str, str]) 
             resp = client.post(url, data=payload, headers=headers)
         else:
             resp = client.post(url, json=payload, headers=headers)
+        return resp.status_code, resp.text
+
+
+def _default_media_poster(url: str, payload: dict[str, Any], headers: dict[str, str]) -> tuple[int, str]:
+    """POST a multipart media upload; payload carries raw bytes under ``__multipart__``.
+
+    Kept separate from :func:`_default_poster` because multipart bodies cannot be
+    expressed as JSON or form data, and widening ``Poster`` would break the
+    injectable contract the offline tests rely on.
+    """
+    import httpx
+
+    files = {"file": (payload.get("filename", "upload.bin"), payload["__multipart__"])}
+    data = {
+        key: value
+        for key, value in payload.items()
+        if key not in {"__multipart__", "filename"}
+    }
+    with httpx.Client(timeout=30.0, follow_redirects=False) as client:
+        resp = client.post(url, data=data, files=files, headers=headers)
         return resp.status_code, resp.text
 
 
@@ -88,6 +119,123 @@ def build_meta_request(
         "to": to.lstrip("+").replace(" ", ""),  # Meta expects no leading +
         "type": "text",
         "text": {"body": _clamp(text)},
+    }
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    return url, payload, headers
+
+
+def _validate_document(filename: str, size_bytes: int) -> str:
+    """Return the safe basename of a document, or raise :class:`WhatsAppError`.
+
+    The extension must survive to WhatsApp (a bare ``.html`` attachment is
+    downloaded, not previewed), and the size must stay under the provider cap.
+    """
+    base = os.path.basename(filename or "").strip()
+    if not base:
+        raise WhatsAppError("document filename is required")
+    if not base.lower().endswith(tuple(ALLOWED_DOCUMENT_SUFFIXES)):
+        raise WhatsAppError(
+            f"unsupported document type: {base!r} "
+            f"(allowed: {', '.join(sorted(ALLOWED_DOCUMENT_SUFFIXES))})"
+        )
+    if size_bytes <= 0:
+        raise WhatsAppError("document is empty")
+    if size_bytes > MAX_DOCUMENT_BYTES:
+        raise WhatsAppError(
+            f"document exceeds {MAX_DOCUMENT_BYTES} bytes ({size_bytes} bytes)"
+        )
+    return base
+
+
+def build_meta_media_upload_request(
+    token: str,
+    phone_number_id: str,
+    content: bytes,
+    filename: str,
+) -> tuple[str, dict[str, Any], dict[str, str]]:
+    """Build the Meta Cloud API media-upload request for a document (pure).
+
+    Meta documents are sent in two steps: upload the bytes here to obtain a
+    ``media_id``, then reference that id from :func:`build_meta_document_request`.
+
+    Args:
+        token: Meta WhatsApp Business bearer token.
+        phone_number_id: The sender phone-number ID from Meta.
+        content: Raw document bytes.
+        filename: Document filename; its extension is significant.
+
+    Returns:
+        ``(url, payload, headers)``. The payload carries the raw ``content``
+        bytes under ``__multipart__`` because multipart bodies cannot be
+        expressed as JSON; :func:`_default_media_poster` reads that key.
+    """
+    base = _validate_document(filename, len(content))
+    url = _META_MEDIA.format(phone_number_id=phone_number_id)
+    payload: dict[str, Any] = {
+        "messaging_product": "whatsapp",
+        "type": "text/html" if base.lower().endswith((".html", ".htm")) else "application/octet-stream",
+        "filename": base,
+        "__multipart__": content,
+    }
+    headers = {"Authorization": f"Bearer {token}"}  # Content-Type set by the multipart encoder
+    return url, payload, headers
+
+
+def parse_meta_media_upload_response(status: int, body: str) -> str:
+    """Return the ``media_id`` from a Meta media-upload response, or raise.
+
+    Raises:
+        WhatsAppError: on a non-2xx status or a body without an ``id``.
+    """
+    if status not in (200, 201):
+        raise WhatsAppError(f"WhatsApp media upload failed (HTTP {status}): {body[:200]}")
+    try:
+        media_id = (json.loads(body) or {}).get("id", "")
+    except json.JSONDecodeError as exc:
+        raise WhatsAppError(f"WhatsApp media upload returned non-JSON: {body[:200]}") from exc
+    if not media_id:
+        raise WhatsAppError(f"WhatsApp media upload returned no id: {body[:200]}")
+    return str(media_id)
+
+
+def build_meta_document_request(
+    token: str,
+    phone_number_id: str,
+    to: str,
+    media_id: str,
+    filename: str,
+    caption: str = "",
+) -> tuple[str, dict[str, Any], dict[str, str]]:
+    """Build a Meta Cloud API send-document request from an uploaded media id (pure).
+
+    Args:
+        token: Meta WhatsApp Business bearer token.
+        phone_number_id: The sender phone-number ID from Meta.
+        to: Recipient phone number in E.164 format.
+        media_id: The id returned by the media-upload call.
+        filename: Filename WhatsApp shows; the extension is preserved.
+        caption: Optional caption (clamped to :data:`MAX_CAPTION`).
+
+    Returns:
+        ``(url, payload, headers)`` ready to POST as JSON.
+    """
+    if not to:
+        raise WhatsAppError("recipient phone number is required")
+    if not media_id:
+        raise WhatsAppError("media_id is required (upload the document first)")
+    base = os.path.basename(filename or "").strip() or "document.html"
+    document: dict[str, Any] = {"id": media_id, "filename": base}
+    if caption:
+        document["caption"] = caption if len(caption) <= MAX_CAPTION else caption[: MAX_CAPTION - 1] + "…"
+    url = _META_API.format(phone_number_id=phone_number_id)
+    payload: dict[str, Any] = {
+        "messaging_product": "whatsapp",
+        "to": to.lstrip("+").replace(" ", ""),
+        "type": "document",
+        "document": document,
     }
     headers = {
         "Authorization": f"Bearer {token}",
@@ -157,6 +305,7 @@ class WhatsAppSender:
         twilio_from: str | None = None,
         # Shared
         poster: Poster | None = None,
+        media_poster: Poster | None = None,
         allow_private: bool = False,
     ) -> None:
         self._meta_token = meta_token or None
@@ -165,6 +314,7 @@ class WhatsAppSender:
         self._twilio_token = twilio_auth_token or None
         self._twilio_from = twilio_from or None
         self._poster = poster or _default_poster
+        self._media_poster = media_poster or _default_media_poster
         self._allow_private = allow_private
 
     @classmethod
@@ -240,6 +390,77 @@ class WhatsAppSender:
 
         return {"provider": provider, "to": to}
 
+    def send_document(
+        self,
+        *,
+        to: str,
+        content: bytes,
+        filename: str,
+        caption: str = "",
+    ) -> dict[str, Any]:
+        """Send a document (e.g. a compiled ``.html`` chapter) to WhatsApp.
+
+        Meta is a two-step flow: upload the bytes to obtain a ``media_id``, then
+        send ``type: document`` referencing it. Twilio has no upload endpoint and
+        needs a publicly reachable ``MediaUrl``, so document delivery is
+        **Meta-only** — a Twilio-only sender raises :class:`WhatsAppError` rather
+        than silently sending nothing.
+
+        Args:
+            to: Recipient phone number (E.164 for Meta; a ``whatsapp:`` prefix
+                is tolerated and stripped).
+            content: Raw document bytes.
+            filename: Filename WhatsApp shows; the extension is preserved.
+            caption: Optional caption text.
+
+        Returns:
+            ``{"provider": "meta", "to": ..., "media_id": ...}``.
+
+        Raises:
+            WhatsAppError: when unconfigured, on a Twilio-only sender, on an
+                unsupported filename, or on a provider rejection.
+        """
+        if not self.is_configured():
+            raise WhatsAppError(
+                "WhatsApp is not configured. Set META_WHATSAPP_TOKEN + "
+                "META_WHATSAPP_PHONE_ID (Meta Cloud API), or "
+                "TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM (Twilio)."
+            )
+
+        provider = self._active_provider
+        if provider != "meta":
+            raise WhatsAppError(
+                "document delivery requires the Meta Cloud API "
+                "(set META_WHATSAPP_TOKEN + META_WHATSAPP_PHONE_ID); "
+                "Twilio needs a publicly reachable MediaUrl"
+            )
+
+        assert self._meta_token and self._meta_phone_id  # guarded by is_configured
+        clean_to = to.removeprefix("whatsapp:").strip()
+
+        up_url, up_payload, up_headers = build_meta_media_upload_request(
+            self._meta_token, self._meta_phone_id, content, filename
+        )
+        ok, reason = validate_outbound_url(up_url, allow_private=self._allow_private)
+        if not ok:
+            raise WhatsAppError(f"blocked WhatsApp endpoint: {reason}")
+
+        up_status, up_body = self._media_poster(up_url, up_payload, up_headers)
+        media_id = parse_meta_media_upload_response(up_status, up_body)
+
+        url, payload, headers = build_meta_document_request(
+            self._meta_token, self._meta_phone_id, clean_to, media_id, filename, caption
+        )
+        ok, reason = validate_outbound_url(url, allow_private=self._allow_private)
+        if not ok:
+            raise WhatsAppError(f"blocked WhatsApp endpoint: {reason}")
+
+        status, body = self._poster(url, payload, headers)
+        if status not in (200, 201):
+            raise WhatsAppError(f"WhatsApp send failed (HTTP {status}): {body[:200]}")
+
+        return {"provider": provider, "to": clean_to, "media_id": media_id}
+
 
 # ---------------------------------------------------------------------------
 # ChannelAdapter (send-only; inbound arrives via the generic webhook)
@@ -306,13 +527,41 @@ def parse_meta_webhook(body: bytes) -> list[InboundMessage]:
                 for c in value.get("contacts", [])
             }
             for msg in value.get("messages", []):
-                if msg.get("type") != "text":
-                    continue
+                msg_type = msg.get("type")
                 sender_id = msg.get("from", "")
-                text = msg.get("text", {}).get("body", "")
-                if not sender_id or not text:
+                if not sender_id:
                     continue
                 sender_name = contacts.get(sender_id, sender_id)
+
+                if msg_type == "text":
+                    text = msg.get("text", {}).get("body", "")
+                    if not text:
+                        continue
+                elif msg_type in {"document", "image"}:
+                    # A posted PDF/textbook arrives as a media object: carry its
+                    # id and metadata so the caller can download and compile it.
+                    doc = msg.get(msg_type, {})
+                    media_id = doc.get("id", "")
+                    if not media_id:
+                        continue
+                    filename = doc.get("filename") or doc.get("mime_type", "")
+                    text = f"[{msg_type}: {filename or media_id}]"
+                    results.append(
+                        InboundMessage(
+                            channel="whatsapp",
+                            sender_id=sender_id,
+                            sender_name=sender_name,
+                            text=text,
+                            media_id=str(media_id),
+                            media_type=msg_type,
+                            media_filename=doc.get("filename", ""),
+                            media_mime_type=doc.get("mime_type", ""),
+                        )
+                    )
+                    continue
+                else:
+                    continue
+
                 results.append(
                     InboundMessage(
                         channel="whatsapp",

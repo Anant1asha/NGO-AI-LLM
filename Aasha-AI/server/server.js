@@ -8,18 +8,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { resolvePythonBin } from '../../scripts/lib/python_bin.mjs';
 
 const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = process.env.AASHA_DB_PATH || process.env.DB_PATH || path.join(__dirname, 'aasha_local.db');
-const db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
 const REDEEM_AUTH_MAX_FAILURES = 5;
 const REDEEM_AUTH_WINDOW_MS = 15 * 60 * 1000;
-const redeemAuthFailures = new Map();
 
-db.exec(`
+export function buildServer(opts = {}) {
+  const dbPath = opts.dbPath || process.env.AASHA_DB_PATH || process.env.DB_PATH || path.join(__dirname, 'aasha_local.db');
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  const redeemAuthFailures = new Map();
+
+  db.exec(`
   CREATE TABLE IF NOT EXISTS students (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -132,8 +135,12 @@ const upsertItem = db.prepare(`
 `);
 for (const row of defaultItems) upsertItem.run(...row);
 
-export function buildServer() {
   const app = Fastify({ logger: false, bodyLimit: 32 * 1024 * 1024 });
+  app.addHook('onClose', async () => {
+    try {
+      if (typeof db.close === 'function') db.close();
+    } catch {}
+  });
   app.register(cors, { origin: true });
 
   function getExpectedStaffPin() {
@@ -2207,13 +2214,30 @@ export function buildServer() {
   });
 
   app.get('/api/studio/pdf-compile-jobs', async () => {
-    const jobs = db.prepare(`
+    const rows = db.prepare(`
       SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status,
-             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath
+             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath,
+             modules_json AS modulesJson
       FROM studio_pdf_jobs
       ORDER BY id DESC
       LIMIT 25
     `).all();
+    const jobs = rows.map(({ modulesJson, ...rest }) => {
+      let modules = [];
+      if (modulesJson) {
+        try {
+          const parsed = JSON.parse(modulesJson);
+          if (Array.isArray(parsed)) modules = parsed;
+        } catch {
+          modules = [];
+        }
+      }
+      return {
+        ...rest,
+        executionStatus: rest.status,
+        modules,
+      };
+    });
     return { status: 'ok', count: jobs.length, jobs };
   });
 
@@ -2252,7 +2276,8 @@ export function buildServer() {
 
     let compiled = {};
     try {
-      const { stdout } = await execFileAsync(process.env.PYTHON_BIN || 'python3', args, {
+      const pythonBin = resolvePythonBin(repoRootDir);
+      const { stdout } = await execFileAsync(pythonBin, args, {
         cwd: repoRootDir,
         env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
         maxBuffer: 10 * 1024 * 1024,
@@ -2607,6 +2632,96 @@ export function buildServer() {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).run(studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, masterySha256, createdAt);
     return { status: 'ok', studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, mastery_sha256: masterySha256 };
+  });
+
+  app.get('/api/student/custom-pdf-mastery/export-pack', async (request) => {
+    const query = request.query || {};
+    const center_id = String(query.centerId || query.center_id || 'CENTER-UP-GN-01').trim() || 'CENTER-UP-GN-01';
+    const entries = db.prepare(`
+      SELECT student_id AS studentId, job_id AS jobId, chapter_id AS chapterId,
+             score_pct AS scorePct, wm_tap_hits AS wmTapHits, coins_awarded AS coinsAwarded,
+             mastery_sha256 AS masterySha256, created_at AS createdAt
+      FROM custom_pdf_mastery_ledger
+      ORDER BY id ASC
+    `).all();
+    const total_entries = entries.length;
+    const unique_students = new Set(entries.map((e) => e.studentId)).size;
+    const avg_score_pct = total_entries > 0
+      ? Math.round((entries.reduce((acc, e) => acc + Number(e.scorePct || 0), 0) / total_entries) * 100) / 100
+      : 0;
+    const total_wm_tap_hits = entries.reduce((acc, e) => acc + Number(e.wmTapHits || 0), 0);
+    const total_coins_awarded = entries.reduce((acc, e) => acc + Number(e.coinsAwarded || 0), 0);
+    const canonicalPayload = {
+      schema_version: 'aasha.custom_pdf_mastery.pack.v1',
+      center_id,
+      total_entries,
+      avg_score_pct,
+      entries,
+    };
+    const pack_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    const exported_at_utc = new Date().toISOString();
+    return {
+      ...canonicalPayload,
+      unique_students,
+      total_wm_tap_hits,
+      total_coins_awarded,
+      exported_at_utc,
+      pack_sha256,
+    };
+  });
+
+  app.post('/api/student/custom-pdf-mastery/import-pack', async (request, reply) => {
+    const body = request.body || {};
+    const canonicalPayload = {
+      schema_version: body.schema_version,
+      center_id: body.center_id,
+      total_entries: body.total_entries,
+      avg_score_pct: body.avg_score_pct,
+      entries: body.entries,
+    };
+    const verified_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    if (!body.pack_sha256 || String(body.pack_sha256).trim() !== verified_sha256) {
+      return reply.code(400).send({ error: 'INVALID_CUSTOM_PDF_PACK_SHA256' });
+    }
+    if (body.schema_version !== 'aasha.custom_pdf_mastery.pack.v1' || !Array.isArray(body.entries)) {
+      return reply.code(400).send({ error: 'INVALID_CUSTOM_PDF_PACK' });
+    }
+
+    const existsStmt = db.prepare(`SELECT id FROM custom_pdf_mastery_ledger WHERE mastery_sha256 = ? LIMIT 1`);
+    const insertStmt = db.prepare(`
+      INSERT INTO custom_pdf_mastery_ledger (student_id, job_id, chapter_id, score_pct, wm_tap_hits, coins_awarded, mastery_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    let imported = 0;
+    const tx = db.transaction((items) => {
+      for (const item of items) {
+        const studentId = String(item?.studentId ?? item?.student_id ?? '').trim();
+        const jobId = String(item?.jobId ?? item?.job_id ?? '').trim();
+        const chapterId = String(item?.chapterId ?? item?.chapter_id ?? '').trim();
+        if (!studentId || !jobId || !chapterId) continue;
+        const scorePct = Math.max(0, Math.min(100, Number(item?.scorePct ?? item?.score_pct ?? 90)));
+        const wmTapHits = Math.max(0, Number(item?.wmTapHits ?? item?.wm_tap_hits ?? 0));
+        const rawCoins = item?.coinsAwarded ?? item?.coins_awarded;
+        const coinsAwarded = Number.isFinite(Number(rawCoins))
+          ? Math.max(0, Math.trunc(Number(rawCoins)))
+          : (scorePct >= 70 ? 15 : 5);
+        const createdAt = String(item?.createdAt ?? item?.created_at ?? '').trim() || new Date().toISOString();
+        const masterySha256 = String(item?.masterySha256 ?? item?.mastery_sha256 ?? '').trim() ||
+          crypto.createHash('sha256')
+            .update(`${studentId}|${jobId}|${chapterId}|${scorePct}|${wmTapHits}|${createdAt}`, 'utf-8')
+            .digest('hex');
+
+        const existing = existsStmt.get(masterySha256);
+        if (!existing) {
+          insertStmt.run(studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, masterySha256, createdAt);
+          imported += 1;
+        }
+      }
+    });
+    tx(body.entries);
+
+    return { status: 'ok', imported, verified_sha256 };
   });
 
   app.get('/api/student/custom-pdf-mastery/:studentId', async (request) => {

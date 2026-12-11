@@ -20,14 +20,30 @@ function escapeHtml(val = "") {
     .replace(/'/g, "&#39;");
 }
 
+function resolveStudioStaffPin(staffPin) {
+  if (staffPin !== undefined && staffPin !== null) {
+    return String(staffPin).trim();
+  }
+  try {
+    const domPin = globalThis.document?.querySelector?.("#studio-book-staff-pin")?.value;
+    if (domPin !== undefined && domPin !== null && String(domPin).trim() !== "") {
+      return String(domPin).trim();
+    }
+  } catch {}
+  return "1080";
+}
+
 /**
  * Renders HTML cards for compiled Studio book jobs and their launch/index controls.
  * @param {Array<Object>} [jobs=[]] - Compiled Studio job objects.
  * @param {string} [apiBase=""] - Base URL for API requests.
+ * @param {string} [staffPin="1080"] - Centre Staff PIN for protected launch URLs.
  * @returns {string} HTML string for the compiled modules list.
  */
-function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
+function renderStudioBookModulesHtml(jobs = [], apiBase = "", staffPin = "1080") {
   const base = String(apiBase || "").trim();
+  const pin = resolveStudioStaffPin(staffPin) || "1080";
+  const pinQuery = `&staffPin=${encodeURIComponent(pin)}`;
   const list = Array.isArray(jobs) ? jobs.filter(Boolean) : [];
   if (list.length === 0) {
     return `<p class="studio-book-empty" style="color:#64748b;font-size:0.85rem;margin:0;">No compiled book modules yet.</p>`;
@@ -60,12 +76,12 @@ function renderStudioBookModulesHtml(jobs = [], apiBase = "") {
           const chapterParam = Number(modObj.chapter ?? modObj.chapterIndex ?? modObj.chapter_index) || (idx + 1);
           const label = String(modObj.type || chapterParam || "module").trim();
           const typeQuery = (label === "learn" || label === "arena") ? `&type=${encodeURIComponent(label)}` : "";
-          const href = `${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=${encodeURIComponent(chapterParam)}${typeQuery}`;
+          const href = `${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=${encodeURIComponent(chapterParam)}${typeQuery}${pinQuery}`;
           const fileSuffix = modObj.file ? ` (${modObj.file})` : "";
           return `<a class="studio-book-launch-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch ${escapeHtml(label)}${escapeHtml(fileSuffix)}</a>`;
         }).join("")
       : (jobId
-          ? `<a class="studio-book-launch-link" href="${escapeHtml(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=1`)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch Offline HTML5</a>`
+          ? `<a class="studio-book-launch-link" href="${escapeHtml(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/html?chapter=1${pinQuery}`)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:6px 12px;border-radius:8px;background:#0f766e;color:#ffffff;font-size:0.82rem;font-weight:700;text-decoration:none;margin-right:8px;margin-top:6px;">Launch Offline HTML5</a>`
           : "");
 
     return `
@@ -345,11 +361,12 @@ export async function loadStudioCompileJobsIntoPwa(
  * @param {Object|number|null} [syncState=null] - Sync state object or queued outbox count.
  * @returns {string} HTML string for the Studio Book Compiler panel.
  */
-export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
-  const modulesHtml = renderStudioBookModulesHtml(jobs, "");
+export function renderBookCompilerStudioPanel(jobs = [], syncState = null, staffPin = "1080") {
+  const modulesHtml = renderStudioBookModulesHtml(jobs, "", staffPin);
   const customPdfOutboxCount = typeof syncState === "number"
     ? syncState
     : (Array.isArray(syncState?.customPdfOutbox) ? syncState.customPdfOutbox.length : 0);
+  const pinVal = escapeHtml(resolveStudioStaffPin(staffPin) || "1080");
   return `
     <section id="studio-book-compiler-panel" style="padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;margin-top:16px;">
       <h3 style="margin:0 0 6px 0;color:#0f172a;font-size:1.1rem;">Book-to-HTML5 Studio Uploader</h3>
@@ -374,6 +391,10 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
         <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
           Board
           <input type="text" id="studio-book-board" value="NCERT" placeholder="NCERT" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;">
+          Centre Staff PIN
+          <input type="password" id="studio-book-staff-pin" value="${pinVal}" placeholder="Staff PIN" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;" />
         </label>
       </div>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:0.82rem;color:#334155;margin-bottom:10px;">
@@ -416,7 +437,7 @@ export function renderBookCompilerStudioPanel(jobs = [], syncState = null) {
  * @returns {Promise<Object>} Compilation result including jobId, modules, and QA flags.
  */
 export async function submitBookCompileJob(
-  { pdfName, subject, grade, board, bookText, pdfBase64 } = {},
+  { pdfName, subject, grade, board, bookText, pdfBase64, staffPin } = {},
   apiBase = "",
   fetchFn = globalThis.fetch
 ) {
@@ -427,6 +448,7 @@ export async function submitBookCompileJob(
   const cleanBoard = String(board || "NCERT").trim().toUpperCase() || "NCERT";
   const cleanBookText = typeof bookText === "string" ? bookText : "";
   const cleanPdfBase64 = typeof pdfBase64 === "string" ? pdfBase64 : "";
+  const resolvedStaffPin = resolveStudioStaffPin(staffPin);
 
   try {
     if (globalThis.navigator?.onLine === false) {
@@ -441,13 +463,17 @@ export async function submitBookCompileJob(
       subject: cleanSubject,
       grade: cleanGrade,
       board: cleanBoard,
+      staffPin: resolvedStaffPin,
     };
     if (cleanBookText) createPayload.bookText = cleanBookText;
     if (cleanPdfBase64) createPayload.pdfBase64 = cleanPdfBase64;
 
     const createRes = await fetchFn(`${base}/api/studio/pdf-compile-job`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-staff-pin": resolvedStaffPin,
+      },
       body: JSON.stringify(createPayload),
     });
     if (!createRes || !createRes.ok) {
@@ -461,8 +487,11 @@ export async function submitBookCompileJob(
 
     const execRes = await fetchFn(`${base}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/execute`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      headers: {
+        "Content-Type": "application/json",
+        "x-staff-pin": resolvedStaffPin,
+      },
+      body: JSON.stringify({ staffPin: resolvedStaffPin }),
     });
     if (!execRes || !execRes.ok) {
       throw new Error(`HTTP_${execRes ? execRes.status : "ERROR"}`);
@@ -870,6 +899,7 @@ export function wireBookCompilerStudioHandlers(
     const subjectInput = findEl("#studio-book-subject");
     const gradeInput = findEl("#studio-book-grade");
     const boardInput = findEl("#studio-book-board");
+    const staffPinInput = findEl("#studio-book-staff-pin");
     const textInput = findEl("#studio-book-text-input");
     const modulesListEl = findEl("#studio-book-modules-list");
 
@@ -878,6 +908,7 @@ export function wireBookCompilerStudioHandlers(
     const subject = String(subjectInput?.value || "science").trim() || "science";
     const grade = Number(gradeInput?.value ?? 8) || 8;
     const board = String(boardInput?.value || "NCERT").trim() || "NCERT";
+    const staffPin = resolveStudioStaffPin(staffPinInput?.value);
     const textInputValue = String(textInput?.value || "").trim();
 
     let bookText = textInputValue;
@@ -901,7 +932,7 @@ export function wireBookCompilerStudioHandlers(
     setStatus("Compiling book to offline HTML5...");
 
     const result = await submitBookCompileJob(
-      { pdfName, subject, grade, board, bookText, pdfBase64 },
+      { pdfName, subject, grade, board, bookText, pdfBase64, staffPin },
       base,
       fetchFn
     );
@@ -909,7 +940,7 @@ export function wireBookCompilerStudioHandlers(
     if (result.ok) {
       setStatus(`Compiled ${result.jobId} (${result.executionStatus}) — ${result.modules.length} module(s) ready.`);
       if (modulesListEl && "innerHTML" in modulesListEl) {
-        modulesListEl.innerHTML = renderStudioBookModulesHtml([result], base);
+        modulesListEl.innerHTML = renderStudioBookModulesHtml([result], base, staffPin);
         wireIndexButtons();
       }
     } else {

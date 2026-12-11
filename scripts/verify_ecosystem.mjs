@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { resolvePythonBin } from "./lib/python_bin.mjs";
+
+const pythonBin = resolvePythonBin();
 
 const checks = [
   ["Studio Book Compile HTTP", "node", ["tests/test_studio_book_compile_http.mjs"]],
@@ -9,7 +12,7 @@ const checks = [
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
   [
     "Teacher CoPilot Python Unit Tests",
-    "python3",
+    pythonBin,
     ["-m", "unittest", "tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py"],
     { PYTHONPATH: "src" },
   ],
@@ -21,6 +24,7 @@ const checks = [
       "Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html",
     ],
   ],
+  ["Planning SSOT Reconciliation", "node", ["scripts/reconcile_planning_ssot.mjs"]],
 ];
 
 for (const [label, cmd, args, extraEnv] of checks) {
@@ -35,4 +39,4 @@ for (const [label, cmd, args, extraEnv] of checks) {
   }
 }
 
-console.log("\n✅ All 8 AASHA Learning Ecosystem verification suites PASSED.");
+console.log("\n✅ All 9 AASHA Learning Ecosystem verification suites PASSED.");

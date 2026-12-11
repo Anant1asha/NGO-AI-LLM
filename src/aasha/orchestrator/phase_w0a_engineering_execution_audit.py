@@ -76,7 +76,9 @@ def run_w0a_engineering_capability_audit(repo_root: Path | str = ".") -> Dict[st
             },
         ],
     }
-    (root / "AASHA_IMPLEMENTATION_VS_REPORTING_GAP_REGISTER.json").write_text(
+    state_dir = root / "docs" / "archive" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    (state_dir / "AASHA_IMPLEMENTATION_VS_REPORTING_GAP_REGISTER.json").write_text(
         json.dumps(gap_register, indent=2) + "\n", encoding="utf-8"
     )
 
@@ -86,7 +88,7 @@ def run_w0a_engineering_capability_audit(repo_root: Path | str = ".") -> Dict[st
 Generated: `{now_utc}` | Branch: `{git_branch}` | HEAD: `{git_head}`
 
 - **Verified Capabilities**: File read/write, Python 3.11 unittest execution, Node v18 ESM/CJS execution, SQLite3 DDL/DML & gzip export, Git commit/bundle creation, `SEC-001` secret scanning, Google Drive API sync.
-- **Blocked/Unavailable in Cloud Sandbox**: Outbound internet (`git push`, `npm install`, `pip install`), Windows local path (`C:\\Users\\admin\\Downloads\\NGO AI LLM`), headless Chromium rendering.
+- **Blocked/Unavailable in Cloud Sandbox**: Outbound internet (`git push`, `npm install`, `pip install`), Windows local path (`{root}`), headless Chromium rendering.
 """,
         encoding="utf-8",
     )
@@ -115,7 +117,7 @@ Generated: `{now_utc}`
         ],
         "gaps_identified": len(gap_register["gaps"]),
     }
-    (root / "AASHA_ENGINEERING_LOOP_REFERENCE_RUN.json").write_text(
+    (state_dir / "AASHA_ENGINEERING_LOOP_REFERENCE_RUN.json").write_text(
         json.dumps(ref_run, indent=2) + "\n", encoding="utf-8"
     )
 

@@ -122,3 +122,9 @@ If a capability is designed but unwired, if test coverage is partial, or if exte
    - Constitutional files (`AGENTS.md`, `startup.md`) must be modified additively.
    - Agents must record pre-change SHA-256 hashes and verify that all 7 Invariant Operating Laws, Superbrain rules, and founder interview Q1–Q4 answers remain 100% intact.
 
+## 11. Persistent Planning & Anti-Hallucination SSOT
+
+1. **Mandatory Pre-Planning SSOT Read**: Before planning or starting milestone work, agents MUST read `docs/planning/ACTIVE_PLAN.md` and `docs/planning/PROGRESS_LEDGER.json` as the single source of truth for active scope, milestones, and verified status. Historical `docs/archive/state/PC_ANTIGRAVITY_STATE.json` and `COLAB_ANTIGRAVITY_STATE.json` are retired read-only snapshots.
+2. **Post-Milestone Reconciliation Gate**: After completing any milestone or deliverable, agents MUST run `node scripts/reconcile_planning_ssot.mjs` to verify every `deliverable_paths[]` and `verification_commands[]` on disk and synchronize `.serena/memories/active_chunk_context.md` with `git HEAD` and `active_milestone`.
+3. **Zero Fabricated Progress**: Never mark a milestone `VERIFIED` or claim completion without reconciled disk paths and raw command outputs.
+

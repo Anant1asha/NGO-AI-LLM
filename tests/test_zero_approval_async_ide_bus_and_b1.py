@@ -4,6 +4,7 @@ Anti-Contradiction Grounding Oracle, and Chunk B1 (Source PDF SHA-256 Lock & TLN
 """
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -168,8 +169,10 @@ class TestZeroApprovalAsyncIDEBusAndB1(unittest.TestCase):
                 "lamport_epoch": 5,
                 "vector_clock": {"plane_1_drive": 5, "plane_2_colab": 5, "plane_3_local_ide": 4},
             }
-            (tmp_root / "PC_ANTIGRAVITY_STATE.json").write_text(json.dumps(pc_legacy), encoding="utf-8")
-            (tmp_root / "COLAB_ANTIGRAVITY_STATE.json").write_text(json.dumps(colab_v3), encoding="utf-8")
+            state_dir = tmp_root / "docs" / "archive" / "state"
+            state_dir.mkdir(parents=True, exist_ok=True)
+            (state_dir / "PC_ANTIGRAVITY_STATE.json").write_text(json.dumps(pc_legacy), encoding="utf-8")
+            (state_dir / "COLAB_ANTIGRAVITY_STATE.json").write_text(json.dumps(colab_v3), encoding="utf-8")
 
             bus = AsyncLocalIDEBridgeBus(tmp_root)
             merged = bus.synchronize_ide_and_cloud_planes(
@@ -183,11 +186,11 @@ class TestZeroApprovalAsyncIDEBusAndB1(unittest.TestCase):
             self.assertEqual(merged["completed_chunks"], ["A1", "A2", "A3", "B1"])
             self.assertEqual(merged["active_chunk_id"], "B2")
             self.assertEqual(merged["lamport_epoch"], 6)
-            self.assertTrue((tmp_root / "IDE_CLOUD_ASYNC_BUS.json").exists())
+            self.assertTrue((state_dir / "IDE_CLOUD_ASYNC_BUS.json").exists())
             self.assertTrue((tmp_root / ".serena" / "memories" / "active_chunk_context.md").exists())
 
-            pc_after = json.loads((tmp_root / "PC_ANTIGRAVITY_STATE.json").read_text(encoding="utf-8"))
-            colab_after = json.loads((tmp_root / "COLAB_ANTIGRAVITY_STATE.json").read_text(encoding="utf-8"))
+            pc_after = json.loads((state_dir / "PC_ANTIGRAVITY_STATE.json").read_text(encoding="utf-8"))
+            colab_after = json.loads((state_dir / "COLAB_ANTIGRAVITY_STATE.json").read_text(encoding="utf-8"))
             self.assertEqual(pc_after["cursor_lock_sha256"], colab_after["cursor_lock_sha256"])
             self.assertEqual(pc_after["completed_chunks"], ["A1", "A2", "A3", "B1"])
 
@@ -242,19 +245,34 @@ class TestZeroApprovalAsyncIDEBusAndB1(unittest.TestCase):
         self.assertFalse(res.lle_ratio_verified)
 
     def test_za_16_full_zero_approval_async_ide_and_b1_cycle_end_to_end(self) -> None:
-        summary = execute_zero_approval_async_ide_and_b1_cycle(
-            repo_root=self.repo_root,
-            git_head_sha="f5ba5b2b146ba5160778dace9dfb2d3b98193598",
-            git_branch="aios/v2-bootstrap",
-            active_writer_plane="PLANE_2_COLAB_CLOUD",
-        )
-        self.assertEqual(summary["status"], "ZERO_APPROVAL_ASYNC_IDE_AND_B1_VERIFIED")
-        self.assertTrue(summary["autonomous_authorization"]["authorized"])
-        self.assertFalse(summary["autonomous_authorization"]["human_approval_required"])
-        self.assertTrue(summary["anti_contradiction_oracle"]["passed"])
-        self.assertTrue(summary["chunk_b1_validation"]["valid"])
-        self.assertIn("B1", summary["ide_cloud_sync"]["completed_chunks"])
-        self.assertIn(summary["ide_cloud_sync"]["active_chunk_id"], ("B2", "B3", "B4", "C1", "ALL_DONE", "G1"))
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            for rel in (
+                "src/aasha/orchestrator/phase_a_foundation_hardening.py",
+                "src/aasha/orchestrator/zero_approval_async_ide_bus.py",
+                "scripts/aasha_zero_approval_async_ide_bus.js",
+                "docs/archive/state/PC_ANTIGRAVITY_STATE.json",
+                "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json",
+            ):
+                src = self.repo_root / rel
+                if src.is_file():
+                    dst = tmp_root / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dst)
+
+            summary = execute_zero_approval_async_ide_and_b1_cycle(
+                repo_root=tmp_root,
+                git_head_sha="f5ba5b2b146ba5160778dace9dfb2d3b98193598",
+                git_branch="aios/v2-bootstrap",
+                active_writer_plane="PLANE_2_COLAB_CLOUD",
+            )
+            self.assertEqual(summary["status"], "ZERO_APPROVAL_ASYNC_IDE_AND_B1_VERIFIED")
+            self.assertTrue(summary["autonomous_authorization"]["authorized"])
+            self.assertFalse(summary["autonomous_authorization"]["human_approval_required"])
+            self.assertTrue(summary["anti_contradiction_oracle"]["passed"])
+            self.assertTrue(summary["chunk_b1_validation"]["valid"])
+            self.assertIn("B1", summary["ide_cloud_sync"]["completed_chunks"])
+            self.assertIn(summary["ide_cloud_sync"]["active_chunk_id"], ("B2", "B3", "B4", "C1", "ALL_DONE", "G1"))
 
 
 if __name__ == "__main__":

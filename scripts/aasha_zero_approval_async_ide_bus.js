@@ -15,7 +15,7 @@ const {
 
 const CHUNK_TARGET_FILES_MAP = {
   A1: ['src/aasha/orchestrator/phase_a_foundation_hardening.py', 'scripts/ensure_9router.js'],
-  A2: ['PC_ANTIGRAVITY_STATE.json', 'COLAB_ANTIGRAVITY_STATE.json'],
+  A2: ['docs/archive/state/PC_ANTIGRAVITY_STATE.json', 'docs/archive/state/COLAB_ANTIGRAVITY_STATE.json'],
   A3: ['scripts/aasha_continuous_loop.mjs', 'scripts/aasha_phase_a_foundation_hardening.js'],
   B1: ['src/aasha/orchestrator/zero_approval_async_ide_bus.py', 'scripts/aasha_zero_approval_async_ide_bus.js'],
   B2: ['src/aasha/orchestrator/method_b_orchestrator.py', 'Aasha-AI/aasha-pipeline-with-master-json/config/defaults.json'],
@@ -31,7 +31,7 @@ const CHUNK_TARGET_FILES_MAP = {
   E2: ['apsl-backend-foundation/api/bridge.py'],
   E3: ['tests/test_cycle4_unified_e2e_pipeline.py'],
   F1: ['tests/test_fork_join_cycle3_consensus_work_stealing.py'],
-  F2: ['src/aasha/orchestrator/release_readiness_certifier.py', 'RELEASE_READINESS_MANIFEST.json']
+  F2: ['src/aasha/orchestrator/release_readiness_certifier.py', 'manifests/RELEASE_READINESS_MANIFEST.json']
 };
 
 function evaluateAutonomousZeroHilGate({

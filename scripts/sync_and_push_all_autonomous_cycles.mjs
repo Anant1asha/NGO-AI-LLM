@@ -27,8 +27,8 @@ const FILE_SYNC_MAP = [
   { src: "aasha_continuous_loop.mjs", dest: "scripts/aasha_continuous_loop.mjs" },
   { src: "verify_sprint_integrity.mjs", dest: "scripts/verify_sprint_integrity.mjs" },
   { src: "verify_tc01_to_tc18_release_gate.mjs", dest: "scripts/verify_tc01_to_tc18_release_gate.mjs" },
-  { src: "aasha_antigravity_daily_ecosystem_runner.py", dest: "aasha_antigravity_daily_ecosystem_runner.py" },
-  { src: "RELEASE_READINESS_MANIFEST.json", dest: "RELEASE_READINESS_MANIFEST.json" },
+  { src: "aasha_antigravity_daily_ecosystem_runner.py", dest: "scripts/aasha_antigravity_daily_ecosystem_runner.py" },
+  { src: "RELEASE_READINESS_MANIFEST.json", dest: "manifests/RELEASE_READINESS_MANIFEST.json" },
   // Pipeline & 8-Stage Autonomous Schoolbook Orchestrator + 537-Word Hindi Dictionary
   { src: "defaults.json", dest: "Aasha-AI/aasha-pipeline-with-master-json/config/defaults.json" },
   { src: "candidate_dictionary_hi.json", dest: "Aasha-AI/aasha-pipeline-with-master-json/config/candidate_dictionary_hi.json" },
@@ -89,7 +89,7 @@ export function executeSafeGitCommitAndPush(dryRun = false) {
     `git config user.email "Anant1asha@users.noreply.github.com"`,
     `git checkout -B ${TARGET_BRANCH}`,
     // Stage explicit allowlisted paths only (NEVER git add -A, protecting .env & .chrome_temp_profile*)
-    `git add scripts/ Aasha-AI/aasha-student-pwa/ Aasha-AI/server/ Aasha-AI/aasha-pipeline-with-master-json/ RELEASE_READINESS_MANIFEST.json aasha_antigravity_daily_ecosystem_runner.py`,
+    `git add scripts/ Aasha-AI/aasha-student-pwa/ Aasha-AI/server/ Aasha-AI/aasha-pipeline-with-master-json/ manifests/RELEASE_READINESS_MANIFEST.json`,
     `node scripts/lint_staged_secrets.mjs`,
     `git commit -m "feat(aios-phase-h017): sync 26 certified offline HTML5 chapters, 544-word Hindi WM dictionary & PWA/Server upgrades"`,
     `git push -u origin ${TARGET_BRANCH}`

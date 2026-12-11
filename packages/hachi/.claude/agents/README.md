@@ -24,7 +24,7 @@ one by name.
 | [`04-oss-adapter-specialist`](04-oss-adapter-specialist.md) | Stage 4: Local/OSS engine scouting & cleanroom plan | yes | sonnet |
 | [`05-offline-html5-builder`](05-offline-html5-builder.md) | Stage 5: <= 20 MiB offline HTML5/WebGL bundle build | yes | sonnet |
 | [`06-tea-verification-auditor`](06-tea-verification-auditor.md) | Stage 6: `verify-gate.mjs` (GATE-01..04) audit | no (read-only) | sonnet |
-| [`07-argon-loop-controller`](07-argon-loop-controller.md) | Stage 7: `PC_ANTIGRAVITY_STATE.json` & bounded loop | yes | sonnet |
+| [`07-argon-loop-controller`](07-argon-loop-controller.md) | Stage 7: `docs/planning/PROGRESS_LEDGER.json` & bounded loop (retired `docs/archive/state/PC_ANTIGRAVITY_STATE.json`) | yes | sonnet |
 
 ## Why these three
 They map to the three disciplines that can't be a one-shot hook:

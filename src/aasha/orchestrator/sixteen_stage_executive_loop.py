@@ -319,9 +319,9 @@ class Executive16StageLoopOrchestrator:
             "swarm_write_locks": {
                 "CHIEF_RESEARCHER": ["docs/", "Aasha-AI/experience_registry/"],
                 "CHIEF_DEVELOPER": ["src/aasha/orchestrator/", "Aasha-AI/server/", "Aasha-AI/aasha-student-pwa/"],
-                "CHIEF_TESTER_DEBUGGER": ["tests/", "VERIFICATION_REPORT.md"],
+                "CHIEF_TESTER_DEBUGGER": ["tests/", "docs/archive/VERIFICATION_REPORT_G30.md"],
                 "CHIEF_SECURITY_PRIVACY": [".gitignore", "scripts/lint_staged_secrets.mjs"],
-                "SUPER_ADMIN_AIOS": ["AASHA_PHASED_AUTONOMOUS_MVP_ROADMAP.json", "PC_ANTIGRAVITY_STATE.json", "COLAB_ANTIGRAVITY_STATE.json", "CHANGELOG.md"],
+                "SUPER_ADMIN_AIOS": ["docs/archive/state/AASHA_PHASED_AUTONOMOUS_MVP_ROADMAP.json", "docs/archive/state/PC_ANTIGRAVITY_STATE.json", "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json", "CHANGELOG.md"],
             },
             "parallel_execution_lanes": [
                 {"lane": "LANE_1_OBSERVE_RECONCILE_AUDIT", "stages": ["STAGE_01_OBSERVE", "STAGE_02_RECONCILE", "STAGE_03_AUDIT", "STAGE_04_PRIORITIZE"]},
@@ -407,7 +407,7 @@ class Executive16StageLoopOrchestrator:
                 integration_complete=True,
                 defects_remediated=True,
                 files_created=[
-                    "AASHA_AIOS_16_STAGE_CONTINUOUS_ENGINEERING_LOOP_v2.json",
+                    "docs/archive/state/AASHA_AIOS_16_STAGE_CONTINUOUS_ENGINEERING_LOOP_v2.json",
                     "src/aasha/orchestrator/sixteen_stage_executive_loop.py",
                     "tests/test_sixteen_stage_executive_loop.py",
                 ],

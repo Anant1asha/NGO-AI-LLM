@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Auto-syncs aasha_aios_v2_bootstrap_full.bundle into aios/v2-bootstrap,
-# reconciles aasha_operational_mirror.json into SQLite, and pushes strictly to origin/aios/v2-bootstrap.
+# reconciles docs/archive/state/aasha_operational_mirror.json into SQLite, and pushes strictly to origin/aios/v2-bootstrap.
 set -euo pipefail
 
 TARGET_BRANCH="aios/v2-bootstrap"

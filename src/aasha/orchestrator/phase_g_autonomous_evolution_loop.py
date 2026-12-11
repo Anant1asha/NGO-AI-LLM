@@ -243,7 +243,7 @@ class AutonomousCurriculumEvolutionEngine:
             claimed_files=[
                 "src/aasha/orchestrator/phase_g_autonomous_evolution_loop.py",
                 "manifests/PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json",
-                "RELEASE_READINESS_MANIFEST.json",
+                "manifests/RELEASE_READINESS_MANIFEST.json",
             ],
             invariants={
                 "branch": REQUIRED_TARGET_BRANCH,

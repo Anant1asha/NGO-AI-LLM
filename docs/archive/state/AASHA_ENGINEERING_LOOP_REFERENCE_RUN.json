@@ -1,0 +1,19 @@
+{
+  "schema_version": "7.0.0",
+  "generated_at_utc": "2026-12-10T13:38:50.207616+00:00",
+  "git_branch": "aios/v2-bootstrap",
+  "git_head": "1b00c950224438ed20a72f3ed70e9ae4fe94e7ca",
+  "commands_executed": [
+    {
+      "cmd": "node Aasha-AI/Aasha-AIOS/tests/contract/test_visual_contract.js",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "cmd": "node scripts/lint_staged_secrets.mjs",
+      "returncode": 0,
+      "passed": true
+    }
+  ],
+  "gaps_identified": 4
+}

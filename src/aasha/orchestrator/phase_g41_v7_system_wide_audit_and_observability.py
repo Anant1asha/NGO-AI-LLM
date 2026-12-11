@@ -62,7 +62,7 @@ def generate_w1_w2_v7_deliverables(repo_root: Path) -> Dict[str, str]:
             "evidence_class": "LIVE_VERIFIED",
             "runner_entrypoints": [
                 "scripts/aasha_continuous_loop.mjs",
-                "aasha_antigravity_daily_ecosystem_runner.py",
+                "scripts/aasha_antigravity_daily_ecosystem_runner.py",
                 "scripts/colab_argon_handover.sh",
                 "scripts/apply_bundle_and_push.sh",
             ],
@@ -133,9 +133,9 @@ def generate_w1_w2_v7_deliverables(repo_root: Path) -> Dict[str, str]:
                     "access": "LOCAL_VM_EXECUTION_AND_DRIVE_BRIDGE_VERIFIED",
                 },
                 "plane_3_windows_workstation": {
-                    "path": "C:\\Users\\admin\\Downloads\\NGO AI LLM",
+                    "path": str(repo_root),
                     "status": "OFFLINE_MIRRORED_VIA_DRIVE_AND_JSON",
-                    "mirror_file": "aasha_operational_mirror.json",
+                    "mirror_file": "docs/archive/state/aasha_operational_mirror.json",
                 },
             },
             "sqlite_operational_tables": db_tables,
@@ -165,9 +165,9 @@ def generate_w1_w2_v7_deliverables(repo_root: Path) -> Dict[str, str]:
             "protected_branches_blocked": ["main", "master", "HEAD"],
             "active_branch_locked": "aios/v2-bootstrap",
             "checkpoint_files": [
-                "COLAB_ANTIGRAVITY_STATE.json",
-                "PC_ANTIGRAVITY_STATE.json",
-                "IDE_CLOUD_ASYNC_BUS.json",
+                "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json",
+                "docs/archive/state/PC_ANTIGRAVITY_STATE.json",
+                "docs/archive/state/IDE_CLOUD_ASYNC_BUS.json",
             ],
         },
         "AASHA_TOOL_API_MCP_UTILIZATION_AUDIT.json": {
@@ -187,9 +187,11 @@ def generate_w1_w2_v7_deliverables(repo_root: Path) -> Dict[str, str]:
         },
     }
 
+    state_dir = repo_root / "docs" / "archive" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
     hashes: Dict[str, str] = {}
     for filename, payload in deliverables.items():
-        out_path = repo_root / filename
+        out_path = state_dir / filename
         out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         hashes[filename] = _sha256_file(out_path)
     return hashes

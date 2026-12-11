@@ -18,7 +18,7 @@ class TestPhaseG41V7SystemWideAudit(unittest.TestCase):
         self.assertEqual(manifest["phase"], "G41_V7_SYSTEM_WIDE_AUDIT_AND_OBSERVABILITY")
         self.assertEqual(len(manifest["v7_deliverables_generated"]), 7)
         for fname in manifest["v7_deliverables_generated"]:
-            fpath = REPO_ROOT / fname
+            fpath = REPO_ROOT / "docs" / "archive" / "state" / fname
             self.assertTrue(fpath.exists(), f"Missing {fname}")
             data = json.loads(fpath.read_text(encoding="utf-8"))
             self.assertEqual(data["schema_version"], "7.0.0")

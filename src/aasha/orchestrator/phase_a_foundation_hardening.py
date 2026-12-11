@@ -29,6 +29,7 @@ MAX_DAILY_SPEND_USD = 1.00  # CON-008 Anti-Bleed Spend Cap
 METADATA_ONLY_FILES = frozenset({
     "CHANGELOG.md",
     "VERIFICATION_REPORT.md",
+    "VERIFICATION_REPORT_G30.md",
     "SPRINT_VERIFICATION_REPORT.md",
     "PC_ANTIGRAVITY_STATE.json",
     "COLAB_ANTIGRAVITY_STATE.json",
@@ -462,7 +463,7 @@ class UnifiedThreePlaneStateSchemaLock:
             "adhikarana_locus": {
                 "plane_1_drive_bridge": "1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD",
                 "plane_2_colab_cloud": "1XPLBrKkB_nzrEWNUq3Z2plxnnq1VUJk2",
-                "plane_3_local_pc": "C:\\Users\\admin\\Downloads\\NGO AI LLM",
+                "plane_3_local_pc": os.environ.get("AASHA_WORKSPACE_ROOT", str(pathlib.Path.home() / "Downloads" / "NGO AI LLM")),
             },
         }
 
@@ -475,7 +476,7 @@ class UnifiedThreePlaneStateSchemaLock:
             "plane_role": "PLANE_3_LOCAL_PC_AUTHORITY",
             "timestamp_utc": timestamp_utc,
             "pc_hostname": "DESKTOP-7RHB41C",
-            "workspace_root": "C:\\Users\\admin\\Downloads\\NGO AI LLM",
+            "workspace_root": os.environ.get("AASHA_WORKSPACE_ROOT", str(pathlib.Path.home() / "Downloads" / "NGO AI LLM")),
             "cursor_lock_sha256": cursor_sha256,
             "infrastructure": {
                 "antigravity_running": True,
@@ -628,7 +629,7 @@ def compare_phase_a_v3_foundation_and_router_hardening() -> Dict[str, Any]:
     noop_blocked_count = 0
     for _ in range(5):
         res = ZeroNoOpCommitGuard.evaluate_diff(
-            staged_files=["CHANGELOG.md", "VERIFICATION_REPORT.md", "PC_ANTIGRAVITY_STATE.json"],
+            staged_files=["CHANGELOG.md", "docs/archive/VERIFICATION_REPORT_G30.md", "docs/archive/state/PC_ANTIGRAVITY_STATE.json"],
             diff_text='+ "timestamp_utc": "2026-11-08T01:00:00Z"\n+ ## [2026-11-08T01:00:00Z] — Run #1',
         )
         if not res["allow_commit"]:

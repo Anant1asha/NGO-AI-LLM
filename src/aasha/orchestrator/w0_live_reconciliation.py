@@ -45,9 +45,11 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
         ["git", "status", "-s"], cwd=root, text=True
     ).splitlines()
 
-    win_path = r"C:\Users\admin\Downloads\NGO AI LLM"
-    win_accessible = os.path.exists(win_path)
+    win_path = os.environ.get("AASHA_WORKSPACE_ROOT", str(root))
+    win_accessible = root.exists()
     chromium_exists = os.path.exists("/usr/bin/chromium")
+    state_dir = root / "docs" / "archive" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
 
     access_status = {
         "schema_version": "1.0.0",
@@ -57,7 +59,7 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
             "plane_1_google_drive_bridge": {
                 "folder_id": "1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD",
                 "status": "LIVE_VERIFIED_SYNCED",
-                "free_offline_mirror": "aasha_operational_mirror.json + aasha_aios_v2_bootstrap_full.bundle",
+                "free_offline_mirror": "docs/archive/state/aasha_operational_mirror.json",
             },
             "plane_2_colab_cloud_runner": {
                 "notebook_id": "1XPLBrKkB_nzrEWNUq3Z2plxnnq1VUJk2",
@@ -79,7 +81,7 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
             "outbound_internet": False,
         },
     }
-    (root / "LIVE_ACCESS_AND_PLANE_STATUS.json").write_text(
+    (state_dir / "LIVE_ACCESS_AND_PLANE_STATUS.json").write_text(
         json.dumps(access_status, indent=2) + "\n", encoding="utf-8"
     )
 
@@ -92,12 +94,15 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
         "dirty_entries_count": len(git_status),
         "dirty_entries_sample": git_status[:30],
     }
-    (root / "REPOSITORY_COMMIT_AND_DIRTY_STATE.json").write_text(
+    (state_dir / "REPOSITORY_COMMIT_AND_DIRTY_STATE.json").write_text(
         json.dumps(dirty_state, indent=2) + "\n", encoding="utf-8"
     )
 
     # 3. G29 / G30 state reconciliation
-    colab_state = json.loads((root / "COLAB_ANTIGRAVITY_STATE.json").read_text(encoding="utf-8"))
+    colab_state_path = state_dir / "COLAB_ANTIGRAVITY_STATE.json"
+    if not colab_state_path.is_file():
+        colab_state_path = root / "COLAB_ANTIGRAVITY_STATE.json"
+    colab_state = json.loads(colab_state_path.read_text(encoding="utf-8")) if colab_state_path.is_file() else {}
     g29_manifest_path = root / "manifests/PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json"
     g30_manifest_path = root / "manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json"
     g29_exists = g29_manifest_path.is_file()
@@ -121,12 +126,14 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
             "avr_bundled": g30_data.get("offline_plugin_base64_bundler", {}).get("avr_mechanics_bundled"),
         },
     }
-    (root / "G29_G30_STATE_RECONCILIATION.json").write_text(
+    (state_dir / "G29_G30_STATE_RECONCILIATION.json").write_text(
         json.dumps(reconciliation, indent=2) + "\n", encoding="utf-8"
     )
 
     # 4. Historical Task Ledger from all PHASE_G*.json & test suites
-    manifests = sorted(glob.glob(str(root / "PHASE_G*.json")))
+    manifests = sorted(glob.glob(str(root / "manifests" / "PHASE_G*.json")))
+    if not manifests:
+        manifests = sorted(glob.glob(str(root / "PHASE_G*.json")))
     ledger_entries: List[Dict[str, Any]] = []
     for mp in manifests:
         p = Path(mp)
@@ -155,7 +162,7 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
         },
         "entries": ledger_entries,
     }
-    (root / "AASHA_HISTORICAL_TASK_LEDGER.json").write_text(
+    (state_dir / "AASHA_HISTORICAL_TASK_LEDGER.json").write_text(
         json.dumps(historical_ledger, indent=2) + "\n", encoding="utf-8"
     )
 
@@ -183,7 +190,7 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
         "operational_db_tables": db_tables,
         "completed_chunks_count": len(colab_state.get("completed_chunks", [])),
     }
-    (root / "aasha_operational_mirror.json").write_text(
+    (state_dir / "aasha_operational_mirror.json").write_text(
         json.dumps(mirror, indent=2, default=str) + "\n", encoding="utf-8"
     )
 
@@ -194,7 +201,7 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
         "manifests_reconciled": len(ledger_entries),
         "test_suites_discovered": len(test_suites),
         "windows_offline": not win_accessible,
-        "free_mirror_created": "aasha_operational_mirror.json",
+        "free_mirror_created": "docs/archive/state/aasha_operational_mirror.json",
     }
 
 

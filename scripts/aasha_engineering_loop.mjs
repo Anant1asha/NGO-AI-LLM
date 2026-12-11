@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolvePythonBin } from './lib/python_bin.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDir, '..');
@@ -21,7 +22,7 @@ const taskRoot = rootIndex >= 0 && args[rootIndex + 1]
   ? path.resolve(args[rootIndex + 1])
   : projectRoot;
 const taskPath = path.resolve(args[taskIndex + 1]);
-const executable = process.platform === 'win32' ? 'python' : 'python3';
+const executable = resolvePythonBin(projectRoot);
 const result = spawnSync(executable, [
   path.join(projectRoot, 'scripts', 'run_engineering_task.py'),
   taskPath,

@@ -21,6 +21,12 @@ class InboundMessage:
     sender_id: str  # stable per-user/chat id within the channel
     text: str
     sender_name: str = ""
+    # Populated when the message carries an uploaded file (e.g. a textbook PDF
+    # posted to WhatsApp). Empty for plain text messages.
+    media_id: str = ""
+    media_type: str = ""
+    media_filename: str = ""
+    media_mime_type: str = ""
 
 
 @dataclass(slots=True)

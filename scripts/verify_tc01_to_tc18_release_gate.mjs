@@ -7,11 +7,17 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { resolvePythonBin } from "./lib/python_bin.mjs";
 
-const OUT_DIR = "/working_dir/c_dc69f23207b9a38d/artifacts/file_generation/ttl=63d/output";
-const STAGE_DIR = "/tmp/aasha_stage_pack";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+const PYTHON_BIN = resolvePythonBin(REPO_ROOT);
+const OUT_DIR = process.env.AASHA_OUT_DIR || path.join(REPO_ROOT, "Aasha-AI", "aasha-student-pwa");
+const STAGE_DIR = path.join(os.tmpdir(), "aasha_stage_pack");
 
 function sha256File(filePath) {
   const buf = fs.readFileSync(filePath);
@@ -48,7 +54,7 @@ const {
 } = await import(path.join(OUT_DIR, "sync.js"));
 
 // Load ecosystem runner JSON output
-const ecoRaw = execSync(`python3 "${path.join(OUT_DIR, "aasha_antigravity_daily_ecosystem_runner.py")}" --self-test`, { encoding: "utf8" });
+const ecoRaw = execSync(`"${PYTHON_BIN}" "${path.join(REPO_ROOT, "scripts", "aasha_antigravity_daily_ecosystem_runner.py")}" --self-test`, { encoding: "utf8" });
 const eco = JSON.parse(ecoRaw);
 
 // TC-01: Chapter Contract & 3..5 Learning Nodes Invariant + 75 Python Pipeline Unit Tests
@@ -364,7 +370,7 @@ const manifest = {
   deliverable_sha256_ledger: artifactHashes
 };
 
-const manifestPath = path.join(OUT_DIR, "RELEASE_READINESS_MANIFEST.json");
+const manifestPath = path.join(REPO_ROOT, "manifests", "RELEASE_READINESS_MANIFEST.json");
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 console.log(`✅ FOCUS-UNIT-PHASE-G-001: ${manifest.acceptance_criteria_summary.passed}/18 Acceptance Criteria (TC-01..TC-18) PASSED!`);
 console.log(`✅ Generated RELEASE_READINESS_MANIFEST.json (${fs.statSync(manifestPath).size} bytes)`);

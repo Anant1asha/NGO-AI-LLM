@@ -1,0 +1,350 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-10T13:42:54.010547+00:00",
+  "total_phase_manifests": 42,
+  "total_python_test_suites": 162,
+  "status_counts": {
+    "LIVE_VERIFIED_PASS": 42,
+    "PARTIAL": 0,
+    "BLOCKED": 0,
+    "UNKNOWN_OFFLINE_WINDOWS": 0
+  },
+  "entries": [
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST",
+      "manifest_file": "PHASE_G10_BRAILLE_SIGN_AND_OLYMPIAD_MANIFEST.json",
+      "manifest_sha256": "2436cff209c49dff2ff56e4cb7145e954ae2b56323dabbbefbd4b34bea576b63",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST",
+      "manifest_file": "PHASE_G11_CLIMATE_LAB_AND_USSD_BRIDGE_MANIFEST.json",
+      "manifest_sha256": "c623b6362c8cd6357f5375b4c7bda4568c495e3e465046b73c3c40c9627edf78",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST",
+      "manifest_file": "PHASE_G12_SOCRATIC_DEBATE_AND_FLN_MANIFEST.json",
+      "manifest_sha256": "c111936116c067ef8d99fb23aa261cfae5133bbe27360cbb611877cfd9dbb377",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST",
+      "manifest_file": "PHASE_G13_SCHOLARSHIP_AND_VIRTUAL_LAB_MANIFEST.json",
+      "manifest_sha256": "c1552f648411b3ab899f31406d2b491e75ec41e783b7a3041f6d8cfd626cc09e",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST",
+      "manifest_file": "PHASE_G14_AGRO_WATER_AND_MENTORING_MANIFEST.json",
+      "manifest_sha256": "b377bec294b1cd2de4ee3fce21e3edcbc46b0963c6276ee4fbd9b688b15a4837",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST",
+      "manifest_file": "PHASE_G15_SOLAR_LIBRARY_AND_STEM_FAIR_MANIFEST.json",
+      "manifest_sha256": "4712acdd35eb63097218f69853d3c4617497991520a0772daff1b020d3f3c644",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST",
+      "manifest_file": "PHASE_G16_LIVELIHOOD_COOP_AND_MULTIGRADE_MANIFEST.json",
+      "manifest_sha256": "8ea34d15fd048e6d0518a3f60ebfe65144a6f63bd45bbb8279a8129bf9b2d20f",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST",
+      "manifest_file": "PHASE_G17_DISASTER_RESILIENCE_AND_GLOSSARY_MANIFEST.json",
+      "manifest_sha256": "772548eaf7e014a312fb2d5a347db2e829948c9f23b2859ff20b44a134f6c337",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST",
+      "manifest_file": "PHASE_G18_MICROGRID_AND_ALUMNI_MENTORSHIP_MANIFEST.json",
+      "manifest_sha256": "06221d285630318f33eb786c4d9f12ac8f5e71d7a01c890ed3297a89e50cd479",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST",
+      "manifest_file": "PHASE_G19_NUTRITION_LAB_AND_GRAM_SABHA_MANIFEST.json",
+      "manifest_sha256": "7018f82d8000c2bd35a67704960e211f61d5bb4a7d9208a0567c5c0c797788a7",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST",
+      "manifest_file": "PHASE_G20_SUPPLY_CHAIN_AND_ORAL_HISTORY_MANIFEST.json",
+      "manifest_sha256": "0b63406ccd007fd51993ffa7236637ae2734355c7b0b1dfdc6a2d7c922a82e5f",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST",
+      "manifest_file": "PHASE_G21_HANDLOOM_GEOMETRY_AND_EXAM_GEN_MANIFEST.json",
+      "manifest_sha256": "d1f7f2a43f300ea97691118d213ee2cc7b5be29cdcdb32dfad3ce78c985ce3bb",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST",
+      "manifest_file": "PHASE_G22_SOLAR_COLD_STORAGE_AND_RADIO_MANIFEST.json",
+      "manifest_sha256": "84b74494d2558808e2c178afe7cf84eae6a9bd455d3d452343d4cd42b10ad0c6",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST",
+      "manifest_file": "PHASE_G23_AQUIFER_DARCY_AND_TACTILE_MATH_MANIFEST.json",
+      "manifest_sha256": "6e6afeb273affe32ff7bc27c1ddb38da3289d76a8d7257a4a75a8ac00861a6f0",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G24",
+      "title": "Autonomous Offline Rural Bio-Compost & Soil Microbiome Stoichiometry Lab, Vernacular Peer-Led Library Book-Bank Ledger & 100,000,000-Learner Sovereign Centennial Seal",
+      "manifest_file": "PHASE_G24_BIOCOMPOST_STOICHIOMETRY_AND_BOOK_BANK_MANIFEST.json",
+      "manifest_sha256": "6055312eef7678379639fffc58ca6291926a5ac11509aa900477023a323fe76e",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G25",
+      "title": "Autonomous Offline Rural Rainwater Harvesting & Check-Dam Hydraulic Weir Calculator, Vernacular Folk-Science Toy & Low-Cost Lab Kit Compiler & 100,000,000-Learner Sovereign Post-Centennial Audit",
+      "manifest_file": "PHASE_G25_RAINWATER_WEIR_AND_FOLK_SCIENCE_TOY_KIT_MANIFEST.json",
+      "manifest_sha256": "6a15755d7f710c7e24ca6a58a63c6156d77decf5d684c1af62bd2ed1de4bedbd",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G26",
+      "title": "Autonomous Offline Rural Solar-Powered Drip Evapotranspiration & Crop-Coefficient Calculator, Vernacular Tactile Science Diagram Atlas Compiler & 100,000,000-Learner Sovereign Continual Evolution Seal",
+      "manifest_file": "PHASE_G26_SOLAR_DRIP_AND_TACTILE_SCIENCE_ATLAS_MANIFEST.json",
+      "manifest_sha256": "da4ca5611e6e7f6a72410189aea7358013453c61d782935c3444aac818d38849",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G27",
+      "title": "Autonomous Offline Rural Biogas Digester Methane Stoichiometry & Calorific Enthalpy Lab, Vernacular Bal-Panchayat Civic Budget Ledger, 1,080-Agent Hydro Infinity Swarm & 100,000,000-Learner Sovereign Gram-Swaraj Seal",
+      "manifest_file": "PHASE_G27_BIOGAS_METHANE_AND_BAL_PANCHAYAT_MANIFEST.json",
+      "manifest_sha256": "02a2dcb973934b844c848762351b1701cb996a46cd4fd4990ed635a21f3ce325",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G28",
+      "title": "Swarm Clarity: AASHA AIOS Multi-Agent Swarm Orchestrator Loop (DESIGN_LEARNING -> BUILD -> CODE -> TEST -> DEBUG -> FIX -> GAMIFIED_TEAS_ECOSYSTEM)",
+      "manifest_file": "PHASE_G28_SWARM_CLARITY_AIOS_ORCHESTRATOR_MANIFEST.json",
+      "manifest_sha256": "ebbaa494e2446427d83c5bb987c2d4f3d6397f479ed34c61791dbedce4b5e96a",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": 46
+    },
+    {
+      "task_id": "G29",
+      "title": "Multi-Chapter Schoolbook TLN-to-HTML5 Batch Synthesis, Dual-Output SQLite Catalogue Export & Centre Server + Student PWA TEAS Store Redemption Sync Verification",
+      "manifest_file": "PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json",
+      "manifest_sha256": "ecc55db00ebb01f37d6ad8fc1bd5117cfc2c7e4b6f965a2c75934025b56ca210",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": 47
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST",
+      "manifest_file": "PHASE_G2_INFINITY_RAP_AND_P2P_MANIFEST.json",
+      "manifest_sha256": "15ce6679b64c25dfb8460fda5749024d190dac7a6251258f3da4d965348c824d",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G30",
+      "title": "Teacher Cohort Misconception Hotspot Analytics (/api/teacher/misconception-analytics), FrontendCodeSynthesizer 3-Level Assessment (Warmup/Deep-Dive/Boss) & Offline Plugin Base64 Bundler Verification",
+      "manifest_file": "PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json",
+      "manifest_sha256": "b5a6c574f3bff558e460f2885cd4e7e2a9ea74603d7d02558cd1119f2dc3485a",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": 48
+    },
+    {
+      "task_id": "G31",
+      "title": "Expanded LLE Harvest (LPG+Cricket+Repo), Reusable Mechanics, Open-Source Registry & Compounding Local DB",
+      "manifest_file": "PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json",
+      "manifest_sha256": "788be2c2d3b1a132c84b448047351495d5875ad9fc707b576e765b12dc96a31a",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G33",
+      "title": "PHASE_G33_BACKLOG_EXECUTION_MANIFEST",
+      "manifest_file": "PHASE_G33_BACKLOG_EXECUTION_MANIFEST.json",
+      "manifest_sha256": "c53e22527721db7fbbf2100cfa0f624bffaf77f36545517a39ccc80eea8638c6",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G34",
+      "title": "PHASE_G34_10CHAPTER_GAMIFIED_UPGRADE_MANIFEST",
+      "manifest_file": "PHASE_G34_10CHAPTER_GAMIFIED_UPGRADE_MANIFEST.json",
+      "manifest_sha256": "78bab054af7d85e69be0af93edf544ce2b188f9d6325fa1292367e48a49c9547",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G35",
+      "title": "10-Pack Dual-Output SQLite Catalogue Export (10 Chapters + 1,129 WM) & Studio/PWA Facilitator Remediation Bridge",
+      "manifest_file": "PHASE_G35_10PACK_SQLITE_AND_FACILITATOR_BRIDGE_MANIFEST.json",
+      "manifest_sha256": "16104b179db4df82a49af181280e21dc06d67f9eef2cbab0b7599450b3b39ba9",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G36",
+      "title": "NCVET/PSSCIVE Vocational Job-Role Simulators & Offline OTA Delta-Packager",
+      "manifest_file": "PHASE_G36_NCVET_VOCATIONAL_AND_OTA_DELTA_MANIFEST.json",
+      "manifest_sha256": "4f0eaa74742d1b7e963ead892ad2c19ce348d43aa3c5dc9185fd1351d576addf",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G37",
+      "title": "Experience Registry Sync (13 Certified Chapters + 21 AVR), DOM Smoke Gate & Dec 31 2026 MVP Release Candidate Certification",
+      "manifest_file": "PHASE_G37_MVP_RELEASE_CANDIDATE_MANIFEST.json",
+      "manifest_sha256": "c48919ffe97747791863bca43b73b939d9942497b93ef1f3114d2d7fa77afd09",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G38",
+      "title": "100-Learner Multi-Centre Rural Cohort Offline Field Pilot & Double-Entry TEAS Ledger Audit",
+      "manifest_file": "PHASE_G38_100LEARNER_FIELD_PILOT_MANIFEST.json",
+      "manifest_sha256": "0cb80e72d7430eaa5661276517d9216b9712fdf2e5f68e2541563f9d037d5c06",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G39_GOLDEN_MASTER_RC",
+      "title": "End-to-End 17-Module QA Regression Gate & December 31, 2026 MVP Golden Master Release Candidate Seal",
+      "manifest_file": "PHASE_G39_E2E_REGRESSION_AND_GOLDEN_MASTER_MANIFEST.json",
+      "manifest_sha256": "f7304aae02c6574d4e9d4532d8f5bcdbff3ff21d67da97d9499a6176289232d1",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST",
+      "manifest_file": "PHASE_G3_1000_AGENT_SWARM_AND_10CHAPTER_PACK_MANIFEST.json",
+      "manifest_sha256": "8b2b8d68493c54612f26373f4e12973c9cfc9856cb09fae678e67d4ba09b13bc",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G41_V7_SYSTEM_WIDE_AUDIT_AND_OBSERVABILITY",
+      "title": "PHASE_G41_V7_SYSTEM_WIDE_AUDIT_MANIFEST",
+      "manifest_file": "PHASE_G41_V7_SYSTEM_WIDE_AUDIT_MANIFEST.json",
+      "manifest_sha256": "7f605d2e8c5615028c609097d80f7966729aea3e34a76a8db49e0a6cccbe2ba0",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G43_SERVER_DELTA_RUBRIC_API_AND_10PACK_1129WM_UPGRADE",
+      "title": "PHASE_G43_SERVER_DELTA_RUBRIC_AND_10PACK_1129WM_MANIFEST",
+      "manifest_file": "PHASE_G43_SERVER_DELTA_RUBRIC_AND_10PACK_1129WM_MANIFEST.json",
+      "manifest_sha256": "e3bbcd399f4d6387c0325a568f5576bbdf9aeb72e68cc2e67cdcda6cecc0d97f",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G44_SQLITE_GZIP_CATALOGUE_REBUILD_AND_PWA_CACHE_AUDITOR",
+      "title": "PHASE_G44_SQLITE_CATALOGUE_AND_PWA_CACHE_MANIFEST",
+      "manifest_file": "PHASE_G44_SQLITE_CATALOGUE_AND_PWA_CACHE_MANIFEST.json",
+      "manifest_sha256": "dee65b632ec6b55d154f68bfc8fbd9a5c222e6a257dd26c9a13c170370737f55",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G45_OFFLINE_TEACHER_REMEDIATION_WORKSHEET_AND_COHORT_EXPORT",
+      "title": "PHASE_G45_TEACHER_REMEDIATION_WORKSHEET_MANIFEST",
+      "manifest_file": "PHASE_G45_TEACHER_REMEDIATION_WORKSHEET_MANIFEST.json",
+      "manifest_sha256": "73ff9b297423946474f5daa9e586b0a1864bc20c6434916968a0e1f83b148754",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "G46_PARENT_PROGRESS_CARD_AND_SEVA_CERTIFICATE_SIGNER",
+      "title": "PHASE_G46_PARENT_PROGRESS_AND_SEVA_CERTIFICATE_MANIFEST",
+      "manifest_file": "PHASE_G46_PARENT_PROGRESS_AND_SEVA_CERTIFICATE_MANIFEST.json",
+      "manifest_sha256": "80646df20952b87a67cca7e32144c9c062b41b96955f7dbe2ba3ccc700f9ed2b",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST",
+      "manifest_file": "PHASE_G4_KNOWLEDGE_GRAPH_AND_TEACHER_COPILOT_MANIFEST.json",
+      "manifest_sha256": "5d9e79b7a7f2883056686bad2b144cad762c5ed99e6ddaf9c9878e70be35fbed",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G5_100_SCHOOL_FIELD_RESILIENCE_AND_OTA_MANIFEST",
+      "manifest_file": "PHASE_G5_100_SCHOOL_FIELD_RESILIENCE_AND_OTA_MANIFEST.json",
+      "manifest_sha256": "8850c7cf91ba2bc65019b1ed28de7528f6b2e321e4391fd7773005c5ad5e07b9",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G6_MULTIBOARD_CURRICULUM_AND_SEVA_CERTIFIER_MANIFEST",
+      "manifest_file": "PHASE_G6_MULTIBOARD_CURRICULUM_AND_SEVA_CERTIFIER_MANIFEST.json",
+      "manifest_sha256": "a09f93176462db05a16e11294b7a3c84dc9fbb803f657c1fcaae69372e93d32e",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST",
+      "manifest_file": "PHASE_G8_1000_CENTRE_FEDERATION_AND_MICRO_GUILDS_MANIFEST.json",
+      "manifest_sha256": "820300f19b5b3a2e8b2f0e634ed673b79f43177418735d81c5a24f71fd7c6af3",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST",
+      "manifest_file": "PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json",
+      "manifest_sha256": "aa1bf8e9086c9cfcfc57b60132794f5404f0ff4799e44b59841688ef615668d6",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    },
+    {
+      "task_id": "PHASE_G_CONTINUOUS_AUTONOMOUS_EVOLUTION",
+      "title": "PHASE_G_TELEMETRY_EVOLUTION_MANIFEST",
+      "manifest_file": "PHASE_G_TELEMETRY_EVOLUTION_MANIFEST.json",
+      "manifest_sha256": "ddb0accddd6648f584528e3627481cfe9239a21f67b104ee1e1d987871e67465",
+      "status": "LIVE_VERIFIED_PASS",
+      "verified_chunk_count": null
+    }
+  ]
+}

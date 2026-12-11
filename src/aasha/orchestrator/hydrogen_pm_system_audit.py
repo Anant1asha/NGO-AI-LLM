@@ -26,7 +26,9 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
     now_utc = datetime.now(timezone.utc).isoformat()
 
     # Live measurements
-    manifests = sorted(glob.glob(str(root / "PHASE_G*.json")))
+    manifests = sorted(glob.glob(str(root / "manifests" / "PHASE_G*.json")))
+    state_dir = root / "docs" / "archive" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
     test_suites = sorted(glob.glob(str(root / "tests" / "test_*.py")))
     orch_modules = sorted(glob.glob(str(root / "src" / "aasha" / "orchestrator" / "*.py")))
     reg = json.loads((root / "Aasha-AI" / "experience_registry" / "registry.json").read_text(encoding="utf-8"))
@@ -60,7 +62,7 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
             {"id": "W5_WINDOWS_RECONCILIATION_AND_SCALE", "depends_on": ["W4_FULL_LPG_CRICKET_ARENA_UPGRADE"], "status": "BLOCKED_WINDOWS_OFFLINE"},
         ],
     }
-    (root / "AASHA_TASK_DEPENDENCY_GRAPH.json").write_text(json.dumps(dep_graph, indent=2) + "\n", encoding="utf-8")
+    (state_dir / "AASHA_TASK_DEPENDENCY_GRAPH.json").write_text(json.dumps(dep_graph, indent=2) + "\n", encoding="utf-8")
 
     # 2. Completion & Evidence Matrix
     matrix = {
@@ -77,10 +79,10 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
             {"wave": "G30", "evidence": "manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
             {"wave": "W0_SWARM", "evidence": "tests/test_hydrogen_argon_swarm_router.py (4/4)", "status": "LIVE_VERIFIED_PASS"},
             {"wave": "G31", "evidence": "manifests/PHASE_G31_LLE_HARVEST_AND_COMPOUNDING_DB_MANIFEST.json", "status": "LIVE_VERIFIED_PASS"},
-            {"wave": "G32", "evidence": "CODEBASE_CACHE_INDEX.json (48 assets)", "status": "LIVE_VERIFIED_PASS"},
+            {"wave": "G32", "evidence": "docs/archive/state/CODEBASE_CACHE_INDEX.json (48 assets)", "status": "LIVE_VERIFIED_PASS"},
         ],
     }
-    (root / "AASHA_COMPLETION_AND_EVIDENCE_MATRIX.json").write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
+    (state_dir / "AASHA_COMPLETION_AND_EVIDENCE_MATRIX.json").write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
 
     # 3. Regression & Defect Register (honest, live-observed defects)
     defects = {
@@ -106,7 +108,7 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
                 "severity": "MEDIUM",
                 "plane": "QA & Browser",
                 "description": "jsdom/playwright npm packages absent offline; run_qa.js uses Node VM shim instead of headless Chromium DOM rendering.",
-                "evidence": "LIVE_ACCESS_AND_PLANE_STATUS.json",
+                "evidence": "docs/archive/state/LIVE_ACCESS_AND_PLANE_STATUS.json",
             },
             {
                 "defect_id": "DEF-004",
@@ -119,12 +121,12 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
                 "defect_id": "DEF-005",
                 "severity": "MEDIUM",
                 "plane": "Infrastructure",
-                "description": "Windows workstation C:\\Users\\admin\\Downloads\\NGO AI LLM unreachable from cloud sandbox; reconciled only via Drive JSON mirror.",
-                "evidence": "LIVE_ACCESS_AND_PLANE_STATUS.json",
+                "description": f"Windows workstation {root} unreachable from cloud sandbox; reconciled only via Drive JSON mirror.",
+                "evidence": "docs/archive/state/LIVE_ACCESS_AND_PLANE_STATUS.json",
             },
         ],
     }
-    (root / "AASHA_REGRESSION_AND_DEFECT_REGISTER.json").write_text(json.dumps(defects, indent=2) + "\n", encoding="utf-8")
+    (state_dir / "AASHA_REGRESSION_AND_DEFECT_REGISTER.json").write_text(json.dumps(defects, indent=2) + "\n", encoding="utf-8")
 
     # 4. 17-Dimension System-Wide Quality Baseline (Never collapsed into 1 percentage)
     dimensions = [
@@ -152,7 +154,7 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
         "dimensions_count": len(dimensions),
         "dimensions": dimensions,
     }
-    (root / "AASHA_SYSTEM_WIDE_QUALITY_BASELINE.json").write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
+    (state_dir / "AASHA_SYSTEM_WIDE_QUALITY_BASELINE.json").write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
 
     # 5. Systemic Root Cause & Prioritized Improvement Backlog
     backlog = {
@@ -165,7 +167,7 @@ def run_hydrogen_pm_system_audit(repo_root: Path | str = ".") -> Dict[str, Any]:
             {"priority": "P1", "id": "BACKLOG-04", "defect": "DEF-003", "action": "Wire /usr/bin/chromium --headless --dump-dom smoke check into run_qa.js alongside Node VM shim."},
         ],
     }
-    (root / "AASHA_SYSTEMIC_ROOT_CAUSE_AND_IMPROVEMENT_BACKLOG.json").write_text(json.dumps(backlog, indent=2) + "\n", encoding="utf-8")
+    (state_dir / "AASHA_SYSTEMIC_ROOT_CAUSE_AND_IMPROVEMENT_BACKLOG.json").write_text(json.dumps(backlog, indent=2) + "\n", encoding="utf-8")
 
     return {
         "status": "LIVE_VERIFIED",

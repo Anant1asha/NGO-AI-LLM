@@ -223,7 +223,7 @@ def run_phase_g39_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
     (root / "manifests/PHASE_G39_E2E_REGRESSION_AND_GOLDEN_MASTER_MANIFEST.json").write_text(
         json.dumps(gm_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    (root / "DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json").write_text(
+    (root / "manifests/DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json").write_text(
         json.dumps(gm_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return gm_manifest

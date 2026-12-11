@@ -1,4 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import { resolvePythonBin } from '../../scripts/lib/python_bin.mjs';
+
+const pythonBin = resolvePythonBin();
 
 const PY_BRIDGE = `
 import json, sqlite3, sys
@@ -24,10 +27,11 @@ elif op in ('run', 'get', 'all'):
 `;
 
 function callSqlite(dbPath, op, sql, params = []) {
-  const out = execFileSync('python3', ['-c', PY_BRIDGE], {
+  const out = execFileSync(pythonBin, ['-c', PY_BRIDGE], {
     input: JSON.stringify({ db_path: dbPath, op, sql, params }),
     encoding: 'utf8',
-    maxBuffer: 10 * 1024 * 1024
+    maxBuffer: 10 * 1024 * 1024,
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
   return JSON.parse(out);
 }
@@ -51,6 +55,11 @@ export default class Database {
     };
   }
   transaction(fn) {
-    return (...args) => fn(...args);
+    const runner = (...args) => fn(...args);
+    runner.immediate = runner;
+    runner.deferred = runner;
+    runner.exclusive = runner;
+    return runner;
   }
+  close() {}
 }

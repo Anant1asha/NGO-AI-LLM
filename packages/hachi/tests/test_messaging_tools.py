@@ -35,8 +35,12 @@ from hachi.channels.whatsapp import (
     WhatsAppAdapter,
     WhatsAppError,
     WhatsAppSender,
+    build_meta_document_request,
+    build_meta_media_upload_request,
     build_meta_request,
     build_twilio_request,
+    parse_meta_media_upload_response,
+    parse_meta_webhook,
 )
 from hachi.core.idempotency import IdempotencyGuard
 from hachi.core.loop import ToolRegistry
@@ -289,6 +293,149 @@ def test_meta_truncates_overlong_text():
     _, payload, _ = build_meta_request("tok", "pid", "+44700000001", "x" * (MAX_TEXT + 500))
     assert len(payload["text"]["body"]) == MAX_TEXT
     assert payload["text"]["body"].endswith("…")
+
+
+# -- WhatsApp documents (.html delivery) -------------------------------------
+
+
+def test_meta_document_request_shape():
+    url, payload, headers = build_meta_document_request(
+        "tok", "pid", "+447900000001", "media-1", "NCERT_G08_science_Ch1_Book.html", "Here you go"
+    )
+    assert "graph.facebook.com" in url
+    assert url.endswith("/messages")
+    assert payload["messaging_product"] == "whatsapp"
+    assert payload["type"] == "document"
+    assert payload["to"] == "447900000001"  # leading + stripped
+    assert payload["document"]["id"] == "media-1"
+    assert payload["document"]["filename"].endswith(".html")
+    assert payload["document"]["caption"] == "Here you go"
+    assert headers["Content-Type"] == "application/json"
+
+
+def test_meta_document_request_requires_media_id():
+    with pytest.raises(WhatsAppError, match="media_id"):
+        build_meta_document_request("tok", "pid", "+1", "", "a.html")
+
+
+def test_meta_media_upload_request_carries_bytes_and_guards_extension():
+    url, payload, _ = build_meta_media_upload_request("tok", "pid", b"<html></html>", "ch1.html")
+    assert "graph.facebook.com" in url
+    assert url.endswith("/media")
+    assert payload["messaging_product"] == "whatsapp"
+    assert payload["type"] == "text/html"
+    assert payload["__multipart__"] == b"<html></html>"
+    with pytest.raises(WhatsAppError, match="unsupported document type"):
+        build_meta_media_upload_request("tok", "pid", b"x", "payload.exe")
+
+
+def test_meta_media_upload_request_rejects_empty():
+    with pytest.raises(WhatsAppError, match="empty"):
+        build_meta_media_upload_request("tok", "pid", b"", "ch1.html")
+
+
+def test_parse_meta_media_upload_response():
+    assert parse_meta_media_upload_response(200, json.dumps({"id": "m9"})) == "m9"
+    with pytest.raises(WhatsAppError, match="HTTP 400"):
+        parse_meta_media_upload_response(400, json.dumps({"error": "bad"}))
+    with pytest.raises(WhatsAppError, match="no id"):
+        parse_meta_media_upload_response(200, json.dumps({}))
+    with pytest.raises(WhatsAppError, match="non-JSON"):
+        parse_meta_media_upload_response(200, "<html>oops</html>")
+
+
+def test_send_document_uploads_then_sends():
+    upload = RecordingPoster(200, json.dumps({"id": "media-42"}))
+    send = RecordingPoster(200, json.dumps({"messages": [{"id": "wamid.1"}]}))
+    sender = WhatsAppSender(
+        meta_token="tok", meta_phone_number_id="pid", poster=send, media_poster=upload
+    )
+
+    result = sender.send_document(
+        to="+447900000001", content=b"<html>x</html>", filename="ch1.html", caption="ch1"
+    )
+
+    assert result == {"provider": "meta", "to": "+447900000001", "media_id": "media-42"}
+    assert len(upload.calls) == 1 and "/media" in upload.calls[0][0]
+    assert len(send.calls) == 1 and send.calls[0][1]["type"] == "document"
+    assert send.calls[0][1]["document"]["id"] == "media-42"
+
+
+def test_send_document_raises_when_upload_fails():
+    upload = RecordingPoster(500, json.dumps({"error": "boom"}))
+    sender = WhatsAppSender(
+        meta_token="tok", meta_phone_number_id="pid",
+        poster=_never_called, media_poster=upload,
+    )
+    with pytest.raises(WhatsAppError, match="media upload failed"):
+        sender.send_document(to="+1", content=b"x", filename="a.html")
+
+
+def test_send_document_twilio_only_is_explicitly_unsupported():
+    sender = WhatsAppSender(
+        twilio_account_sid="SID", twilio_auth_token="auth",
+        twilio_from="whatsapp:+14155238886", poster=_never_called,
+    )
+    with pytest.raises(WhatsAppError, match="requires the Meta Cloud API"):
+        sender.send_document(to="+1", content=b"x", filename="a.html")
+
+
+# -- WhatsApp inbound media --------------------------------------------------
+
+
+def _meta_webhook(payload: dict) -> bytes:
+    return json.dumps(
+        {
+            "object": "whatsapp_business_account",
+            "entry": [{"changes": [{"value": payload}]}],
+        }
+    ).encode()
+
+
+def test_parse_meta_webhook_text_message():
+    body = _meta_webhook(
+        {
+            "contacts": [{"wa_id": "447900000001", "profile": {"name": "Teacher"}}],
+            "messages": [{"from": "447900000001", "type": "text", "text": {"body": "hello"}}],
+        }
+    )
+    msgs = parse_meta_webhook(body)
+    assert len(msgs) == 1
+    assert msgs[0].text == "hello"
+    assert msgs[0].sender_name == "Teacher"
+    assert msgs[0].media_id == ""
+
+
+def test_parse_meta_webhook_keeps_posted_document():
+    body = _meta_webhook(
+        {
+            "contacts": [{"wa_id": "447900000001", "profile": {"name": "Teacher"}}],
+            "messages": [
+                {
+                    "from": "447900000001",
+                    "type": "document",
+                    "document": {
+                        "id": "media-777",
+                        "filename": "chapter-1.pdf",
+                        "mime_type": "application/pdf",
+                    },
+                }
+            ],
+        }
+    )
+    msgs = parse_meta_webhook(body)
+    assert len(msgs) == 1
+    assert msgs[0].media_id == "media-777"
+    assert msgs[0].media_type == "document"
+    assert msgs[0].media_filename == "chapter-1.pdf"
+    assert msgs[0].media_mime_type == "application/pdf"
+
+
+def test_parse_meta_webhook_skips_unknown_types():
+    body = _meta_webhook(
+        {"messages": [{"from": "447900000001", "type": "sticker", "sticker": {"id": "s1"}}]}
+    )
+    assert parse_meta_webhook(body) == []
 
 
 # -- WhatsAppSender ----------------------------------------------------------

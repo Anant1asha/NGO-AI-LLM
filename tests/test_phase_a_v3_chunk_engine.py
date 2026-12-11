@@ -161,7 +161,7 @@ def test_pa_11_state_schema_lock_detects_pc_vs_colab_cursor_drift() -> None:
 
 def test_pa_12_zero_noop_commit_guard_blocks_report_and_timestamp_only_diffs() -> None:
     res = ZeroNoOpCommitGuard.evaluate_diff(
-        staged_files=["CHANGELOG.md", "VERIFICATION_REPORT.md", "PC_ANTIGRAVITY_STATE.json", "COLAB_ANTIGRAVITY_STATE.json"],
+        staged_files=["CHANGELOG.md", "docs/archive/VERIFICATION_REPORT_G30.md", "docs/archive/state/PC_ANTIGRAVITY_STATE.json", "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json"],
         diff_text='+ "timestamp_utc": "2026-11-08T01:00:00Z"\n+ **Date**: 2026-11-08',
     )
     assert res["allow_commit"] is False

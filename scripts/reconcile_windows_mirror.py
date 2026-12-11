@@ -1,8 +1,8 @@
 """
 DEF-005 Resolution: Idempotent Windows Workstation <-> Drive Mirror Reconciler (`reconcile_windows_mirror.py`).
 
-When Windows (`C:\\Users\\admin\\Downloads\\NGO AI LLM`) reconnects after being offline,
-this script idempotently reconciles `aasha_operational_mirror.json` into local `aasha_operational.db`
+When the local Windows workstation reconnects after being offline,
+this script idempotently reconciles `docs/archive/state/aasha_operational_mirror.json` into local `aasha_operational.db`
 without overwriting newer local rows (CRDT/timestamp-safe UPSERT) and verifies `git bundle` parity.
 """
 
@@ -16,7 +16,9 @@ from typing import Any, Dict
 
 def reconcile_mirror_into_sqlite(repo_root: Path | str = ".") -> Dict[str, Any]:
     root = Path(repo_root).resolve()
-    mirror_path = root / "aasha_operational_mirror.json"
+    mirror_path = root / "docs" / "archive" / "state" / "aasha_operational_mirror.json"
+    if not mirror_path.is_file():
+        mirror_path = root / "aasha_operational_mirror.json"
     db_path = root / "aasha_operational.db"
     if not mirror_path.is_file():
         return {"status": "MISSING_MIRROR", "reconciled_tables": {}}

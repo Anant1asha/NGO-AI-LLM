@@ -242,10 +242,10 @@ def run_phase_g47_cycle(repo_root: Path | str = ".") -> Dict[str, Any]:
         "html5_hub": hub_res,
         "next_focus_unit": (
             "PHASE_G_CHUNK_G48_FINAL_COLAB_AND_WINDOWS_PRODUCTION_PUSH_VERIFY: "
-            "Execute Step 4 in ngo_Ai_Argon_Handover_v7.ipynb on Google Colab or sync_local_windows_ide_bridge.ps1 on Windows to push aios/v2-bootstrap to GitHub."
+            "Execute Step 4 in notebooks/ngo_Ai_Argon_Handover_v7.ipynb on Google Colab or scripts/sync_local_windows_ide_bridge.ps1 on Windows to push aios/v2-bootstrap to GitHub."
         ),
     }
-    (root / "DEC_2026_MVP_RELEASE_FREEZE_G47_MANIFEST.json").write_text(
+    (root / "manifests/DEC_2026_MVP_RELEASE_FREEZE_G47_MANIFEST.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return manifest

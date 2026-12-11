@@ -51,4 +51,4 @@ else
 fi
 
 echo "=== [5/5] Launching Argon AIOS Continuous Swarm Loop ==="
-node scripts/aasha_continuous_loop.mjs --swarm || echo "Swarm loop exited; inspect COLAB_ANTIGRAVITY_STATE.json"
+node scripts/aasha_continuous_loop.mjs --swarm || echo "Swarm loop exited; inspect docs/archive/state/COLAB_ANTIGRAVITY_STATE.json"

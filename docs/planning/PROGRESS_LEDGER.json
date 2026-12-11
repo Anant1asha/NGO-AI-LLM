@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at_utc": "2026-12-11T14:32:47Z",
+  "git_branch": "aios/v2-bootstrap",
+  "git_head_sha": "1b00c950224438ed20a72f3ed70e9ae4fe94e7ca",
+  "active_milestone": "M4",
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Repo Clutter Cleanup, Dir Restructuring & Dual-Root Archive",
+      "status": "VERIFIED",
+      "owner": "orchestrator_1",
+      "deliverable_paths": [
+        ".gitignore",
+        ".gitattributes",
+        ".markdownlint-cli2.jsonc",
+        ".githooks/pre-commit",
+        ".github/workflows/aios-integrity.yml",
+        ".github/workflows/audit-badge.yml",
+        ".github/workflows/datadog-synthetics.yml",
+        "CLAUDE.md",
+        "Aasha-Studio.cmd",
+        "Aasha-Studio.ps1",
+        "manifests/RELEASE_READINESS_MANIFEST.json",
+        "manifests/DEC_2026_MVP_RELEASE_FREEZE_G47_MANIFEST.json",
+        "manifests/DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json",
+        "docs/archive/state/PC_ANTIGRAVITY_STATE.json",
+        "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json",
+        "docs/archive/state/IDE_CLOUD_ASYNC_BUS.json",
+        "notebooks/ngo_Ai_Argon_Handover_v7.ipynb",
+        "scripts/aasha_antigravity_daily_ecosystem_runner.py",
+        "scripts/aasha_pc_antigravity_daemon.ps1",
+        "workflows/n8n/WF-01_task_intake.json",
+        "workflows/n8n/WF-02_repo_reconnaissance.json",
+        "workflows/n8n/WF-03_contract_audit.json",
+        "workflows/n8n/WF-04_super_admin_aios_orchestrator.json",
+        "tools/openmaic_sandbox.html",
+        "multi-agent-tui/package.json",
+        "aasha-studio/packages/core/tests/contract.test.js",
+        "aasha-studio/packages/core/tests/validator.test.js"
+      ],
+      "verification_commands": [
+        "npm --prefix aasha-studio test",
+        "npm run lint:workflows",
+        "npm run lint:secrets"
+      ],
+      "last_verified_utc": "2026-12-10T12:15:00Z"
+    },
+    {
+      "id": "M2",
+      "title": "Tooling, Script Repair, Server/Test Fixes & Python Packaging",
+      "status": "VERIFIED",
+      "owner": "orchestrator_2",
+      "deliverable_paths": [
+        "package.json",
+        "pyproject.toml",
+        "pyrefly.toml",
+        "tsconfig.json",
+        "scripts/lib/python_bin.mjs",
+        "scripts/sync_sw_cache_manifest.mjs",
+        "scripts/verify_ecosystem.mjs",
+        "scripts/verify_sprint_integrity.mjs",
+        "Aasha-AI/server/server.js",
+        "Aasha-AI/aasha-student-pwa/src/features/studio_compiler.js",
+        "Aasha-AI/aasha-student-pwa/src/app.js",
+        "Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json",
+        "tests/offline_shims/better_sqlite3_shim.mjs",
+        "tests/offline_shims/fastify_http_shim.mjs",
+        "tests/test_studio_book_compile_http.mjs",
+        "tests/test_phase_g44_sqlite_catalogue_rebuild_and_pwa_cache_auditor.py"
+      ],
+      "verification_commands": [
+        "npm run verify",
+        "npm run test:all",
+        "npm run verify:sprint",
+        "npm run audit:identity",
+        "npm run laya:test",
+        "npm run test:master",
+        "npm run chapter:test:unit"
+      ],
+      "last_verified_utc": "2026-12-10T13:43:00Z"
+    },
+    {
+      "id": "M3",
+      "title": "Agent Orchestration & Cross-IDE Governance Unification",
+      "status": "VERIFIED",
+      "owner": "orchestrator_1",
+      "deliverable_paths": [
+        ".agents/agents/delivery-coordinator.md",
+        ".agents/agents/market-researcher.md",
+        ".agents/agents/growth-marketer.md",
+        ".agents/agents/full-stack-developer.md",
+        ".agents/agents/debug-test-engineer.md",
+        ".agents/rules/super_admin_governance.md",
+        ".superbrain/rules/super-admin-governance.md",
+        ".serena/memories/core.md",
+        ".serena/memories/local_memory.md",
+        ".serena/memories/tech_stack.md",
+        ".serena/memories/suggested_commands.md",
+        ".serena/memories/conventions.md",
+        ".serena/memories/task_completion.md",
+        ".serena/memories/memory_maintenance.md",
+        "AGENTS.md",
+        "GEMINI.md",
+        "SUPERBRAIN.md",
+        "startup.md",
+        "docs/ORCHESTRATION.md",
+        "scripts/lint_agents.mjs",
+        "scripts/jagiye_maakiran.ts"
+      ],
+      "verification_commands": [
+        "npm run lint:superbrain",
+        "npm run lint:agents",
+        "npm run memory:sync",
+        "npm run memory:prime"
+      ],
+      "last_verified_utc": "2026-12-10T12:45:00Z"
+    },
+    {
+      "id": "M4",
+      "title": "Persistent Planning SSOT, Onboarding Docs & Dual-Workspace Sync",
+      "status": "VERIFIED",
+      "owner": "orchestrator_2",
+      "deliverable_paths": [
+        "docs/planning/ACTIVE_PLAN.md",
+        "docs/planning/PROGRESS_LEDGER.json",
+        "scripts/reconcile_planning_ssot.mjs",
+        "scripts/sync_workspaces.mjs",
+        "tests/test_planning_ssot_and_shim_boundaries.mjs",
+        ".serena/memories/active_chunk_context.md",
+        "README.md",
+        "ARCHITECTURE.md",
+        "CONTRIBUTING.md"
+      ],
+      "verification_commands": [
+        "npm run planning:reconcile",
+        "npm run workspace:sync:verify",
+        "npm run verify",
+        "npm run verify:sprint",
+        "npm run hachi:test",
+        "npm run lint:superbrain",
+        "npm run lint:agents",
+        "npm run lint:workflows",
+        "npm run lint:secrets",
+        "npm run audit:identity"
+      ],
+      "last_verified_utc": "2026-12-10T13:55:00Z"
+    }
+  ],
+  "completed_phases_summary": {
+    "historical_phases": "Phases A-F, W0-W6, and G1-G47 are archived and certified in manifests/ and docs/archive/state/.",
+    "manifests_dir": "manifests/",
+    "archived_state_dir": "docs/archive/state/",
+    "retired_cursor_files": [
+      "docs/archive/state/PC_ANTIGRAVITY_STATE.json",
+      "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json",
+      "docs/archive/state/IDE_CLOUD_ASYNC_BUS.json"
+    ]
+  },
+  "invariants": {
+    "child_html_max_bytes": 20971520,
+    "zero_external_urls": true,
+    "allow_paid_gemini_fallback": false
+  }
+}

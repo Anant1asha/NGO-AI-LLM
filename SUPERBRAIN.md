@@ -773,3 +773,13 @@ These are places where `GEMINI.md` as written does not survive contact with this
 5. **`/workflows`, `/deep-research`, `/boost` are Claude Code / Gemini CLI commands**, not Superbrain commands. In this chat, use Superbrain's skills and its built-ins (`/init`, `/create-skill`, `/create-rule`).
 6. **The shell is Git Bash**, not Windows PowerShell. PowerShell-specific recipes in `GEMINI.md:48-50` and `92-94` apply only when a script genuinely targets PowerShell.
 7. **`CLAUDE.md` and `GEMINI.md` remain on disk** for the tools that read them. This file is the Superbrain-side copy; when the three disagree, the most specific and most recently verified wins — and say which one you followed.
+
+---
+
+## 66. Orchestration hierarchy and persistent planning SSOT
+
+`[ADDED]` Cross-workspace orchestration and anti-hallucination planning anchors:
+
+1. **Unified 4-tier orchestration guide** — see `docs/ORCHESTRATION.md` (CEO `SUPER_ADMIN_AIOS` → Laya System 1 pre-router → `.agents/agents/*.md` standby workspace subagents → `Aasha-AI/agents.json` 7-agent chapter pipeline + `packages/hachi/` `.og` tree).
+2. **Persistent planning SSOT** — read `docs/planning/ACTIVE_PLAN.md` and `docs/planning/PROGRESS_LEDGER.json` before planning, and run `node scripts/reconcile_planning_ssot.mjs` after completing milestones. Historical `PC_ANTIGRAVITY_STATE.json` is retired read-only under `docs/archive/state/`.
+3. **Agent & rule validation** — run `npm run lint:superbrain` (1:1 rule parity, scalar `globs: "**/*"`, zero `!!seq`) and `npm run lint:agents` (Hachi `.og`, `.claude/agents/*.md`, `.agents/agents/*.md`, `.agents/skills/*/SKILL.md`, and `Aasha-AI/agents.json` non-contamination).

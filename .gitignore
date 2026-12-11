@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 *.pyo
+*.egg-info/
 .scratch/
 .qa_syntax_check.js
 *.tmp
@@ -20,6 +21,12 @@ New_repo_web/
 AASHA_OpenSource_Codebase_Cache/
 agent/skills/html-anything/examples/
 Aasha-AI/server/aasha_local.db
+Aasha-AI/packages/memory-engine/storage/*.json
+aasha_operational.db
+router_usage.json
+gemini-web2api/
+.chrome_temp_*
+/ota_delta_pack_*.json.gz
 *.bundle
 *.db-journal
 *.db-wal

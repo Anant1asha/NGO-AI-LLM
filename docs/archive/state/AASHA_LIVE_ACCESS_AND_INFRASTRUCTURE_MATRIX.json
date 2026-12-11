@@ -1,0 +1,34 @@
+{
+  "schema_version": "7.0.0",
+  "generated_at_utc": "2026-12-10T13:35:49.021069+00:00",
+  "planes": {
+    "plane_1_google_drive": {
+      "folder_id": "1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD",
+      "access": "READ_WRITE_VERIFIED"
+    },
+    "plane_2_cloud_sandbox_and_colab": {
+      "colab_notebook_id": "1XPLBrKkB_nzrEWNUq3Z2plxnnq1VUJk2",
+      "upgraded_handover_notebook_id": "1R--MU9RIe02Qr7xF6C9y4x-bP0KsKzPp",
+      "sandbox_outbound_network": false,
+      "access": "LOCAL_VM_EXECUTION_AND_DRIVE_BRIDGE_VERIFIED"
+    },
+    "plane_3_windows_workstation": {
+      "path": "C:\\Users\\Ritik\\Downloads\\NGO AI LLM",
+      "status": "OFFLINE_MIRRORED_VIA_DRIVE_AND_JSON",
+      "mirror_file": "docs/archive/state/aasha_operational_mirror.json"
+    }
+  },
+  "sqlite_operational_tables": [
+    "build_cache_metrics",
+    "codebase_sources",
+    "concept_nodes",
+    "lle_vocabulary",
+    "memory_nodes",
+    "memory_sync_audit_log",
+    "open_source_foundations",
+    "operational_state",
+    "reusable_mechanics",
+    "sqlite_sequence",
+    "wm_compounding_lexicon"
+  ]
+}

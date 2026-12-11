@@ -31,11 +31,28 @@ const dbPath = path.join(tmpDir, 'test_studio_book.db');
 const app = await buildServer({ dbPath });
 const address = await app.listen({ port: 0, host: '127.0.0.1' });
 
+const STAFF_PIN = process.env.AASHA_STAFF_PIN || '1080';
+
 try {
+  // 0. Negative 403 INVALID_STAFF_PIN enforcement across protected Studio compile/serve endpoints
+  const unauthCreateRes = await fetch(`${address}/api/studio/pdf-compile-job`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      pdfName: 'Unauthorized_Book.pdf',
+      subject: 'science',
+      grade: 4,
+      board: 'NCERT',
+      bookText: 'Chapter 1: Test',
+    }),
+  });
+  assert.equal(unauthCreateRes.status, 403);
+  assert.equal((await unauthCreateRes.json()).error, 'INVALID_STAFF_PIN');
+
   // 1. Queue a real kids school book compilation job with raw bookText
   const createRes = await fetch(`${address}/api/studio/pdf-compile-job`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-staff-pin': STAFF_PIN },
     body: JSON.stringify({
       pdfName: 'Class4_Water_Book.pdf',
       subject: 'science',
@@ -51,10 +68,17 @@ try {
   assert.equal(created.status, 'ok');
   assert.ok(created.jobId);
 
+  const badExecRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/execute`,
+    { method: 'POST', headers: { 'x-staff-pin': '0000' } }
+  );
+  assert.equal(badExecRes.status, 403);
+  assert.equal((await badExecRes.json()).error, 'INVALID_STAFF_PIN');
+
   // 2. Execute the real book-to-HTML5 compiler through the Studio API
   const execRes = await fetch(
     `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/execute`,
-    { method: 'POST' }
+    { method: 'POST', headers: { 'x-staff-pin': STAFF_PIN } }
   );
   const execBody = await execRes.text();
   assert.equal(execRes.status, 200, `Unexpected execute status: ${execBody}`);
@@ -66,9 +90,15 @@ try {
   assert.equal(executed.zeroExternalUrls, true);
   assert.equal(executed.qaPassed, true);
 
+  const unauthHtmlRes = await fetch(
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html`
+  );
+  assert.equal(unauthHtmlRes.status, 403);
+  assert.equal((await unauthHtmlRes.json()).error, 'INVALID_STAFF_PIN');
+
   // 3. Fetch the compiled pre-embedded offline HTML5 module directly
   const htmlRes = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(htmlRes.status, 200);
   assert.ok(htmlRes.status === 200);
@@ -79,12 +109,13 @@ try {
 
   // 4. Test ?chapter=1 query param & PWA Studio Uploader helpers
   const ch1Res = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1&staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(ch1Res.status, 200);
   const panelHtml = renderBookCompilerStudioPanel([executed]);
   assert.ok(panelHtml.includes('id="studio-book-compiler-panel"'));
   assert.ok(panelHtml.includes('id="studio-book-compile-btn"'));
+  assert.ok(panelHtml.includes(`staffPin=${encodeURIComponent(STAFF_PIN)}`), 'Launch links must carry staffPin');
   const uiCompile = await submitBookCompileJob({
     pdfName: 'Class5_UI_Book.pdf',
     subject: 'math',
@@ -553,33 +584,33 @@ try {
 
   // 13. ?chapter=arena / ?chapter=learn / ?chapter=0 / ?type=learn & GET /api/studio/pdf-compile-job/:jobId/index
   const arenaRes = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=arena`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=arena&staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(arenaRes.status, 200);
   const arenaHtml = await arenaRes.text();
   assert.ok(arenaHtml.includes('<html') || arenaHtml.includes('<!DOCTYPE html'));
 
   const learnRes = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=learn`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=learn&staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(learnRes.status, 200);
   const learnHtml = await learnRes.text();
   assert.ok(learnHtml.includes('<html') || learnHtml.includes('<!DOCTYPE html'));
 
   const ch1LearnRes = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1&type=learn`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=1&type=learn&staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(ch1LearnRes.status, 200);
 
   const ch0Res = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=0`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=0&staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(ch0Res.status, 400);
   const ch0Data = await ch0Res.json();
   assert.equal(ch0Data.error, 'Invalid chapter index');
 
   const chNegRes = await fetch(
-    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=-1`
+    `${address}/api/studio/pdf-compile-job/${encodeURIComponent(created.jobId)}/html?chapter=-1&staffPin=${encodeURIComponent(STAFF_PIN)}`
   );
   assert.equal(chNegRes.status, 400);
 

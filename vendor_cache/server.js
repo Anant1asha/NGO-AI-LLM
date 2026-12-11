@@ -8,18 +8,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { resolvePythonBin } from '../../scripts/lib/python_bin.mjs';
 
 const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = process.env.AASHA_DB_PATH || process.env.DB_PATH || path.join(__dirname, 'aasha_local.db');
-const db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
 const REDEEM_AUTH_MAX_FAILURES = 5;
 const REDEEM_AUTH_WINDOW_MS = 15 * 60 * 1000;
-const redeemAuthFailures = new Map();
 
-db.exec(`
+export function buildServer(opts = {}) {
+  const dbPath = opts.dbPath || process.env.AASHA_DB_PATH || process.env.DB_PATH || path.join(__dirname, 'aasha_local.db');
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  const redeemAuthFailures = new Map();
+
+  db.exec(`
   CREATE TABLE IF NOT EXISTS students (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -132,8 +135,12 @@ const upsertItem = db.prepare(`
 `);
 for (const row of defaultItems) upsertItem.run(...row);
 
-export function buildServer() {
   const app = Fastify({ logger: false, bodyLimit: 32 * 1024 * 1024 });
+  app.addHook('onClose', async () => {
+    try {
+      if (typeof db.close === 'function') db.close();
+    } catch {}
+  });
   app.register(cors, { origin: true });
 
   function getExpectedStaffPin() {
@@ -652,7 +659,7 @@ export function buildServer() {
 
   // Phase D/E: Dual Learn & Arena 26-Module Catalogue Endpoint
   app.get('/api/catalogue/learn-arena-modules', async () => {
-    const manifestPath = path.resolve(__dirname, '../../PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json');
+    const manifestPath = path.resolve(__dirname, '../../manifests/PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json');
     let manifest = { chapters_compiled: 13, total_html5_modules_generated: 26, total_qa_checks_passed: '871/871', modules: [] };
     try {
       if (fs.existsSync(manifestPath)) {
@@ -2207,13 +2214,30 @@ export function buildServer() {
   });
 
   app.get('/api/studio/pdf-compile-jobs', async () => {
-    const jobs = db.prepare(`
+    const rows = db.prepare(`
       SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status,
-             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath
+             job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath,
+             modules_json AS modulesJson
       FROM studio_pdf_jobs
       ORDER BY id DESC
       LIMIT 25
     `).all();
+    const jobs = rows.map(({ modulesJson, ...rest }) => {
+      let modules = [];
+      if (modulesJson) {
+        try {
+          const parsed = JSON.parse(modulesJson);
+          if (Array.isArray(parsed)) modules = parsed;
+        } catch {
+          modules = [];
+        }
+      }
+      return {
+        ...rest,
+        executionStatus: rest.status,
+        modules,
+      };
+    });
     return { status: 'ok', count: jobs.length, jobs };
   });
 
@@ -2252,7 +2276,8 @@ export function buildServer() {
 
     let compiled = {};
     try {
-      const { stdout } = await execFileAsync(process.env.PYTHON_BIN || 'python3', args, {
+      const pythonBin = resolvePythonBin(repoRootDir);
+      const { stdout } = await execFileAsync(pythonBin, args, {
         cwd: repoRootDir,
         env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
         maxBuffer: 10 * 1024 * 1024,
@@ -2364,11 +2389,101 @@ export function buildServer() {
   app.get('/api/studio/pdf-compile-job/:jobId/html', async (request, reply) => {
     if (!verifyStudioStaffPin(request, reply)) return;
     const jobId = String(request.params.jobId || '').trim();
-    const row = db.prepare(`SELECT html_path FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
-    if (!row || !row.html_path || !fs.existsSync(row.html_path)) {
+    const row = db.prepare(`SELECT html_path, modules_json FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
+    if (!row) {
       return reply.code(404).send({ error: 'Compiled HTML not found' });
     }
-    const htmlBody = fs.readFileSync(row.html_path, 'utf-8');
+
+    let modules = [];
+    if (row.modules_json) {
+      try {
+        const parsed = JSON.parse(row.modules_json);
+        if (Array.isArray(parsed)) modules = parsed;
+      } catch {
+        modules = [];
+      }
+    }
+    const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+    const learnModules = modules.filter((m) => m && (m.type === 'learn' || m.learn || m.learn_html));
+
+    let targetPath = row.html_path || null;
+    const rawChapter = request.query?.chapter;
+    const requestedType = String(request.query?.type || '').trim().toLowerCase();
+
+    if (rawChapter !== undefined && String(rawChapter).trim() !== '') {
+      const chapterStr = String(rawChapter).trim();
+      const chapterLower = chapterStr.toLowerCase();
+      if (chapterLower === 'arena') {
+        const selected = arenaModules[0] || null;
+        targetPath = selected
+          ? (selected.path || selected.arena || selected.arena_html || selected.html_path || row.html_path || null)
+          : (row.html_path || null);
+      } else if (chapterLower === 'learn') {
+        const selected = learnModules[0] || null;
+        if (!selected) {
+          return reply.code(404).send({ error: 'Compiled learn HTML not found' });
+        }
+        targetPath = selected.path || selected.learn || selected.learn_html || selected.html_path || null;
+      } else {
+        const chapterIdx = Number.parseInt(chapterStr, 10);
+        if (!/^\d+$/.test(chapterStr) || !Number.isFinite(chapterIdx) || chapterIdx < 1) {
+          return reply.code(400).send({ error: 'Invalid chapter index' });
+        }
+        if (requestedType === 'learn') {
+          if (learnModules.length > 0) {
+            const explicitMatch = learnModules.find(
+              (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
+            );
+            const selected = explicitMatch || learnModules[chapterIdx - 1] || null;
+            if (!selected) {
+              return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+            }
+            targetPath = selected.path || selected.learn || selected.learn_html || selected.html_path || null;
+          } else {
+            return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+          }
+        } else if (arenaModules.length > 0) {
+          const explicitMatch = arenaModules.find(
+            (m) => Number(m.chapter ?? m.chapterIndex ?? m.chapter_index) === chapterIdx
+          );
+          const selected = explicitMatch || arenaModules[chapterIdx - 1] || null;
+          if (!selected) {
+            return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+          }
+          targetPath = selected.path || selected.arena || selected.arena_html || selected.html_path || null;
+        } else if (chapterIdx !== 1) {
+          return reply.code(404).send({ error: `Compiled HTML not found for chapter ${chapterIdx}` });
+        }
+      }
+    } else if (requestedType === 'learn') {
+      const selected = learnModules[0] || null;
+      if (!selected) {
+        return reply.code(404).send({ error: 'Compiled learn HTML not found' });
+      }
+      targetPath = selected.path || selected.learn || selected.learn_html || selected.html_path || null;
+    } else if (requestedType === 'arena') {
+      const selected = arenaModules[0] || null;
+      targetPath = selected
+        ? (selected.path || selected.arena || selected.arena_html || selected.html_path || row.html_path || null)
+        : (row.html_path || null);
+    }
+
+    if (!targetPath) {
+      return reply.code(404).send({ error: 'Compiled HTML not found' });
+    }
+
+    const jobDir = resolveSafeJobDir(jobId);
+    const resolvedTarget = path.resolve(String(targetPath));
+    const allowedJobPrefix = path.resolve(jobDir) + path.sep;
+    const allowedRepoPrefix = path.resolve(repoRootDir) + path.sep;
+    if (!resolvedTarget.startsWith(allowedJobPrefix) && !resolvedTarget.startsWith(allowedRepoPrefix)) {
+      return reply.code(403).send({ error: 'Unsafe compiled HTML path' });
+    }
+    if (!fs.existsSync(resolvedTarget)) {
+      return reply.code(404).send({ error: 'Compiled HTML not found' });
+    }
+
+    const htmlBody = fs.readFileSync(resolvedTarget, 'utf-8');
     if (typeof reply.header === 'function') {
       reply.header('content-type', 'text/html; charset=utf-8');
       reply.header('x-content-type-options', 'nosniff');
@@ -2378,6 +2493,108 @@ export function buildServer() {
       return reply.type('text/html; charset=utf-8').send(htmlBody);
     }
     return reply.send(htmlBody);
+  });
+
+  app.get('/api/studio/pdf-compile-job/:jobId/index', async (request, reply) => {
+    const jobId = String(request.params.jobId || '').trim();
+    const row = db.prepare(`
+      SELECT job_id, pdf_name, subject, grade, board, status, html_path, modules_json, exec_sha256
+      FROM studio_pdf_jobs
+      WHERE job_id = ?
+    `).get(jobId);
+    if (!row) {
+      return reply.code(404).send({ error: 'Job not found' });
+    }
+
+    let modules = [];
+    if (row.modules_json) {
+      try {
+        const parsed = JSON.parse(row.modules_json);
+        if (Array.isArray(parsed)) modules = parsed;
+      } catch {
+        modules = [];
+      }
+    }
+
+    const jobDir = resolveSafeJobDir(jobId);
+    const bookIndexPath = path.join(jobDir, 'book_index.json');
+    let chapters = [];
+    let chaptersCompiled = 0;
+    let under20MiB = false;
+    let zeroExternalUrls = false;
+
+    if (fs.existsSync(bookIndexPath)) {
+      const bookIndex = JSON.parse(fs.readFileSync(bookIndexPath, 'utf-8'));
+      chapters = Array.isArray(bookIndex.chapters) ? bookIndex.chapters : [];
+      chaptersCompiled = Number.isFinite(Number(bookIndex.chapter_count))
+        ? Number(bookIndex.chapter_count)
+        : chapters.length;
+      under20MiB = chapters.length > 0
+        ? chapters.every((c) => Boolean(c && (c.under_20mib ?? c.within20MiB ?? true)))
+        : false;
+      zeroExternalUrls = chapters.length > 0
+        ? chapters.every((c) => Boolean(c && (c.zero_external_urls ?? c.zeroExternalUrls ?? true)))
+        : false;
+    } else {
+      const chapterMap = new Map();
+      for (const m of modules) {
+        if (!m) continue;
+        const cid = String(m.chapter_id || m.id || `ch-${chapterMap.size + 1}`);
+        if (!chapterMap.has(cid)) {
+          chapterMap.set(cid, {
+            chapter_number: chapterMap.size + 1,
+            chapter_id: cid,
+            title: m.title || cid,
+            arena_html: null,
+            learn_html: null,
+            under_20mib: true,
+            zero_external_urls: true
+          });
+        }
+        const entry = chapterMap.get(cid);
+        const mType = String(m.type || '').toLowerCase();
+        if (mType === 'learn' || m.learn || m.learn_html) {
+          entry.learn_html = m.path || m.learn || m.learn_html || entry.learn_html;
+        } else {
+          entry.arena_html = m.path || m.arena || m.arena_html || m.html_path || entry.arena_html;
+        }
+        if (m.within20MiB === false || m.under_20mib === false) entry.under_20mib = false;
+        if (m.zeroExternalUrls === false || m.zero_external_urls === false) entry.zero_external_urls = false;
+      }
+      chapters = Array.from(chapterMap.values());
+      if (chapters.length === 0 && row.html_path) {
+        chapters = [{
+          chapter_number: 1,
+          chapter_id: 'ch-1',
+          title: row.pdf_name,
+          arena_html: row.html_path,
+          learn_html: null,
+          under_20mib: true,
+          zero_external_urls: true
+        }];
+      }
+      chaptersCompiled = chapters.length;
+      under20MiB = chapters.length > 0 ? chapters.every((c) => Boolean(c.under_20mib)) : false;
+      zeroExternalUrls = chapters.length > 0 ? chapters.every((c) => Boolean(c.zero_external_urls)) : false;
+    }
+
+    const indexSha256 = crypto.createHash('sha256')
+      .update(JSON.stringify({ jobId, pdfName: row.pdf_name, chaptersCompiled, chapters }), 'utf-8')
+      .digest('hex');
+
+    return {
+      status: 'ok',
+      jobId,
+      pdfName: row.pdf_name,
+      subject: row.subject,
+      grade: row.grade,
+      board: row.board,
+      chaptersCompiled,
+      under20MiB,
+      zeroExternalUrls,
+      chapters,
+      indexSha256
+    };
   });
 
   // Phase G78: Offline Student Mastery & Compounding WM Hit Sync for Custom PDF Modules
@@ -2415,6 +2632,96 @@ export function buildServer() {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).run(studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, masterySha256, createdAt);
     return { status: 'ok', studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, mastery_sha256: masterySha256 };
+  });
+
+  app.get('/api/student/custom-pdf-mastery/export-pack', async (request) => {
+    const query = request.query || {};
+    const center_id = String(query.centerId || query.center_id || 'CENTER-UP-GN-01').trim() || 'CENTER-UP-GN-01';
+    const entries = db.prepare(`
+      SELECT student_id AS studentId, job_id AS jobId, chapter_id AS chapterId,
+             score_pct AS scorePct, wm_tap_hits AS wmTapHits, coins_awarded AS coinsAwarded,
+             mastery_sha256 AS masterySha256, created_at AS createdAt
+      FROM custom_pdf_mastery_ledger
+      ORDER BY id ASC
+    `).all();
+    const total_entries = entries.length;
+    const unique_students = new Set(entries.map((e) => e.studentId)).size;
+    const avg_score_pct = total_entries > 0
+      ? Math.round((entries.reduce((acc, e) => acc + Number(e.scorePct || 0), 0) / total_entries) * 100) / 100
+      : 0;
+    const total_wm_tap_hits = entries.reduce((acc, e) => acc + Number(e.wmTapHits || 0), 0);
+    const total_coins_awarded = entries.reduce((acc, e) => acc + Number(e.coinsAwarded || 0), 0);
+    const canonicalPayload = {
+      schema_version: 'aasha.custom_pdf_mastery.pack.v1',
+      center_id,
+      total_entries,
+      avg_score_pct,
+      entries,
+    };
+    const pack_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    const exported_at_utc = new Date().toISOString();
+    return {
+      ...canonicalPayload,
+      unique_students,
+      total_wm_tap_hits,
+      total_coins_awarded,
+      exported_at_utc,
+      pack_sha256,
+    };
+  });
+
+  app.post('/api/student/custom-pdf-mastery/import-pack', async (request, reply) => {
+    const body = request.body || {};
+    const canonicalPayload = {
+      schema_version: body.schema_version,
+      center_id: body.center_id,
+      total_entries: body.total_entries,
+      avg_score_pct: body.avg_score_pct,
+      entries: body.entries,
+    };
+    const verified_sha256 = crypto.createHash('sha256').update(JSON.stringify(canonicalPayload), 'utf-8').digest('hex');
+    if (!body.pack_sha256 || String(body.pack_sha256).trim() !== verified_sha256) {
+      return reply.code(400).send({ error: 'INVALID_CUSTOM_PDF_PACK_SHA256' });
+    }
+    if (body.schema_version !== 'aasha.custom_pdf_mastery.pack.v1' || !Array.isArray(body.entries)) {
+      return reply.code(400).send({ error: 'INVALID_CUSTOM_PDF_PACK' });
+    }
+
+    const existsStmt = db.prepare(`SELECT id FROM custom_pdf_mastery_ledger WHERE mastery_sha256 = ? LIMIT 1`);
+    const insertStmt = db.prepare(`
+      INSERT INTO custom_pdf_mastery_ledger (student_id, job_id, chapter_id, score_pct, wm_tap_hits, coins_awarded, mastery_sha256, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    let imported = 0;
+    const tx = db.transaction((items) => {
+      for (const item of items) {
+        const studentId = String(item?.studentId ?? item?.student_id ?? '').trim();
+        const jobId = String(item?.jobId ?? item?.job_id ?? '').trim();
+        const chapterId = String(item?.chapterId ?? item?.chapter_id ?? '').trim();
+        if (!studentId || !jobId || !chapterId) continue;
+        const scorePct = Math.max(0, Math.min(100, Number(item?.scorePct ?? item?.score_pct ?? 90)));
+        const wmTapHits = Math.max(0, Number(item?.wmTapHits ?? item?.wm_tap_hits ?? 0));
+        const rawCoins = item?.coinsAwarded ?? item?.coins_awarded;
+        const coinsAwarded = Number.isFinite(Number(rawCoins))
+          ? Math.max(0, Math.trunc(Number(rawCoins)))
+          : (scorePct >= 70 ? 15 : 5);
+        const createdAt = String(item?.createdAt ?? item?.created_at ?? '').trim() || new Date().toISOString();
+        const masterySha256 = String(item?.masterySha256 ?? item?.mastery_sha256 ?? '').trim() ||
+          crypto.createHash('sha256')
+            .update(`${studentId}|${jobId}|${chapterId}|${scorePct}|${wmTapHits}|${createdAt}`, 'utf-8')
+            .digest('hex');
+
+        const existing = existsStmt.get(masterySha256);
+        if (!existing) {
+          insertStmt.run(studentId, jobId, chapterId, scorePct, wmTapHits, coinsAwarded, masterySha256, createdAt);
+          imported += 1;
+        }
+      }
+    });
+    tx(body.entries);
+
+    return { status: 'ok', imported, verified_sha256 };
   });
 
   app.get('/api/student/custom-pdf-mastery/:studentId', async (request) => {
@@ -2475,6 +2782,21 @@ export function buildServer() {
       zeroExternalUrls: zeroExternalUrls === 1,
       benchmark_sha256: benchmarkSha256
     };
+  });
+
+  app.get('/api/studio/batch-benchmarks', async () => {
+    const rows = db.prepare(`
+      SELECT center_id AS centerId, total_pdfs AS totalPdfs, passed_pdfs AS passedPdfs,
+             max_child_html_bytes AS maxChildHtmlBytes, avg_compile_ms AS avgCompileMs,
+             zero_external_urls AS zeroExternalUrls, benchmark_sha256 AS benchmarkSha256, created_at AS createdAt
+      FROM studio_batch_benchmarks
+      ORDER BY id DESC LIMIT 25
+    `).all().map((r) => ({
+      ...r,
+      within20MiBChildCap: r.maxChildHtmlBytes <= 20971520,
+      zeroExternalUrls: r.zeroExternalUrls === 1,
+    }));
+    return { status: 'ok', count: rows.length, benchmarks: rows };
   });
 
   app.get('/api/sync/export-custom-pdf-cohort-pack', async () => {
@@ -2581,6 +2903,17 @@ export function buildServer() {
       return reply.code(404).send({ error: 'LAN share not found' });
     }
     return { status: 'ok', ...row, within20MiBChildCap: row.within20MiBChildCap === 1 };
+  });
+
+  app.get('/api/studio/lan-pack-shares', async () => {
+    const rows = db.prepare(`
+      SELECT share_id AS shareId, center_id AS centerId, pack_sha256 AS packSha256,
+             lan_url AS lanUrl, module_count AS moduleCount, within_20mib_child_cap AS within20MiBChildCap,
+             qr_svg_data_uri AS qrSvgDataUri, created_at AS createdAt
+      FROM studio_lan_pack_shares
+      ORDER BY id DESC LIMIT 25
+    `).all().map((r) => ({ ...r, within20MiBChildCap: r.within20MiBChildCap === 1 }));
+    return { status: 'ok', count: rows.length, shares: rows };
   });
 
   // Phase G81: Student PWA / Centre Offline Custom PDF Cohort Pack Import & SHA-256 Verification

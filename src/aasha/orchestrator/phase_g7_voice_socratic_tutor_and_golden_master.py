@@ -357,7 +357,8 @@ if (typeof window !== 'undefined') {{ App.init(); }}
             "Voice_Socratic_Tutor_Parent_Digest_Golden_Master_v5.html"
         )
 
-        manifest_path = self.repo_root / "DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json"
+        manifest_path = self.repo_root / "manifests" / "DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json"
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "schema_version": "3.0.0-DECEMBER-2026-MVP-GOLDEN-MASTER",
             "chunk_id": "G7",
@@ -394,7 +395,7 @@ if (typeof window !== 'undefined') {{ App.init(); }}
         oracle_proof = oracle.verify_claims(
             claimed_files=[
                 "src/aasha/orchestrator/phase_g7_voice_socratic_tutor_and_golden_master.py",
-                "DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json",
+                "manifests/DECEMBER_2026_MVP_GOLDEN_MASTER_MANIFEST.json",
                 rel_html_path,
             ],
             invariants={
