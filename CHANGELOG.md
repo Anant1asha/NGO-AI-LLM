@@ -1,3 +1,8 @@
+## [G46-PEER-VOICE-QR-MODULARIZATION] 2026-12-11T18:47:30Z — Extract G121-G125 Peer Voice Challenge, Voice ELO Leaderboard & Parent QR Verifier into src/features/peer_voice_qr.js
+- Extracted the 5 Peer Voice Challenge, Voice ELO Leaderboard, Parent Voice QR Badge, Parent QR Verifier (`parseParentVoiceQrPayload`), and Peer Voice E2E Audit cards (`20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`7,278 -> 6,788` lines) into `Aasha-AI/aasha-student-pwa/src/features/peer_voice_qr.js` with full re-exports in `app.js`.
+- Registered `"/src/features/peer_voice_qr.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`64` assets, `28,787,548` bytes, Merkle `e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4`).
+- Added `tests/test_peer_voice_qr_feature.mjs` (`20/20` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`18/18` suites PASS).
+
 ## [G46-WEEKLY-SW-CACHE-MODULARIZATION] 2026-12-11T17:38:11Z — Extract G126-G130 Weekly SW Manifest, Cache Verifier & Repair Delta into src/features/weekly_sw_cache.js
 - Extracted the 5 Weekly SW Manifest Signer, Student SW Cache Verifier, Cache Repair Delta, Cache Repair Confirm, and Weekly SW E2E Audit cards (`20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`7,769 -> 7,278` lines) into `Aasha-AI/aasha-student-pwa/src/features/weekly_sw_cache.js` with full re-exports in `app.js`.
 - Registered `"/src/features/weekly_sw_cache.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`63` assets, `28,786,028` bytes, Merkle `ec7f4eccdf90226a2567e8e7c352af2ba1f1a3fd02db72f5f7c831f3489bc22c`).

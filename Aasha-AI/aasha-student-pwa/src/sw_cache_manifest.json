@@ -3,12 +3,12 @@
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
   "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
-  "total_assets": 63,
+  "total_assets": 64,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28786028,
+  "total_precache_bytes": 28787548,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "ec7f4eccdf90226a2567e8e7c352af2ba1f1a3fd02db72f5f7c831f3489bc22c",
+  "merkle_root_sha256": "e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -262,8 +262,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 370541,
-      "sha256": "20e21c611b8518a4938b87720d34fed660687e11d1bd742cb255a00490381334"
+      "size_bytes": 346817,
+      "sha256": "0af2641c3cc0d0c85eab8db4cceb9f6c3d1ea4070ccff264ce6ee1800b717ffc"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",
@@ -284,6 +284,11 @@
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/hitl_queue.js",
       "size_bytes": 67257,
       "sha256": "da0f65d50ca3a3d2119bd4b85b013998a13f06fbf354ff14dc6ade2d70bbdd06"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/peer_voice_qr.js",
+      "size_bytes": 25208,
+      "sha256": "f6d090a9999434ffeaa64b77c2fdb2f8ce8233d8c82e7e8b2bfd27656057e8dd"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/resilience_queues.js",
@@ -322,8 +327,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 7131,
-      "sha256": "e83d76298fcc351802cc08937fe356bb46f51628ec9591815a5d7a1afa23b330"
+      "size_bytes": 7167,
+      "sha256": "705b6ee27fcf504221b3c4cbaf86b312535a863db44bf2969ba0c7dcb3d79f68"
     }
   ]
 }
