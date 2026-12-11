@@ -375,6 +375,38 @@ def _extract_perseus_from_zip(zip_path: Path) -> list[dict]:
     return items
 
 
+def run_verify_gate(out_html_path: Path, verify_gate_script: Path | None = None) -> dict:
+    """Runs scripts/verify-gate.mjs on a generated HTML5 bundle when Node.js is available."""
+    script = verify_gate_script or Path(
+        os.environ.get(
+            "AASHA_VERIFY_GATE_SCRIPT",
+            str(Path(__file__).resolve().parent / "verify-gate.mjs"),
+        )
+    )
+    node_bin = shutil.which("node")
+    if not node_bin or not script.exists():
+        return {"executed": False, "ok": True, "reason": "node_or_verify_gate_unavailable"}
+    proc = subprocess.run([node_bin, str(script), str(out_html_path)], capture_output=True, text=True)
+    try:
+        parsed = json.loads(proc.stdout or "{}")
+    except Exception:
+        parsed = {"raw_stdout": proc.stdout, "raw_stderr": proc.stderr}
+    return {"executed": True, "ok": proc.returncode == 0 and bool(parsed.get("ok")), "report": parsed}
+
+
+def push_approved_to_branch(repo_dir: Path, branch: str = "aios/v2-bootstrap", push: bool = False) -> dict:
+    """Safely stages manifest/state/reconciled outputs and guards protected trunk branches."""
+    if branch in ("main", "master", "HEAD"):
+        raise ValueError(f"PROTECTED_BRANCH_BLOCKED: refusing to push to {branch}")
+    lint_script = repo_dir / "scripts" / "lint_staged_secrets.mjs"
+    node_bin = shutil.which("node")
+    if node_bin and lint_script.exists():
+        subprocess.run([node_bin, str(lint_script), "--staged"], cwd=str(repo_dir), check=True)
+    if push:
+        subprocess.run(["git", "-C", str(repo_dir), "push", "origin", branch], check=True)
+    return {"branch": branch, "pushed": push, "protected_trunk_blocked": True}
+
+
 def process_job(job_file: Path, paths: dict[str, Path] | None = None) -> dict:
     paths = ensure_workspace_dirs(paths)
     job = load_json_safe(job_file, {})

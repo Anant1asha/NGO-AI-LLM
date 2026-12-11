@@ -1,3 +1,7 @@
+## [KOLIBRI-VERIFY-GATE-AND-BRANCH-GUARD] 2026-12-11T19:19:23Z — Wire scripts/verify-gate.mjs & Protected Trunk Guard into kolibri_colab_harvester.py
+- Added `run_verify_gate()` (invoking `scripts/verify-gate.mjs` via `AASHA_RUN_VERIFY_GATE=1`) and `push_approved_to_branch()` (blocking `main`/`master`/`HEAD` and running `scripts/lint_staged_secrets.mjs --staged`) in `scripts/kolibri_colab_harvester.py`.
+- Added `test_verify_gate_bridge_and_protected_branch_guard` in `tests/test_kolibri_colab_harvester.py` (`5/5` OK) and verified `19/19` suites via `npm run verify`.
+
 ## [WINDOWS-MIRROR-RECONCILER-AND-KAGGLE-DISPATCH] 2026-12-11T19:06:04Z — Add Hardened Windows Mirror Reconciler, Colab-to-Kaggle Dispatcher & n8n HITL Workflow
 - Added `scripts/reconcile_windows_mirror.py` with strict `0`-external-URL validation (allowing only W3C SVG/MathML `xmlns`), `<= 20 MiB` ceiling, `desktop.ini` cleanup, SQLite `offline_module_releases` ledger upsert, and atomic `PC_ANTIGRAVITY_STATE.json` update.
 - Added `scripts/colab_kaggle_dispatch.py` fixing `import json`, `/content/drive/Other computers/My Laptop/NGO AI LLM`, and lean Kaggle dataset zip staging (excluding `.git`, `kolibri_home`, `bin`, `node_modules`, `HITL_REVIEW_QUEUE`, `APPROVED_RELEASES`, `REJECTED_BUILDS`, `*.bundle`, `*.zip`).

@@ -164,5 +164,17 @@ class TestKolibriColabHarvester(unittest.TestCase):
             os.environ.pop("KOLIBRI_API_TOKEN", None)
 
 
+    def test_verify_gate_bridge_and_protected_branch_guard(self):
+        sample = self.root / "sample.html"
+        sample.write_text("<!doctype html><html><body>Hello</body></html>", encoding="utf-8")
+        res = kch.run_verify_gate(sample, Path("scripts/verify-gate.mjs"))
+        self.assertTrue(res["executed"])
+        self.assertIn("checks", res["report"])
+
+        for bad_branch in ("main", "master", "HEAD"):
+            with self.assertRaises(ValueError):
+                kch.push_approved_to_branch(Path("."), branch=bad_branch)
+
+
 if __name__ == "__main__":
     unittest.main()
