@@ -90,6 +90,39 @@ def stage_lean_kaggle_dataset(workspace: Path, ds_stage: Path, ds_slug: str = "p
     return ds_stage
 
 
+def reconcile_3plane_loop_state(
+    workspace: Path | None = None,
+    kernel_slug: str = "pavanshrivastav/aasha-gpu-worker",
+    ds_slug: str = "pavanshrivastav/aasha-kolibri-parts-bin",
+) -> dict:
+    """Reconciles Colab, Kaggle Dual T4, and Windows PC queue/state counters atomically."""
+    dirs = ensure_mirror_dirs(workspace)
+    ws = workspace or get_colab_workspace()
+    state_path = ws / "PC_ANTIGRAVITY_STATE.json"
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+
+    pending_colab = len(list(dirs["colab_queue"].glob("job_*.json")))
+    pending_kaggle = len(list(dirs["kaggle_queue"].glob("job_*.json")))
+    hitl_pending = len(list(dirs["hitl"].glob("*.html")))
+    approved_count = len(list(dirs["approved"].glob("*.html")))
+
+    summary = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "kernel_slug": kernel_slug,
+        "dataset_slug": ds_slug,
+        "pending_colab_jobs": pending_colab,
+        "pending_kaggle_jobs": pending_kaggle,
+        "hitl_review_pending": hitl_pending,
+        "approved_releases_count": approved_count,
+        "git_sync_pending_local_pc": True,
+    }
+    state["lastCloudGpuBatch"] = summary
+    tmp = state_path.with_name(f".{state_path.name}.tmp")
+    tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(state_path)
+    return summary
+
+
 def dispatch_from_colab(
     ds_slug: str = "pavanshrivastav/aasha-kolibri-parts-bin",
     kernel_slug: str = "pavanshrivastav/aasha-gpu-worker",
@@ -153,6 +186,7 @@ def dispatch_from_colab(
             check=True,
         )
 
+    reconcile_3plane_loop_state(ws, kernel_slug=kernel_slug, ds_slug=ds_slug)
     k_dir = Path("/content/aasha_kaggle_kernel")
     if (k_dir / "kernel-metadata.json").exists():
         subprocess.run(["kaggle", "kernels", "push", "-p", str(k_dir), "-t", "7200"], check=True)

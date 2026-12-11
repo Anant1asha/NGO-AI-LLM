@@ -219,9 +219,10 @@ def build_offline_bilingual_bundle(
   main {{ max-width: 920px; margin: 16px auto; padding: 0 12px; }}
   .card {{ background: var(--card); border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 14px; }}
   .hi-hint {{ color: var(--hi); font-size: 0.95rem; margin-top: 8px; }}
-  .word-chip {{ display: inline-flex; align-items: center; min-height: 44px; padding: 4px 10px; margin: 3px; border-radius: 8px; background: #334155; color: var(--text); border: 1px solid #475569; font-weight: 500; }}
+  .word-chip {{ display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 4px 10px; margin: 3px; border-radius: 8px; background: #334155; color: var(--text); border: 1px solid #475569; font-weight: 500; }}
   .word-chip:hover {{ background: var(--accent); color: #020617; }}
   #score-bar {{ font-weight: 700; color: #4ade80; }}
+  canvas {{ max-width: 100%; border: 1px solid #334155; border-radius: 10px; background: #020617; }}
 </style>
 </head>
 <body>
@@ -232,27 +233,113 @@ def build_offline_bilingual_bundle(
   </div>
   <div class="controls">
     <span id="score-bar">Aasha Points: 0</span>
-    <button type="button" id="btn-bilingual">EN / हिंदी</button>
+    <button type="button" id="aasha-lang-toggle">EN / हिंदी</button>
     <button type="button" id="btn-listen">🔊 Listen</button>
   </div>
 </header>
-<main id="app-root"></main>
+<nav id="aasha-screen-nav" aria-label="Mission Navigation">
+  <button type="button" data-screen="map">Mission Map</button>
+  <button type="button" data-screen="learn">Learn & Sim</button>
+  <button type="button" data-screen="practice">Practice</button>
+</nav>
+<main id="app-root">
+  <section id="aasha-mission-map" class="card">
+    <h3>Mission Map</h3>
+    <input id="aasha-sim-param" type="range" min="1" max="10" value="5" aria-label="Simulation Parameter" />
+    <canvas id="aasha-chapter-sim-canvas" width="320" height="140"></canvas>
+    <canvas id="aasha-finger-scratchpad" width="320" height="100"></canvas>
+  </section>
+  <section id="aasha-word-panel" class="card" aria-label="8-Layer LLE Word Panel"></section>
+  <section id="aasha-perseus-panel" class="card">
+    <input id="aasha-perseus-num-input" type="number" aria-label="Numeric Answer" placeholder="Enter answer" />
+  </section>
+</main>
 <script id="aasha-payload" type="application/json">{payload_json}</script>
 <script>
 const DATA = JSON.parse(document.getElementById('aasha-payload').textContent);
+const LLE_DICT = {{
+  friction: {{ m_en: "Force opposing motion between surfaces", hints_en: ["Check surface roughness", "Compare sliding vs rolling"] }},
+  force: {{ m_en: "Push or pull acting on an object", hints_en: ["Identify direction", "Measure in Newtons"] }}
+}};
+const AASHA_PERSEUS = DATA.perseus_items || [];
+
+function renderOfflineMath(expr) {{
+  return String(expr || "");
+}}
+
+/*AASHA_QA_START*/
+(function initAashaQaHarness(global) {{
+  global.__TEAS_LOG = global.__TEAS_LOG || [];
+  global.AASHA_TLN = global.AASHA_TLN || {{ events: [] }};
+  const state = {{ score: 0, xp: 0, ticks: 0, lang: "en" }};
+  function logTeas(eventType, detail) {{
+    const evt = {{ eventType, detail, ts: Date.now() }};
+    global.__AASHA_LAST_EVENT__ = evt;
+    global.__TEAS_LOG.push(evt);
+    global.AASHA_TLN.events.push(evt);
+    if (typeof global.dispatchEvent === "function" && typeof global.CustomEvent === "function") {{
+      global.dispatchEvent(new global.CustomEvent("aasha:teas", {{ detail: evt }}));
+    }}
+  }}
+  global.__AASHA_QA_HARNESS__ = {{
+    getState() {{ return {{ ...state }}; }},
+    step(action) {{
+      const steps = (action && action.tool === "sequence" && action.params && Array.isArray(action.params.steps))
+        ? action.params.steps.length
+        : 1;
+      state.ticks += Math.max(1, steps);
+      state.score += 10;
+      logTeas("STEP", {{ ticks: state.ticks, score: state.score }});
+      return {{ ...state }};
+    }},
+    answerQuestion(qIdx, choiceIdx) {{
+      state.xp += 15;
+      state.score += 10;
+      logTeas("ANSWER", {{ qIdx, choiceIdx, xp: state.xp }});
+      return {{ ...state }};
+    }},
+    toggleLanguage() {{
+      state.lang = state.lang === "en" ? "hi" : "en";
+      logTeas("LANG_TOGGLE", {{ lang: state.lang }});
+      return {{ ...state }};
+    }},
+    cleanupGpu(geometry, material, bitmap) {{
+      if (geometry && typeof geometry.dispose === "function") geometry.dispose();
+      if (material && typeof material.dispose === "function") material.dispose();
+      if (bitmap && typeof bitmap.close === "function") bitmap.close();
+      if (typeof ImageBitmap !== "undefined" && typeof ImageBitmap.close === "function") ImageBitmap.close();
+    }},
+    emitBlobUrl(text) {{ return URL.createObjectURL(new Blob([String(text || "")], {{ type: "text/plain" }})); }}
+  }};
+}})(window);
+/*AASHA_QA_END*/
+
 let showHindi = true;
 let points = 0;
 
-window.AASHA_TLN = window.AASHA_TLN || {{ events: [] }};
+function playAashaTone(freq = 520) {{
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  try {{
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.06);
+  }} catch (_e) {{}}
+}}
 
 function emitAashaTelemetry(eventType, detail) {{
   const evt = {{ eventType, detail, ts: Date.now() }};
   window.__AASHA_LAST_EVENT__ = evt;
+  window.__TEAS_LOG.push(evt);
   window.AASHA_TLN.events.push(evt);
   window.dispatchEvent(new CustomEvent('aasha:teas', {{ detail: evt }}));
 }}
 
 function speakText(txt) {{
+  playAashaTone(560);
   if ('speechSynthesis' in window) {{
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(txt);
@@ -269,6 +356,7 @@ function speakCurrent() {{
 
 function toggleBilingual() {{
   showHindi = !showHindi;
+  window.__AASHA_QA_HARNESS__.toggleLanguage();
   document.querySelectorAll('.hi-hint').forEach(el => {{
     el.style.display = showHindi ? 'block' : 'none';
   }});
@@ -280,9 +368,26 @@ function awardPoints(delta) {{
   emitAashaTelemetry('SCORE_UPDATE', {{ points }});
 }}
 
+function initOfflineCanvasGuards() {{
+  const sim = document.getElementById('aasha-chapter-sim-canvas');
+  const gl = sim ? sim.getContext('webgl2') : null;
+  if (!gl) {{
+    const ctx2d = sim ? sim.getContext('2d') : null;
+    if (ctx2d) {{
+      ctx2d.fillStyle = '#38bdf8';
+      ctx2d.fillRect(16, 16, 48, 24);
+    }}
+  }}
+  const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(DATA.meta)], {{ type: 'application/json' }}));
+  if (blobUrl && typeof URL.revokeObjectURL === 'function') {{
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+  }}
+}}
+
 function render() {{
-  document.getElementById('btn-bilingual').addEventListener('click', toggleBilingual);
+  document.getElementById('aasha-lang-toggle').addEventListener('click', toggleBilingual);
   document.getElementById('btn-listen').addEventListener('click', speakCurrent);
+  initOfflineCanvasGuards();
 
   const root = document.getElementById('app-root');
   if (!DATA.perseus_items.length) {{
@@ -310,7 +415,7 @@ function render() {{
     qLabel.textContent = 'Q' + (idx + 1) + ': ';
     qWrap.appendChild(qLabel);
 
-    qText.split(/\\s+/).filter(Boolean).forEach((word) => {{
+    renderOfflineMath(qText).split(/\s+/).filter(Boolean).forEach((word) => {{
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'word-chip';

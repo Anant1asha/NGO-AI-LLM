@@ -76,6 +76,10 @@ class TestReconcileWindowsMirrorAndKaggleFlow(unittest.TestCase):
         ds_stage = ckd.stage_lean_kaggle_dataset(ws, self.root / "ds_stage")
         self.assertTrue((ds_stage / "aasha_repo.zip").exists())
         self.assertTrue((ds_stage / "dataset-metadata.json").exists())
+        (ws / "kaggle_queue" / "job_1.json").write_text("{}", encoding="utf-8")
+        summary = ckd.reconcile_3plane_loop_state(ws)
+        self.assertEqual(summary["pending_kaggle_jobs"], 1)
+        self.assertTrue(summary["git_sync_pending_local_pc"])
 
     def test_n8n_laptop_mirror_workflow_hardening(self):
         wf = json.loads(Path("automation/n8n/aasha_laptop_mirror_kaggle_hitl.json").read_text(encoding="utf-8"))

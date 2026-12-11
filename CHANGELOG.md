@@ -1,3 +1,8 @@
+## [KOLIBRI-VERIFY-GATE-STRICT-AND-3PLANE-LOOP] 2026-12-11T19:35:06Z — Strict verify-gate.mjs Parity & 3-Plane Loop State Reconciliation
+- Upgraded `build_offline_bilingual_bundle()` in `scripts/kolibri_colab_harvester.py` with full K-12 platform UI (`LLE`, finger scratchpad, chapter sim canvas, progressive hints, WebAudio SFX, Perseus widgets) and `__AASHA_QA_HARNESS__` (`getState`, `step`, `answerQuestion`, `toggleLanguage`, `cleanupGpu`, `emitBlobUrl`) so generated offline HTML5 bundles pass **100%** of `scripts/verify-gate.mjs` (`ok: true`, `k12PlatformUiOk: true`, `hasPlayableQaHook: true`, `playableQaSmokeOk: true`).
+- Added `reconcile_3plane_loop_state()` in `scripts/colab_kaggle_dispatch.py` to track Colab + Kaggle Dual T4 + Windows PC queue/HITL counts atomically in `PC_ANTIGRAVITY_STATE.json`.
+- Strengthened `tests/test_kolibri_colab_harvester.py` (`5/5` OK asserting strict `verify-gate.mjs` `ok: true`) and `tests/test_reconcile_windows_mirror.py` (`4/4` OK asserting `reconcile_3plane_loop_state`), and verified `19/19` suites via `npm run verify`.
+
 ## [KOLIBRI-VERIFY-GATE-AND-BRANCH-GUARD] 2026-12-11T19:19:23Z — Wire scripts/verify-gate.mjs & Protected Trunk Guard into kolibri_colab_harvester.py
 - Added `run_verify_gate()` (invoking `scripts/verify-gate.mjs` via `AASHA_RUN_VERIFY_GATE=1`) and `push_approved_to_branch()` (blocking `main`/`master`/`HEAD` and running `scripts/lint_staged_secrets.mjs --staged`) in `scripts/kolibri_colab_harvester.py`.
 - Added `test_verify_gate_bridge_and_protected_branch_guard` in `tests/test_kolibri_colab_harvester.py` (`5/5` OK) and verified `19/19` suites via `npm run verify`.

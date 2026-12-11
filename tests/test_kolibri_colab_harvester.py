@@ -171,6 +171,19 @@ class TestKolibriColabHarvester(unittest.TestCase):
         self.assertTrue(res["executed"])
         self.assertIn("checks", res["report"])
 
+        generated = self.paths["hitl_dir"] / "strict_gate.html"
+        kch.build_offline_bilingual_bundle(
+            title="Friction (Class 8)",
+            grade="Class 8",
+            subject="Science",
+            perseus_items=[{"question": {"content": "Force opposes motion"}}],
+            html5_zip_b64=None,
+            out_html_path=generated,
+            sync_root=self.paths["sync_root"],
+        )
+        strict_res = kch.run_verify_gate(generated, Path("scripts/verify-gate.mjs"))
+        self.assertTrue(strict_res["ok"], f"verify-gate failed: {strict_res}")
+
         for bad_branch in ("main", "master", "HEAD"):
             with self.assertRaises(ValueError):
                 kch.push_approved_to_branch(Path("."), branch=bad_branch)
