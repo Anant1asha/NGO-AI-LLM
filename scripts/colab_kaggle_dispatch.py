@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""
+AASHA AIOS — Colab-to-Kaggle Dual T4 Dispatcher (Hardened)
+
+Runs in Google Colab (1XPLBrKkB_nzrEWNUq3Z2plxnnq1VUJk2) against the mounted
+Laptop Mirror (/content/drive/Other computers/My Laptop/NGO AI LLM),
+stages lean Kaggle dataset archives (excluding .git, kolibri_home, bin, and bundles),
+triggers the Dual T4 worker, and preserves aios/v2-bootstrap trunk safety.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+DEFAULT_DRIVE_WORKSPACE = "/content/drive/Other computers/My Laptop/NGO AI LLM"
+
+
+def get_colab_workspace() -> Path:
+    return Path(os.environ.get("AASHA_DRIVE_WORKSPACE", DEFAULT_DRIVE_WORKSPACE))
+
+
+def ensure_mirror_dirs(workspace: Path | None = None) -> dict[str, Path]:
+    ws = workspace or get_colab_workspace()
+    ws.mkdir(parents=True, exist_ok=True)
+    dirs = {
+        "bin": ws / "bin",
+        "kolibri_home": ws / "kolibri_home",
+        "colab_queue": ws / "colab_queue",
+        "kaggle_queue": ws / "kaggle_queue",
+        "adapted_assets": ws / "adapted_assets",
+        "hitl": ws / "HITL_REVIEW_QUEUE",
+        "approved": ws / "APPROVED_RELEASES",
+        "rejected": ws / "REJECTED_BUILDS",
+        "scripts": ws / "scripts",
+        "n8n": ws / "n8n",
+    }
+    for d in dirs.values():
+        d.mkdir(parents=True, exist_ok=True)
+    return dirs
+
+
+def stage_lean_kaggle_dataset(workspace: Path, ds_stage: Path, ds_slug: str = "pavanshrivastav/aasha-kolibri-parts-bin") -> Path:
+    if ds_stage.exists():
+        shutil.rmtree(ds_stage)
+    ds_stage.mkdir(parents=True, exist_ok=True)
+    (ds_stage / "dataset-metadata.json").write_text(
+        json.dumps({"title": "AASHA Kolibri Parts Bin", "id": ds_slug, "licenses": [{"name": "CC0-1.0"}]}, indent=2),
+        encoding="utf-8",
+    )
+
+    repo_stage = ds_stage.parent / "aasha_repo_stage"
+    if repo_stage.exists():
+        shutil.rmtree(repo_stage)
+
+    shutil.copytree(
+        workspace,
+        repo_stage,
+        ignore=shutil.ignore_patterns(
+            ".git",
+            "kolibri_home",
+            "bin",
+            "node_modules",
+            "HITL_REVIEW_QUEUE",
+            "APPROVED_RELEASES",
+            "REJECTED_BUILDS",
+            "__pycache__",
+            "*.pyc",
+            "*.bundle",
+            "*.zip",
+            "desktop.ini",
+        ),
+    )
+    shutil.make_archive(str(ds_stage / "aasha_repo"), "zip", root_dir=str(repo_stage))
+
+    for sub in ("adapted_assets", "kaggle_queue"):
+        sub_dir = workspace / sub
+        if sub_dir.exists():
+            shutil.make_archive(str(ds_stage / sub), "zip", root_dir=str(sub_dir))
+
+    db_dir = workspace / "kolibri_home" / "content" / "databases"
+    if db_dir.exists():
+        for db_f in db_dir.glob("*.sqlite3"):
+            shutil.copy2(db_f, ds_stage / db_f.name)
+
+    return ds_stage
+
+
+def dispatch_from_colab(
+    ds_slug: str = "pavanshrivastav/aasha-kolibri-parts-bin",
+    kernel_slug: str = "pavanshrivastav/aasha-gpu-worker",
+) -> None:
+    from google.colab import drive, userdata  # type: ignore
+
+    drive.mount("/content/drive")
+    ws = get_colab_workspace()
+    dirs = ensure_mirror_dirs(ws)
+
+    test_job = {
+        "job_id": "test_ncert_c8_friction_001",
+        "workspace_root": str(ws),
+        "board": "NCERT_CBSE",
+        "grade": "Class 8",
+        "subject": "Science",
+        "chapter_number": 9,
+        "keyword": "Friction",
+        "hindi_title": "घर्षण (Friction)",
+        "kolibri_channels": ["a9b25ac9814742c883ce1b0579448337"],
+        "reuse_first_assets": {
+            "perseus_exercises": True,
+            "phet_simulations": ["friction", "forces-and-motion-basics"],
+            "visual_engines": ["Three.js", "Matter.js", "KaTeX"],
+        },
+        "bilingual_scaffolding": {
+            "primary": "en",
+            "support": "hi",
+            "word_level_phonics": True,
+            "webaudio_tts": True,
+        },
+        "constraints": {
+            "offline_zero_external_urls": True,
+            "max_bundle_bytes": 20971520,
+            "target_device_ram_gb": 4,
+        },
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    job_path = dirs["kaggle_queue"] / "job_test_ncert_c8_friction_001.json"
+    tmp_job = job_path.with_suffix(".tmp")
+    tmp_job.write_text(json.dumps(test_job, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_job.replace(job_path)
+
+    kaggle_token = userdata.get("Kaggle").strip()
+    kaggle_dir = Path.home() / ".kaggle"
+    kaggle_dir.mkdir(parents=True, exist_ok=True)
+    token_file = kaggle_dir / "access_token"
+    token_file.write_text(kaggle_token, encoding="utf-8")
+    token_file.chmod(0o600)
+    os.environ["KAGGLE_API_TOKEN"] = kaggle_token
+
+    subprocess.run(["pip", "install", "-q", "--upgrade", "kaggle"], check=True)
+    ds_stage = stage_lean_kaggle_dataset(ws, Path("/content/aasha_ds_stage"), ds_slug=ds_slug)
+
+    st_ds = subprocess.run(["kaggle", "datasets", "status", ds_slug], capture_output=True, text=True)
+    if st_ds.returncode != 0:
+        subprocess.run(["kaggle", "datasets", "create", "-p", str(ds_stage), "-r", "zip"], check=True)
+    else:
+        subprocess.run(
+            ["kaggle", "datasets", "version", "-p", str(ds_stage), "-m", "Trigger NCERT Class 8 Friction test job", "-r", "zip"],
+            check=True,
+        )
+
+    k_dir = Path("/content/aasha_kaggle_kernel")
+    if (k_dir / "kernel-metadata.json").exists():
+        subprocess.run(["kaggle", "kernels", "push", "-p", str(k_dir), "-t", "7200"], check=True)
+        subprocess.run(["kaggle", "kernels", "status", kernel_slug], check=False)
+
+
+if __name__ == "__main__":
+    dispatch_from_colab()

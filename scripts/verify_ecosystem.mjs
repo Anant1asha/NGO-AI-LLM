@@ -17,6 +17,12 @@ const checks = [
   ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],
   ["Anti-Reward-Hacking Cryptographic Receipt", "node", ["scripts/anti_reward_hack_gate.mjs"]],
   [
+    "Windows Mirror & Kaggle Dispatch",
+    "python3",
+    ["-m", "unittest", "tests/test_reconcile_windows_mirror.py"],
+    { PYTHONPATH: "." },
+  ],
+  [
     "Kolibri Colab Harvester & n8n HITL",
     "python3",
     ["-m", "unittest", "tests/test_kolibri_colab_harvester.py"],

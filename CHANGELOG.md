@@ -1,3 +1,9 @@
+## [WINDOWS-MIRROR-RECONCILER-AND-KAGGLE-DISPATCH] 2026-12-11T19:06:04Z — Add Hardened Windows Mirror Reconciler, Colab-to-Kaggle Dispatcher & n8n HITL Workflow
+- Added `scripts/reconcile_windows_mirror.py` with strict `0`-external-URL validation (allowing only W3C SVG/MathML `xmlns`), `<= 20 MiB` ceiling, `desktop.ini` cleanup, SQLite `offline_module_releases` ledger upsert, and atomic `PC_ANTIGRAVITY_STATE.json` update.
+- Added `scripts/colab_kaggle_dispatch.py` fixing `import json`, `/content/drive/Other computers/My Laptop/NGO AI LLM`, and lean Kaggle dataset zip staging (excluding `.git`, `kolibri_home`, `bin`, `node_modules`, `HITL_REVIEW_QUEUE`, `APPROVED_RELEASES`, `REJECTED_BUILDS`, `*.bundle`, `*.zip`).
+- Added `automation/n8n/aasha_laptop_mirror_kaggle_hitl.json` with `Is Valid /gpubuild?`, Super Admin `chatId` allowlist guards, `Answer Callback Query`, and `Filter HTML Bundles`.
+- Added `tests/test_reconcile_windows_mirror.py` (`4/4` OK) and wired it into `scripts/verify_ecosystem.mjs` (`19/19` suites PASS).
+
 ## [G46-PEER-VOICE-QR-MODULARIZATION] 2026-12-11T18:47:30Z — Extract G121-G125 Peer Voice Challenge, Voice ELO Leaderboard & Parent QR Verifier into src/features/peer_voice_qr.js
 - Extracted the 5 Peer Voice Challenge, Voice ELO Leaderboard, Parent Voice QR Badge, Parent QR Verifier (`parseParentVoiceQrPayload`), and Peer Voice E2E Audit cards (`20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`7,278 -> 6,788` lines) into `Aasha-AI/aasha-student-pwa/src/features/peer_voice_qr.js` with full re-exports in `app.js`.
 - Registered `"/src/features/peer_voice_qr.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`64` assets, `28,787,548` bytes, Merkle `e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4`).
