@@ -8,6 +8,7 @@ const checks = [
   ["Resilience Queues Feature", "node", ["tests/test_resilience_queues_feature.mjs"]],
   ["Field Rollout Feature", "node", ["tests/test_field_rollout_feature.mjs"]],
   ["Cold-Boot & MVP Release Feature", "node", ["tests/test_cold_boot_release_feature.mjs"]],
+  ["Solar OG & Hachi Feature", "node", ["tests/test_solar_og_hachi_feature.mjs"]],
   ["PWA SW Precache & Merkle", "node", ["tests/test_phase_fg_offline_pwa_sw_precache.mjs"]],
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
   ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],

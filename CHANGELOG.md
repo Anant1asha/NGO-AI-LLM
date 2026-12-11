@@ -1,3 +1,8 @@
+## [G46-SOLAR-OG-HACHI-MODULARIZATION] 2026-12-11T10:51:24Z — Extract Hachi ObjectGraph, OG Curriculum E2E & Solar OG Delta Cards into src/features/solar_og_hachi.js
+- Extracted the 6 Hachi ObjectGraph Skill Tree, Mastery Trace, OG Remediation Worksheet, OG Curriculum E2E, Solar OG Delta Export, and Delta Receipt cards (`24` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`9,060 -> 8,453` lines) into `Aasha-AI/aasha-student-pwa/src/features/solar_og_hachi.js` with full re-exports in `app.js`.
+- Registered `"/src/features/solar_og_hachi.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`61` assets, `28,781,796` bytes, Merkle `dd0780cff7803ddb5521828777253c96a476ee0091e9093afdbbf76d04b6b55b`).
+- Added `tests/test_solar_og_hachi_feature.mjs` (`24/24` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`14/14` suites PASS).
+
 ## [G46-COLD-BOOT-RELEASE-MODULARIZATION] 2026-12-11T07:24:53Z — Extract Solar P2P E2E, MVP Release Gate & Cold-Boot Cards into src/features/cold_boot_release.js
 - Extracted the 4 Solar P2P E2E, Dec 2026 MVP Release Gate, Cold-Boot Kit, and Cold-Boot Self-Check cards (`16` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`9,435 -> 9,025` lines) into `Aasha-AI/aasha-student-pwa/src/features/cold_boot_release.js` with full re-exports in `app.js`.
 - Registered `"/src/features/cold_boot_release.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`60` assets, `28,779,871` bytes, Merkle `8a712098ed08e9a927bb81fa3eaf8a0e57bd7803c182bb20b12b967f95c5094e`).
