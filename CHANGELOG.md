@@ -1,3 +1,8 @@
+## [KOLIBRI-COLAB-HARVESTER-AND-N8N-HITL] 2026-12-11T17:18:00Z — Add Hardened Kolibri Colab Async Harvester & Telegram HITL Workflow
+- Added `scripts/kolibri_colab_harvester.py` with atomic `colab_queue/processing/` job claiming, `</script>` and DOM XSS-safe word chips (`44px` touch targets), `window.AASHA_TLN` / `aasha:teas` telemetry hooks, `0`-external-URL validation, `<= 20 MiB` Base64 pre-check, and atomic `HITL_REVIEW_QUEUE/`, `kolibri_harvest_manifest.json`, and `PC_ANTIGRAVITY_STATE.json` updates.
+- Added `automation/n8n/kolibri_colab_harvester_hitl.json` with `Is Valid /harvest?` routing, Super Admin `chatId` allowlist guards, `Answer Callback Query`, and `Filter HTML Bundles` on `HITL_REVIEW_QUEUE`.
+- Added `tests/test_kolibri_colab_harvester.py` (`3/3` PASS) and wired it into `scripts/verify_ecosystem.mjs` (`16/16` suites PASS).
+
 ## [G46-ATTENDANCE-DIGNITY-MODULARIZATION] 2026-12-11T14:44:10Z — Extract G131-G138 Attendance, Streak Seva, Dignity Brief & District Rollup into src/features/attendance_dignity.js
 - Extracted the 8 Attendance QR Check-in, Streak Seva, Parent Attendance Digest, Attendance E2E Cert, Centre Export, Dignity Board Brief, District Equity Rollup, and Attendance-to-Board Full-Chain Cert cards (`32` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`8,504 -> 7,702` lines) into `Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js` with full re-exports in `app.js`.
 - Registered `"/src/features/attendance_dignity.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`62` assets, `28,784,463` bytes, Merkle `86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60`).

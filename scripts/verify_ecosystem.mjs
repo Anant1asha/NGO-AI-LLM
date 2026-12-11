@@ -15,6 +15,12 @@ const checks = [
   ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],
   ["Anti-Reward-Hacking Cryptographic Receipt", "node", ["scripts/anti_reward_hack_gate.mjs"]],
   [
+    "Kolibri Colab Harvester & n8n HITL",
+    "python3",
+    ["-m", "unittest", "tests/test_kolibri_colab_harvester.py"],
+    { PYTHONPATH: "." },
+  ],
+  [
     "Teacher CoPilot Python Unit Tests",
     "python3",
     ["-m", "unittest", "tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py"],
