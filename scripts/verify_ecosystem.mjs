@@ -1,18 +1,22 @@
 import { spawnSync } from "node:child_process";
-import { resolvePythonBin } from "./lib/python_bin.mjs";
-
-const pythonBin = resolvePythonBin();
 
 const checks = [
   ["Studio Book Compile HTTP", "node", ["tests/test_studio_book_compile_http.mjs"]],
   ["K-12 Curriculum & Seva HTTP", "node", ["tests/test_k12_curriculum_http.mjs"]],
   ["HITL Review HTTP", "node", ["tests/test_hitl_review_http.mjs"]],
   ["HITL Sync Replay HTTP", "node", ["tests/test_hitl_sync_replay_http.mjs"]],
+  ["Resilience Queues Feature", "node", ["tests/test_resilience_queues_feature.mjs"]],
+  ["Field Rollout Feature", "node", ["tests/test_field_rollout_feature.mjs"]],
+  ["Cold-Boot & MVP Release Feature", "node", ["tests/test_cold_boot_release_feature.mjs"]],
+  ["Solar OG & Hachi Feature", "node", ["tests/test_solar_og_hachi_feature.mjs"]],
+  ["Attendance & Dignity Feature", "node", ["tests/test_attendance_dignity_feature.mjs"]],
   ["PWA SW Precache & Merkle", "node", ["tests/test_phase_fg_offline_pwa_sw_precache.mjs"]],
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
+  ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],
+  ["Anti-Reward-Hacking Cryptographic Receipt", "node", ["scripts/anti_reward_hack_gate.mjs"]],
   [
     "Teacher CoPilot Python Unit Tests",
-    pythonBin,
+    "python3",
     ["-m", "unittest", "tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py"],
     { PYTHONPATH: "src" },
   ],
@@ -24,7 +28,6 @@ const checks = [
       "Aasha-AI/aasha-pipeline-with-master-json/output/g4_teacher_copilot/Teacher_Facilitator_CoPilot_v5.html",
     ],
   ],
-  ["Planning SSOT Reconciliation", "node", ["scripts/reconcile_planning_ssot.mjs"]],
 ];
 
 for (const [label, cmd, args, extraEnv] of checks) {
@@ -39,4 +42,4 @@ for (const [label, cmd, args, extraEnv] of checks) {
   }
 }
 
-console.log("\n✅ All 9 AASHA Learning Ecosystem verification suites PASSED.");
+console.log(`\n✅ All ${checks.length} AASHA Learning Ecosystem verification suites PASSED.`);

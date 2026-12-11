@@ -2,293 +2,323 @@
   "schema_version": "2.1.0",
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
-  "generated_at_utc": "2026-12-10T13:26:11.827Z",
-  "total_assets": 56,
+  "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
+  "total_assets": 62,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28928502,
+  "total_precache_bytes": 28784463,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "6860b41c50c9284edfde71459150ecdaeccc683ed64cdff3e32f577b7159ffee",
+  "merkle_root_sha256": "86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
-      "size_bytes": 101573,
-      "sha256": "5d65ccfe10dddf94947139617aaabff8ad056e65965ba9c7a6973fb0e85175d1"
+      "size_bytes": 106842,
+      "sha256": "3826573929633c5e3d8999c66895c847a0510e174973c4439051cd647844e5fe"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Enriched_G31_Cricket_Arena_LLE_Hub_v5.html",
-      "size_bytes": 111559,
-      "sha256": "fc4ff3900d224eeed09028d53711e6128fefaa41a952018f51a9b1f7e26ea55a"
+      "size_bytes": 115629,
+      "sha256": "94b90b03906af2415bcba9f778c860f7f50ca0f191018921faa54ad97225ca85"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Field_Pilot_100Learner_TEAS_Audit_Hub_v5.html",
-      "size_bytes": 101788,
-      "sha256": "87658036ee13a41a6b830eff10976abacbd9996af31623e24e0d3e1e2f5e5051"
+      "size_bytes": 107056,
+      "sha256": "e7ec4df40d82e64b32c84184374ff9ccdd36c9b410be04c82e5fe03b50804598"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/MVP_Release_Candidate_G37_Certification_Hub_v5.html",
-      "size_bytes": 101966,
-      "sha256": "da8f64e024e7074479e036d0d589ed3a6bf56fa574b6176bf3d8f2b69141f70f"
+      "size_bytes": 107234,
+      "sha256": "648ec6e77914be740c9e829ddfcf90072ea00f0baf7bf6a73ff70a41654547c1"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/Multi_Centre_Delta_Rubric_And_10Pack_1129WM_Hub_v5.html",
-      "size_bytes": 101685,
-      "sha256": "c472c2b856a49b5e6675bdc9b3e23782105e266ce0e0837660154147b8318f2b"
+      "size_bytes": 106954,
+      "sha256": "960a20b3d1452d108f0d5245362301cdeba8ca58657bed53f7739860093f9e13"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/SQLite_Gzip_Catalogue_And_PWA_Cache_Auditor_Hub_v5.html",
-      "size_bytes": 101805,
-      "sha256": "f62dce8af26099cd0faa36dc95b5128c65b6d30272b4a6e35da61688371b5c25"
+      "size_bytes": 107074,
+      "sha256": "cdd73737c2d091d8168006fff0dcc4cb9269429e4df5af31e6fe2b9d205b8112"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/TenPack_SQLite_Studio_Facilitator_Bridge_Hub_v5.html",
-      "size_bytes": 101742,
-      "sha256": "eb284ebf024f77e257c12ffd21b0ecbec9a2ca6b1bb1bf8b4738302ec4fb6a04"
+      "size_bytes": 107011,
+      "sha256": "08fbe9c1b028192c57b91ee00e2119b5f5c5943332eca0f8a10f02b04a153216"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/V7_System_Wide_Audit_And_Argon_Swarm_Observability_Hub_v5.html",
-      "size_bytes": 101687,
-      "sha256": "992fe65b5fba39dde3dce39e22477761624796c63f0cd31a3149a8465e5d962f"
+      "size_bytes": 106956,
+      "sha256": "54acb4f2681de2693ee6f4b5e39b8076f725103c57397801f4de2bdf4655cb9f"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L3_IT_DataEntry_Arena.html",
-      "size_bytes": 1425216,
-      "sha256": "870c4d1a0196f4c0299c7abec4dace3a16b78ee268d8dbea52231675ef12f5ed"
+      "size_bytes": 1421071,
+      "sha256": "bed95479ecae30fba4cb19516bf9fb1f4f08cbc1812c03998e5dace600e98946"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L3_IT_DataEntry_Learning.html",
-      "size_bytes": 549504,
-      "sha256": "f664e3fd9f4b1e74630a64f9b0e03aaccffed4b6ff5aea3b2004cf816b736c79"
+      "size_bytes": 549241,
+      "sha256": "c7c386099c1c54b84e742ff37f44073a032208911690f084de6587d2ca2514e4"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L3_IT_DataEntry_v5.html",
-      "size_bytes": 101957,
-      "sha256": "73dab73f1ca1f557fea4132097cb2c75232f709e6f7c2b74202c156004040127"
+      "size_bytes": 107226,
+      "sha256": "475376729eead898ebd1b0594162518720c4291a109fb8b22873c5f70f6d8972"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Agri_SolarDrip_Arena.html",
-      "size_bytes": 1424928,
-      "sha256": "7f05636267dc8092cb7cd8412a1fe0fcff69cde88074d8780e3c0911d635d0ca"
+      "size_bytes": 1420783,
+      "sha256": "f57939c94bb5b667305c614e5aeaf3d3b5c7e9ea4f2a77fd48cb5184fcf3564b"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Agri_SolarDrip_Learning.html",
-      "size_bytes": 549303,
-      "sha256": "5db3b8eefc31edd6f3250cfa23f58ff07b18b89c5fec46680b56836a181dd6e1"
+      "size_bytes": 549040,
+      "sha256": "3f16d136609b1f6d1addecb9fc6b6fee4061a876235c5df7cf46013fecaf2da0"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Agri_SolarDrip_v5.html",
-      "size_bytes": 101841,
-      "sha256": "7c533fc91c958be4ed18f7c2a91707a36541c6ea10c4cfcee86f4d64cfbfe370"
+      "size_bytes": 107110,
+      "sha256": "6ead3ea3896930703f5e98131145a0dbfc58414bc58f590ae1a29b095107ecca"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Food_SolarDehydrator_Arena.html",
-      "size_bytes": 1425769,
-      "sha256": "a823620624a9c1f555e983fbed5dc3c10430f47f7574ef1dc335fc1fbac0be5d"
+      "size_bytes": 1421624,
+      "sha256": "ec0403f44b9be4046d5fbb7fe618a5b4c33da2544cd943c3e40f8c1052fbce04"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Food_SolarDehydrator_Learning.html",
-      "size_bytes": 549843,
-      "sha256": "70522dd977eed245374cddfcab12996c75a95c03d12fd0f414a0a4c4cbabc0f7"
+      "size_bytes": 549580,
+      "sha256": "eaabf71513d37c9e7d72050da0fc3813efd459b57df610b82600e23ab663735d"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g36_ncvet_psscive_pack/NCVET_PSSCIVE_L4_Food_SolarDehydrator_v5.html",
-      "size_bytes": 101814,
-      "sha256": "60cf5f99e0bb007d536492527a9bcbbb795838446d343cb626f73ca90049755d"
+      "size_bytes": 107083,
+      "sha256": "6649d4dd8afaf418501073f1b1d7d86d511a6c9e01c7631983425dbb686985b5"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G06-MATH-CH07-FRACTIONS_Arena.html",
-      "size_bytes": 1424466,
-      "sha256": "c628b86d029f4e0be89849873955d7d812907ff8b9851bcd39f4ba2556a29d49"
+      "size_bytes": 1419352,
+      "sha256": "7c13098db59f2630d3424700c1d4f545b44f23fe0acd6914d7d731a4c82ed93c"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G06-MATH-CH07-FRACTIONS_Interactive_v5.html",
-      "size_bytes": 130009,
-      "sha256": "07cb20e77d9d63c09c758e3384d3631c30439d2507331d3fc4112242be64b01b"
+      "size_bytes": 127043,
+      "sha256": "5f3dbac99ef0496ba9b2ff925420e8cdcf21e69b404c4ee36599429a68548491"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G06-MATH-CH07-FRACTIONS_Learning.html",
-      "size_bytes": 549434,
-      "sha256": "eb59a3766f2edeeb5af313bac434e8eb1df37ab38e08ddaab4b50e79e2d0d734"
+      "size_bytes": 539593,
+      "sha256": "c0a85ec3be65486a1523a25a9fa99676c387a6912f0698fe36abed46c0857434"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G07-MATH-CH11-PERIMETER-AREA_Arena.html",
-      "size_bytes": 1424544,
-      "sha256": "d316885e73276466823a19e38763fe88f4be536628eecb15f110c40e83f0f878"
+      "size_bytes": 1419430,
+      "sha256": "b95d5dcc6b7d84bfa3c720daf66d9396671133d84928071ef2b4bb8b39222461"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G07-MATH-CH11-PERIMETER-AREA_Interactive_v5.html",
-      "size_bytes": 131860,
-      "sha256": "160e028721b69b4f41e16795477de7e1df45991d44d5306ce5b7d42346a61673"
+      "size_bytes": 128894,
+      "sha256": "11c57b07d372efe5dd104861a3879638992cbf3d114f820c82e2d2431f6506b5"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G07-MATH-CH11-PERIMETER-AREA_Learning.html",
-      "size_bytes": 549158,
-      "sha256": "0a1d168deecd0c48ce89e2797158f57325847a63300cb934be7d0a79f04fe42a"
+      "size_bytes": 539317,
+      "sha256": "931135640b25263e7733c767d6ee397c0fc313eb7f8d0714fe7faebd20348f89"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G08-MATH-CH08-COMPARING-QUANTITIES_Arena.html",
-      "size_bytes": 1424783,
-      "sha256": "313ffca9998c8471be428098bf4f9c72c480eaf024c1e3dda06cfeb86309f433"
+      "size_bytes": 1419669,
+      "sha256": "821756ab16029d5b1470ff8993ccefc85cdf37aeb147ae3631e2d79f5df4d825"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G08-MATH-CH08-COMPARING-QUANTITIES_Interactive_v5.html",
-      "size_bytes": 129629,
-      "sha256": "4f938c27628c4466b027259c13c4388cbb3fe47b8160f873d7405bf799684e5d"
+      "size_bytes": 126663,
+      "sha256": "8dcbb167024dbba508e14a32e28fd13dd3391882f2c792c218691f063967bf7f"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G08-MATH-CH08-COMPARING-QUANTITIES_Learning.html",
-      "size_bytes": 549476,
-      "sha256": "3ec901a57cae4b14912f84d47f0cd89dc8ae77653c05ab714a4669c5374ba20d"
+      "size_bytes": 539635,
+      "sha256": "36ae9997bf0ae670436c6f13e191064539d6a459a587a9726300274b8757e34b"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G09-SCI-CH08-FORCE-MOTION_Arena.html",
-      "size_bytes": 1425027,
-      "sha256": "e80ae188d3fe2a231fcadfe562a35e7eb3a237f7c12df08ad0621ce344e63e65"
+      "size_bytes": 1419913,
+      "sha256": "d2e44ceeaa1cf22cb5a6e699f6175ec92f12a94da3e8841d8060d160a4567cd5"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G09-SCI-CH08-FORCE-MOTION_Interactive_v5.html",
-      "size_bytes": 128622,
-      "sha256": "47c5284afa24ffef56d81450faaf19616c16c2eae16b5c9d7633037cd40f716e"
+      "size_bytes": 125656,
+      "sha256": "a7eb8e9779b21e7bbda6f5ad4541a4ca412b2d90d723a671ba4d501acb7b66d1"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G09-SCI-CH08-FORCE-MOTION_Learning.html",
-      "size_bytes": 549426,
-      "sha256": "cd080c3b3627e02dd651e25374a7e86b3978ec879a706132e6e014beb7e83f71"
+      "size_bytes": 539597,
+      "sha256": "84d40685da1333f518085cd34344c6c62f6523ffaa8343409477640e7aa11f7c"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G09-SCI-CH10-WORK-ENERGY_Arena.html",
-      "size_bytes": 1424982,
-      "sha256": "2f2d1bf9166262a5a9db894b83a864ef35fa708b6f9876d25da80a8fdedf14bb"
+      "size_bytes": 1419868,
+      "sha256": "3ec478972836ec81e3ad3b47cf9113be3b4ba6554f5fc79d44bd8c5c7fc5ebc4"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G09-SCI-CH10-WORK-ENERGY_Interactive_v5.html",
-      "size_bytes": 131549,
-      "sha256": "9662618bdbfa257f3b540e2c4a3f86672047c232e5e896ef72297dad30b9dbd4"
+      "size_bytes": 128583,
+      "sha256": "3e6d31d5b8af0fbdd5520999311970d01b4d276343b37f4ae57fbc8ccab5d316"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G09-SCI-CH10-WORK-ENERGY_Learning.html",
-      "size_bytes": 549427,
-      "sha256": "73c0fb8b5284076a3b485e640d6c31ae049742571ec170ce3103b13f0868b425"
+      "size_bytes": 539598,
+      "sha256": "2610831a4cc73bac75735fe11b0864337a11086872dac8c42e4d029ed3b21116"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-MATH-CH02-POLYNOMIALS_Arena.html",
-      "size_bytes": 1425045,
-      "sha256": "11fda0b6346b21732534b7283fcfca3b9163790b4acf97b12b157db096dcd41f"
+      "size_bytes": 1419931,
+      "sha256": "64f8a9b1b785d5ccda3a37b32b3f535235c6001ec1d3df438412c8eb137ace9e"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-MATH-CH02-POLYNOMIALS_Interactive_v5.html",
-      "size_bytes": 130480,
-      "sha256": "c06d8724cd0e7dab7f2f4e32acaf9c5a13a5bbd244fb2f7268b848b9926e6e8d"
+      "size_bytes": 127514,
+      "sha256": "6d2d3887b3c952afa5a09263307b41c248d87284dbf38f777433bfba35ba10dd"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-MATH-CH02-POLYNOMIALS_Learning.html",
-      "size_bytes": 549530,
-      "sha256": "666ce155e482dcaccc03af40e7a87b4ac5af12fc48a426ac9e654a331cb37b3b"
+      "size_bytes": 539689,
+      "sha256": "11d9b9d0461dabb35d89e487a82839a8700773468fb6c7b1a42fc6cf06448bfb"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-SCI-CH06-LIFE-PROCESSES-PHOTOSYNTHESIS_Arena.html",
-      "size_bytes": 1425246,
-      "sha256": "f5014772ef3df7b694a248c91930258183bbedfda94c07621286c017c4d1c9a3"
+      "size_bytes": 1420132,
+      "sha256": "7bf0e3ce1cd31738d036a1a5cbf7d360d1b6022e46897bfcdb6370854e7c032a"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-SCI-CH06-LIFE-PROCESSES-PHOTOSYNTHESIS_Interactive_v5.html",
-      "size_bytes": 130983,
-      "sha256": "4b5dae2672d75d251e1533b56d906cb6e2678e54e261bd6baae0018fa445fcab"
+      "size_bytes": 128017,
+      "sha256": "6916125199788eed1b863b438f162d7a577daab705a52db8639f7c12fff00f6f"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-SCI-CH06-LIFE-PROCESSES-PHOTOSYNTHESIS_Learning.html",
-      "size_bytes": 549609,
-      "sha256": "7e792d073cf90ea3debd6fefab01bd545bcb7745d93c7ca87319197f4a1bfd33"
+      "size_bytes": 539780,
+      "sha256": "8953cae15be0ea0e62a757becbdfa0736550dd718f01cdf97227d989cb563905"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW_Arena.html",
-      "size_bytes": 1425178,
-      "sha256": "78f30e4222b592a64b68bfa9e937d35fd79d3460d867e9556613fb1e4ff37857"
+      "size_bytes": 1420064,
+      "sha256": "80e91f7492d4cd9f6ac5cf12f26c518666dbfd93238a45ad0a4835ed90ab6ccd"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW_Interactive_v5.html",
-      "size_bytes": 128604,
-      "sha256": "5ef991ba86276c841b7aa00acc85d3540dd9c577eae0e13b7c125e3eb294ba9c"
+      "size_bytes": 125638,
+      "sha256": "7e2bfe0bd2b0ab744e454958e55ab36319686bc7fded26c9e6fcacd838d7faf2"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCERT-G10-SCI-CH12-ELECTRICITY-OHMS-LAW_Learning.html",
-      "size_bytes": 549574,
-      "sha256": "cc2bcf560a84c23c947e712b3537cc965f94279315fc4056f02958446ae1dbc3"
+      "size_bytes": 539745,
+      "sha256": "98fc71140ad503de50f9aa4485545f923f034d98c55d9a841e58ad3db3f00498"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCVET-PSSCIVE-L3-IT-DIGITAL-VILLAGE-LEDGER_Arena.html",
-      "size_bytes": 1425339,
-      "sha256": "394092cf8dd4947133a35142d8f512bb1bf948d8529c8a135e7213b1afbf3650"
+      "size_bytes": 1420225,
+      "sha256": "3c3117af24f06b9eccd2251e1109a650032a3dc6f47c14d89db52dbeef270834"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCVET-PSSCIVE-L3-IT-DIGITAL-VILLAGE-LEDGER_Interactive_v5.html",
-      "size_bytes": 132538,
-      "sha256": "2135ab26f901a5f1fa0d31ab0f0e09334eed2229e0c5b3e1d6eef7d7ff475f52"
+      "size_bytes": 129572,
+      "sha256": "799355b6a7923a89c43b395f96585686ddee6d2d9ddfa15af0bb4e53dfdfd7de"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCVET-PSSCIVE-L3-IT-DIGITAL-VILLAGE-LEDGER_Learning.html",
-      "size_bytes": 549592,
-      "sha256": "5330d02b13ca180accb7dbb71f56fd0d04a662e7a0a58dd1adf8392b043f1ed3"
+      "size_bytes": 539751,
+      "sha256": "99ec4d497c11292805fd1551f519eb3508a83ad9c8930fb403ee9d8845539670"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCVET-PSSCIVE-L4-AGRI-PRECISION-DRIP-JAL-SEVA_Arena.html",
-      "size_bytes": 1425709,
-      "sha256": "8dac3d67ad4d34cb244880b0e4d69ea5ac9fc95a64ad2c1ecd4ed1147b388262"
+      "size_bytes": 1420595,
+      "sha256": "69f4bb338dae46a7a824028e3429d9b353a979cc6943fba6846a704da33d74b9"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCVET-PSSCIVE-L4-AGRI-PRECISION-DRIP-JAL-SEVA_Interactive_v5.html",
-      "size_bytes": 130969,
-      "sha256": "91cd8dbf2b6b0f2b86c06c40b9a67260c033ed4b46dc2476d63c41a8348d3475"
+      "size_bytes": 128003,
+      "sha256": "f42ff9ab917566d8012db0ae9d379bab2fbb737a195af106cc83ec7d568f3afb"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/NCVET-PSSCIVE-L4-AGRI-PRECISION-DRIP-JAL-SEVA_Learning.html",
-      "size_bytes": 549864,
-      "sha256": "145c06deff47a2a27a4f77185f139cef98ed67c16c223d2db7fa30a87bcb7416"
+      "size_bytes": 540003,
+      "sha256": "407ef62926790fe0478534896b2d61bc41a64b623118f86dfdef4e35d65881e9"
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db.gz",
-      "size_bytes": 50902,
-      "sha256": "50c83d9c445584429c9a5074295e964fc6d11764f91fb6e0fe10754b3e05ffc2"
+      "size_bytes": 46259,
+      "sha256": "52d6a7658d2d8bd70188d777bcb5c256bc76452e51cfd3fc778ff4e284acd1ac"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
-      "size_bytes": 28490,
-      "sha256": "5d04e80f7750d3ca0e74460d28bddb3cd21fd8265943407fdc7bc17d88a6023c"
+      "size_bytes": 26286,
+      "sha256": "fa613383cab2881ce92105a95980ae0a8f5310b78d04523dfb8bb3df797e3d7b"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
-      "size_bytes": 50902,
-      "sha256": "50c83d9c445584429c9a5074295e964fc6d11764f91fb6e0fe10754b3e05ffc2"
+      "size_bytes": 46259,
+      "sha256": "52d6a7658d2d8bd70188d777bcb5c256bc76452e51cfd3fc778ff4e284acd1ac"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 575869,
-      "sha256": "f5f0213de22097c0a206653b69f28386f7bdcc0cdbdae8f23d568083f2903de7"
+      "size_bytes": 394819,
+      "sha256": "71ab822fc09ad19a3102368247a1890a35cf673fe8a7657f5fec65128b5f08a8"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/hitl_queue.js",
+      "size_bytes": 67257,
+      "sha256": "da0f65d50ca3a3d2119bd4b85b013998a13f06fbf354ff14dc6ade2d70bbdd06"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/seva_certificate.js",
-      "size_bytes": 12607,
-      "sha256": "c95c441a911050674385acf790d129ee425b272e9b3047e2ad3ea3438504c0b7"
+      "size_bytes": 12680,
+      "sha256": "c85b668fe2fb2de850102a083a0ed7b692fc17efec7ab7121daac543264830ff"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/studio_compiler.js",
-      "size_bytes": 62227,
-      "sha256": "eaa72416bd94968b5562d1a1549f74a7496a1f3f04fbe7ae352e24f43ae50bef"
+      "size_bytes": 59469,
+      "sha256": "f1bf203ed987cbd31e9de7844cce846795bd9515a7a9f16f5fba4aa263053a15"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/rewards.js",
-      "size_bytes": 3762,
-      "sha256": "3612546a31330d0094ccd9e30c10fb719d8842233fcac9e6fe16b6df2cb51272"
+      "size_bytes": 3704,
+      "sha256": "6c9155be6dee7991b3c076b18bb9db3914b06db303097f126b3958f7413f4ec7"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/sync.js",
-      "size_bytes": 32126,
-      "sha256": "fe1ff16c453b66a5040271f0c3775c03a6272512ebe4d8f4231e933a5b2ed5b8"
+      "size_bytes": 31265,
+      "sha256": "36b83a665e975eab657bb843c134334f78192e2735d3e49bcdc59b14f83bb1ae"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 6985,
-      "sha256": "721efbf9fa4fed90d403c3604f0f9867d4f27d4dca83fc537410c89d5386d9f3"
+      "size_bytes": 7093,
+      "sha256": "ca85a1d74ecf0b84dfff576cf050c5e8a97dd19f8d0a75c994d8d5393141e77d"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/resilience_queues.js",
+      "size_bytes": 17116,
+      "sha256": "8349f0e1115c9e6b8101ff72fe89e99588e5f4e16b785b2649388a9b0a93df6f"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/field_rollout.js",
+      "size_bytes": 18333,
+      "sha256": "c2e24cc66c4df8ea150ada22eee4ad8922856a937b7927bad28ee6ef8ed5402d"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/cold_boot_release.js",
+      "size_bytes": 19055,
+      "sha256": "90cc164c680e9741b755211ed106659c27f3de1014c918e936708d50f62f1171"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/solar_og_hachi.js",
+      "size_bytes": 27744,
+      "sha256": "d86e5a66a0520bc761e770ae1d29b87f880987feb73aba133b50594831d96177"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",
+      "size_bytes": 38140,
+      "sha256": "6408fdb18fe5b4a1ddfe40dc6696704176fcb89637583091b1a6589e8d7cae46"
     }
   ]
 }

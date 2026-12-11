@@ -25,6 +25,7 @@ const REQUIRED_SW_ROUTES = [
   '/api/sync/export-custom-pdf-cohort-pack',
   '/api/studio/lan-pack-shares',
   '/api/studio/batch-benchmarks',
+  '/api/student/stu_local_01/seva-certificate',
 ];
 
 function sha256File(filePath) {
@@ -186,6 +187,16 @@ export async function auditK12Ecosystem(repoRoot = path.resolve(path.dirname(fil
           failures.push(`Missing chapter route "${route}" in sw.js PRECACHE_ASSETS`);
         } else {
           swRoutesChecked += 1;
+        }
+      }
+
+      const featureDir = path.join(root, 'Aasha-AI/aasha-student-pwa/src/features');
+      if (fs.existsSync(featureDir)) {
+        for (const f of fs.readdirSync(featureDir).filter((n) => n.endsWith('.js'))) {
+          const featureRoute = `/src/features/${f}`;
+          if (!precacheSet.has(featureRoute)) {
+            failures.push(`Missing feature module "${featureRoute}" in sw.js PRECACHE_ASSETS`);
+          }
         }
       }
     } catch (err) {

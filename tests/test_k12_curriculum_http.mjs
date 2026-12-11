@@ -1455,7 +1455,61 @@ try {
     wiredStudioCompiler: true,
   });
 
-  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (19/19)");
+  // 20. G46_SEVA_ID_LOOKUP_AND_40TH_ROUTE_AUDIT: #seva-student-id-input rendering, live lookup & 40th SW route audit
+  const sevaCardHtml20 = renderStudentSevaCertificatePreviewCard(null, "stu_local_01");
+  assert.ok(
+    sevaCardHtml20.includes('id="seva-student-id-input"'),
+    'Expected id="seva-student-id-input" in renderStudentSevaCertificatePreviewCard(null, "stu_local_01")'
+  );
+  assert.ok(
+    sevaCardHtml20.includes('value="stu_local_01"'),
+    'Expected value="stu_local_01" on #seva-student-id-input'
+  );
+
+  let sevaClickHandler20 = null;
+  const sevaInputEl20 = { value: "stu_pilot_02" };
+  const sevaBodyEl20 = { innerHTML: "" };
+  const sevaBtnEl20 = {
+    dataset: {},
+    addEventListener: (evt, fn) => {
+      if (evt === "click") sevaClickHandler20 = fn;
+    },
+  };
+  const sevaRootEl20 = {
+    getAttribute: (attr) => (attr === "data-student-id" ? "stu_local_01" : null),
+    querySelector: (sel) => {
+      if (sel === "#seva-student-id-input") return sevaInputEl20;
+      if (sel === "#btn-fetch-seva-certificate") return sevaBtnEl20;
+      if (sel === "#student-seva-certificate-body") return sevaBodyEl20;
+      return null;
+    },
+  };
+
+  const fetchCalls20 = [];
+  const wrappedFetch20 = async (url, opts) => {
+    fetchCalls20.push(String(url));
+    return fetch(url, opts);
+  };
+
+  const wiredSeva20 = wireStudentSevaCertificateHandlers(sevaRootEl20, base, wrappedFetch20, "stu_local_01");
+  assert.equal(wiredSeva20, true);
+  assert.equal(typeof sevaClickHandler20, "function", "#btn-fetch-seva-certificate click handler must be wired");
+
+  const expectedPilot20 = await fetchStudentSevaCertificate("stu_pilot_02", base, fetch);
+  assert.equal(expectedPilot20.ok, true);
+  assert.equal(expectedPilot20.certificate?.student_id, "stu_pilot_02");
+
+  await sevaClickHandler20();
+  assert.ok(
+    fetchCalls20.some((u) => u.endsWith("/api/student/stu_pilot_02/seva-certificate")),
+    `Expected GET /api/student/stu_pilot_02/seva-certificate, got: ${JSON.stringify(fetchCalls20)}`
+  );
+  assert.ok(
+    sevaBodyEl20.innerHTML.includes(expectedPilot20.certificate.certificate_sha256),
+    "Expected stu_pilot_02 certificate_sha256 in #student-seva-certificate-body.innerHTML"
+  );
+
+  console.log("✅ K-12 Curriculum Index, Teacher HITL Review Queue, Offline Arena & TEAS Telemetry HTTP Test PASSED (20/20)");
 } finally {
   await app.close();
 }
