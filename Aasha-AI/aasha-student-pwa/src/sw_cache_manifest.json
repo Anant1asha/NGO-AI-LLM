@@ -5,10 +5,10 @@
   "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
   "total_assets": 65,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28794551,
+  "total_precache_bytes": 28795329,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "53e7e05ee2d59f639952a97e3352f20d8b639c124a3adea2582b5bcbbb7af925",
+  "merkle_root_sha256": "79348d3114bb9ebc2af93d2fd4936316e5cbd7eb2c61f14ed14525fead23e484",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -252,8 +252,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
-      "size_bytes": 26286,
-      "sha256": "fa613383cab2881ce92105a95980ae0a8f5310b78d04523dfb8bb3df797e3d7b"
+      "size_bytes": 26998,
+      "sha256": "a355f9f331f027b061761694d0a49f87424e19daa7453cafc4a31794ff3a4aa2"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
@@ -262,8 +262,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 347812,
-      "sha256": "c835e8a0e69be7262a9c71a113611abb7b5d7ba70696011d1a4dfa2f26d68fe8"
+      "size_bytes": 347878,
+      "sha256": "5885901396c86a7c2f7dfededd58686e995f6afe24b8f68c5ab486b4a16422ee"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",

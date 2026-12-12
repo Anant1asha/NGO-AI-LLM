@@ -1,3 +1,8 @@
+## [PWA-BOOT-HYDRATION-AND-LIVE-HUB-HANDLERS] 2026-12-12T11:13:38Z — Wire Live Verified Modules & 3-Plane Hydration into index.html & wireActiveTabHandlers()
+- Wired `attachVerifiedModulesHubHandlers(mount)` and async `hydrateVerifiedModulesAnd3Plane()` (fetching `/api/verified-modules` and `/api/platform/3plane-status` with silent offline fallback) into `Aasha-AI/aasha-student-pwa/index.html`.
+- Wired `attachVerifiedModulesHubHandlers(rootEl, { apiBase, fetchFn })` inside `wireActiveTabHandlers()` in `Aasha-AI/aasha-student-pwa/src/app.js` while preserving its `{ ok, studentId, tab, wiredSevaCertificate }` return contract.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,795,329` bytes, Merkle `79348d3114bb9ebc2af93d2fd4936316e5cbd7eb2c61f14ed14525fead23e484`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and verified `22/22` suites via `npm run verify`.
+
 ## [PWA-TAB-ROUTING-AND-DASHBOARD-INTEGRATION] 2026-12-12T07:21:45Z — Wire Verified Modules & 3-Plane Status into renderActiveTab(), Learn Catalogue & Facilitator Dashboard
 - Integrated `renderVerifiedModulesCatalogCard()` into `renderLearnCatalogue()` and `renderThreePlaneLoopStatusCard()` into `renderTeacherCohortDashboard()` in `Aasha-AI/aasha-student-pwa/src/app.js`.
 - Added `case "modules":` and `case "3plane":` routes to `renderActiveTab()` while preserving the 5-tab `PWA_TABS` invariant.

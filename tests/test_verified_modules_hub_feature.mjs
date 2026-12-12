@@ -86,3 +86,8 @@ const modulesTabHtml = appMod.renderActiveTab(tabState, "modules");
 assert.ok(modulesTabHtml.includes('id="verified-modules-3plane-tab"'), "modules tab must render verified-modules-3plane-tab");
 
 console.log("✅ Verified Modules Hub Feature & 3-Plane PWA Wiring Test PASSED (5/5 exports verified).");
+
+import fs from "node:fs";
+const idxHtml = fs.readFileSync(new URL("../Aasha-AI/aasha-student-pwa/index.html", import.meta.url), "utf-8");
+assert.ok(idxHtml.includes("attachVerifiedModulesHubHandlers(mount"), "index.html must attach hub handlers");
+assert.ok(idxHtml.includes("hydrateVerifiedModulesAnd3Plane"), "index.html must hydrate verified modules & 3-plane status");

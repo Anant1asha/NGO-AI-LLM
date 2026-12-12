@@ -6747,6 +6747,7 @@ export function wireActiveTabHandlers(
   apiBase = "",
   fetchFn = globalThis.fetch
 ) {
+  attachVerifiedModulesHubHandlers(rootEl, { apiBase, fetchFn });
   return wireActiveTabHandlersCore(rootEl, activeTab, state, apiBase, fetchFn, {
     wireK12ArenaLauncherHandlers,
     wireBookCompilerStudioHandlers,

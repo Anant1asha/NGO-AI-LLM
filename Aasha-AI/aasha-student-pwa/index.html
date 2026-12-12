@@ -109,7 +109,10 @@
       generateTeacherRemedialMicroPlaylist,
       renderVillageScienceFairShowcaseHtml,
       inspectChildHtmlAssetBudget,
-      syncNowWithServer
+      syncNowWithServer,
+      fetchVerifiedModulesCatalog,
+      fetchThreePlaneLoopStatus,
+      attachVerifiedModulesHubHandlers
     } from './src/app.js';
 
     const STORAGE_KEY = 'aasha_student_pwa_state_v2';
@@ -136,6 +139,20 @@
       mount.innerHTML = renderActiveTab(state, currentTab);
     }
     persistAndRefresh();
+    attachVerifiedModulesHubHandlers(mount, { apiBase: state.apiBase || '' });
+    (async function hydrateVerifiedModulesAnd3Plane() {
+      try {
+        const [catalog, statusData] = await Promise.all([
+          fetchVerifiedModulesCatalog(state.apiBase || ''),
+          fetchThreePlaneLoopStatus(state.apiBase || ''),
+        ]);
+        state.verifiedModulesCatalog = catalog;
+        state.threePlaneStatus = statusData;
+        state.cohortSummary = state.cohortSummary || {};
+        state.cohortSummary.threePlaneStatus = statusData;
+        persistAndRefresh();
+      } catch (_) {}
+    })();
 
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
