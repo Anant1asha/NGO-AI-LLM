@@ -176,7 +176,11 @@ def run_python_pipeline_tests(pipeline_dir: str) -> Dict[str, Any]:
         def parametrize(self, *a, **kw):
             return lambda f: f
         def __getattr__(self, name):
-            return lambda f: f
+            def _mark(*a, **kw):
+                if len(a) == 1 and not kw and callable(a[0]):
+                    return a[0]
+                return lambda f: f
+            return _mark
 
     pytest_mod.mark = Mark()
     sys.modules["pytest"] = pytest_mod
