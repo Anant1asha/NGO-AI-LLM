@@ -1,3 +1,7 @@
+## [PWA-HEADER-MODULES-3PLANE-TOGGLE] 2026-12-12T15:21:23Z — Add 44px+ Modules / 3-Plane Header Quick-Toggle & Pre-Bundle Lint Parity
+- Added `#btn-toggle-modules` (`44px+` touch target) in `.top-bar` of `Aasha-AI/aasha-student-pwa/index.html` toggling the `modules` / `3plane` tab while preserving the 5-tab `PWA_TABS` bottom nav.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,795,945` bytes, Merkle `5cfaa21e31b676faf45aa0ef529833070b67c972e4a92c8045d675fb78991864`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and passed `lint_superbrain_parity.mjs`, `lint_workflows.mjs`, and `22/22` `npm run verify` suites.
+
 ## [PWA-BOOT-HYDRATION-AND-LIVE-HUB-HANDLERS] 2026-12-12T11:13:38Z — Wire Live Verified Modules & 3-Plane Hydration into index.html & wireActiveTabHandlers()
 - Wired `attachVerifiedModulesHubHandlers(mount)` and async `hydrateVerifiedModulesAnd3Plane()` (fetching `/api/verified-modules` and `/api/platform/3plane-status` with silent offline fallback) into `Aasha-AI/aasha-student-pwa/index.html`.
 - Wired `attachVerifiedModulesHubHandlers(rootEl, { apiBase, fetchFn })` inside `wireActiveTabHandlers()` in `Aasha-AI/aasha-student-pwa/src/app.js` while preserving its `{ ok, studentId, tab, wiredSevaCertificate }` return contract.

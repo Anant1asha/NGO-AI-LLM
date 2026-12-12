@@ -91,3 +91,4 @@ import fs from "node:fs";
 const idxHtml = fs.readFileSync(new URL("../Aasha-AI/aasha-student-pwa/index.html", import.meta.url), "utf-8");
 assert.ok(idxHtml.includes("attachVerifiedModulesHubHandlers(mount"), "index.html must attach hub handlers");
 assert.ok(idxHtml.includes("hydrateVerifiedModulesAnd3Plane"), "index.html must hydrate verified modules & 3-plane status");
+assert.ok(idxHtml.includes("btn-toggle-modules"), "index.html must expose Modules / 3-Plane quick button");
