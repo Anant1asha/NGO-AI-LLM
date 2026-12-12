@@ -262,6 +262,10 @@ export class LayaDaemonClient {
       (this.proc.stderr as any)?.unref?.();
       (this.proc.stdin as any)?.unref?.();
 
+      this.proc.stdin?.on('error', () => {
+        // Ignore async EPIPE errors when child process exits before stdin closes
+      });
+
       this.proc.stdout?.on('data', (data: { toString: () => string }) => {
         this.buffer += data.toString();
         this.processBuffer();
@@ -426,7 +430,7 @@ export class LayaDaemonClient {
     }
     if (this.proc) {
       try {
-        if (this.proc.stdin && !this.proc.stdin.destroyed) {
+        if (this.proc.stdin && !this.proc.stdin.destroyed && this.proc.stdin.writable && !this.proc.stdin.writableEnded) {
           this.proc.stdin.write(JSON.stringify({ type: 'exit' }) + '\n');
         }
         this.proc.kill();

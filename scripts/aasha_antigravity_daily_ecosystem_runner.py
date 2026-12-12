@@ -120,16 +120,18 @@ def run_python_pipeline_tests(pipeline_dir: str) -> Dict[str, Any]:
         return summary
 
     import pydantic
-    orig_field = pydantic.Field
+    pydantic_major = int(str(getattr(pydantic, "__version__", "1")).split(".")[0] or 1)
+    if pydantic_major < 2:
+        orig_field = pydantic.Field
 
-    def compat_field(*a, **kw):
-        if "pattern" in kw and "regex" not in kw:
-            kw["regex"] = kw.pop("pattern")
-        kw.pop("min_length", None)
-        kw.pop("max_length", None)
-        return orig_field(*a, **kw)
+        def compat_field(*a, **kw):
+            if "pattern" in kw and "regex" not in kw:
+                kw["regex"] = kw.pop("pattern")
+            kw.pop("min_length", None)
+            kw.pop("max_length", None)
+            return orig_field(*a, **kw)
 
-    pydantic.Field = compat_field
+        pydantic.Field = compat_field
     if not hasattr(pydantic, "field_validator"):
         def field_validator(*fields, mode="after", **kw):
             return pydantic.validator(*fields, pre=(mode == "before"), allow_reuse=True)
