@@ -209,6 +209,13 @@ import {
   flushOfflinePeerVoiceE2EQueue,
   attachPeerVoiceE2EHandlers,
 } from './features/peer_voice_qr.js';
+import {
+  fetchVerifiedModulesCatalog,
+  fetchThreePlaneLoopStatus,
+  renderVerifiedModulesCatalogCard,
+  renderThreePlaneLoopStatusCard,
+  attachVerifiedModulesHubHandlers,
+} from './features/verified_modules_hub.js';
 
 export const PWA_TABS = [
   ['home', '🏠', 'Home'],
@@ -6785,4 +6792,12 @@ export {
   renderPeerVoiceE2EAuditCard,
   flushOfflinePeerVoiceE2EQueue,
   attachPeerVoiceE2EHandlers,
+};
+
+export {
+  fetchVerifiedModulesCatalog,
+  fetchThreePlaneLoopStatus,
+  renderVerifiedModulesCatalogCard,
+  renderThreePlaneLoopStatusCard,
+  attachVerifiedModulesHubHandlers,
 };

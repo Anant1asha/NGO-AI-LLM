@@ -13,6 +13,7 @@ const checks = [
   ["Attendance & Dignity Feature", "node", ["tests/test_attendance_dignity_feature.mjs"]],
   ["Weekly SW Cache Feature", "node", ["tests/test_weekly_sw_cache_feature.mjs"]],
   ["Peer Voice & Parent QR Feature", "node", ["tests/test_peer_voice_qr_feature.mjs"]],
+  ["Verified Modules Hub Feature", "node", ["tests/test_verified_modules_hub_feature.mjs"]],
   ["PWA SW Precache & Merkle", "node", ["tests/test_phase_fg_offline_pwa_sw_precache.mjs"]],
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
   ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],

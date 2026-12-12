@@ -110,6 +110,7 @@ export const PRECACHE_ASSETS = [
   "/src/features/attendance_dignity.js",
   "/src/features/weekly_sw_cache.js",
   "/src/features/peer_voice_qr.js",
+  "/src/features/verified_modules_hub.js",
   "/teas_content.db.gz",
   "/api/catalogue/teas-sqlite-manifest",
   "/api/catalogue/learn-arena-modules",
