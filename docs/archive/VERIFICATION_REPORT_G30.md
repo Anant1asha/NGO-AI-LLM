@@ -204,3 +204,54 @@
 - **Attendance & Dignity Extraction**: Extracted `32` exports into `Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js`, re-exported in `app.js`, and registered `"/src/features/attendance_dignity.js"` in `sw.js`.
 - **Unified `npm run verify` (`15/15` Suites PASS)**: Studio Book Compile HTTP (`17/17`), K-12 Curriculum & Seva HTTP (`20/20`), HITL Review HTTP (PASS), HITL Sync Replay HTTP (PASS), Resilience Queues Feature (`20/20` exports), Field Rollout Feature (`16/16` exports), Cold-Boot & MVP Release Feature (`16/16` exports), Solar OG & Hachi Feature (`24/24` exports), Attendance & Dignity Feature (`32/32` exports), PWA SW Precache (`62` assets, `28,784,463` bytes, Merkle `86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60`), K-12 Ecosystem Audit (`28` chapters, `12` grades, `40` SW routes, `failures: []`), Anti-Reward-Hacking & Game Rules Gate (`62` assets, `92` test files clean), Anti-Reward-Hacking Cryptographic Receipt (PASS), Teacher CoPilot Python unittest (`20/20`), and `qa/run_qa.js` (`28/28`).
 
+### Cycle Verification (2026-12-11T17:18:00Z) — KOLIBRI_COLAB_HARVESTER_AND_N8N_HITL
+- **Kolibri Colab Harvester & n8n HITL**: Added `scripts/kolibri_colab_harvester.py`, `automation/n8n/kolibri_colab_harvester_hitl.json`, and `tests/test_kolibri_colab_harvester.py` (`3/3` PASS).
+- **Unified `npm run verify` (`16/16` Suites PASS)**: All 15 prior suites plus `Kolibri Colab Harvester & n8n HITL` (`3/3` OK), Merkle `86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60` (`62` SW assets, `40` SW routes, `92` test files clean).
+
+### Cycle Verification (2026-12-11T17:29:06Z) — KOLIBRI_API_TOKEN_ENV_HOOK
+- **Kolibri Studio API Token Hook**: Wired `KOLIBRI_API_TOKEN` env-var lookup and `fetch_studio_channel_metadata()` into `scripts/kolibri_colab_harvester.py` with `4/4` unit tests passing in `tests/test_kolibri_colab_harvester.py`.
+- **Unified `npm run verify` (`16/16` Suites PASS)** & `lint_staged_secrets: Clean` (0 secrets detected).
+
+### Cycle Verification (2026-12-11T17:38:11Z) — G46_WEEKLY_SW_CACHE_MODULARIZATION
+- **Weekly SW Cache Extraction**: Extracted `20` exports into `Aasha-AI/aasha-student-pwa/src/features/weekly_sw_cache.js`, re-exported in `app.js`, and registered `"/src/features/weekly_sw_cache.js"` in `sw.js`.
+- **Unified `npm run verify` (`17/17` Suites PASS)**: Studio Book Compile HTTP (`17/17`), K-12 Curriculum & Seva HTTP (`20/20`), HITL Review HTTP (PASS), HITL Sync Replay HTTP (PASS), Resilience Queues (`20/20`), Field Rollout (`16/16`), Cold-Boot & MVP Release (`16/16`), Solar OG & Hachi (`24/24`), Attendance & Dignity (`32/32`), Weekly SW Cache (`20/20`), PWA SW Precache (`63` assets, `28,786,028` bytes, Merkle `ec7f4eccdf90226a2567e8e7c352af2ba1f1a3fd02db72f5f7c831f3489bc22c`), K-12 Ecosystem Audit (`28` chapters, `12` grades, `40` SW routes, `failures: []`), Anti-Reward-Hacking & Game Rules Gate (`63` assets, `93` test files clean), Cryptographic Receipt (PASS), Kolibri Colab Harvester (`4/4`), Teacher CoPilot Unittest (`20/20`), and `qa/run_qa.js` (`28/28`).
+
+### Cycle Verification (2026-12-11T18:47:30Z) — G46_PEER_VOICE_QR_MODULARIZATION
+- **Peer Voice & Parent QR Extraction**: Extracted `20` exports into `Aasha-AI/aasha-student-pwa/src/features/peer_voice_qr.js`, re-exported in `app.js`, and registered `"/src/features/peer_voice_qr.js"` in `sw.js`.
+- **Unified `npm run verify` (`18/18` Suites PASS)**: Studio Book Compile HTTP (`17/17`), K-12 Curriculum & Seva HTTP (`20/20`), HITL Review HTTP (PASS), HITL Sync Replay HTTP (PASS), Resilience Queues (`20/20`), Field Rollout (`16/16`), Cold-Boot & MVP Release (`16/16`), Solar OG & Hachi (`24/24`), Attendance & Dignity (`32/32`), Weekly SW Cache (`20/20`), Peer Voice & Parent QR (`20/20`), PWA SW Precache (`64` assets, `28,787,548` bytes, Merkle `e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4`), K-12 Ecosystem Audit (`28` chapters, `12` grades, `40` SW routes, `failures: []`), Anti-Reward-Hacking & Game Rules Gate (`64` assets, `94` test files clean), Cryptographic Receipt (PASS), Kolibri Colab Harvester (`4/4`), Teacher CoPilot Unittest (`20/20`), and `qa/run_qa.js` (`28/28`).
+
+### Cycle Verification (2026-12-11T19:06:04Z) — WINDOWS_MIRROR_RECONCILER_AND_KAGGLE_DISPATCH
+- **Windows Mirror & Kaggle Dispatch**: Added `scripts/reconcile_windows_mirror.py`, `scripts/colab_kaggle_dispatch.py`, `automation/n8n/aasha_laptop_mirror_kaggle_hitl.json`, and `tests/test_reconcile_windows_mirror.py` (`4/4` OK).
+- **Unified `npm run verify` (`19/19` Suites PASS)** & `lint_staged_secrets: Clean` (0 secrets detected).
+
+### Cycle Verification (2026-12-11T19:19:23Z) — KOLIBRI_VERIFY_GATE_AND_BRANCH_GUARD
+- **Verify-Gate & Branch Guard Bridge**: Wired `run_verify_gate()` (`scripts/verify-gate.mjs`) and `push_approved_to_branch()` into `scripts/kolibri_colab_harvester.py` (`5/5` OK).
+- **Unified `npm run verify` (`19/19` Suites PASS)** & `lint_staged_secrets: Clean` (0 secrets detected).
+
+### Cycle Verification (2026-12-11T19:35:06Z)
+- **Objective**: `KOLIBRI_VERIFY_GATE_STRICT_AND_3PLANE_LOOP` (strict `scripts/verify-gate.mjs` `ok: true` parity in `scripts/kolibri_colab_harvester.py` + `reconcile_3plane_loop_state()` in `scripts/colab_kaggle_dispatch.py`).
+- **Unified CI (`npm run verify`)**: `19/19` suites PASSED (`Kolibri Colab Harvester & n8n HITL` `5/5` OK; `Windows Mirror & Kaggle Dispatch` `4/4` OK; Teacher CoPilot `20/20` Python + `28/28` QA; `64` SW assets, `28,787,548` bytes, Merkle `e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4`).
+
+### Cycle Verification (2026-12-11T19:40:59Z)
+- **Objective**: `PLATFORM_BOOT_PWA_SERVING_AND_DEPLOY_FIX` (direct server boot, Student PWA static serving, verified offline modules API, 3-plane status, Docker Compose QA/healthcheck).
+- **Unified CI (`npm run verify`)**: `20/20` suites PASSED (`Live Platform Boot & Deploy HTTP` `9/9` OK; `95` test files scanned, `0` reward-hacking/rule-parity violations; `64` SW assets, Merkle `e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4`).
+
+### Cycle Verification (2026-12-11T19:46:54Z)
+- **Objective**: `FULL_SYSTEM_TELEGRAM_AND_N8N_LOOP` (direct Colab/Kaggle Telegram Bot API notifier & Super Admin command poller + cloud n8n full-system build/verify/deploy HITL).
+- **Unified CI (`npm run verify`)**: `21/21` suites PASSED (`Full-System Telegram & n8n Loop Notifier` `4/4` OK; `Live Platform Boot & Deploy HTTP` `9/9` OK; `95` test files clean).
+
+### Cycle Verification (2026-12-12T03:17:04Z)
+- **Objective**: `PWA_VERIFIED_MODULES_AND_3PLANE_HUB` (end-to-end PWA UI & SW precache wiring for `/api/verified-modules`, `/verified-modules/:filename`, and `/api/platform/3plane-status`).
+- **Unified CI (`npm run verify`)**: `22/22` suites PASSED (`Verified Modules Hub Feature` `5/5` OK; `65` SW assets, `28,793,955` bytes, Merkle `4e6c2a91fedbee39059a911e2ec9f06689b54e513d657d70a3e225c3dcf25cf6`; `96` test files clean).
+
+### Cycle Verification (2026-12-12T07:21:45Z)
+- **Objective**: `PWA_TAB_ROUTING_AND_DASHBOARD_INTEGRATION` (live `renderActiveTab("learn" | "facilitator" | "modules")` wiring for verified offline modules and 3-plane Colab/Kaggle/PC status).
+- **Unified CI (`npm run verify`)**: `22/22` suites PASSED (`65` SW assets, `28,794,551` bytes, Merkle `53e7e05ee2d59f639952a97e3352f20d8b639c124a3adea2582b5bcbbb7af925`; `96` test files clean).
+
+### Cycle Verification (2026-12-12T11:13:38Z)
+- **Objective**: `PWA_BOOT_HYDRATION_AND_LIVE_HUB_HANDLERS` (client boot hydration + live refresh handler wiring in `index.html` and `wireActiveTabHandlers()`).
+- **Unified CI (`npm run verify`)**: `22/22` suites PASSED (`65` SW assets, `28,795,329` bytes, Merkle `79348d3114bb9ebc2af93d2fd4936316e5cbd7eb2c61f14ed14525fead23e484`; `96` test files clean).
+
+### Cycle Verification (2026-12-12T15:21:23Z)
+- **Objective**: `PWA_HEADER_MODULES_3PLANE_TOGGLE` (`#btn-toggle-modules` header toggle + pre-bundle parity lints).
+- **Unified CI (`npm run verify`)**: `22/22` suites PASSED + `lint_superbrain_parity.mjs` & `lint_workflows.mjs` CLEAN (`65` SW assets, `28,795,945` bytes, Merkle `5cfaa21e31b676faf45aa0ef529833070b67c972e4a92c8045d675fb78991864`; `96` test files clean).

@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolvePythonBin } from '../../scripts/lib/python_bin.mjs';
@@ -9377,6 +9377,122 @@ for (const row of defaultItems) upsertItem.run(...row);
     return htmlContent;
   });
 
+
+  const pwaRoot = path.resolve(__dirname, '..', 'aasha-student-pwa');
+  const platformRepoRoot = path.resolve(__dirname, '..', '..');
+  const MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.mjs': 'application/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2',
+    '.txt': 'text/plain; charset=utf-8',
+  };
+
+  function serveSafeStatic(baseDir, relPath, reply) {
+    const cleanRel = String(relPath || '').replace(/^\/+/, '');
+    if (!cleanRel || cleanRel.includes('\0')) {
+      return reply.code(400).send({ error: 'INVALID_STATIC_PATH' });
+    }
+    const resolved = path.resolve(baseDir, cleanRel);
+    if (resolved !== baseDir && !resolved.startsWith(baseDir + path.sep)) {
+      return reply.code(403).send({ error: 'PATH_TRAVERSAL_BLOCKED' });
+    }
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+      return reply.code(404).send({ error: 'STATIC_ASSET_NOT_FOUND', path: cleanRel });
+    }
+    const ext = path.extname(resolved).toLowerCase();
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const data = fs.readFileSync(resolved);
+    return reply.type(contentType).send(data);
+  }
+
+  app.get('/', async (_req, reply) => serveSafeStatic(pwaRoot, 'index.html', reply));
+  app.get('/index.html', async (_req, reply) => serveSafeStatic(pwaRoot, 'index.html', reply));
+  app.get('/manifest.json', async (_req, reply) => serveSafeStatic(pwaRoot, 'manifest.json', reply));
+  app.get('/sw.js', async (_req, reply) => serveSafeStatic(pwaRoot, 'sw.js', reply));
+  app.get('/src/*', async (req, reply) => serveSafeStatic(pwaRoot, `src/${req.params['*']}`, reply));
+  app.get('/public/*', async (req, reply) => serveSafeStatic(pwaRoot, `public/${req.params['*']}`, reply));
+
+  app.get('/api/verified-modules', async () => {
+    const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
+    const hitlDir = path.join(platformRepoRoot, 'HITL_REVIEW_QUEUE');
+    const verifiedModules = [];
+    if (fs.existsSync(verifiedDir)) {
+      for (const name of fs.readdirSync(verifiedDir).sort()) {
+        if (!name.endsWith('.html')) continue;
+        const fp = path.join(verifiedDir, name);
+        const buf = fs.readFileSync(fp);
+        verifiedModules.push({
+          filename: name,
+          size_bytes: buf.length,
+          sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+          launch_url: `/verified-modules/${encodeURIComponent(name)}`,
+        });
+      }
+    }
+    const hitlPending = fs.existsSync(hitlDir)
+      ? fs.readdirSync(hitlDir).filter((n) => n.endsWith('.html')).sort()
+      : [];
+    return {
+      status: 'ok',
+      verified_count: verifiedModules.length,
+      hitl_pending_count: hitlPending.length,
+      verified_modules: verifiedModules,
+      hitl_pending: hitlPending,
+    };
+  });
+
+  app.get('/verified-modules/:filename', async (req, reply) => {
+    const filename = String(req.params.filename || '').trim();
+    if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) {
+      return reply.code(400).send({ error: 'INVALID_MODULE_FILENAME' });
+    }
+    const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
+    const fp = path.join(verifiedDir, filename);
+    if (!fs.existsSync(fp)) {
+      return reply.code(404).send({ error: 'VERIFIED_MODULE_NOT_FOUND', filename });
+    }
+    return reply.type('text/html; charset=utf-8').send(fs.readFileSync(fp, 'utf-8'));
+  });
+
+  app.get('/api/platform/3plane-status', async () => {
+    const countHtml = (rel) => {
+      const dir = path.join(platformRepoRoot, rel);
+      if (!fs.existsSync(dir)) return 0;
+      return fs.readdirSync(dir).filter((f) => !f.startsWith('.') && f !== 'desktop.ini').length;
+    };
+    let stateSnapshot = {};
+    const statePath = path.join(platformRepoRoot, 'PC_ANTIGRAVITY_STATE.json');
+    if (fs.existsSync(statePath)) {
+      try {
+        stateSnapshot = JSON.parse(fs.readFileSync(statePath, 'utf-8'));
+      } catch (_e) {
+        stateSnapshot = { error: 'STATE_PARSE_ERROR' };
+      }
+    }
+    return {
+      status: 'ok',
+      service: 'aasha-centre-server',
+      uptime_sec: Math.round(process.uptime()),
+      live_counts: {
+        colab_queue: countHtml('colab_queue'),
+        kaggle_queue: countHtml('kaggle_queue'),
+        hitl_review_queue: countHtml('HITL_REVIEW_QUEUE'),
+        approved_releases: countHtml('APPROVED_RELEASES'),
+        verified_offline_modules: countHtml('dist/verified_offline_modules'),
+      },
+      state_snapshot: stateSnapshot,
+    };
+  });
+
   return app;
 
 
@@ -9400,15 +9516,18 @@ for (const row of defaultItems) upsertItem.run(...row);
 
 }
 
-const isDirectRun = process.argv[1]
-  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
+const isDirectRun = Boolean(
+  process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
+);
 if (isDirectRun) {
-  const app = buildServer();
   const port = Number(process.env.PORT || 3000);
   const host = process.env.HOST || '0.0.0.0';
-  app.listen({ port, host }).catch((error) => {
-    console.error(error);
+  const app = buildServer();
+  try {
+    await app.listen({ port, host });
+    console.log(`[AASHA] Centre server listening on http://${host}:${port}`);
+  } catch (err) {
+    console.error('[AASHA] Failed to start centre server:', err);
     process.exit(1);
-  });
+  }
 }

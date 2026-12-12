@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import * as appMod from "../Aasha-AI/aasha-student-pwa/src/app.js";
+import * as vmhMod from "../Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js";
+
+const expectedExports = [
+  "fetchVerifiedModulesCatalog",
+  "fetchThreePlaneLoopStatus",
+  "renderVerifiedModulesCatalogCard",
+  "renderThreePlaneLoopStatusCard",
+  "attachVerifiedModulesHubHandlers",
+];
+
+for (const sym of expectedExports) {
+  assert.ok(sym in vmhMod, `verified_modules_hub.js missing export: ${sym}`);
+  assert.equal(appMod[sym], vmhMod[sym], `app.js re-export mismatch for ${sym}`);
+}
+
+const cardHtml = vmhMod.renderVerifiedModulesCatalogCard(
+  {
+    hitl_pending_count: 2,
+    verified_modules: [
+      {
+        filename: "NCERT_C8_Friction_<script>alert(1)</script>.html",
+        size_bytes: 20480,
+        sha256: "abcdef1234567890",
+        launch_url: "/verified-modules/NCERT_C8_Friction.html",
+      },
+    ],
+  },
+  "http://127.0.0.1:3000"
+);
+assert.ok(cardHtml.includes("Verified Offline Modules (1)"));
+assert.ok(cardHtml.includes("min-height:44px"));
+assert.ok(!cardHtml.includes("<script>alert(1)</script>"), "XSS payload must be escaped");
+
+const statusHtml = vmhMod.renderThreePlaneLoopStatusCard({
+  status: "ok",
+  live_counts: {
+    colab_queue: 1,
+    kaggle_queue: 2,
+    hitl_review_queue: 3,
+    approved_releases: 4,
+    verified_offline_modules: 5,
+  },
+});
+assert.ok(statusHtml.includes("3-Plane Autonomous Loop Status (OK)"));
+assert.ok(statusHtml.includes("Verified Dist:</strong> 5"));
+
+const mockFetch = async (url) => ({
+  ok: true,
+  json: async () =>
+    url.includes("/api/verified-modules")
+      ? { status: "ok", verified_count: 1, hitl_pending_count: 0, verified_modules: [{ filename: "c8.html", size_bytes: 1024, sha256: "1234567890ab", launch_url: "/verified-modules/c8.html" }] }
+      : { status: "ok", live_counts: { colab_queue: 0, kaggle_queue: 0, hitl_review_queue: 0, approved_releases: 1, verified_offline_modules: 1 } },
+});
+
+const cat = await vmhMod.fetchVerifiedModulesCatalog("http://127.0.0.1:3000", mockFetch);
+assert.equal(cat.verified_count, 1);
+const st = await vmhMod.fetchThreePlaneLoopStatus("http://127.0.0.1:3000", mockFetch);
+assert.equal(st.live_counts.verified_offline_modules, 1);
+
+
+const tabState = {
+  apiBase: "http://127.0.0.1:3000",
+  verifiedModulesCatalog: {
+    hitl_pending_count: 1,
+    verified_modules: [{ filename: "NCERT_C8_Friction.html", size_bytes: 16384, sha256: "deadbeef1234", launch_url: "/verified-modules/NCERT_C8_Friction.html" }],
+  },
+  threePlaneStatus: {
+    status: "ok",
+    live_counts: { colab_queue: 2, kaggle_queue: 1, hitl_review_queue: 1, approved_releases: 3, verified_offline_modules: 4 },
+  },
+  cohortSummary: {
+    threePlaneStatus: {
+      status: "ok",
+      live_counts: { colab_queue: 2, kaggle_queue: 1, hitl_review_queue: 1, approved_releases: 3, verified_offline_modules: 4 },
+    },
+  },
+};
+
+const learnHtml = appMod.renderActiveTab(tabState, "learn");
+assert.ok(learnHtml.includes("NCERT_C8_Friction.html"), "learn tab must include verified offline modules");
+const facilitatorHtml = appMod.renderActiveTab(tabState, "facilitator");
+assert.ok(facilitatorHtml.includes("3-Plane Autonomous Loop Status (OK)"), "facilitator tab must include 3-plane status");
+const modulesTabHtml = appMod.renderActiveTab(tabState, "modules");
+assert.ok(modulesTabHtml.includes('id="verified-modules-3plane-tab"'), "modules tab must render verified-modules-3plane-tab");
+
+console.log("✅ Verified Modules Hub Feature & 3-Plane PWA Wiring Test PASSED (5/5 exports verified).");
+
+import fs from "node:fs";
+const idxHtml = fs.readFileSync(new URL("../Aasha-AI/aasha-student-pwa/index.html", import.meta.url), "utf-8");
+assert.ok(idxHtml.includes("attachVerifiedModulesHubHandlers(mount"), "index.html must attach hub handlers");
+assert.ok(idxHtml.includes("hydrateVerifiedModulesAnd3Plane"), "index.html must hydrate verified modules & 3-plane status");
+assert.ok(idxHtml.includes("btn-toggle-modules"), "index.html must expose Modules / 3-Plane quick button");

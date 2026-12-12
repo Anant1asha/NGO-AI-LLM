@@ -1,3 +1,67 @@
+## [PWA-HEADER-MODULES-3PLANE-TOGGLE] 2026-12-12T15:21:23Z — Add 44px+ Modules / 3-Plane Header Quick-Toggle & Pre-Bundle Lint Parity
+- Added `#btn-toggle-modules` (`44px+` touch target) in `.top-bar` of `Aasha-AI/aasha-student-pwa/index.html` toggling the `modules` / `3plane` tab while preserving the 5-tab `PWA_TABS` bottom nav.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,795,945` bytes, Merkle `5cfaa21e31b676faf45aa0ef529833070b67c972e4a92c8045d675fb78991864`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and passed `lint_superbrain_parity.mjs`, `lint_workflows.mjs`, and `22/22` `npm run verify` suites.
+
+## [PWA-BOOT-HYDRATION-AND-LIVE-HUB-HANDLERS] 2026-12-12T11:13:38Z — Wire Live Verified Modules & 3-Plane Hydration into index.html & wireActiveTabHandlers()
+- Wired `attachVerifiedModulesHubHandlers(mount)` and async `hydrateVerifiedModulesAnd3Plane()` (fetching `/api/verified-modules` and `/api/platform/3plane-status` with silent offline fallback) into `Aasha-AI/aasha-student-pwa/index.html`.
+- Wired `attachVerifiedModulesHubHandlers(rootEl, { apiBase, fetchFn })` inside `wireActiveTabHandlers()` in `Aasha-AI/aasha-student-pwa/src/app.js` while preserving its `{ ok, studentId, tab, wiredSevaCertificate }` return contract.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,795,329` bytes, Merkle `79348d3114bb9ebc2af93d2fd4936316e5cbd7eb2c61f14ed14525fead23e484`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and verified `22/22` suites via `npm run verify`.
+
+## [PWA-TAB-ROUTING-AND-DASHBOARD-INTEGRATION] 2026-12-12T07:21:45Z — Wire Verified Modules & 3-Plane Status into renderActiveTab(), Learn Catalogue & Facilitator Dashboard
+- Integrated `renderVerifiedModulesCatalogCard()` into `renderLearnCatalogue()` and `renderThreePlaneLoopStatusCard()` into `renderTeacherCohortDashboard()` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added `case "modules":` and `case "3plane":` routes to `renderActiveTab()` while preserving the 5-tab `PWA_TABS` invariant.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,794,551` bytes, Merkle `53e7e05ee2d59f639952a97e3352f20d8b639c124a3adea2582b5bcbbb7af925`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and verified `22/22` suites via `npm run verify`.
+
+## [PWA-VERIFIED-MODULES-AND-3PLANE-HUB] 2026-12-12T03:17:04Z — Wire Verified Offline Modules & 3-Plane Loop Status Hub into Student/Teacher PWA
+- Created `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (`fetchVerifiedModulesCatalog`, `fetchThreePlaneLoopStatus`, `renderVerifiedModulesCatalogCard`, `renderThreePlaneLoopStatusCard`, `attachVerifiedModulesHubHandlers`) with XSS escaping and `44px` touch targets, re-exported in `src/app.js`.
+- Registered `/src/features/verified_modules_hub.js` in `Aasha-AI/aasha-student-pwa/sw.js` and updated `sw_cache_manifest.json` (`65` assets, `28,793,955` bytes, Merkle `4e6c2a91fedbee39059a911e2ec9f06689b54e513d657d70a3e225c3dcf25cf6`).
+- Added `tests/test_verified_modules_hub_feature.mjs` (`5/5` exports + live fetch mock + XSS guard) and wired it into `scripts/verify_ecosystem.mjs` (`22/22` suites PASS).
+
+## [FULL-SYSTEM-TELEGRAM-AND-N8N-LOOP] 2026-12-11T19:46:54Z — Direct Colab/Kaggle Telegram Notifier, Super Admin Command Poller & Cloud n8n Full-System Build/Deploy HITL
+- Added `scripts/telegram_loop_notifier.py` (`TELEGRAM_BOT_TOKEN` & `AASHA_SUPERADMIN_TELEGRAM_CHAT_ID` strictly from env vars; zero hardcoded secrets) supporting `send_telegram_message()`, `notify_build_cycle()`, and allowlist-enforced `poll_telegram_commands()` (`/build`, `/verify`, `/deploy`, `/gpubuild`, `/harvest`, `/status`) when local PC/n8n is offline.
+- Added `automation/n8n/aasha_full_system_build_deploy_hitl.json` for cloud-hosted n8n to trigger full-system builds/verifications/deploys via Telegram and watch Drive `EXECUTION_REPORT` artifacts with inline HITL Approve/Hold buttons.
+- Wired `telegram_loop_notifier` into `scripts/colab_kaggle_dispatch.py` and `scripts/verify_ecosystem.mjs`, added `tests/test_telegram_loop_notifier.py` (`4/4` OK), and verified `21/21` suites via `npm run verify`.
+
+## [PLATFORM-BOOT-PWA-SERVING-AND-DEPLOY-FIX] 2026-12-11T19:40:59Z — Fix Server Direct Boot, PWA Static Serving, Verified Modules API & Docker Healthcheck
+- Fixed critical deploy bug in `Aasha-AI/server/server.js` where `node Aasha-AI/server/server.js` (used by `Dockerfile` and `docker-compose.yml`) exited immediately without calling `app.listen()`; added `isDirectRun` entrypoint boot (`HOST`/`PORT`).
+- Added path-traversal-guarded Student PWA static serving (`/`, `/index.html`, `/manifest.json`, `/sw.js`, `/src/*`, `/public/*`), `GET /api/verified-modules`, `GET /verified-modules/:filename`, and `GET /api/platform/3plane-status` to `Aasha-AI/server/server.js`.
+- Updated `docker-compose.yml` (`builder-qa` runs full `npm run verify`) and `docker-compose.production.yml` (healthcheck `/api/health`).
+- Added real child-process HTTP integration test `tests/test_platform_boot_and_deploy_http.mjs` (`9/9` checks) and wired it into `scripts/verify_ecosystem.mjs` (`20/20` suites PASS).
+
+## [KOLIBRI-VERIFY-GATE-STRICT-AND-3PLANE-LOOP] 2026-12-11T19:35:06Z — Strict verify-gate.mjs Parity & 3-Plane Loop State Reconciliation
+- Upgraded `build_offline_bilingual_bundle()` in `scripts/kolibri_colab_harvester.py` with full K-12 platform UI (`LLE`, finger scratchpad, chapter sim canvas, progressive hints, WebAudio SFX, Perseus widgets) and `__AASHA_QA_HARNESS__` (`getState`, `step`, `answerQuestion`, `toggleLanguage`, `cleanupGpu`, `emitBlobUrl`) so generated offline HTML5 bundles pass **100%** of `scripts/verify-gate.mjs` (`ok: true`, `k12PlatformUiOk: true`, `hasPlayableQaHook: true`, `playableQaSmokeOk: true`).
+- Added `reconcile_3plane_loop_state()` in `scripts/colab_kaggle_dispatch.py` to track Colab + Kaggle Dual T4 + Windows PC queue/HITL counts atomically in `PC_ANTIGRAVITY_STATE.json`.
+- Strengthened `tests/test_kolibri_colab_harvester.py` (`5/5` OK asserting strict `verify-gate.mjs` `ok: true`) and `tests/test_reconcile_windows_mirror.py` (`4/4` OK asserting `reconcile_3plane_loop_state`), and verified `19/19` suites via `npm run verify`.
+
+## [KOLIBRI-VERIFY-GATE-AND-BRANCH-GUARD] 2026-12-11T19:19:23Z — Wire scripts/verify-gate.mjs & Protected Trunk Guard into kolibri_colab_harvester.py
+- Added `run_verify_gate()` (invoking `scripts/verify-gate.mjs` via `AASHA_RUN_VERIFY_GATE=1`) and `push_approved_to_branch()` (blocking `main`/`master`/`HEAD` and running `scripts/lint_staged_secrets.mjs --staged`) in `scripts/kolibri_colab_harvester.py`.
+- Added `test_verify_gate_bridge_and_protected_branch_guard` in `tests/test_kolibri_colab_harvester.py` (`5/5` OK) and verified `19/19` suites via `npm run verify`.
+
+## [WINDOWS-MIRROR-RECONCILER-AND-KAGGLE-DISPATCH] 2026-12-11T19:06:04Z — Add Hardened Windows Mirror Reconciler, Colab-to-Kaggle Dispatcher & n8n HITL Workflow
+- Added `scripts/reconcile_windows_mirror.py` with strict `0`-external-URL validation (allowing only W3C SVG/MathML `xmlns`), `<= 20 MiB` ceiling, `desktop.ini` cleanup, SQLite `offline_module_releases` ledger upsert, and atomic `PC_ANTIGRAVITY_STATE.json` update.
+- Added `scripts/colab_kaggle_dispatch.py` fixing `import json`, `/content/drive/Other computers/My Laptop/NGO AI LLM`, and lean Kaggle dataset zip staging (excluding `.git`, `kolibri_home`, `bin`, `node_modules`, `HITL_REVIEW_QUEUE`, `APPROVED_RELEASES`, `REJECTED_BUILDS`, `*.bundle`, `*.zip`).
+- Added `automation/n8n/aasha_laptop_mirror_kaggle_hitl.json` with `Is Valid /gpubuild?`, Super Admin `chatId` allowlist guards, `Answer Callback Query`, and `Filter HTML Bundles`.
+- Added `tests/test_reconcile_windows_mirror.py` (`4/4` OK) and wired it into `scripts/verify_ecosystem.mjs` (`19/19` suites PASS).
+
+## [G46-PEER-VOICE-QR-MODULARIZATION] 2026-12-11T18:47:30Z — Extract G121-G125 Peer Voice Challenge, Voice ELO Leaderboard & Parent QR Verifier into src/features/peer_voice_qr.js
+- Extracted the 5 Peer Voice Challenge, Voice ELO Leaderboard, Parent Voice QR Badge, Parent QR Verifier (`parseParentVoiceQrPayload`), and Peer Voice E2E Audit cards (`20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`7,278 -> 6,788` lines) into `Aasha-AI/aasha-student-pwa/src/features/peer_voice_qr.js` with full re-exports in `app.js`.
+- Registered `"/src/features/peer_voice_qr.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`64` assets, `28,787,548` bytes, Merkle `e22f8f45085077c3c4e09cab150cda2475d27eeebcb780f9e465e55c70c6b3c4`).
+- Added `tests/test_peer_voice_qr_feature.mjs` (`20/20` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`18/18` suites PASS).
+
+## [G46-WEEKLY-SW-CACHE-MODULARIZATION] 2026-12-11T17:38:11Z — Extract G126-G130 Weekly SW Manifest, Cache Verifier & Repair Delta into src/features/weekly_sw_cache.js
+- Extracted the 5 Weekly SW Manifest Signer, Student SW Cache Verifier, Cache Repair Delta, Cache Repair Confirm, and Weekly SW E2E Audit cards (`20` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`7,769 -> 7,278` lines) into `Aasha-AI/aasha-student-pwa/src/features/weekly_sw_cache.js` with full re-exports in `app.js`.
+- Registered `"/src/features/weekly_sw_cache.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`63` assets, `28,786,028` bytes, Merkle `ec7f4eccdf90226a2567e8e7c352af2ba1f1a3fd02db72f5f7c831f3489bc22c`).
+- Added `tests/test_weekly_sw_cache_feature.mjs` (`20/20` exports + offline flush verification) and wired it into `scripts/verify_ecosystem.mjs` (`17/17` suites PASS).
+
+## [KOLIBRI-API-TOKEN-ENV-HOOK] 2026-12-11T17:29:06Z — Wire Optional KOLIBRI_API_TOKEN Studio Metadata Hook into kolibri_colab_harvester.py
+- Added `get_kolibri_api_token()` and `fetch_studio_channel_metadata()` in `scripts/kolibri_colab_harvester.py` reading `os.environ.get("KOLIBRI_API_TOKEN")` strictly at runtime (zero hardcoded tokens) to enrich `kolibri_harvest_manifest.json` with Kolibri Studio channel metadata when available.
+- Added `test_optional_kolibri_api_token_env_hook_never_leaks` in `tests/test_kolibri_colab_harvester.py` (`4/4` OK) and verified `16/16` suites via `npm run verify`.
+
+## [KOLIBRI-COLAB-HARVESTER-AND-N8N-HITL] 2026-12-11T17:18:00Z — Add Hardened Kolibri Colab Async Harvester & Telegram HITL Workflow
+- Added `scripts/kolibri_colab_harvester.py` with atomic `colab_queue/processing/` job claiming, `</script>` and DOM XSS-safe word chips (`44px` touch targets), `window.AASHA_TLN` / `aasha:teas` telemetry hooks, `0`-external-URL validation, `<= 20 MiB` Base64 pre-check, and atomic `HITL_REVIEW_QUEUE/`, `kolibri_harvest_manifest.json`, and `PC_ANTIGRAVITY_STATE.json` updates.
+- Added `automation/n8n/kolibri_colab_harvester_hitl.json` with `Is Valid /harvest?` routing, Super Admin `chatId` allowlist guards, `Answer Callback Query`, and `Filter HTML Bundles` on `HITL_REVIEW_QUEUE`.
+- Added `tests/test_kolibri_colab_harvester.py` (`3/3` PASS) and wired it into `scripts/verify_ecosystem.mjs` (`16/16` suites PASS).
+
 ## [G46-ATTENDANCE-DIGNITY-MODULARIZATION] 2026-12-11T14:44:10Z — Extract G131-G138 Attendance, Streak Seva, Dignity Brief & District Rollup into src/features/attendance_dignity.js
 - Extracted the 8 Attendance QR Check-in, Streak Seva, Parent Attendance Digest, Attendance E2E Cert, Centre Export, Dignity Board Brief, District Equity Rollup, and Attendance-to-Board Full-Chain Cert cards (`32` exports total) from `Aasha-AI/aasha-student-pwa/src/app.js` (`8,504 -> 7,702` lines) into `Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js` with full re-exports in `app.js`.
 - Registered `"/src/features/attendance_dignity.js"` in `Aasha-AI/aasha-student-pwa/sw.js` (`PRECACHE_ASSETS`) and updated `Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json` (`62` assets, `28,784,463` bytes, Merkle `86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60`).

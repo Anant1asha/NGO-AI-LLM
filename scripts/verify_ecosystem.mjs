@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 const checks = [
+  ["Live Platform Boot & Deploy HTTP", "node", ["tests/test_platform_boot_and_deploy_http.mjs"]],
   ["Studio Book Compile HTTP", "node", ["tests/test_studio_book_compile_http.mjs"]],
   ["K-12 Curriculum & Seva HTTP", "node", ["tests/test_k12_curriculum_http.mjs"]],
   ["HITL Review HTTP", "node", ["tests/test_hitl_review_http.mjs"]],
@@ -10,10 +11,31 @@ const checks = [
   ["Cold-Boot & MVP Release Feature", "node", ["tests/test_cold_boot_release_feature.mjs"]],
   ["Solar OG & Hachi Feature", "node", ["tests/test_solar_og_hachi_feature.mjs"]],
   ["Attendance & Dignity Feature", "node", ["tests/test_attendance_dignity_feature.mjs"]],
+  ["Weekly SW Cache Feature", "node", ["tests/test_weekly_sw_cache_feature.mjs"]],
+  ["Peer Voice & Parent QR Feature", "node", ["tests/test_peer_voice_qr_feature.mjs"]],
+  ["Verified Modules Hub Feature", "node", ["tests/test_verified_modules_hub_feature.mjs"]],
   ["PWA SW Precache & Merkle", "node", ["tests/test_phase_fg_offline_pwa_sw_precache.mjs"]],
   ["K-12 Ecosystem Audit", "node", ["scripts/audit_k12_ecosystem.mjs"]],
   ["Anti-Reward-Hacking & Game Rules Gate", "node", ["tests/test_anti_reward_hack_and_game_rules.mjs"]],
   ["Anti-Reward-Hacking Cryptographic Receipt", "node", ["scripts/anti_reward_hack_gate.mjs"]],
+  [
+    "Windows Mirror & Kaggle Dispatch",
+    "python3",
+    ["-m", "unittest", "tests/test_reconcile_windows_mirror.py"],
+    { PYTHONPATH: "." },
+  ],
+  [
+    "Full-System Telegram & n8n Loop Notifier",
+    "python3",
+    ["-m", "unittest", "tests/test_telegram_loop_notifier.py"],
+    { PYTHONPATH: "." },
+  ],
+  [
+    "Kolibri Colab Harvester & n8n HITL",
+    "python3",
+    ["-m", "unittest", "tests/test_kolibri_colab_harvester.py"],
+    { PYTHONPATH: "." },
+  ],
   [
     "Teacher CoPilot Python Unit Tests",
     "python3",
@@ -38,8 +60,14 @@ for (const [label, cmd, args, extraEnv] of checks) {
   });
   if (res.status !== 0) {
     console.error(`❌ Verification failed at: ${label}`);
+    if (process.env.TELEGRAM_BOT_TOKEN && process.env.AASHA_SUPERADMIN_TELEGRAM_CHAT_ID) {
+      spawnSync("python3", ["scripts/telegram_loop_notifier.py", "--status", "FAIL", "--summary", `Failed at: ${label}`], { stdio: "inherit", env: { ...process.env, PYTHONPATH: "." } });
+    }
     process.exit(res.status || 1);
   }
 }
 
+if (process.env.TELEGRAM_BOT_TOKEN && process.env.AASHA_SUPERADMIN_TELEGRAM_CHAT_ID) {
+  spawnSync("python3", ["scripts/telegram_loop_notifier.py", "--status", "PASS", "--summary", `All ${checks.length}/${checks.length} verification suites PASSED`], { stdio: "inherit", env: { ...process.env, PYTHONPATH: "." } });
+}
 console.log(`\n✅ All ${checks.length} AASHA Learning Ecosystem verification suites PASSED.`);

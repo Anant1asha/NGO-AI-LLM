@@ -3,12 +3,12 @@
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
   "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
-  "total_assets": 62,
+  "total_assets": 65,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28784463,
+  "total_precache_bytes": 28795945,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "86498b0ba0d3234eec1a0bd59a0ac3973d1770aef1bbebbfa376fdb3ec864d60",
+  "merkle_root_sha256": "5cfaa21e31b676faf45aa0ef529833070b67c972e4a92c8045d675fb78991864",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -252,8 +252,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
-      "size_bytes": 26286,
-      "sha256": "fa613383cab2881ce92105a95980ae0a8f5310b78d04523dfb8bb3df797e3d7b"
+      "size_bytes": 27614,
+      "sha256": "6e94082ab65dbd8c24adca529a01d30a0a704251feaf6a979ca9fdc594fc6c92"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
@@ -262,8 +262,23 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 394819,
-      "sha256": "71ab822fc09ad19a3102368247a1890a35cf673fe8a7657f5fec65128b5f08a8"
+      "size_bytes": 347878,
+      "sha256": "5885901396c86a7c2f7dfededd58686e995f6afe24b8f68c5ab486b4a16422ee"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",
+      "size_bytes": 38140,
+      "sha256": "6408fdb18fe5b4a1ddfe40dc6696704176fcb89637583091b1a6589e8d7cae46"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/cold_boot_release.js",
+      "size_bytes": 19055,
+      "sha256": "90cc164c680e9741b755211ed106659c27f3de1014c918e936708d50f62f1171"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/field_rollout.js",
+      "size_bytes": 18333,
+      "sha256": "c2e24cc66c4df8ea150ada22eee4ad8922856a937b7927bad28ee6ef8ed5402d"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/hitl_queue.js",
@@ -271,14 +286,34 @@
       "sha256": "da0f65d50ca3a3d2119bd4b85b013998a13f06fbf354ff14dc6ade2d70bbdd06"
     },
     {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/peer_voice_qr.js",
+      "size_bytes": 25208,
+      "sha256": "f6d090a9999434ffeaa64b77c2fdb2f8ce8233d8c82e7e8b2bfd27656057e8dd"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/resilience_queues.js",
+      "size_bytes": 17116,
+      "sha256": "8349f0e1115c9e6b8101ff72fe89e99588e5f4e16b785b2649388a9b0a93df6f"
+    },
+    {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/seva_certificate.js",
       "size_bytes": 12680,
       "sha256": "c85b668fe2fb2de850102a083a0ed7b692fc17efec7ab7121daac543264830ff"
     },
     {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/solar_og_hachi.js",
+      "size_bytes": 27744,
+      "sha256": "d86e5a66a0520bc761e770ae1d29b87f880987feb73aba133b50594831d96177"
+    },
+    {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/studio_compiler.js",
       "size_bytes": 59469,
       "sha256": "f1bf203ed987cbd31e9de7844cce846795bd9515a7a9f16f5fba4aa263053a15"
+    },
+    {
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/weekly_sw_cache.js",
+      "size_bytes": 25805,
+      "sha256": "caafe7afe37b44e3a11824045f66fdfa92d2ce1589001f947412bbfdd96cb930"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/rewards.js",
@@ -292,33 +327,14 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 7093,
-      "sha256": "ca85a1d74ecf0b84dfff576cf050c5e8a97dd19f8d0a75c994d8d5393141e77d"
+      "size_bytes": 7210,
+      "sha256": "8f3e593eb43721992b6c48ac775a7b3b0ee62b09a97b453f88f247b1eb5c7477"
     },
     {
-      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/resilience_queues.js",
-      "size_bytes": 17116,
-      "sha256": "8349f0e1115c9e6b8101ff72fe89e99588e5f4e16b785b2649388a9b0a93df6f"
-    },
-    {
-      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/field_rollout.js",
-      "size_bytes": 18333,
-      "sha256": "c2e24cc66c4df8ea150ada22eee4ad8922856a937b7927bad28ee6ef8ed5402d"
-    },
-    {
-      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/cold_boot_release.js",
-      "size_bytes": 19055,
-      "sha256": "90cc164c680e9741b755211ed106659c27f3de1014c918e936708d50f62f1171"
-    },
-    {
-      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/solar_og_hachi.js",
-      "size_bytes": 27744,
-      "sha256": "d86e5a66a0520bc761e770ae1d29b87f880987feb73aba133b50594831d96177"
-    },
-    {
-      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",
-      "size_bytes": 38140,
-      "sha256": "6408fdb18fe5b4a1ddfe40dc6696704176fcb89637583091b1a6589e8d7cae46"
+      "url": "/src/features/verified_modules_hub.js",
+      "rel_path": "Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js",
+      "sha256": "a2aebaf550c472854b39e3d2829a5cd2220de4aaa7749e52b60659d8623d9f58",
+      "size_bytes": 5965
     }
   ]
 }

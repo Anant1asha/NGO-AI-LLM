@@ -52,9 +52,14 @@
 <body>
   <header class="top-bar">
     <strong>🌟 Aasha Learn (26 Chapters Offline • 544 Hindi LLE Terms)</strong>
-    <button id="btn-toggle-facilitator" style="min-width:44px;min-height:44px;padding:8px 12px;border-radius:8px;border:none;background:#ffffff;color:#0f766e;font-weight:700;cursor:pointer;">
-      🏫 Facilitator View
-    </button>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="btn-toggle-modules" style="min-width:44px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid #ffffff;background:rgba(255,255,255,0.16);color:#ffffff;font-weight:700;cursor:pointer;">
+        📦 Modules / 3-Plane
+      </button>
+      <button id="btn-toggle-facilitator" style="min-width:44px;min-height:44px;padding:8px 12px;border-radius:8px;border:none;background:#ffffff;color:#0f766e;font-weight:700;cursor:pointer;">
+        🏫 Facilitator View
+      </button>
+    </div>
   </header>
   <div id="toast-mount" style="padding:0 16px;"></div>
   <main id="app-mount" style="padding:16px;"></main>
@@ -110,7 +115,10 @@
       generateTeacherRemedialMicroPlaylist,
       renderVillageScienceFairShowcaseHtml,
       inspectChildHtmlAssetBudget,
-      syncNowWithServer
+      syncNowWithServer,
+      fetchVerifiedModulesCatalog,
+      fetchThreePlaneLoopStatus,
+      attachVerifiedModulesHubHandlers
     } from './src/app.js';
 
     const STORAGE_KEY = 'aasha_student_pwa_state_v2';
@@ -137,6 +145,28 @@
       mount.innerHTML = renderActiveTab(state, currentTab);
     }
     persistAndRefresh();
+    attachVerifiedModulesHubHandlers(mount, { apiBase: state.apiBase || '' });
+    (async function hydrateVerifiedModulesAnd3Plane() {
+      try {
+        const [catalog, statusData] = await Promise.all([
+          fetchVerifiedModulesCatalog(state.apiBase || ''),
+          fetchThreePlaneLoopStatus(state.apiBase || ''),
+        ]);
+        state.verifiedModulesCatalog = catalog;
+        state.threePlaneStatus = statusData;
+        state.cohortSummary = state.cohortSummary || {};
+        state.cohortSummary.threePlaneStatus = statusData;
+        persistAndRefresh();
+      } catch (_) {}
+    })();
+
+    const btnToggleModules = document.getElementById('btn-toggle-modules');
+    if (btnToggleModules) {
+      btnToggleModules.addEventListener('click', () => {
+        currentTab = currentTab === 'modules' ? 'home' : 'modules';
+        persistAndRefresh();
+      });
+    }
 
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
