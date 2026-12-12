@@ -9293,6 +9293,68 @@ export function buildServer() {
     return reply.type('text/html; charset=utf-8').send(fs.readFileSync(fp, 'utf-8'));
   });
 
+  const ALLOWED_XMLNS_URLS = new Set([
+    'http://www.w3.org/2000/svg',
+    'http://www.w3.org/1999/xlink',
+    'http://www.w3.org/1998/Math/MathML',
+  ]);
+  const MAX_VERIFIED_BYTES = 20 * 1024 * 1024;
+
+  app.post('/api/verified-modules/promote', async (req, reply) => {
+    const body = req.body || {};
+    const filename = String(body.filename || '').trim();
+    const action = String(body.action || 'promote').trim().toLowerCase();
+    if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) {
+      return reply.code(400).send({ error: 'INVALID_MODULE_FILENAME' });
+    }
+    if (action !== 'promote' && action !== 'reject') {
+      return reply.code(400).send({ error: 'INVALID_ACTION' });
+    }
+    const hitlDir = path.join(platformRepoRoot, 'HITL_REVIEW_QUEUE');
+    const srcPath = path.join(hitlDir, filename);
+    if (!fs.existsSync(srcPath) || !fs.statSync(srcPath).isFile()) {
+      return reply.code(404).send({ error: 'HITL_MODULE_NOT_FOUND', filename });
+    }
+
+    if (action === 'reject') {
+      const rejDir = path.join(platformRepoRoot, 'REJECTED_BUILDS');
+      fs.mkdirSync(rejDir, { recursive: true });
+      fs.copyFileSync(srcPath, path.join(rejDir, filename));
+      return { status: 'rejected', filename };
+    }
+
+    const buf = fs.readFileSync(srcPath);
+    if (buf.length > MAX_VERIFIED_BYTES) {
+      return reply.code(422).send({
+        error: 'BUNDLE_EXCEEDS_20MIB',
+        size_bytes: buf.length,
+        max_bytes: MAX_VERIFIED_BYTES,
+      });
+    }
+    const html = buf.toString('utf-8');
+    const urlMatches = html.match(/https?:\/\/[^\s'"<>)]+/gi) || [];
+    const badUrls = urlMatches.filter((u) => !ALLOWED_XMLNS_URLS.has(u));
+    if (badUrls.length > 0) {
+      return reply.code(422).send({
+        error: 'EXTERNAL_URL_DETECTED',
+        blocked_urls: badUrls.slice(0, 5),
+      });
+    }
+
+    const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
+    fs.mkdirSync(verifiedDir, { recursive: true });
+    const destPath = path.join(verifiedDir, filename);
+    fs.copyFileSync(srcPath, destPath);
+    const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+    return {
+      status: 'promoted',
+      filename,
+      size_bytes: buf.length,
+      sha256,
+      launch_url: `/verified-modules/${encodeURIComponent(filename)}`,
+    };
+  });
+
   app.get('/api/platform/3plane-status', async () => {
     const countHtml = (rel) => {
       const dir = path.join(platformRepoRoot, rel);

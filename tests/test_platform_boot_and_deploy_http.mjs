@@ -107,7 +107,44 @@ async function main() {
     assert.equal(statusJson.status, 'ok');
     assert.equal(typeof statusJson.live_counts.verified_offline_modules, 'number');
 
-    console.log('✅ Live Platform Boot, PWA Static, Verified Modules & 3-Plane HTTP Test PASSED (9/9)');
+
+    // 6. HITL promotion security gate & promotion flow
+    const hitlDir = path.join(repoRoot, 'HITL_REVIEW_QUEUE');
+    const badHitlName = `_smoke_bad_${process.pid}.html`;
+    const badHitlPath = path.join(hitlDir, badHitlName);
+    const goodHitlName = `_smoke_good_${process.pid}.html`;
+    const goodHitlPath = path.join(hitlDir, goodHitlName);
+    const promotedGoodPath = path.join(verifiedDir, goodHitlName);
+    fs.writeFileSync(badHitlPath, '<html><script src="https://evil.example.com/x.js"></script></html>', 'utf-8');
+    fs.writeFileSync(goodHitlPath, '<!doctype html><html><body>Clean Offline Module</body></html>', 'utf-8');
+    try {
+      const badPromRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: badHitlName, action: 'promote' }),
+      });
+      assert.equal(badPromRes.status, 422);
+      const badPromJson = await badPromRes.json();
+      assert.equal(badPromJson.error, 'EXTERNAL_URL_DETECTED');
+
+      const goodPromRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: goodHitlName, action: 'promote' }),
+      });
+      assert.equal(goodPromRes.status, 200);
+      const goodPromJson = await goodPromRes.json();
+      assert.equal(goodPromJson.status, 'promoted');
+
+      const launchedRes = await fetch(`${baseUrl}${goodPromJson.launch_url}`);
+      assert.equal(launchedRes.status, 200);
+    } finally {
+      for (const f of [badHitlPath, goodHitlPath, promotedGoodPath]) {
+        if (fs.existsSync(f)) fs.unlinkSync(f);
+      }
+    }
+
+    console.log('✅ Live Platform Boot, PWA Static, Verified Modules & HITL Promote HTTP Test PASSED (12/12)');
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));

@@ -54,10 +54,34 @@ export async function fetchThreePlaneLoopStatus(
   }
 }
 
+export async function promoteHitlModule(
+  filename,
+  action = "promote",
+  apiBase = "",
+  fetchFn = typeof fetch === "function" ? fetch : null
+) {
+  if (typeof fetchFn !== "function") {
+    return { status: "offline", error: "FETCH_UNAVAILABLE" };
+  }
+  try {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const res = await fetchFn(`${base}/api/verified-modules/promote`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename, action }),
+    });
+    const data = await res.json();
+    return { ok: Boolean(res.ok), httpStatus: res.status, ...data };
+  } catch (_err) {
+    return { ok: false, status: "offline", error: "NETWORK_ERROR" };
+  }
+}
+
 export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
   const base = String(apiBase || "").replace(/\/+$/, "");
   const modules = Array.isArray(catalog.verified_modules) ? catalog.verified_modules : [];
-  const pendingCount = Number(catalog.hitl_pending_count || 0);
+  const pendingList = Array.isArray(catalog.hitl_pending) ? catalog.hitl_pending : [];
+  const pendingCount = Number(catalog.hitl_pending_count ?? pendingList.length ?? 0);
   const rows = modules.length
     ? modules
         .map((mod) => {
@@ -72,7 +96,18 @@ export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
           </li>`;
         })
         .join("")
-    : `<li style="color:#475569;">No promoted offline modules yet. Queue a /harvest or /gpubuild job to populate.</li>`;
+    : `<li style="color:#475569;">No promoted offline modules yet. Queue a /harvest or /gpubuild job or promote from HITL below.</li>`;
+
+  const pendingRows = pendingList
+    .slice(0, 8)
+    .map((fname) => {
+      const safeName = escapeVmHtml(fname);
+      return `<li style="margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:0.9rem;">${safeName}</span>
+        <button type="button" data-action="promote-hitl-module" data-filename="${safeName}" style="min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:none;background:#0369a1;color:#fff;font-weight:700;cursor:pointer;">Verify & Promote</button>
+      </li>`;
+    })
+    .join("");
 
   return `<section class="aasha-card verified-modules-hub" data-testid="verified-modules-hub" style="padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -81,6 +116,7 @@ export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
     </div>
     <p style="margin:6px 0;color:#334155;">HITL Review Pending: <strong>${pendingCount}</strong></p>
     <ul style="list-style:none;padding:0;margin:8px 0 0 0;">${rows}</ul>
+    ${pendingRows ? `<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;color:#0f172a;">HITL Queue (${pendingList.length} pending)</summary><ul style="list-style:none;padding:0;margin:8px 0 0 0;">${pendingRows}</ul></details>` : ""}
   </section>`;
 }
 
@@ -102,10 +138,25 @@ export function renderThreePlaneLoopStatusCard(statusData = {}) {
 export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn } = {}) {
   if (!rootEl || typeof rootEl.addEventListener !== "function") return () => {};
   const onClick = async (evt) => {
-    const btn = evt.target && typeof evt.target.closest === "function"
-      ? evt.target.closest('[data-action="refresh-verified-modules"]')
-      : null;
-    if (!btn) return;
+    const target = evt.target && typeof evt.target.closest === "function" ? evt.target : null;
+    if (!target) return;
+    const promoteBtn = target.closest('[data-action="promote-hitl-module"]');
+    if (promoteBtn) {
+      const fname = promoteBtn.getAttribute("data-filename") || "";
+      if (fname) {
+        await promoteHitlModule(fname, "promote", apiBase, fetchFn);
+      }
+      const [catalog, statusData] = await Promise.all([
+        fetchVerifiedModulesCatalog(apiBase, fetchFn),
+        fetchThreePlaneLoopStatus(apiBase, fetchFn),
+      ]);
+      rootEl.innerHTML =
+        renderThreePlaneLoopStatusCard(statusData) +
+        renderVerifiedModulesCatalogCard(catalog, apiBase);
+      return;
+    }
+    const refreshBtn = target.closest('[data-action="refresh-verified-modules"]');
+    if (!refreshBtn) return;
     const [catalog, statusData] = await Promise.all([
       fetchVerifiedModulesCatalog(apiBase, fetchFn),
       fetchThreePlaneLoopStatus(apiBase, fetchFn),

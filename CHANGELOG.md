@@ -1,3 +1,8 @@
+## [LIVE-HITL-PROMOTE-PIPELINE-AND-SECURITY-GATE] 2026-12-12T18:45:38Z — Add POST /api/verified-modules/promote & PWA Verify-and-Promote Controls
+- Added `POST /api/verified-modules/promote` in `Aasha-AI/server/server.js` enforcing `<= 20 MiB` (`422 BUNDLE_EXCEEDS_20MIB`), `0` external `http(s)://` URLs (`422 EXTERNAL_URL_DETECTED`), and path-traversal guards before promoting `HITL_REVIEW_QUEUE/*.html` to `dist/verified_offline_modules/` (or `REJECTED_BUILDS/`).
+- Added `promoteHitlModule()` and `Verify & Promote` HITL queue controls to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,798,358` bytes, Merkle `c10dc672ff4303611ea6fb2f894c9a6bf631098f5ad19b659d5e6a6170d72835`), expanded `tests/test_platform_boot_and_deploy_http.mjs` (`12/12` live HTTP checks), and verified `22/22` suites + `lint_superbrain_parity.mjs` + `lint_workflows.mjs`.
+
 ## [PWA-HEADER-MODULES-3PLANE-TOGGLE] 2026-12-12T15:21:23Z — Add 44px+ Modules / 3-Plane Header Quick-Toggle & Pre-Bundle Lint Parity
 - Added `#btn-toggle-modules` (`44px+` touch target) in `.top-bar` of `Aasha-AI/aasha-student-pwa/index.html` toggling the `modules` / `3plane` tab while preserving the 5-tab `PWA_TABS` bottom nav.
 - Updated `sw_cache_manifest.json` (`65` assets, `28,795,945` bytes, Merkle `5cfaa21e31b676faf45aa0ef529833070b67c972e4a92c8045d675fb78991864`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and passed `lint_superbrain_parity.mjs`, `lint_workflows.mjs`, and `22/22` `npm run verify` suites.

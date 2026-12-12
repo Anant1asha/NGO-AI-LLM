@@ -5,6 +5,7 @@ import * as vmhMod from "../Aasha-AI/aasha-student-pwa/src/features/verified_mod
 const expectedExports = [
   "fetchVerifiedModulesCatalog",
   "fetchThreePlaneLoopStatus",
+  "promoteHitlModule",
   "renderVerifiedModulesCatalogCard",
   "renderThreePlaneLoopStatusCard",
   "attachVerifiedModulesHubHandlers",
