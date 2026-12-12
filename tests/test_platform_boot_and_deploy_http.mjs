@@ -116,7 +116,7 @@ async function main() {
     const goodHitlPath = path.join(hitlDir, goodHitlName);
     const promotedGoodPath = path.join(verifiedDir, goodHitlName);
     fs.writeFileSync(badHitlPath, '<html><script src="https://evil.example.com/x.js"></script></html>', 'utf-8');
-    fs.writeFileSync(goodHitlPath, '<!doctype html><html><body>Clean Offline Module</body></html>', 'utf-8');
+    fs.writeFileSync(goodHitlPath, '<!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><body>Clean Offline Module</body></html>', 'utf-8');
     try {
       const badPromRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
         method: 'POST',
@@ -144,7 +144,19 @@ async function main() {
       }
     }
 
-    console.log('✅ Live Platform Boot, PWA Static, Verified Modules & HITL Promote HTTP Test PASSED (12/12)');
+
+    // 7. Batch promote all 31+ certified NCERT HITL Arena modules
+    const batchRes = await fetch(`${baseUrl}/api/verified-modules/promote-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(batchRes.status, 200);
+    const batchJson = await batchRes.json();
+    assert.ok(batchJson.promoted_count >= 31, `Expected >= 31 promoted NCERT Arena modules, got ${batchJson.promoted_count}`);
+    assert.equal(batchJson.blocked_count, 0, 'All certified HITL Arena modules must pass xhtml xmlns & 20 MiB gates');
+
+    console.log('✅ Live Platform Boot, PWA Static, Verified Modules & Batch HITL Promote HTTP Test PASSED (14/14)');
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));

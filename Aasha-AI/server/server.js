@@ -9297,6 +9297,7 @@ export function buildServer() {
     'http://www.w3.org/2000/svg',
     'http://www.w3.org/1999/xlink',
     'http://www.w3.org/1998/Math/MathML',
+    'http://www.w3.org/1999/xhtml',
   ]);
   const MAX_VERIFIED_BYTES = 20 * 1024 * 1024;
 
@@ -9352,6 +9353,47 @@ export function buildServer() {
       size_bytes: buf.length,
       sha256,
       launch_url: `/verified-modules/${encodeURIComponent(filename)}`,
+    };
+  });
+
+  app.post('/api/verified-modules/promote-batch', async () => {
+    const hitlDir = path.join(platformRepoRoot, 'HITL_REVIEW_QUEUE');
+    const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
+    fs.mkdirSync(verifiedDir, { recursive: true });
+    const promoted = [];
+    const blocked = [];
+    if (fs.existsSync(hitlDir)) {
+      for (const filename of fs.readdirSync(hitlDir).sort()) {
+        if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) continue;
+        const srcPath = path.join(hitlDir, filename);
+        if (!fs.statSync(srcPath).isFile()) continue;
+        const buf = fs.readFileSync(srcPath);
+        if (buf.length > MAX_VERIFIED_BYTES) {
+          blocked.push({ filename, reason: 'BUNDLE_EXCEEDS_20MIB', size_bytes: buf.length });
+          continue;
+        }
+        const html = buf.toString('utf-8');
+        const urlMatches = html.match(/https?:\/\/[^\s'"<>)]+/gi) || [];
+        const badUrls = urlMatches.filter((u) => !ALLOWED_XMLNS_URLS.has(u));
+        if (badUrls.length > 0) {
+          blocked.push({ filename, reason: 'EXTERNAL_URL_DETECTED', blocked_urls: badUrls.slice(0, 3) });
+          continue;
+        }
+        fs.copyFileSync(srcPath, path.join(verifiedDir, filename));
+        promoted.push({
+          filename,
+          size_bytes: buf.length,
+          sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+          launch_url: `/verified-modules/${encodeURIComponent(filename)}`,
+        });
+      }
+    }
+    return {
+      status: 'ok',
+      promoted_count: promoted.length,
+      blocked_count: blocked.length,
+      promoted,
+      blocked,
     };
   });
 

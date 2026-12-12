@@ -1,3 +1,8 @@
+## [BATCH-HITL-PROMOTE-AND-XHTML-XMLNS-FIX] 2026-12-12T22:32:47Z — Fix False-Positive XHTML Namespace Block & Add Batch HITL Promotion (31/31 NCERT Modules)
+- Fixed false-positive URL block in `Aasha-AI/server/server.js` (`ALLOWED_XMLNS_URLS`) and `scripts/reconcile_windows_mirror.py` (`_ALLOWED_XMLNS_URLS`) by allowing standard W3C XHTML namespace `http://www.w3.org/1999/xhtml` (unblocking all `31/31` certified NCERT K-12 HTML5 Arena bundles while still rejecting external URLs).
+- Added `POST /api/verified-modules/promote-batch` in `Aasha-AI/server/server.js` and `promoteAllValidHitlModules()` + `Promote All Valid` button in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,799,976` bytes, Merkle `39f12795d350f4637525a74ef8ff5fc477c70f24bfabb353b75ba4097aefffa8`), added regression tests across `test_platform_boot_and_deploy_http.mjs` (`14/14`), `test_verified_modules_hub_feature.mjs`, and `test_reconcile_windows_mirror.py`, and verified `22/22` suites.
+
 ## [LIVE-HITL-PROMOTE-PIPELINE-AND-SECURITY-GATE] 2026-12-12T18:45:38Z — Add POST /api/verified-modules/promote & PWA Verify-and-Promote Controls
 - Added `POST /api/verified-modules/promote` in `Aasha-AI/server/server.js` enforcing `<= 20 MiB` (`422 BUNDLE_EXCEEDS_20MIB`), `0` external `http(s)://` URLs (`422 EXTERNAL_URL_DETECTED`), and path-traversal guards before promoting `HITL_REVIEW_QUEUE/*.html` to `dist/verified_offline_modules/` (or `REJECTED_BUILDS/`).
 - Added `promoteHitlModule()` and `Verify & Promote` HITL queue controls to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).

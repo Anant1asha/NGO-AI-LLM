@@ -77,6 +77,27 @@ export async function promoteHitlModule(
   }
 }
 
+export async function promoteAllValidHitlModules(
+  apiBase = "",
+  fetchFn = typeof fetch === "function" ? fetch : null
+) {
+  if (typeof fetchFn !== "function") {
+    return { ok: false, status: "offline", promoted_count: 0, blocked_count: 0 };
+  }
+  try {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const res = await fetchFn(`${base}/api/verified-modules/promote-batch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await res.json();
+    return { ok: Boolean(res.ok), httpStatus: res.status, ...data };
+  } catch (_err) {
+    return { ok: false, status: "offline", promoted_count: 0, blocked_count: 0 };
+  }
+}
+
 export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
   const base = String(apiBase || "").replace(/\/+$/, "");
   const modules = Array.isArray(catalog.verified_modules) ? catalog.verified_modules : [];
@@ -112,7 +133,10 @@ export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
   return `<section class="aasha-card verified-modules-hub" data-testid="verified-modules-hub" style="padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <h3 style="margin:0;">Verified Offline Modules (${modules.length})</h3>
-      <button type="button" data-action="refresh-verified-modules" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;font-weight:700;cursor:pointer;">Refresh</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${pendingCount > 0 ? `<button type="button" data-action="promote-all-hitl-modules" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;border:none;background:#0369a1;color:#fff;font-weight:700;cursor:pointer;">Promote All Valid</button>` : ""}
+        <button type="button" data-action="refresh-verified-modules" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;font-weight:700;cursor:pointer;">Refresh</button>
+      </div>
     </div>
     <p style="margin:6px 0;color:#334155;">HITL Review Pending: <strong>${pendingCount}</strong></p>
     <ul style="list-style:none;padding:0;margin:8px 0 0 0;">${rows}</ul>
@@ -140,6 +164,18 @@ export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn
   const onClick = async (evt) => {
     const target = evt.target && typeof evt.target.closest === "function" ? evt.target : null;
     if (!target) return;
+    const promoteAllBtn = target.closest('[data-action="promote-all-hitl-modules"]');
+    if (promoteAllBtn) {
+      await promoteAllValidHitlModules(apiBase, fetchFn);
+      const [catalog, statusData] = await Promise.all([
+        fetchVerifiedModulesCatalog(apiBase, fetchFn),
+        fetchThreePlaneLoopStatus(apiBase, fetchFn),
+      ]);
+      rootEl.innerHTML =
+        renderThreePlaneLoopStatusCard(statusData) +
+        renderVerifiedModulesCatalogCard(catalog, apiBase);
+      return;
+    }
     const promoteBtn = target.closest('[data-action="promote-hitl-module"]');
     if (promoteBtn) {
       const fname = promoteBtn.getAttribute("data-filename") || "";
