@@ -443,6 +443,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderPeerMeshMergeCard(cohortSummary)}
       ${renderResilienceE2ECertCard(cohortSummary)}
       ${renderAudioPackVerifyCard(cohortSummary)}
+      ${renderThreePlaneLoopStatusCard(cohortSummary.threePlaneStatus || {})}
     </section>
   `.trim();
 }
@@ -562,6 +563,7 @@ export function renderLearnCatalogue(state = {}) {
       </header>
       ${filterBarHtml}
       <div class="chapter-list">${cardsHtml}</div>
+      <div style="margin-top:16px;">${renderVerifiedModulesCatalogCard(state.verifiedModulesCatalog || {}, state.apiBase || "")}</div>
     </section>
   `.trim();
 }
@@ -831,6 +833,9 @@ export function renderActiveTab(state = {}, activeTab = "home") {
       return renderStore(state);
     case "facilitator":
       return renderTeacherCohortDashboard(state.cohortSummary || {});
+    case "modules":
+    case "3plane":
+      return `<section id="verified-modules-3plane-tab" style="padding:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom, 16px));">${renderThreePlaneLoopStatusCard(state.threePlaneStatus || {})}<div style="margin-top:12px;">${renderVerifiedModulesCatalogCard(state.verifiedModulesCatalog || {}, state.apiBase || "")}</div></section>`;
     default:
       return renderHomeDashboard(state);
   }

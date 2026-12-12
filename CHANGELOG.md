@@ -1,3 +1,8 @@
+## [PWA-TAB-ROUTING-AND-DASHBOARD-INTEGRATION] 2026-12-12T07:21:45Z — Wire Verified Modules & 3-Plane Status into renderActiveTab(), Learn Catalogue & Facilitator Dashboard
+- Integrated `renderVerifiedModulesCatalogCard()` into `renderLearnCatalogue()` and `renderThreePlaneLoopStatusCard()` into `renderTeacherCohortDashboard()` in `Aasha-AI/aasha-student-pwa/src/app.js`.
+- Added `case "modules":` and `case "3plane":` routes to `renderActiveTab()` while preserving the 5-tab `PWA_TABS` invariant.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,794,551` bytes, Merkle `53e7e05ee2d59f639952a97e3352f20d8b639c124a3adea2582b5bcbbb7af925`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and verified `22/22` suites via `npm run verify`.
+
 ## [PWA-VERIFIED-MODULES-AND-3PLANE-HUB] 2026-12-12T03:17:04Z — Wire Verified Offline Modules & 3-Plane Loop Status Hub into Student/Teacher PWA
 - Created `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (`fetchVerifiedModulesCatalog`, `fetchThreePlaneLoopStatus`, `renderVerifiedModulesCatalogCard`, `renderThreePlaneLoopStatusCard`, `attachVerifiedModulesHubHandlers`) with XSS escaping and `44px` touch targets, re-exported in `src/app.js`.
 - Registered `/src/features/verified_modules_hub.js` in `Aasha-AI/aasha-student-pwa/sw.js` and updated `sw_cache_manifest.json` (`65` assets, `28,793,955` bytes, Merkle `4e6c2a91fedbee39059a911e2ec9f06689b54e513d657d70a3e225c3dcf25cf6`).
