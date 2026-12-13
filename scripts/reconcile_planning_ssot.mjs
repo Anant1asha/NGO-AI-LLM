@@ -8,7 +8,7 @@
  * Pure ESM JavaScript (zero TypeScript syntax).
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -391,8 +391,17 @@ function main() {
   const headRes = runGit('git rev-parse HEAD');
   const branchRes = runGit('git rev-parse --abbrev-ref HEAD');
   if (headRes.ok) {
-    const validCommitRes = runGit(`git cat-file -e ${ledger.git_head_sha}^{commit}`);
-    if (!validCommitRes.ok && ledger.git_head_sha !== headRes.stdout) {
+    let validCommit = false;
+    try {
+      execFileSync('git', ['cat-file', '-e', `${ledger.git_head_sha}^{commit}`], {
+        cwd: repoRoot,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      validCommit = true;
+    } catch {
+      validCommit = false;
+    }
+    if (!validCommit && ledger.git_head_sha !== headRes.stdout) {
       errors.push(`PROGRESS_LEDGER.json: git_head_sha "${ledger.git_head_sha}" is not a valid commit in Git history`);
     }
   }
