@@ -1,3 +1,8 @@
+## [GURUKUL-DATASET-INGESTOR-AND-SLIM-SYNC-BUNDLE] 2026-12-13T13:39:50Z — Gurukul Zip/CSV Ingestor + Slim Git-Tracked Sync Bundle
+- Added `src/aasha/orchestrator/gurukul_dataset_ingestor.py` to ingest `gurukul_2_v1.zip` / `gurukul_dataset.csv` into `aasha_operational.db` (`gurukul_curriculum_items` idempotent upsert) and compile bilingual offline HTML5 modules (`<= 20 MiB`, `0` external URLs, `__AASHA_QA_HARNESS__`) into `HITL_REVIEW_QUEUE/`.
+- Added `tests/test_gurukul_dataset_ingestor.py` and wired it into `scripts/verify_ecosystem.mjs` (`23/23` suites PASS).
+- Optimized `scripts/build_sync_bundle.py` to zip strictly `git ls-files -z` tracked files + `aasha_aios_v2_bootstrap_full.bundle`, slashing `aasha_aios_v2_bootstrap_bundle.zip` from `~217 MB` down to `< 60 MB` to prevent scheduled-run timeouts.
+
 ## [PWA-TO-3PLANE-JOB-ENQUEUE] 2026-12-13T06:54:52Z — Add POST /api/platform/enqueue-job & PWA Colab/Kaggle Queue Controls
 - Added `POST /api/platform/enqueue-job` in `Aasha-AI/server/server.js` writing atomic `job_*.json` manifests to `colab_queue/` or `kaggle_queue/` with input validation (`400 INVALID_TARGET` / `TOPIC_REQUIRED`).
 - Added `enqueueThreePlaneJob()` and inline `Queue Job` (`Colab Harvest` / `Kaggle GPU`) controls to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
