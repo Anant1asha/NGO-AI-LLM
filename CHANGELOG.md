@@ -1,3 +1,8 @@
+## [PWA-GURUKUL-CURRICULUM-HUB-AND-SW] 2026-12-13T19:15:29Z — Wire /api/gurukul/stats into Student/Teacher PWA Hub & Network-First SW
+- Added `fetchGurukulStats()` and `renderGurukulCurriculumCard()` in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`, rendered in `renderActiveTab("modules" | "3plane")`, and hydrated in `index.html`).
+- Added `/api/gurukul/stats` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js`.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,804,503` bytes, Merkle `0c62b5ef96c5fd08a81f21a772d6c5f071b38b4648b0c477d4238abe7dc2bf7a`), expanded `test_verified_modules_hub_feature.mjs` & `test_phase_fg_offline_pwa_sw_precache.mjs`, and verified `23/23` suites.
+
 ## [GURUKUL-LIVE-API-ENDPOINTS] 2026-12-13T14:57:48Z — Add GET /api/gurukul/stats & GET /api/gurukul/items on Centre Server
 - Added `openOperationalDbReadonly()`, `GET /api/gurukul/stats`, and `GET /api/gurukul/items` (parameterized `subject`, `q`, and clamped `limit` queries) in `Aasha-AI/server/server.js` reading `gurukul_curriculum_items` from `aasha_operational.db`.
 - Expanded `tests/test_platform_boot_and_deploy_http.mjs` (`21/21` live HTTP checks) and verified `23/23` suites + pre-bundle lints.

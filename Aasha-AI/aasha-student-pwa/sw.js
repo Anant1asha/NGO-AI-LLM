@@ -128,6 +128,7 @@ export const PRECACHE_ASSETS = [
   "/api/student/stu_local_01/seva-certificate",
   "/api/verified-modules",
   "/api/platform/3plane-status",
+  "/api/gurukul/stats",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES
@@ -136,6 +137,7 @@ export const PRECACHE_ASSETS = [
 export const NETWORK_FIRST_API_PATHS = [
   "/api/verified-modules",
   "/api/platform/3plane-status",
+  "/api/gurukul/stats",
 ];
 
 export function isNetworkFirstApiRequest(url = "") {

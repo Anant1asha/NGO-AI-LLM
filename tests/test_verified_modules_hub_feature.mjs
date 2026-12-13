@@ -5,9 +5,11 @@ import * as vmhMod from "../Aasha-AI/aasha-student-pwa/src/features/verified_mod
 const expectedExports = [
   "fetchVerifiedModulesCatalog",
   "fetchThreePlaneLoopStatus",
+  "fetchGurukulStats",
   "promoteHitlModule",
   "promoteAllValidHitlModules",
   "enqueueThreePlaneJob",
+  "renderGurukulCurriculumCard",
   "renderVerifiedModulesCatalogCard",
   "renderThreePlaneLoopStatusCard",
   "attachVerifiedModulesHubHandlers",
@@ -99,3 +101,6 @@ assert.ok(idxHtml.includes("btn-toggle-modules"), "index.html must expose Module
 assert.ok(cardHtml.includes("promote-all-hitl-modules"), "card must render Promote All Valid button when hitl_pending_count > 0");
 
 assert.ok(statusHtml.includes("enqueue-3plane-job"), "3-plane status card must render Queue Job control");
+
+const gHtml = appMod.renderGurukulCurriculumCard({ status: "ok", total_items: 42, subjects: [{ subject: "Science", grade: "8", count: 42 }] });
+assert.ok(gHtml.includes("gurukul-curriculum-card") && gHtml.includes("42 items"), "Gurukul curriculum card must render item count");

@@ -54,6 +54,25 @@ export async function fetchThreePlaneLoopStatus(
   }
 }
 
+export async function fetchGurukulStats(
+  apiBase = "",
+  fetchFn = typeof fetch === "function" ? fetch : null
+) {
+  if (typeof fetchFn !== "function") {
+    return { status: "offline", total_items: 0, subjects: [] };
+  }
+  try {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const res = await fetchFn(`${base}/api/gurukul/stats`);
+    if (!res || !res.ok) {
+      return { status: "error", total_items: 0, subjects: [] };
+    }
+    return await res.json();
+  } catch (_err) {
+    return { status: "offline", total_items: 0, subjects: [] };
+  }
+}
+
 export async function promoteHitlModule(
   filename,
   action = "promote",
@@ -118,6 +137,22 @@ export async function enqueueThreePlaneJob(
   } catch (_err) {
     return { ok: false, status: "offline", error: "NETWORK_ERROR" };
   }
+}
+
+export function renderGurukulCurriculumCard(statsData = {}) {
+  const total = Number(statsData.total_items || 0);
+  const subjects = Array.isArray(statsData.subjects) ? statsData.subjects : [];
+  const pills = subjects
+    .slice(0, 8)
+    .map((s) => {
+      const label = escapeVmHtml(`${s.subject || "Subject"} (G${s.grade || "K-12"}): ${Number(s.count || 0)}`);
+      return `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:0.85rem;font-weight:600;">${label}</span>`;
+    })
+    .join(" ");
+  return `<section class="aasha-card gurukul-curriculum-card" data-testid="gurukul-curriculum-card" style="padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;">
+    <h3 style="margin:0 0 6px 0;">Gurukul SQLite Curriculum (${total} items)</h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">${pills || '<span style="color:#475569;">Run gurukul_dataset_ingestor.py to populate Gurukul items.</span>'}</div>
+  </section>`;
 }
 
 export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
@@ -192,12 +227,14 @@ export function renderThreePlaneLoopStatusCard(statusData = {}) {
 export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn } = {}) {
   if (!rootEl || typeof rootEl.addEventListener !== "function") return () => {};
   const refreshHub = async () => {
-    const [catalog, statusData] = await Promise.all([
+    const [catalog, statusData, gurukulStats] = await Promise.all([
       fetchVerifiedModulesCatalog(apiBase, fetchFn),
       fetchThreePlaneLoopStatus(apiBase, fetchFn),
+      fetchGurukulStats(apiBase, fetchFn),
     ]);
     rootEl.innerHTML =
       renderThreePlaneLoopStatusCard(statusData) +
+      renderGurukulCurriculumCard(gurukulStats) +
       renderVerifiedModulesCatalogCard(catalog, apiBase);
   };
   const onClick = async (evt) => {

@@ -117,6 +117,7 @@
       syncNowWithServer,
       fetchVerifiedModulesCatalog,
       fetchThreePlaneLoopStatus,
+      fetchGurukulStats,
       attachVerifiedModulesHubHandlers
     } from './src/app.js';
 
@@ -147,12 +148,14 @@
     attachVerifiedModulesHubHandlers(mount, { apiBase: state.apiBase || '' });
     (async function hydrateVerifiedModulesAnd3Plane() {
       try {
-        const [catalog, statusData] = await Promise.all([
+        const [catalog, statusData, gurukulStats] = await Promise.all([
           fetchVerifiedModulesCatalog(state.apiBase || ''),
           fetchThreePlaneLoopStatus(state.apiBase || ''),
+          fetchGurukulStats(state.apiBase || ''),
         ]);
         state.verifiedModulesCatalog = catalog;
         state.threePlaneStatus = statusData;
+        state.gurukulStats = gurukulStats;
         state.cohortSummary = state.cohortSummary || {};
         state.cohortSummary.threePlaneStatus = statusData;
         persistAndRefresh();
