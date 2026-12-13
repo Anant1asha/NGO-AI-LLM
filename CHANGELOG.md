@@ -1,3 +1,8 @@
+## [PWA-TO-3PLANE-JOB-ENQUEUE] 2026-12-13T06:54:52Z — Add POST /api/platform/enqueue-job & PWA Colab/Kaggle Queue Controls
+- Added `POST /api/platform/enqueue-job` in `Aasha-AI/server/server.js` writing atomic `job_*.json` manifests to `colab_queue/` or `kaggle_queue/` with input validation (`400 INVALID_TARGET` / `TOPIC_REQUIRED`).
+- Added `enqueueThreePlaneJob()` and inline `Queue Job` (`Colab Harvest` / `Kaggle GPU`) controls to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,802,532` bytes, Merkle `f57e5fd5e169e4b0bc3b2e46ce4021b31899f61997b11d84002258d96fec92dc`), expanded `tests/test_platform_boot_and_deploy_http.mjs` (`17/17`), and verified `22/22` suites + pre-bundle lints.
+
 ## [SW-NETWORK-FIRST-API-ROUTING] 2026-12-13T03:28:08Z — Network-First SW Caching for /api/verified-modules & /api/platform/3plane-status
 - Added `/api/verified-modules` and `/api/platform/3plane-status` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js` with `isNetworkFirstApiRequest()` so live module & 3-plane status stays fresh online while still falling back to cache offline (and keeping `/verified-modules/*.html` cache-first).
 - Added regression assertions in `tests/test_phase_fg_offline_pwa_sw_precache.mjs`, updated `sw_cache_manifest.json` (`65` assets, `28,800,778` bytes, Merkle `671fe079204351bc9f6f78d7ff2919b61406994b89230808f0fb478de958967a`), and verified `22/22` suites.

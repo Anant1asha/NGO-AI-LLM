@@ -98,6 +98,28 @@ export async function promoteAllValidHitlModules(
   }
 }
 
+export async function enqueueThreePlaneJob(
+  payload = {},
+  apiBase = "",
+  fetchFn = typeof fetch === "function" ? fetch : null
+) {
+  if (typeof fetchFn !== "function") {
+    return { ok: false, status: "offline", error: "FETCH_UNAVAILABLE" };
+  }
+  try {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const res = await fetchFn(`${base}/api/platform/enqueue-job`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    return { ok: Boolean(res.ok), httpStatus: res.status, ...data };
+  } catch (_err) {
+    return { ok: false, status: "offline", error: "NETWORK_ERROR" };
+  }
+}
+
 export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
   const base = String(apiBase || "").replace(/\/+$/, "");
   const modules = Array.isArray(catalog.verified_modules) ? catalog.verified_modules : [];
@@ -156,24 +178,48 @@ export function renderThreePlaneLoopStatusCard(statusData = {}) {
       <div><strong>Approved:</strong> ${Number(counts.approved_releases || 0)}</div>
       <div><strong>Verified Dist:</strong> ${Number(counts.verified_offline_modules || 0)}</div>
     </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+      <input type="text" name="jobTopic" placeholder="Chapter topic (e.g. Friction Class 8)" aria-label="Chapter topic" style="min-height:44px;padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;flex:1 1 180px;" />
+      <select name="jobTarget" aria-label="Target plane" style="min-height:44px;padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;">
+        <option value="colab">Colab Harvest</option>
+        <option value="kaggle">Kaggle GPU</option>
+      </select>
+      <button type="button" data-action="enqueue-3plane-job" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:none;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">Queue Job</button>
+    </div>
   </section>`;
 }
 
 export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn } = {}) {
   if (!rootEl || typeof rootEl.addEventListener !== "function") return () => {};
+  const refreshHub = async () => {
+    const [catalog, statusData] = await Promise.all([
+      fetchVerifiedModulesCatalog(apiBase, fetchFn),
+      fetchThreePlaneLoopStatus(apiBase, fetchFn),
+    ]);
+    rootEl.innerHTML =
+      renderThreePlaneLoopStatusCard(statusData) +
+      renderVerifiedModulesCatalogCard(catalog, apiBase);
+  };
   const onClick = async (evt) => {
     const target = evt.target && typeof evt.target.closest === "function" ? evt.target : null;
     if (!target) return;
+    const enqueueBtn = target.closest('[data-action="enqueue-3plane-job"]');
+    if (enqueueBtn) {
+      const card = enqueueBtn.closest('[data-testid="three-plane-status"]') || rootEl;
+      const topicEl = card.querySelector ? card.querySelector('input[name="jobTopic"]') : null;
+      const targetEl = card.querySelector ? card.querySelector('select[name="jobTarget"]') : null;
+      const topic = topicEl ? String(topicEl.value || "").trim() : "";
+      const jobTarget = targetEl ? String(targetEl.value || "colab") : "colab";
+      if (topic) {
+        await enqueueThreePlaneJob({ target: jobTarget, topic }, apiBase, fetchFn);
+        await refreshHub();
+      }
+      return;
+    }
     const promoteAllBtn = target.closest('[data-action="promote-all-hitl-modules"]');
     if (promoteAllBtn) {
       await promoteAllValidHitlModules(apiBase, fetchFn);
-      const [catalog, statusData] = await Promise.all([
-        fetchVerifiedModulesCatalog(apiBase, fetchFn),
-        fetchThreePlaneLoopStatus(apiBase, fetchFn),
-      ]);
-      rootEl.innerHTML =
-        renderThreePlaneLoopStatusCard(statusData) +
-        renderVerifiedModulesCatalogCard(catalog, apiBase);
+      await refreshHub();
       return;
     }
     const promoteBtn = target.closest('[data-action="promote-hitl-module"]');
@@ -182,24 +228,12 @@ export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn
       if (fname) {
         await promoteHitlModule(fname, "promote", apiBase, fetchFn);
       }
-      const [catalog, statusData] = await Promise.all([
-        fetchVerifiedModulesCatalog(apiBase, fetchFn),
-        fetchThreePlaneLoopStatus(apiBase, fetchFn),
-      ]);
-      rootEl.innerHTML =
-        renderThreePlaneLoopStatusCard(statusData) +
-        renderVerifiedModulesCatalogCard(catalog, apiBase);
+      await refreshHub();
       return;
     }
     const refreshBtn = target.closest('[data-action="refresh-verified-modules"]');
     if (!refreshBtn) return;
-    const [catalog, statusData] = await Promise.all([
-      fetchVerifiedModulesCatalog(apiBase, fetchFn),
-      fetchThreePlaneLoopStatus(apiBase, fetchFn),
-    ]);
-    rootEl.innerHTML =
-      renderThreePlaneLoopStatusCard(statusData) +
-      renderVerifiedModulesCatalogCard(catalog, apiBase);
+    await refreshHub();
   };
   rootEl.addEventListener("click", onClick);
   return () => {

@@ -156,7 +156,34 @@ async function main() {
     assert.ok(batchJson.promoted_count >= 31, `Expected >= 31 promoted NCERT Arena modules, got ${batchJson.promoted_count}`);
     assert.equal(batchJson.blocked_count, 0, 'All certified HITL Arena modules must pass xhtml xmlns & 20 MiB gates');
 
-    console.log('✅ Live Platform Boot, PWA Static, Verified Modules & Batch HITL Promote HTTP Test PASSED (14/14)');
+
+    // 8. 3-Plane job enqueue endpoint (validation + colab_queue write + cleanup)
+    const badEnqRes = await fetch(`${baseUrl}/api/platform/enqueue-job`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: 'invalid', topic: 'Friction' }),
+    });
+    assert.equal(badEnqRes.status, 400);
+
+    const enqRes = await fetch(`${baseUrl}/api/platform/enqueue-job`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: 'colab', topic: 'Smoke Friction Class 8', grade: 8 }),
+    });
+    assert.equal(enqRes.status, 201);
+    const enqJson = await enqRes.json();
+    assert.equal(enqJson.status, 'queued');
+    const enqFilePath = path.join(repoRoot, 'colab_queue', enqJson.queue_file);
+    try {
+      assert.ok(fs.existsSync(enqFilePath), 'Queued job JSON must exist in colab_queue/');
+      const postEnqStatus = await fetch(`${baseUrl}/api/platform/3plane-status`);
+      const postEnqJson = await postEnqStatus.json();
+      assert.ok(postEnqJson.live_counts.colab_queue >= 1);
+    } finally {
+      if (fs.existsSync(enqFilePath)) fs.unlinkSync(enqFilePath);
+    }
+
+    console.log('✅ Live Platform Boot, PWA Static, Verified Modules, HITL Promote & 3-Plane Enqueue HTTP Test PASSED (17/17)');
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));

@@ -9397,6 +9397,42 @@ export function buildServer() {
     };
   });
 
+  app.post('/api/platform/enqueue-job', async (req, reply) => {
+    const body = req.body || {};
+    const target = String(body.target || 'colab').trim().toLowerCase();
+    const topic = String(body.topic || '').trim();
+    const grade = Number(body.grade || 8);
+    const subject = String(body.subject || 'science').trim();
+    const language = String(body.language || 'en-hi').trim();
+    if (target !== 'colab' && target !== 'kaggle') {
+      return reply.code(400).send({ error: 'INVALID_TARGET' });
+    }
+    if (!topic) {
+      return reply.code(400).send({ error: 'TOPIC_REQUIRED' });
+    }
+    const queueDir = path.join(platformRepoRoot, target === 'kaggle' ? 'kaggle_queue' : 'colab_queue');
+    fs.mkdirSync(queueDir, { recursive: true });
+    const safeSlug = topic.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'module';
+    const jobId = `job_${target}_${safeSlug}_${Date.now()}`;
+    const queueFile = `${jobId}.json`;
+    const payload = {
+      job_id: jobId,
+      target,
+      topic,
+      grade: Number.isFinite(grade) ? grade : 8,
+      subject,
+      language,
+      status: 'queued',
+      source: 'pwa_3plane_hub',
+      created_at: new Date().toISOString(),
+    };
+    const destPath = path.join(queueDir, queueFile);
+    const tmpPath = path.join(queueDir, `.${queueFile}.tmp`);
+    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, destPath);
+    return reply.code(201).send({ status: 'queued', target, job_id: jobId, queue_file: queueFile });
+  });
+
   app.get('/api/platform/3plane-status', async () => {
     const countHtml = (rel) => {
       const dir = path.join(platformRepoRoot, rel);
