@@ -1,3 +1,7 @@
+## [GURUKUL-LIVE-API-ENDPOINTS] 2026-12-13T14:57:48Z — Add GET /api/gurukul/stats & GET /api/gurukul/items on Centre Server
+- Added `openOperationalDbReadonly()`, `GET /api/gurukul/stats`, and `GET /api/gurukul/items` (parameterized `subject`, `q`, and clamped `limit` queries) in `Aasha-AI/server/server.js` reading `gurukul_curriculum_items` from `aasha_operational.db`.
+- Expanded `tests/test_platform_boot_and_deploy_http.mjs` (`21/21` live HTTP checks) and verified `23/23` suites + pre-bundle lints.
+
 ## [GURUKUL-DATASET-INGESTOR-AND-SLIM-SYNC-BUNDLE] 2026-12-13T13:39:50Z — Gurukul Zip/CSV Ingestor + Slim Git-Tracked Sync Bundle
 - Added `src/aasha/orchestrator/gurukul_dataset_ingestor.py` to ingest `gurukul_2_v1.zip` / `gurukul_dataset.csv` into `aasha_operational.db` (`gurukul_curriculum_items` idempotent upsert) and compile bilingual offline HTML5 modules (`<= 20 MiB`, `0` external URLs, `__AASHA_QA_HARNESS__`) into `HITL_REVIEW_QUEUE/`.
 - Added `tests/test_gurukul_dataset_ingestor.py` and wired it into `scripts/verify_ecosystem.mjs` (`23/23` suites PASS).

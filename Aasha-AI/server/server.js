@@ -9433,6 +9433,80 @@ export function buildServer() {
     return reply.code(201).send({ status: 'queued', target, job_id: jobId, queue_file: queueFile });
   });
 
+  function openOperationalDbReadonly() {
+    const opDbPath = path.join(platformRepoRoot, 'aasha_operational.db');
+    if (!fs.existsSync(opDbPath)) return null;
+    try {
+      const opDb = new Database(opDbPath, { readonly: true, fileMustExist: true });
+      const tbl = opDb
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='gurukul_curriculum_items'")
+        .get();
+      if (!tbl) {
+        opDb.close();
+        return null;
+      }
+      return opDb;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  app.get('/api/gurukul/stats', async () => {
+    const opDb = openOperationalDbReadonly();
+    if (!opDb) {
+      return { status: 'empty', total_items: 0, subjects: [] };
+    }
+    try {
+      const row = opDb.prepare('SELECT COUNT(*) AS total_items FROM gurukul_curriculum_items').get();
+      const subjects = opDb
+        .prepare(
+          'SELECT subject, grade, COUNT(*) AS count FROM gurukul_curriculum_items GROUP BY subject, grade ORDER BY count DESC LIMIT 50'
+        )
+        .all();
+      return {
+        status: 'ok',
+        total_items: Number(row?.total_items || 0),
+        subjects,
+      };
+    } finally {
+      opDb.close();
+    }
+  });
+
+  app.get('/api/gurukul/items', async (req) => {
+    const query = req.query || {};
+    const subject = String(query.subject || '').trim();
+    const q = String(query.q || '').trim();
+    const limit = Math.max(1, Math.min(100, Number(query.limit || 25) || 25));
+    const opDb = openOperationalDbReadonly();
+    if (!opDb) {
+      return { status: 'empty', count: 0, items: [] };
+    }
+    try {
+      const clauses = [];
+      const params = [];
+      if (subject) {
+        clauses.push('LOWER(subject) = LOWER(?)');
+        params.push(subject);
+      }
+      if (q) {
+        clauses.push('(question_en LIKE ? OR question_hi LIKE ? OR chapter LIKE ?)');
+        const pat = `%${q}%`;
+        params.push(pat, pat, pat);
+      }
+      const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      const rows = opDb
+        .prepare(
+          `SELECT item_id, subject, grade, chapter, question_en, question_hi, answer_en, answer_hi, difficulty
+           FROM gurukul_curriculum_items ${whereSql} ORDER BY ingested_at DESC LIMIT ?`
+        )
+        .all(...params, limit);
+      return { status: 'ok', count: rows.length, items: rows };
+    } finally {
+      opDb.close();
+    }
+  });
+
   app.get('/api/platform/3plane-status', async () => {
     const countHtml = (rel) => {
       const dir = path.join(platformRepoRoot, rel);

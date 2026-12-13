@@ -183,7 +183,20 @@ async function main() {
       if (fs.existsSync(enqFilePath)) fs.unlinkSync(enqFilePath);
     }
 
-    console.log('✅ Live Platform Boot, PWA Static, Verified Modules, HITL Promote & 3-Plane Enqueue HTTP Test PASSED (17/17)');
+
+    // 9. Gurukul SQLite curriculum stats & items endpoints
+    const gStatsRes = await fetch(`${baseUrl}/api/gurukul/stats`);
+    assert.equal(gStatsRes.status, 200);
+    const gStatsJson = await gStatsRes.json();
+    assert.ok(['ok', 'empty'].includes(gStatsJson.status));
+    assert.equal(typeof gStatsJson.total_items, 'number');
+
+    const gItemsRes = await fetch(`${baseUrl}/api/gurukul/items?limit=5`);
+    assert.equal(gItemsRes.status, 200);
+    const gItemsJson = await gItemsRes.json();
+    assert.ok(Array.isArray(gItemsJson.items));
+
+    console.log('✅ Live Platform Boot, PWA Static, Verified Modules, HITL Promote, 3-Plane & Gurukul HTTP Test PASSED (21/21)');
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));
