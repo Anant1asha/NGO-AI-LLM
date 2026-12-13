@@ -126,10 +126,26 @@ export const PRECACHE_ASSETS = [
   "/api/studio/lan-pack-shares",
   "/api/studio/batch-benchmarks",
   "/api/student/stu_local_01/seva-certificate",
+  "/api/verified-modules",
+  "/api/platform/3plane-status",
   ...K12_HITL_ARENA_ROUTES,
   ...CERTIFIED_CHAPTER_BUNDLES,
   ...LEARN_ARENA_26_BUNDLES
 ];
+
+export const NETWORK_FIRST_API_PATHS = [
+  "/api/verified-modules",
+  "/api/platform/3plane-status",
+];
+
+export function isNetworkFirstApiRequest(url = "") {
+  try {
+    const pathname = new URL(String(url), "http://localhost").pathname;
+    return NETWORK_FIRST_API_PATHS.includes(pathname);
+  } catch (_err) {
+    return false;
+  }
+}
 
 if (typeof self !== "undefined" && typeof self.addEventListener === "function") {
   self.addEventListener("install", (event) => {
@@ -149,6 +165,20 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
   self.addEventListener("fetch", (event) => {
     const req = event.request;
     if (req.method !== "GET") return;
+    if (isNetworkFirstApiRequest(req.url)) {
+      event.respondWith(
+        fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const clone = res.clone();
+              caches.open(CACHE_VERSION).then((cache) => cache.put(req, clone));
+            }
+            return res;
+          })
+          .catch(() => caches.match(req))
+      );
+      return;
+    }
     event.respondWith(
       caches.match(req).then((cached) => {
         const networkFetch = fetch(req)

@@ -1,3 +1,7 @@
+## [SW-NETWORK-FIRST-API-ROUTING] 2026-12-13T03:28:08Z — Network-First SW Caching for /api/verified-modules & /api/platform/3plane-status
+- Added `/api/verified-modules` and `/api/platform/3plane-status` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js` with `isNetworkFirstApiRequest()` so live module & 3-plane status stays fresh online while still falling back to cache offline (and keeping `/verified-modules/*.html` cache-first).
+- Added regression assertions in `tests/test_phase_fg_offline_pwa_sw_precache.mjs`, updated `sw_cache_manifest.json` (`65` assets, `28,800,778` bytes, Merkle `671fe079204351bc9f6f78d7ff2919b61406994b89230808f0fb478de958967a`), and verified `22/22` suites.
+
 ## [BATCH-HITL-PROMOTE-AND-XHTML-XMLNS-FIX] 2026-12-12T22:32:47Z — Fix False-Positive XHTML Namespace Block & Add Batch HITL Promotion (31/31 NCERT Modules)
 - Fixed false-positive URL block in `Aasha-AI/server/server.js` (`ALLOWED_XMLNS_URLS`) and `scripts/reconcile_windows_mirror.py` (`_ALLOWED_XMLNS_URLS`) by allowing standard W3C XHTML namespace `http://www.w3.org/1999/xhtml` (unblocking all `31/31` certified NCERT K-12 HTML5 Arena bundles while still rejecting external URLs).
 - Added `POST /api/verified-modules/promote-batch` in `Aasha-AI/server/server.js` and `promoteAllValidHitlModules()` + `Promote All Valid` button in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).

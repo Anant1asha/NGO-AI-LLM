@@ -263,3 +263,7 @@
 ### Cycle Verification (2026-12-12T22:32:47Z)
 - **Objective**: `BATCH_HITL_PROMOTE_AND_XHTML_XMLNS_FIX` (fix `http://www.w3.org/1999/xhtml` false-positive block + `POST /api/verified-modules/promote-batch` promoting `31/31` certified NCERT Arena modules).
 - **Unified CI (`npm run verify`)**: `22/22` suites PASSED + `lint_superbrain_parity.mjs` & `lint_workflows.mjs` CLEAN (`14/14` live HTTP checks; `65` SW assets, `28,799,976` bytes, Merkle `39f12795d350f4637525a74ef8ff5fc477c70f24bfabb353b75ba4097aefffa8`; `96` test files clean).
+
+### Cycle Verification (2026-12-13T03:28:08Z)
+- **Objective**: `SW_NETWORK_FIRST_API_ROUTING` (network-first + offline cache fallback for `/api/verified-modules` and `/api/platform/3plane-status` in `sw.js`).
+- **Unified CI (`npm run verify`)**: `22/22` suites PASSED + `lint_superbrain_parity.mjs` & `lint_workflows.mjs` CLEAN (`65` SW assets, `28,800,778` bytes, Merkle `671fe079204351bc9f6f78d7ff2919b61406994b89230808f0fb478de958967a`; `96` test files clean).
