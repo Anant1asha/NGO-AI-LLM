@@ -9463,6 +9463,146 @@ for (const row of defaultItems) upsertItem.run(...row);
     return reply.type('text/html; charset=utf-8').send(fs.readFileSync(fp, 'utf-8'));
   });
 
+  const ALLOWED_XMLNS_URLS = new Set([
+    'http://www.w3.org/2000/svg',
+    'http://www.w3.org/1999/xlink',
+    'http://www.w3.org/1998/Math/MathML',
+    'http://www.w3.org/1999/xhtml',
+  ]);
+  const MAX_VERIFIED_BYTES = 20 * 1024 * 1024;
+
+  app.post('/api/verified-modules/promote', async (req, reply) => {
+    const body = req.body || {};
+    const filename = String(body.filename || '').trim();
+    const action = String(body.action || 'promote').trim().toLowerCase();
+    if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) {
+      return reply.code(400).send({ error: 'INVALID_MODULE_FILENAME' });
+    }
+    if (action !== 'promote' && action !== 'reject') {
+      return reply.code(400).send({ error: 'INVALID_ACTION' });
+    }
+    const hitlDir = path.join(platformRepoRoot, 'HITL_REVIEW_QUEUE');
+    const srcPath = path.join(hitlDir, filename);
+    if (!fs.existsSync(srcPath) || !fs.statSync(srcPath).isFile()) {
+      return reply.code(404).send({ error: 'HITL_MODULE_NOT_FOUND', filename });
+    }
+
+    if (action === 'reject') {
+      const rejDir = path.join(platformRepoRoot, 'REJECTED_BUILDS');
+      fs.mkdirSync(rejDir, { recursive: true });
+      fs.copyFileSync(srcPath, path.join(rejDir, filename));
+      return { status: 'rejected', filename };
+    }
+
+    const buf = fs.readFileSync(srcPath);
+    if (buf.length > MAX_VERIFIED_BYTES) {
+      return reply.code(422).send({
+        error: 'BUNDLE_EXCEEDS_20MIB',
+        size_bytes: buf.length,
+        max_bytes: MAX_VERIFIED_BYTES,
+      });
+    }
+    const html = buf.toString('utf-8');
+    const urlMatches = html.match(/https?:\/\/[^\s'"<>)]+/gi) || [];
+    const badUrls = urlMatches.filter((u) => !ALLOWED_XMLNS_URLS.has(u));
+    if (badUrls.length > 0) {
+      return reply.code(422).send({
+        error: 'EXTERNAL_URL_DETECTED',
+        blocked_urls: badUrls.slice(0, 5),
+      });
+    }
+
+    const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
+    fs.mkdirSync(verifiedDir, { recursive: true });
+    const destPath = path.join(verifiedDir, filename);
+    fs.copyFileSync(srcPath, destPath);
+    const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+    return {
+      status: 'promoted',
+      filename,
+      size_bytes: buf.length,
+      sha256,
+      launch_url: `/verified-modules/${encodeURIComponent(filename)}`,
+    };
+  });
+
+  app.post('/api/verified-modules/promote-batch', async () => {
+    const hitlDir = path.join(platformRepoRoot, 'HITL_REVIEW_QUEUE');
+    const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
+    fs.mkdirSync(verifiedDir, { recursive: true });
+    const promoted = [];
+    const blocked = [];
+    if (fs.existsSync(hitlDir)) {
+      for (const filename of fs.readdirSync(hitlDir).sort()) {
+        if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) continue;
+        const srcPath = path.join(hitlDir, filename);
+        if (!fs.statSync(srcPath).isFile()) continue;
+        const buf = fs.readFileSync(srcPath);
+        if (buf.length > MAX_VERIFIED_BYTES) {
+          blocked.push({ filename, reason: 'BUNDLE_EXCEEDS_20MIB', size_bytes: buf.length });
+          continue;
+        }
+        const html = buf.toString('utf-8');
+        const urlMatches = html.match(/https?:\/\/[^\s'"<>)]+/gi) || [];
+        const badUrls = urlMatches.filter((u) => !ALLOWED_XMLNS_URLS.has(u));
+        if (badUrls.length > 0) {
+          blocked.push({ filename, reason: 'EXTERNAL_URL_DETECTED', blocked_urls: badUrls.slice(0, 3) });
+          continue;
+        }
+        fs.copyFileSync(srcPath, path.join(verifiedDir, filename));
+        promoted.push({
+          filename,
+          size_bytes: buf.length,
+          sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+          launch_url: `/verified-modules/${encodeURIComponent(filename)}`,
+        });
+      }
+    }
+    return {
+      status: 'ok',
+      promoted_count: promoted.length,
+      blocked_count: blocked.length,
+      promoted,
+      blocked,
+    };
+  });
+
+  app.post('/api/platform/enqueue-job', async (req, reply) => {
+    const body = req.body || {};
+    const target = String(body.target || 'colab').trim().toLowerCase();
+    const topic = String(body.topic || '').trim();
+    const grade = Number(body.grade || 8);
+    const subject = String(body.subject || 'science').trim();
+    const language = String(body.language || 'en-hi').trim();
+    if (target !== 'colab' && target !== 'kaggle') {
+      return reply.code(400).send({ error: 'INVALID_TARGET' });
+    }
+    if (!topic) {
+      return reply.code(400).send({ error: 'TOPIC_REQUIRED' });
+    }
+    const queueDir = path.join(platformRepoRoot, target === 'kaggle' ? 'kaggle_queue' : 'colab_queue');
+    fs.mkdirSync(queueDir, { recursive: true });
+    const safeSlug = topic.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'module';
+    const jobId = `job_${target}_${safeSlug}_${Date.now()}`;
+    const queueFile = `${jobId}.json`;
+    const payload = {
+      job_id: jobId,
+      target,
+      topic,
+      grade: Number.isFinite(grade) ? grade : 8,
+      subject,
+      language,
+      status: 'queued',
+      source: 'pwa_3plane_hub',
+      created_at: new Date().toISOString(),
+    };
+    const destPath = path.join(queueDir, queueFile);
+    const tmpPath = path.join(queueDir, `.${queueFile}.tmp`);
+    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, destPath);
+    return reply.code(201).send({ status: 'queued', target, job_id: jobId, queue_file: queueFile });
+  });
+
   app.get('/api/platform/3plane-status', async () => {
     const countHtml = (rel) => {
       const dir = path.join(platformRepoRoot, rel);

@@ -107,7 +107,83 @@ async function main() {
     assert.equal(statusJson.status, 'ok');
     assert.equal(typeof statusJson.live_counts.verified_offline_modules, 'number');
 
-    console.log('✅ Live Platform Boot, PWA Static, Verified Modules & 3-Plane HTTP Test PASSED (9/9)');
+
+    // 6. HITL promotion security gate & promotion flow
+    const hitlDir = path.join(repoRoot, 'HITL_REVIEW_QUEUE');
+    const badHitlName = `_smoke_bad_${process.pid}.html`;
+    const badHitlPath = path.join(hitlDir, badHitlName);
+    const goodHitlName = `_smoke_good_${process.pid}.html`;
+    const goodHitlPath = path.join(hitlDir, goodHitlName);
+    const promotedGoodPath = path.join(verifiedDir, goodHitlName);
+    fs.writeFileSync(badHitlPath, '<html><script src="https://evil.example.com/x.js"></script></html>', 'utf-8');
+    fs.writeFileSync(goodHitlPath, '<!doctype html><html xmlns="http://www.w3.org/1999/xhtml"><body>Clean Offline Module</body></html>', 'utf-8');
+    try {
+      const badPromRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: badHitlName, action: 'promote' }),
+      });
+      assert.equal(badPromRes.status, 422);
+      const badPromJson = await badPromRes.json();
+      assert.equal(badPromJson.error, 'EXTERNAL_URL_DETECTED');
+
+      const goodPromRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: goodHitlName, action: 'promote' }),
+      });
+      assert.equal(goodPromRes.status, 200);
+      const goodPromJson = await goodPromRes.json();
+      assert.equal(goodPromJson.status, 'promoted');
+
+      const launchedRes = await fetch(`${baseUrl}${goodPromJson.launch_url}`);
+      assert.equal(launchedRes.status, 200);
+    } finally {
+      for (const f of [badHitlPath, goodHitlPath, promotedGoodPath]) {
+        if (fs.existsSync(f)) fs.unlinkSync(f);
+      }
+    }
+
+
+    // 7. Batch promote all 31+ certified NCERT HITL Arena modules
+    const batchRes = await fetch(`${baseUrl}/api/verified-modules/promote-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(batchRes.status, 200);
+    const batchJson = await batchRes.json();
+    assert.ok(batchJson.promoted_count >= 31, `Expected >= 31 promoted NCERT Arena modules, got ${batchJson.promoted_count}`);
+    assert.equal(batchJson.blocked_count, 0, 'All certified HITL Arena modules must pass xhtml xmlns & 20 MiB gates');
+
+
+    // 8. 3-Plane job enqueue endpoint (validation + colab_queue write + cleanup)
+    const badEnqRes = await fetch(`${baseUrl}/api/platform/enqueue-job`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: 'invalid', topic: 'Friction' }),
+    });
+    assert.equal(badEnqRes.status, 400);
+
+    const enqRes = await fetch(`${baseUrl}/api/platform/enqueue-job`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: 'colab', topic: 'Smoke Friction Class 8', grade: 8 }),
+    });
+    assert.equal(enqRes.status, 201);
+    const enqJson = await enqRes.json();
+    assert.equal(enqJson.status, 'queued');
+    const enqFilePath = path.join(repoRoot, 'colab_queue', enqJson.queue_file);
+    try {
+      assert.ok(fs.existsSync(enqFilePath), 'Queued job JSON must exist in colab_queue/');
+      const postEnqStatus = await fetch(`${baseUrl}/api/platform/3plane-status`);
+      const postEnqJson = await postEnqStatus.json();
+      assert.ok(postEnqJson.live_counts.colab_queue >= 1);
+    } finally {
+      if (fs.existsSync(enqFilePath)) fs.unlinkSync(enqFilePath);
+    }
+
+    console.log('✅ Live Platform Boot, PWA Static, Verified Modules, HITL Promote & 3-Plane Enqueue HTTP Test PASSED (17/17)');
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));

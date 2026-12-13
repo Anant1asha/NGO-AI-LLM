@@ -7,7 +7,8 @@ import {
   CACHE_VERSION,
   CERTIFIED_CHAPTER_BUNDLES,
   LEARN_ARENA_26_BUNDLES,
-  PRECACHE_ASSETS
+  PRECACHE_ASSETS,
+  isNetworkFirstApiRequest
 } from '../Aasha-AI/aasha-student-pwa/sw.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,11 @@ assert.equal(CERTIFIED_CHAPTER_BUNDLES.length, 26);
 assert.equal(LEARN_ARENA_26_BUNDLES.length, 26);
 assert.ok(PRECACHE_ASSETS.includes('/teas_content.db.gz'));
 assert.ok(PRECACHE_ASSETS.includes('/api/catalogue/learn-arena-modules'));
+assert.ok(PRECACHE_ASSETS.includes('/api/verified-modules'));
+assert.ok(PRECACHE_ASSETS.includes('/api/platform/3plane-status'));
+assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/api/verified-modules'), true);
+assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/api/platform/3plane-status'), true);
+assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/verified-modules/c8.html'), false);
 for (const url of LEARN_ARENA_26_BUNDLES) {
   assert.ok(PRECACHE_ASSETS.includes(url), `Missing ${url} in PRECACHE_ASSETS`);
 }

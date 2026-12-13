@@ -212,6 +212,9 @@ import {
 import {
   fetchVerifiedModulesCatalog,
   fetchThreePlaneLoopStatus,
+  promoteHitlModule,
+  promoteAllValidHitlModules,
+  enqueueThreePlaneJob,
   renderVerifiedModulesCatalogCard,
   renderThreePlaneLoopStatusCard,
   attachVerifiedModulesHubHandlers,
@@ -6803,6 +6806,9 @@ export {
 export {
   fetchVerifiedModulesCatalog,
   fetchThreePlaneLoopStatus,
+  promoteHitlModule,
+  promoteAllValidHitlModules,
+  enqueueThreePlaneJob,
   renderVerifiedModulesCatalogCard,
   renderThreePlaneLoopStatusCard,
   attachVerifiedModulesHubHandlers,

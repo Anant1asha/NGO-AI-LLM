@@ -37,6 +37,12 @@ const checks = [
     { PYTHONPATH: "." },
   ],
   [
+    "Gurukul Dataset Ingestor",
+    "python3",
+    ["-m", "unittest", "tests/test_gurukul_dataset_ingestor.py"],
+    { PYTHONPATH: "." },
+  ],
+  [
     "Teacher CoPilot Python Unit Tests",
     "python3",
     ["-m", "unittest", "tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py"],

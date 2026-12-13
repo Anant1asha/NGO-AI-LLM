@@ -1,3 +1,27 @@
+## [GURUKUL-DATASET-INGESTOR-AND-SLIM-SYNC-BUNDLE] 2026-12-13T13:39:50Z — Gurukul Zip/CSV Ingestor + Slim Git-Tracked Sync Bundle
+- Added `src/aasha/orchestrator/gurukul_dataset_ingestor.py` to ingest `gurukul_2_v1.zip` / `gurukul_dataset.csv` into `aasha_operational.db` (`gurukul_curriculum_items` idempotent upsert) and compile bilingual offline HTML5 modules (`<= 20 MiB`, `0` external URLs, `__AASHA_QA_HARNESS__`) into `HITL_REVIEW_QUEUE/`.
+- Added `tests/test_gurukul_dataset_ingestor.py` and wired it into `scripts/verify_ecosystem.mjs` (`23/23` suites PASS).
+- Optimized `scripts/build_sync_bundle.py` to zip strictly `git ls-files -z` tracked files + `aasha_aios_v2_bootstrap_full.bundle`, slashing `aasha_aios_v2_bootstrap_bundle.zip` from `~217 MB` down to `< 60 MB` to prevent scheduled-run timeouts.
+
+## [PWA-TO-3PLANE-JOB-ENQUEUE] 2026-12-13T06:54:52Z — Add POST /api/platform/enqueue-job & PWA Colab/Kaggle Queue Controls
+- Added `POST /api/platform/enqueue-job` in `Aasha-AI/server/server.js` writing atomic `job_*.json` manifests to `colab_queue/` or `kaggle_queue/` with input validation (`400 INVALID_TARGET` / `TOPIC_REQUIRED`).
+- Added `enqueueThreePlaneJob()` and inline `Queue Job` (`Colab Harvest` / `Kaggle GPU`) controls to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,802,532` bytes, Merkle `f57e5fd5e169e4b0bc3b2e46ce4021b31899f61997b11d84002258d96fec92dc`), expanded `tests/test_platform_boot_and_deploy_http.mjs` (`17/17`), and verified `22/22` suites + pre-bundle lints.
+
+## [SW-NETWORK-FIRST-API-ROUTING] 2026-12-13T03:28:08Z — Network-First SW Caching for /api/verified-modules & /api/platform/3plane-status
+- Added `/api/verified-modules` and `/api/platform/3plane-status` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js` with `isNetworkFirstApiRequest()` so live module & 3-plane status stays fresh online while still falling back to cache offline (and keeping `/verified-modules/*.html` cache-first).
+- Added regression assertions in `tests/test_phase_fg_offline_pwa_sw_precache.mjs`, updated `sw_cache_manifest.json` (`65` assets, `28,800,778` bytes, Merkle `671fe079204351bc9f6f78d7ff2919b61406994b89230808f0fb478de958967a`), and verified `22/22` suites.
+
+## [BATCH-HITL-PROMOTE-AND-XHTML-XMLNS-FIX] 2026-12-12T22:32:47Z — Fix False-Positive XHTML Namespace Block & Add Batch HITL Promotion (31/31 NCERT Modules)
+- Fixed false-positive URL block in `Aasha-AI/server/server.js` (`ALLOWED_XMLNS_URLS`) and `scripts/reconcile_windows_mirror.py` (`_ALLOWED_XMLNS_URLS`) by allowing standard W3C XHTML namespace `http://www.w3.org/1999/xhtml` (unblocking all `31/31` certified NCERT K-12 HTML5 Arena bundles while still rejecting external URLs).
+- Added `POST /api/verified-modules/promote-batch` in `Aasha-AI/server/server.js` and `promoteAllValidHitlModules()` + `Promote All Valid` button in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,799,976` bytes, Merkle `39f12795d350f4637525a74ef8ff5fc477c70f24bfabb353b75ba4097aefffa8`), added regression tests across `test_platform_boot_and_deploy_http.mjs` (`14/14`), `test_verified_modules_hub_feature.mjs`, and `test_reconcile_windows_mirror.py`, and verified `22/22` suites.
+
+## [LIVE-HITL-PROMOTE-PIPELINE-AND-SECURITY-GATE] 2026-12-12T18:45:38Z — Add POST /api/verified-modules/promote & PWA Verify-and-Promote Controls
+- Added `POST /api/verified-modules/promote` in `Aasha-AI/server/server.js` enforcing `<= 20 MiB` (`422 BUNDLE_EXCEEDS_20MIB`), `0` external `http(s)://` URLs (`422 EXTERNAL_URL_DETECTED`), and path-traversal guards before promoting `HITL_REVIEW_QUEUE/*.html` to `dist/verified_offline_modules/` (or `REJECTED_BUILDS/`).
+- Added `promoteHitlModule()` and `Verify & Promote` HITL queue controls to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,798,358` bytes, Merkle `c10dc672ff4303611ea6fb2f894c9a6bf631098f5ad19b659d5e6a6170d72835`), expanded `tests/test_platform_boot_and_deploy_http.mjs` (`12/12` live HTTP checks), and verified `22/22` suites + `lint_superbrain_parity.mjs` + `lint_workflows.mjs`.
+
 ## [PWA-HEADER-MODULES-3PLANE-TOGGLE] 2026-12-12T15:21:23Z — Add 44px+ Modules / 3-Plane Header Quick-Toggle & Pre-Bundle Lint Parity
 - Added `#btn-toggle-modules` (`44px+` touch target) in `.top-bar` of `Aasha-AI/aasha-student-pwa/index.html` toggling the `modules` / `3plane` tab while preserving the 5-tab `PWA_TABS` bottom nav.
 - Updated `sw_cache_manifest.json` (`65` assets, `28,795,945` bytes, Merkle `5cfaa21e31b676faf45aa0ef529833070b67c972e4a92c8045d675fb78991864`), strengthened `tests/test_verified_modules_hub_feature.mjs`, and passed `lint_superbrain_parity.mjs`, `lint_workflows.mjs`, and `22/22` `npm run verify` suites.

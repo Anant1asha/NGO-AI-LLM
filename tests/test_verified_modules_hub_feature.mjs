@@ -5,6 +5,9 @@ import * as vmhMod from "../Aasha-AI/aasha-student-pwa/src/features/verified_mod
 const expectedExports = [
   "fetchVerifiedModulesCatalog",
   "fetchThreePlaneLoopStatus",
+  "promoteHitlModule",
+  "promoteAllValidHitlModules",
+  "enqueueThreePlaneJob",
   "renderVerifiedModulesCatalogCard",
   "renderThreePlaneLoopStatusCard",
   "attachVerifiedModulesHubHandlers",
@@ -92,3 +95,7 @@ const idxHtml = fs.readFileSync(new URL("../Aasha-AI/aasha-student-pwa/index.htm
 assert.ok(idxHtml.includes("attachVerifiedModulesHubHandlers(mount"), "index.html must attach hub handlers");
 assert.ok(idxHtml.includes("hydrateVerifiedModulesAnd3Plane"), "index.html must hydrate verified modules & 3-plane status");
 assert.ok(idxHtml.includes("btn-toggle-modules"), "index.html must expose Modules / 3-Plane quick button");
+
+assert.ok(cardHtml.includes("promote-all-hitl-modules"), "card must render Promote All Valid button when hitl_pending_count > 0");
+
+assert.ok(statusHtml.includes("enqueue-3plane-job"), "3-plane status card must render Queue Job control");
