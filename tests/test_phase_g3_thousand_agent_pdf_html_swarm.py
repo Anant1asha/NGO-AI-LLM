@@ -5,6 +5,7 @@ and 10-Chapter NCERT + NCVET/PSSCIVE Production Batch Deployment Pack.
 """
 
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -25,6 +26,16 @@ class TestPhaseG3ThousandAgentSwarmAndPDFToHTMLFactory(unittest.TestCase):
     def setUp(self) -> None:
         self.repo_root = Path(__file__).resolve().parents[1]
 
+    def _make_isolated_root(self, tmp: str) -> Path:
+        tmp_root = Path(tmp)
+        (tmp_root / "manifests").mkdir(parents=True, exist_ok=True)
+        (tmp_root / "Aasha-AI" / "aasha-student-pwa" / "public").mkdir(parents=True, exist_ok=True)
+        src_mod = self.repo_root / "src" / "aasha" / "orchestrator" / "phase_g3_thousand_agent_pdf_html_swarm.py"
+        dst_mod = tmp_root / "src" / "aasha" / "orchestrator" / "phase_g3_thousand_agent_pdf_html_swarm.py"
+        dst_mod.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_mod, dst_mod)
+        return tmp_root
+
     def test_g3_01_thousand_agent_swarm_spawns_1080_hibernated_agents_with_zero_idle_ram(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             swarm = ThousandAgentInfinitySwarmOrchestrator(Path(tmp) / "swarm.db")
@@ -38,37 +49,43 @@ class TestPhaseG3ThousandAgentSwarmAndPDFToHTMLFactory(unittest.TestCase):
             self.assertFalse(res["human_intervention_required"])
 
     def test_g3_02_universal_pdf_to_child_html5_factory_produces_qa_certified_html(self) -> None:
-        factory = UniversalPDFToChildHTML5MasterFactory(self.repo_root)
-        html_str, cert, db_entry = factory.compile_pdf_to_child_html5(
-            CANONICAL_10_CHAPTER_CURRICULUM_SPECS[0]
-        )
-        self.assertEqual(cert.chapter_id, "NCERT-G06-MATH-CH07-FRACTIONS")
-        self.assertEqual(cert.ten_critical_qa_rules_passed, 10)
-        self.assertTrue(cert.under_20mib_ceiling)
-        self.assertTrue(cert.zero_external_urls)
-        self.assertTrue(cert.tap_select_enforced)
-        self.assertEqual(cert.tln_node_count, 4)
-        self.assertIn("var NODES=", html_str)
-        self.assertIn("data:image/svg+xml;base64,", html_str)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = self._make_isolated_root(tmp)
+            factory = UniversalPDFToChildHTML5MasterFactory(tmp_root)
+            html_str, cert, db_entry = factory.compile_pdf_to_child_html5(
+                CANONICAL_10_CHAPTER_CURRICULUM_SPECS[0]
+            )
+            self.assertEqual(cert.chapter_id, "NCERT-G06-MATH-CH07-FRACTIONS")
+            self.assertEqual(cert.ten_critical_qa_rules_passed, 10)
+            self.assertTrue(cert.under_20mib_ceiling)
+            self.assertTrue(cert.zero_external_urls)
+            self.assertTrue(cert.tap_select_enforced)
+            self.assertEqual(cert.tln_node_count, 4)
+            self.assertIn("var NODES=", html_str)
+            self.assertIn("data:image/svg+xml;base64,", html_str)
 
     def test_g3_03_generated_child_html5_passes_node_run_qa_js_harness(self) -> None:
-        factory = UniversalPDFToChildHTML5MasterFactory(self.repo_root)
-        _, cert, _ = factory.compile_pdf_to_child_html5(CANONICAL_10_CHAPTER_CURRICULUM_SPECS[0])
-        html_path = self.repo_root / cert.html_rel_path
-        qa_script = self.repo_root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "qa" / "run_qa.js"
-        proc = subprocess.run(
-            ["node", str(qa_script), str(html_path)],
-            cwd=str(self.repo_root),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        report = json.loads(proc.stdout.strip())
-        self.assertTrue(report["passed"], f"run_qa.js failed: {report.get('failures')}")
-        self.assertEqual(len(report["failures"]), 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = self._make_isolated_root(tmp)
+            factory = UniversalPDFToChildHTML5MasterFactory(tmp_root)
+            _, cert, _ = factory.compile_pdf_to_child_html5(CANONICAL_10_CHAPTER_CURRICULUM_SPECS[0])
+            html_path = tmp_root / cert.html_rel_path
+            qa_script = self.repo_root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "qa" / "run_qa.js"
+            proc = subprocess.run(
+                ["node", str(qa_script), str(html_path)],
+                cwd=str(self.repo_root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            report = json.loads(proc.stdout.strip())
+            self.assertTrue(report["passed"], f"run_qa.js failed: {report.get('failures')}")
+            self.assertEqual(len(report["failures"]), 0)
 
     def test_g3_04_ten_chapter_production_batch_compiles_all_10_chapters_and_40_nodes(self) -> None:
-        summary = execute_chunk_g3_thousand_agent_swarm_and_10chapter_pack_sync(self.repo_root)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = self._make_isolated_root(tmp)
+            summary = execute_chunk_g3_thousand_agent_swarm_and_10chapter_pack_sync(tmp_root)
         self.assertEqual(
             summary["status"],
             "G3_1080_AGENT_SWARM_AND_10_CHAPTER_CHILD_HTML5_PACK_VERIFIED",

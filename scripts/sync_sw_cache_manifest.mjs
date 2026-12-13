@@ -33,11 +33,16 @@ export function syncSwCacheManifest(repoRoot = DEFAULT_REPO_ROOT, options = {}) 
   }
 
   const assetsInput = Array.isArray(existing.assets) ? existing.assets : [];
+  const seenRelPaths = new Set();
   const updatedAssets = [];
   let totalBytes = 0;
 
   for (const item of assetsInput) {
     const relPath = String(item.rel_path || '').replace(/\\/g, '/');
+    if (!relPath || seenRelPaths.has(relPath)) {
+      continue;
+    }
+    seenRelPaths.add(relPath);
     const fullPath = path.join(root, relPath);
     if (!fs.existsSync(fullPath)) {
       throw new Error(`Missing precache asset on disk: ${relPath}`);
