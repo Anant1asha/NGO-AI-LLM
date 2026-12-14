@@ -80,7 +80,15 @@ try {
     }
   }
 
-  # 2. Push strictly to non-main origin/aios/v2-bootstrap
+  # 2. Fetch & merge origin/aios/v2-bootstrap if remote advanced, then push strictly to origin/aios/v2-bootstrap
+  Write-Host "[drive:sync] Fetching origin/$TargetBranch..."
+  git fetch origin $TargetBranch
+  if ($LASTEXITCODE -eq 0) {
+    $aheadBehind = (git rev-list --left-right --count "HEAD...FETCH_HEAD").Trim()
+    Write-Host "[drive:sync] Local vs origin/$TargetBranch (ahead behind): $aheadBehind"
+    git merge FETCH_HEAD --no-edit
+    if ($LASTEXITCODE -ne 0) { throw "git merge FETCH_HEAD failed" }
+  }
   Write-Host "[drive:sync] Pushing $TargetBranch to origin..."
   git push origin "${TargetBranch}:${TargetBranch}"
   if ($LASTEXITCODE -ne 0) { throw "git push origin ${TargetBranch} failed" }
