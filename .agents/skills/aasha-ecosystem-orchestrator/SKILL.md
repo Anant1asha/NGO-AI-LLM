@@ -144,3 +144,12 @@ npm run test:browser
 - **Local PC (8 GB RAM / i3)**: Lightweight coordinator only (`npm run drive:sync`, `npm run planning:reconcile`, `kaggle` CLI). Zero local model weights.
 - **Kaggle GPU (`pavanshrivastav/aasha-gpu-worker`)**: Load local AI model weights directly on Kaggle GPU (no OpenRouter/paid Gemini).
 - **Action-First Ordering**: Execute code builds, `aasha_operational.db` updates, chapter compilation, and automated tests first; emit the summary report only as the final step.
+
+## Product Optimization Priorities & 4-Dimension Rubric
+- **Task Priority Order**:
+  1. **Learn (P0)**: Concept understanding (examples + independent explanation).
+  2. **Arena (P0)**: Demonstrated understanding (challenges, feedback, misconception correction).
+  3. **Lab (P1)**: Explore & experiment (parameter manipulation, observed outcomes, conceptual intuition).
+  4. **Impact (P2)**: Motivation & contribution (meaningful rewards + positive real-world activities).
+- **Never Conflate**:
+  - **Engagement** (did the child participate?) ≠ **Performance** (did the child answer correctly?) ≠ **Understanding** (can the child explain/apply the concept?) ≠ **Mastery** (is there sufficient verified evidence of sustained learning?).

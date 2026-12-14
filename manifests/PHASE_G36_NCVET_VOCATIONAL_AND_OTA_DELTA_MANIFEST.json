@@ -1,7 +1,7 @@
 {
   "phase": "G36",
   "title": "NCVET/PSSCIVE Vocational Job-Role Simulators & Offline OTA Delta-Packager",
-  "generated_at_utc": "2026-12-14T21:04:17.936147+00:00",
+  "generated_at_utc": "2026-12-14T21:32:30.901076+00:00",
   "roles_compiled": 3,
   "all_certified": true,
   "compiled_roles": [
@@ -45,9 +45,9 @@
   "ota_delta_pack": {
     "rel_path": "Aasha-AI\\aasha-pipeline-with-master-json\\output\\g36_ncvet_psscive_pack\\ota_delta_pack_g35_to_g36.json.gz",
     "raw_bytes": 1781,
-    "gzip_bytes": 696,
+    "gzip_bytes": 698,
     "under_20mib": true,
-    "sha256": "4d1712eda88f37f81c5c683805f72c44889610468b5e08f5510e4cfac8bed0ae"
+    "sha256": "d240f35bf5b794352fca8a4520e7ddf044929ff55c3d06ee409fcb34638ec4c7"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G37_PLAYWRIGHT_HEADLESS_COLAB_GATE_AND_RELEASE_CANDIDATE_TAGGING: Execute Colab-side bundle push (scripts/apply_bundle_and_push.sh), live Playwright DOM smoke gate, and December 31 2026 MVP Release Candidate Certification."
 }
