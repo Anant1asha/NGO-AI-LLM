@@ -1,21 +1,14 @@
 {
   "schema_version": "1.0.0",
   "phase": "W6_INDEPENDENT_CERTIFICATION",
-  "generated_at_utc": "2026-12-14T21:19:21.640110+00:00",
-  "git_head": "02c31145e139919b7376650c4264284220432ae6",
+  "generated_at_utc": "2026-12-14T21:21:26.757243+00:00",
+  "git_head": "3119464ccb3402f3aac8e7d1960dc455e4762663",
   "git_branch": "aios/v2-bootstrap",
   "github_push_note": "Offline sandbox cannot push directly; commits packaged in aasha_aios_v2_bootstrap_full.bundle on Google Drive.",
   "priority_1_w1_w5_verification": {
-    "cached_assets_sha256_verified": 42,
+    "cached_assets_sha256_verified": 48,
     "cached_assets_total": 48,
-    "assets_mismatched": [
-      "CORE-V5-TEMPLATE",
-      "CORE-LLE-V2",
-      "CORE-CODE-SYNTH",
-      "CORE-ASSET-BUNDLER",
-      "CORE-PWA-SYNC",
-      "CORE-CENTRE-SERVER"
-    ],
+    "assets_mismatched": [],
     "def004_sanitized_replay": {
       "Chapter3_LPG_Learning.html": {
         "exists": true,
