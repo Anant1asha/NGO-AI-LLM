@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "last_updated": "2026-12-14T20:27:48.634058+00:00",
+  "last_updated": "2026-12-14T21:05:19.146506+00:00",
   "discovery_policy": {
     "always_discover_before_build": true,
     "grow_on_every_build": true,

@@ -11,14 +11,42 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DB = ROOT_DIR / "aasha_operational.db"
 KAGGLE_INPUT = Path("/kaggle/input/safe-learning")
 KAGGLE_WORKING = Path("/kaggle/working")
+
+
+def query_pending_remediation_tasks(db_path: Path = DEFAULT_DB) -> dict[str, object]:
+    """Query pending remediation_tasks from aasha_operational.db."""
+    if not db_path.exists():
+        return {"pending_count": 0, "tasks": [], "status": "DB_NOT_FOUND"}
+    con = sqlite3.connect(str(db_path))
+    try:
+        rows = con.execute(
+            """
+            SELECT id, priority, asset_id, title, status
+            FROM remediation_tasks
+            WHERE status = 'PENDING'
+            ORDER BY priority ASC, id ASC
+            """
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return {"pending_count": 0, "tasks": [], "status": "TABLE_NOT_FOUND"}
+    finally:
+        con.close()
+
+    tasks = [
+        {"id": r[0], "priority": r[1], "asset_id": r[2], "title": r[3], "status": r[4]}
+        for r in rows
+    ]
+    return {"pending_count": len(tasks), "tasks": tasks, "status": "OK"}
 
 
 def run_step(cmd: list[str], cwd: Path = ROOT_DIR) -> tuple[int, str]:
@@ -52,8 +80,15 @@ def main() -> int:
     }
 
     if args.dry_run:
+        remediation = query_pending_remediation_tasks()
+        report["remediation_tasks"] = remediation
         report["steps"] = [
             {"step": "1_organize_db", "status": "DRY_RUN_OK"},
+            {
+                "step": "1b_query_remediation_tasks",
+                "status": remediation["status"],
+                "pending_count": remediation["pending_count"],
+            },
             {"step": "2_local_ai_model_kaggle_gpu", "status": "DRY_RUN_OK"},
             {"step": "3_aasha_continuous_loop", "status": "DRY_RUN_OK"},
             {"step": "4_emit_delta_bundle_and_report", "status": "DRY_RUN_OK"},
@@ -64,6 +99,17 @@ def main() -> int:
     # 1. Organize DB & seed dataset
     rc, out = run_step([sys.executable, "scripts/organize_seed_dataset.py"])
     report["steps"].append({"step": "1_organize_db", "rc": rc, "tail": out[-400:]})
+
+    # 1b. Query pending remediation tasks
+    remediation = query_pending_remediation_tasks()
+    report["remediation_tasks"] = remediation
+    report["steps"].append(
+        {
+            "step": "1b_query_remediation_tasks",
+            "status": remediation["status"],
+            "pending_count": remediation["pending_count"],
+        }
+    )
 
     # 2. Run continuous engineering loop (build, test, compile, DB update)
     rc_loop, out_loop = run_step(["node", "scripts/aasha_continuous_loop.mjs", "--once"])

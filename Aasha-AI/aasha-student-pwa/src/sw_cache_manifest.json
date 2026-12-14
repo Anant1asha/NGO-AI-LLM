@@ -2,13 +2,13 @@
   "schema_version": "2.1.0",
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
-  "generated_at_utc": "2026-12-14T20:43:57.843Z",
+  "generated_at_utc": "2026-12-14T20:50:42.077Z",
   "total_assets": 65,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28658106,
+  "total_precache_bytes": 28650263,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "b89b6dd01d8bdabcbf396a00b1cb56afa66edd54f66b9e0abb433ace1115297c",
+  "merkle_root_sha256": "3e20d9fbe6a37c70ec53a27e923d8f9ffd8471d1be6e06c1cbb6398590d95bd7",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -37,8 +37,8 @@
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/SQLite_Gzip_Catalogue_And_PWA_Cache_Auditor_Hub_v5.html",
-      "size_bytes": 101726,
-      "sha256": "272e88d29a5351b0112a5e5db75d8f00e662f0354a857f50bc47eaa75f70c066"
+      "size_bytes": 101805,
+      "sha256": "5080c67cef040e32a48db3a6ef69d1dd50e70e895a6b32167ec0180d2ba71e24"
     },
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/TenPack_SQLite_Studio_Facilitator_Bridge_Hub_v5.html",
@@ -247,8 +247,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db.gz",
-      "size_bytes": 54894,
-      "sha256": "b294cee12593c940ea6aad788c6ec2e8bb6be676213fe0aa2118765af2fffd37"
+      "size_bytes": 50933,
+      "sha256": "42564a5e9b5a27043260cf49674132f9d61b56ef3aba0fdebc0afda98bf13d60"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
@@ -257,8 +257,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
-      "size_bytes": 54894,
-      "sha256": "b294cee12593c940ea6aad788c6ec2e8bb6be676213fe0aa2118765af2fffd37"
+      "size_bytes": 50933,
+      "sha256": "42564a5e9b5a27043260cf49674132f9d61b56ef3aba0fdebc0afda98bf13d60"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",

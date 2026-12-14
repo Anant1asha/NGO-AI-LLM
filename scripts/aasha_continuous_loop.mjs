@@ -291,6 +291,7 @@ async function executeIteration(iterationNumber) {
   });
 
   // Suite 7: K-12 Ecosystem 24-Chapter CI Audit Gate (HTML5 Bundles <= 20 MiB, 0 URLs, SW Merkle)
+  runCmd('node scripts/sync_sw_cache_manifest.mjs', ROOT_DIR, { silent: true });
   const k12Audit = runCmd('node scripts/audit_k12_ecosystem.mjs', ROOT_DIR, { silent: false });
   tests.push({ name: 'K-12 Ecosystem 24-Chapter CI Audit Gate (audit_k12_ecosystem.mjs)', pass: k12Audit.success });
 

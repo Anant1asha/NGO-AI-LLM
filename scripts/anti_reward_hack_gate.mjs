@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const REPO_ROOT = process.cwd();
 const MANIFEST_PATH = path.join(
@@ -172,7 +173,7 @@ export function scanTestsForRewardHacking(repoRoot = REPO_ROOT) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const manifestCheck = verifyManifestCryptographically();
   const testScan = scanTestsForRewardHacking();
   const swText = fs.readFileSync(SW_PATH, "utf8");

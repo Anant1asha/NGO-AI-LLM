@@ -1,19 +1,19 @@
 {
   "schema_version": "7.0.0",
   "phase": "G47_DEC_2026_MVP_RELEASE_FREEZE_AND_FULL_TELEMETRY_RECONCILIATION",
-  "generated_at_utc": "2026-12-14T20:42:27.074934+00:00",
+  "generated_at_utc": "2026-12-14T20:50:21.144612+00:00",
   "release_freeze_audit": {
     "modules_audited": 49,
     "all_passed_28_of_28": true,
     "total_qa_checks": 1711,
-    "combined_bundle_bytes": 28007652,
+    "combined_bundle_bytes": 28007731,
     "combined_under_20mib": true,
     "sqlite_catalogue": {
-      "chapters_count": 10,
-      "tln_nodes_count": 30,
-      "vocabulary_rows_count": 1176,
-      "gzip_bytes": 54894,
-      "gzip_sha256": "b294cee12593c940ea6aad788c6ec2e8bb6be676213fe0aa2118765af2fffd37"
+      "chapters_count": 39,
+      "tln_nodes_count": 117,
+      "vocabulary_rows_count": 1251,
+      "gzip_bytes": 50933,
+      "gzip_sha256": "42564a5e9b5a27043260cf49674132f9d61b56ef3aba0fdebc0afda98bf13d60"
     },
     "modules": [
       {
@@ -378,11 +378,11 @@
       },
       {
         "file": "SQLite_Gzip_Catalogue_And_PWA_Cache_Auditor_Hub_v5.html",
-        "size_bytes": 101726,
+        "size_bytes": 101805,
         "under_20mib": true,
         "qa_passed": 32,
         "qa_total": 32,
-        "sha256": "272e88d29a5351b0112a5e5db75d8f00e662f0354a857f50bc47eaa75f70c066"
+        "sha256": "5080c67cef040e32a48db3a6ef69d1dd50e70e895a6b32167ec0180d2ba71e24"
       },
       {
         "file": "Teacher_Remediation_Worksheet_And_Cohort_Export_Hub_v5.html",
@@ -417,7 +417,7 @@
     "qa_total": 32,
     "size_bytes": 101650,
     "under_20mib": true,
-    "sha256": "17c67b4d3ebce23f981f77a0b0dad88b6ebe59c53f307c7c233f72c11cadd37f"
+    "sha256": "df36c8db44993ec7dee7fc6c5c1190e693de9c6a7d4596303493f9f74ecb9630"
   },
   "next_focus_unit": "PHASE_G_CHUNK_G48_FINAL_COLAB_AND_WINDOWS_PRODUCTION_PUSH_VERIFY: Execute Step 4 in notebooks/ngo_Ai_Argon_Handover_v7.ipynb on Google Colab or scripts/sync_local_windows_ide_bridge.ps1 on Windows to push aios/v2-bootstrap to GitHub."
 }

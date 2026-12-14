@@ -1,0 +1,6 @@
+# Pinned Kaggle GPU Worker Dependencies (0 MB on Local PC)
+pymupdf>=1.24.0
+pillow>=10.0.0
+transformers>=4.44.0
+accelerate>=0.33.0
+torch>=2.3.0

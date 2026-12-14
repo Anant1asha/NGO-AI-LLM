@@ -1,12 +1,12 @@
 {
   "phase": "G37",
   "title": "Experience Registry Sync (13 Certified Chapters + 21 AVR), DOM Smoke Gate & Dec 31 2026 MVP Release Candidate Certification",
-  "generated_at_utc": "2026-12-14T20:27:53.908652+00:00",
+  "generated_at_utc": "2026-12-14T21:05:26.298072+00:00",
   "experience_registry_sync": {
     "certified_chapters_count": 13,
     "all_13_chapters_qa_passed": true,
     "certified_avr_count": 21,
-    "registry_sha256": "ede4993ef2c789300ef9c46be64a141621cf1963cc9bd80880f3ef93a290b842"
+    "registry_sha256": "2084975d27b0c25e52fbaa02557e35f14806060af5537cb51ad5a5a2a12bebcb"
   },
   "html5_hub": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/MVP_Release_Candidate_G37_Certification_Hub_v5.html",
@@ -22,7 +22,7 @@
       "conn_rows_stored": 85,
       "reusable_mechanics_stored": 5,
       "open_source_foundations_stored": 7,
-      "build_cache_records": 201
+      "build_cache_records": 208
     }
   },
   "next_focus_unit": "PHASE_G_CHUNK_G38_RURAL_COHORT_FIELD_PILOT_SIMULATION_AND_TEAS_LEDGER_AUDIT: Simulate 100-Learner Multi-Centre Offline Field Pilot, Cohort Order Pack Reconciliation & TEAS Audit."

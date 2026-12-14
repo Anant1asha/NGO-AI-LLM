@@ -53,8 +53,48 @@ def init_db(db_path: Path) -> sqlite3.Connection:
         )
         """
     )
+    con.execute(
+        """
+        CREATE TABLE IF NOT EXISTS remediation_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            priority TEXT NOT NULL CHECK(priority IN ('P0', 'P1', 'P2', 'P3')),
+            asset_id TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'PENDING',
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
     con.commit()
     return con
+
+
+DEFAULT_REMEDIATION_TASKS = [
+    ("P0", "P311", "Remediate P311 simulation asset"),
+    ("P0", "F22", "Remediate F22 simulation foundation"),
+    ("P1", "P315", "Remediate P315 simulation asset"),
+    ("P1", "F27", "Remediate F27 simulation foundation"),
+    ("P1", "F28", "Remediate F28 simulation foundation"),
+    ("P2", "P317-P320", "Remediate P317-P320 simulation batch"),
+    ("P3", "TLN-TEAS", "Remediate TLN-TEAS integration"),
+]
+
+
+def seed_remediation_tasks(con: sqlite3.Connection) -> int:
+    """Seed P0-P3 simulation remediation tasks if not already present."""
+    now = datetime.now(timezone.utc).isoformat()
+    for priority, asset_id, title in DEFAULT_REMEDIATION_TASKS:
+        con.execute(
+            """
+            INSERT INTO remediation_tasks (priority, asset_id, title, status, updated_at)
+            VALUES (?, ?, ?, 'PENDING', ?)
+            ON CONFLICT(asset_id) DO NOTHING
+            """,
+            (priority, asset_id, title, now),
+        )
+    con.commit()
+    row = con.execute("SELECT COUNT(*) FROM remediation_tasks").fetchone()
+    return int(row[0]) if row else 0
 
 
 def sha256_file(path: Path) -> str:
@@ -104,12 +144,14 @@ def main() -> int:
     args = parser.parse_args()
 
     con = init_db(args.db)
+    remediation_count = seed_remediation_tasks(con)
     indexed = 0 if args.dry_run else index_archive(con, args.archive)
     summary = {
         "db_path": str(args.db),
         "archive_dir": str(args.archive),
         "dry_run": args.dry_run,
         "indexed_files": indexed,
+        "remediation_tasks_total": remediation_count,
         "kaggle_dataset": "pavanshrivastav/safe-learning",
         "max_bundle_bytes": MAX_BUNDLE_BYTES,
     }

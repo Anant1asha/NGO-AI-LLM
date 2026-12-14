@@ -397,9 +397,9 @@
     "tln_nodes_exported": 16,
     "wm_vocabulary_exported": 296,
     "raw_db_bytes": 188416,
-    "gzip_db_bytes": 15131,
+    "gzip_db_bytes": 15128,
     "under_20mib_ceiling": true,
-    "gzip_sha256": "21dc1f87aed032a80a5351a259c2837edcdf2fc10253a1038940b577b171de3c"
+    "gzip_sha256": "2cbad8cd8787a052254adc10abbe3070baace120295f2e485db6982886a79a8f"
   },
   "centre_server_fastify_store_sync": {
     "serverHealthStatus": "ok",
@@ -416,7 +416,7 @@
     "cohortPackLocalValid": true,
     "cohortPackServerStatus": "ingested",
     "cohortPackReconciledOrders": 1,
-    "cohortPackIntegrityHash": "fnv1a32:a1ea2d37",
+    "cohortPackIntegrityHash": "fnv1a32:092c7c26",
     "snapshotLocalValid": true,
     "snapshotBackupStatus": "backed_up",
     "snapshotRestoredChaptersCount": 3,
@@ -437,6 +437,6 @@
       "final_violations": [],
       "passed": true
     },
-    "sha256": "ced3a100269cb3ce7e79a7e92805c8eac102f07ec01db954528fab38e91629a2"
+    "sha256": "6fac5e1fff28e504953a2a00e3ad698407341af8ba170e8cbd881d955a3414e0"
   }
 }

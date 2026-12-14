@@ -1,0 +1,15 @@
+{
+  "id": "pavanshrivastav/aasha-gpu-worker",
+  "title": "AASHA GPU Local-AI Loop Worker",
+  "code_file": "../scripts/kaggle_loop_worker.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "dataset_sources": [
+    "pavanshrivastav/safe-learning"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

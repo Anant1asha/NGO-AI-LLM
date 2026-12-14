@@ -1,35 +1,35 @@
 {
   "schema_version": "7.0.0",
   "phase": "G44_SQLITE_GZIP_CATALOGUE_REBUILD_AND_PWA_CACHE_AUDITOR",
-  "generated_at_utc": "2026-12-09T07:02:46.691318+00:00",
+  "generated_at_utc": "2026-12-14T20:45:14.282526+00:00",
   "sqlite_gzip_catalogue": {
     "db_rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db",
     "gzip_rel_path": "Aasha-AI/aasha-pipeline-with-master-json/output/g3_10chapter_pack/teas_content.db.gz",
     "chapters_count": 39,
     "tln_nodes_count": 117,
-    "wm_entries_count": 1216,
+    "wm_entries_count": 1176,
     "conn_entries_count": 85,
-    "vocabulary_rows_count": 1291,
-    "raw_db_bytes": 192512,
-    "gzip_db_bytes": 48442,
-    "gzip_sha256": "da801cd600c18780a336d4c785b45d63cb0de44ee4a6f411252a618c2844fc7a",
+    "vocabulary_rows_count": 1251,
+    "raw_db_bytes": 184320,
+    "gzip_db_bytes": 50933,
+    "gzip_sha256": "42564a5e9b5a27043260cf49674132f9d61b56ef3aba0fdebc0afda98bf13d60",
     "under_20mib": true
   },
   "html5_hub_and_pwa_cache": {
     "html_rel_path": "AASHA_Visual_Mass_Harvest_Phase3/SQLite_Gzip_Catalogue_And_PWA_Cache_Auditor_Hub_v5.html",
     "swarm_state": "CERTIFIED_CHECKPOINT",
-    "qa_passed": 28,
-    "qa_total": 28,
-    "size_bytes": 107074,
+    "qa_passed": 32,
+    "qa_total": 32,
+    "size_bytes": 101805,
     "under_20mib": true,
-    "sha256": "cdd73737c2d091d8168006fff0dcc4cb9269429e4df5af31e6fe2b9d205b8112",
+    "sha256": "5080c67cef040e32a48db3a6ef69d1dd50e70e895a6b32167ec0180d2ba71e24",
     "sw_cache_manifest": {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/sw_cache_manifest.json",
       "total_assets": 54,
       "certified_html5_modules_count": 21,
-      "total_precache_bytes": 28902785,
+      "total_precache_bytes": 28326396,
       "under_20mib_ceiling": true,
-      "merkle_root_sha256": "4f6f3a13c50989da1f4d8487b2651493b004d712cbf52434d128b7276a385780"
+      "merkle_root_sha256": "99e20494a1105158d1d1a9a221959d11051dd77f4541e0c9397abbb032842f67"
     }
   },
   "next_focus_unit": "PHASE_G_CHUNK_G45_OFFLINE_TEACHER_REMEDIATION_WORKSHEET_GENERATOR_AND_COHORT_EXPORT: Generate printable/offline bilingual teacher remediation worksheets from top misconception hotspots."

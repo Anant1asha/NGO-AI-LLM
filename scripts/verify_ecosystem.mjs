@@ -1,11 +1,18 @@
 import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { resolvePythonBin } from "./lib/python_bin.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, "..");
+const PYTHON_BIN = resolvePythonBin(ROOT_DIR);
 
 const checks = [
   ["Live Platform Boot & Deploy HTTP", "node", ["tests/test_platform_boot_and_deploy_http.mjs"]],
-  ["Studio Book Compile HTTP", "node", ["tests/test_studio_book_compile_http.mjs"]],
-  ["K-12 Curriculum & Seva HTTP", "node", ["tests/test_k12_curriculum_http.mjs"]],
-  ["HITL Review HTTP", "node", ["tests/test_hitl_review_http.mjs"]],
-  ["HITL Sync Replay HTTP", "node", ["tests/test_hitl_sync_replay_http.mjs"]],
+  ["Studio Book Compile HTTP", "node", ["--loader", "./tests/esm_offline_server_loader.mjs", "tests/test_studio_book_compile_http.mjs"]],
+  ["K-12 Curriculum & Seva HTTP", "node", ["--loader", "./tests/esm_offline_server_loader.mjs", "tests/test_k12_curriculum_http.mjs"]],
+  ["HITL Review HTTP", "node", ["--loader", "./tests/esm_offline_server_loader.mjs", "tests/test_hitl_review_http.mjs"]],
+  ["HITL Sync Replay HTTP", "node", ["--loader", "./tests/esm_offline_server_loader.mjs", "tests/test_hitl_sync_replay_http.mjs"]],
   ["Resilience Queues Feature", "node", ["tests/test_resilience_queues_feature.mjs"]],
   ["Field Rollout Feature", "node", ["tests/test_field_rollout_feature.mjs"]],
   ["Cold-Boot & MVP Release Feature", "node", ["tests/test_cold_boot_release_feature.mjs"]],
@@ -20,31 +27,31 @@ const checks = [
   ["Anti-Reward-Hacking Cryptographic Receipt", "node", ["scripts/anti_reward_hack_gate.mjs"]],
   [
     "Windows Mirror & Kaggle Dispatch",
-    "python3",
+    PYTHON_BIN,
     ["-m", "unittest", "tests/test_reconcile_windows_mirror.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Full-System Telegram & n8n Loop Notifier",
-    "python3",
+    PYTHON_BIN,
     ["-m", "unittest", "tests/test_telegram_loop_notifier.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Kolibri Colab Harvester & n8n HITL",
-    "python3",
+    PYTHON_BIN,
     ["-m", "unittest", "tests/test_kolibri_colab_harvester.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Gurukul Dataset Ingestor",
-    "python3",
+    PYTHON_BIN,
     ["-m", "unittest", "tests/test_gurukul_dataset_ingestor.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Teacher CoPilot Python Unit Tests",
-    "python3",
+    PYTHON_BIN,
     ["-m", "unittest", "tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py"],
     { PYTHONPATH: "src" },
   ],
