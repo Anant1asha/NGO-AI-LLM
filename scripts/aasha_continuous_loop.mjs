@@ -7,7 +7,7 @@
  * Organization: Annanth Aasha Foundation (Anant1asha)
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -203,12 +203,37 @@ async function executeIteration(iterationNumber) {
   console.log(`\n--- [STAGE 7-8/12: TEST & SELF-HEAL DEBUGGER] ---`);
   const tests = [];
 
-  // Suite 1: All 50 Python Unified Suites (405 Live Assertions / 673 Cumulative Unit Tests)
-  const pyTests = runCmd(
-    `"${PYTHON_BIN}" -c "import glob, importlib.util, unittest; files = sorted(glob.glob('tests/test_*.py')); total = 0\nfor f in files:\n  spec = importlib.util.spec_from_file_location('m', f); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n  for k, fn in sorted(vars(m).items()):\n    if k.startswith('test_') and callable(fn):\n      fn(); total += 1\n    elif isinstance(fn, type) and issubclass(fn, unittest.TestCase) and fn is not unittest.TestCase:\n      suite = unittest.defaultTestLoader.loadTestsFromTestCase(fn)\n      res = unittest.TextTestRunner(verbosity=0).run(suite)\n      assert res.wasSuccessful(), f'Failed in {f}'\n      total += res.testsRun\nprint(f'Executed {total} unit tests across {len(files)} suites')"`,
-    ROOT_DIR,
-    { silent: false }
-  );
+  // Suite 1: All Python Unified Suites (executed via execFileSync to avoid Windows cmd.exe newline truncation)
+  const pyScript = [
+    "import glob, importlib.util, unittest",
+    "files = sorted(glob.glob('tests/test_*.py'))",
+    "total = 0",
+    "for f in files:",
+    "    spec = importlib.util.spec_from_file_location('m', f)",
+    "    m = importlib.util.module_from_spec(spec)",
+    "    spec.loader.exec_module(m)",
+    "    for k, fn in sorted(vars(m).items()):",
+    "        if k.startswith('test_') and callable(fn):",
+    "            fn(); total += 1",
+    "        elif isinstance(fn, type) and issubclass(fn, unittest.TestCase) and fn is not unittest.TestCase:",
+    "            suite = unittest.defaultTestLoader.loadTestsFromTestCase(fn)",
+    "            res = unittest.TextTestRunner(verbosity=0).run(suite)",
+    "            assert res.wasSuccessful(), f'Failed in {f}'",
+    "            total += res.testsRun",
+    "print(f'Executed {total} unit tests across {len(files)} suites')"
+  ].join('\n');
+  let pyTestsSuccess = true;
+  try {
+    execFileSync(PYTHON_BIN, ['-u', '-c', pyScript], {
+      cwd: ROOT_DIR,
+      encoding: 'utf-8',
+      stdio: 'inherit',
+      env: { ...process.env, PYTHONPATH: PYTHON_PATH_ENV, NODE_ENV: 'test', MEMO0_OFFLINE: '1', ALLOW_PAID_GEMINI_FALLBACK: 'false' }
+    });
+  } catch {
+    pyTestsSuccess = false;
+  }
+  const pyTests = { success: pyTestsSuccess };
   tests.push({ name: 'Unified Python Test Suites (50/50 Suites, 405 Live Assertions / 673 Cumulative)', pass: pyTests.success });
 
   // Suite 2: 97 Strict Visual Contract Assertions (test_visual_contract.js)
