@@ -1,3 +1,7 @@
+## [KOLIBRI-HARVESTER-GURUKUL-SQLITE-GROUNDING] 2026-12-14T14:07:13Z — Ground Kolibri Colab Harvester in Gurukul SQLite & Support PWA 3-Plane Jobs
+- Added `query_gurukul_items(op_db_path, keyword, limit=5)` and updated `process_job()` in `scripts/kolibri_colab_harvester.py` to support optional `channel_id` (enabling `pwa_3plane_hub` jobs using `topic`, `grade`, and `subject`), prepend grounded `gurukul_curriculum_items` Q&A from `aasha_operational.db` into `perseus_collected`, and guard `fetch_studio_channel_metadata(channel_id)`.
+- Added `test_pwa_job_grounds_in_gurukul_sqlite_without_channel_id` in `tests/test_kolibri_colab_harvester.py` (`6/6` tests PASS) and verified `23/23` suites + pre-bundle parity/workflow lints.
+
 ## [PWA-GURUKUL-CURRICULUM-HUB-AND-SW] 2026-12-13T19:15:29Z — Wire /api/gurukul/stats into Student/Teacher PWA Hub & Network-First SW
 - Added `fetchGurukulStats()` and `renderGurukulCurriculumCard()` in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`, rendered in `renderActiveTab("modules" | "3plane")`, and hydrated in `index.html`).
 - Added `/api/gurukul/stats` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js`.

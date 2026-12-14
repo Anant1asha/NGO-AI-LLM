@@ -177,6 +177,43 @@ def query_matching_nodes(db_path: Path, keyword: str, limit: int = 3) -> list[di
     return [dict(r) for r in rows]
 
 
+def query_gurukul_items(op_db_path: Path, keyword: str, limit: int = 5) -> list[dict]:
+    """Query ingested gurukul_curriculum_items from aasha_operational.db for offline bilingual grounding."""
+    if not op_db_path or not op_db_path.exists():
+        return []
+    conn = sqlite3.connect(str(op_db_path))
+    try:
+        tbl = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='gurukul_curriculum_items'"
+        ).fetchone()
+        if not tbl:
+            return []
+        pat = f"%{keyword}%"
+        rows = conn.execute(
+            """
+            SELECT question_en, question_hi, answer_en, answer_hi
+            FROM gurukul_curriculum_items
+            WHERE chapter LIKE ? OR subject LIKE ? OR question_en LIKE ?
+            ORDER BY ingested_at DESC
+            LIMIT ?
+            """,
+            (pat, pat, pat, limit),
+        ).fetchall()
+        return [
+            {
+                "q": str(r[0] or ""),
+                "hi": str(r[1] or ""),
+                "ans": str(r[2] or ""),
+                "hint": str(r[3] or ""),
+                "type": "text",
+            }
+            for r in rows
+            if str(r[0] or "").strip()
+        ]
+    finally:
+        conn.close()
+
+
 def _safe_json_for_html_script(obj: dict) -> str:
     """Prevents </script> breakout inside inline JSON script tags."""
     return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
@@ -516,15 +553,21 @@ def process_job(job_file: Path, paths: dict[str, Path] | None = None) -> dict:
     paths = ensure_workspace_dirs(paths)
     job = load_json_safe(job_file, {})
     job_id = job.get("job_id", job_file.stem)
-    channel_id = job["channel_id"]
-    keyword = job["keyword"]
-    grade = job.get("grade", "Class 8")
-    subject = job.get("subject", "Science")
+    channel_id = str(job.get("channel_id") or "").strip()
+    keyword = str(job.get("keyword") or job.get("topic") or "Science").strip()
+    raw_grade = job.get("grade", "Class 8")
+    grade = f"Class {raw_grade}" if isinstance(raw_grade, int) else str(raw_grade)
+    subject = str(job.get("subject") or "Science")
     force_refresh_db = bool(job.get("force_refresh_db", False))
 
-    db_path = ensure_channel_db(channel_id, paths, force_refresh=force_refresh_db)
-    matches = query_matching_nodes(db_path, keyword, limit=int(job.get("limit", 3)))
-    if not matches:
+    op_db_path = paths.get("op_db") or (paths["sync_root"] / "aasha_operational.db")
+    gurukul_items = query_gurukul_items(op_db_path, keyword, limit=int(job.get("limit", 5)))
+
+    matches: list[dict] = []
+    if channel_id:
+        db_path = ensure_channel_db(channel_id, paths, force_refresh=force_refresh_db)
+        matches = query_matching_nodes(db_path, keyword, limit=int(job.get("limit", 3)))
+    if not matches and not gurukul_items:
         job["status"] = "NO_MATCHES"
         atomic_write_json(paths["done_dir"] / job_file.name, job)
         job_file.unlink(missing_ok=True)
@@ -585,6 +628,8 @@ def process_job(job_file: Path, paths: dict[str, Path] | None = None) -> dict:
         }
         raw_paths_to_prune.append(raw_path)
 
+    if gurukul_items:
+        perseus_collected = gurukul_items + perseus_collected
     slug = "".join(c if c.isalnum() else "_" for c in keyword.lower()).strip("_") or "module"
     grade_slug = "".join(c for c in grade.lower() if c.isalnum())
     out_html = paths["hitl_dir"] / f"{grade_slug}_{slug}_{job_id}.html"
@@ -601,7 +646,7 @@ def process_job(job_file: Path, paths: dict[str, Path] | None = None) -> dict:
     for raw_path in raw_paths_to_prune:
         raw_path.unlink(missing_ok=True)
 
-    studio_meta = fetch_studio_channel_metadata(channel_id)
+    studio_meta = fetch_studio_channel_metadata(channel_id) if channel_id else None
     if studio_meta:
         manifest.setdefault("channels", {})[channel_id] = studio_meta
 
