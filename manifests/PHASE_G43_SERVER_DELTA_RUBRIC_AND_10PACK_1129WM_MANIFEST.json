@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "phase": "G43_SERVER_DELTA_RUBRIC_API_AND_10PACK_1129WM_UPGRADE",
-  "generated_at_utc": "2026-12-14T20:35:57.255675+00:00",
+  "generated_at_utc": "2026-12-14T21:13:11.416694+00:00",
   "ten_chapter_pack_upgrade": {
     "modules_upgraded": 30,
     "wm_entries_per_module": 1176,

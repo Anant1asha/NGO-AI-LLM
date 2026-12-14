@@ -137,3 +137,10 @@ npm run test:browser
 3. **Direct Pushes to Main/Master**: All continuous loop commits synchronize exclusively to `origin/aios/v2-bootstrap`. Promotion to `main`/`master` requires explicit Super Admin Gate 6 authorization.
 4. **Replacing Existing Compilers Instead of Extending**: Before editing `book_to_html_compiler.py` or `g77_pdf_job_worker_runner.py`, search all callers (`g79`, `g91`, `Aasha-AI/server/server.js`, `tests/test_g77*.py`) and preserve existing planned features (`AVR_WIDGET_RULES`, `extract_pdf_figures`, `book_index.json`, `_extract_numeric_perseus_qa`).
 5. **Wrong Workspace Branch or Unhandled Windows `exebox` Error**: Always verify `git branch` across active workspaces (`Downloads\NGO AI LLM` vs `My Drive\NGO AI LLM`) before reading/editing, and retry with `BypassSandbox: true` if Windows `exebox` fails with `CreateProcessSecurityEnvironment: The filename or extension is too long`.
+
+---
+
+## Kaggle GPU Local-AI & Action-First Invariant
+- **Local PC (8 GB RAM / i3)**: Lightweight coordinator only (`npm run drive:sync`, `npm run planning:reconcile`, `kaggle` CLI). Zero local model weights.
+- **Kaggle GPU (`pavanshrivastav/aasha-gpu-worker`)**: Load local AI model weights directly on Kaggle GPU (no OpenRouter/paid Gemini).
+- **Action-First Ordering**: Execute code builds, `aasha_operational.db` updates, chapter compilation, and automated tests first; emit the summary report only as the final step.
