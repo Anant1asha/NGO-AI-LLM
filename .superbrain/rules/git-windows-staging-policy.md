@@ -15,3 +15,7 @@ alwaysApply: true
 - **Secret Scan**: Always run `node scripts/lint_staged_secrets.mjs` prior to commit.
 - **IDE GUI Commit Guard**: Enforce `.vscode/settings.json` with `"git.smartCommitChanges": "tracked"` to prevent the IDE from passing expanded file argument lists to `git.exe` on Windows.
 - **Universal Safe Staging**: Use `npm run safe:commit` and `npm run safe:push` (`scripts/safe_commit_and_push.mjs`) to stage tracked changes via pathspec (`git add -u`) and push cleanly across Windows, Linux, and Colab without buffer overflow.
+
+## 12. Google Drive Bundle Sync & Local-NTFS Staging Invariant
+- **Pull-First via `npm run drive:sync`**: Use `scripts/sync_drive_bundles.ps1` (`npm run drive:sync`), which auto-detects `DriveSync` in order (`G:\My Drive\Other computers\My Laptop\NGO AI LLM` → `G:\My Drive\NGO AI LLM` → `G:\My Drive\AASHA_AIOS_SYNC` → `$Repo`), ingests Colab/Kaggle delta or zip bundles first, merges `origin/aios/v2-bootstrap`, and pushes strictly to `origin/aios/v2-bootstrap`.
+- **Never `git bundle create` Directly on `G:\My Drive`**: Google Drive's virtual filesystem rejects Git's atomic write (`fatal: sha1 file '<stdout>' write error: Invalid argument`). Always create bundles in `$env:TEMP` (local NTFS) and `Copy-Item -Force` to `G:\My Drive\...`.

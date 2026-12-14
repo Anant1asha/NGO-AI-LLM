@@ -86,3 +86,7 @@ globs: "**/*"
 - **Conflict Resolution & Pre-Commit Verification**:
   - Do NOT rely on `--pathspec-from-file=-` with `git checkout --ours`; resolve unmerged files individually (`git checkout --ours -- "<file>"; git add -- "<file>"`) and confirm `(git diff --name-only --diff-filter=U).Count -eq 0`.
   - Before committing or pushing, scan for any leftover conflict markers (`git grep -n "^<<<<<<< " -- . ':!*.html' ':!*.db' ':!*.gz'`) and syntax-check modified JS/JSON files (`node --check` / `JSON.parse`).
+
+## 12. Google Drive Bundle Sync & Local-NTFS Staging Invariant
+- **Pull-First via `npm run drive:sync`**: Use `scripts/sync_drive_bundles.ps1` (`npm run drive:sync`), which auto-detects `DriveSync` in order (`G:\My Drive\Other computers\My Laptop\NGO AI LLM` → `G:\My Drive\NGO AI LLM` → `G:\My Drive\AASHA_AIOS_SYNC` → `$Repo`), ingests Colab/Kaggle delta or zip bundles first, merges `origin/aios/v2-bootstrap`, and pushes strictly to `origin/aios/v2-bootstrap`.
+- **Never `git bundle create` Directly on `G:\My Drive`**: Google Drive's virtual filesystem rejects Git's atomic write (`fatal: sha1 file '<stdout>' write error: Invalid argument`). Always create bundles in `$env:TEMP` (local NTFS) and `Copy-Item -Force` to `G:\My Drive\...`.
