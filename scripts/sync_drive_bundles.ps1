@@ -19,8 +19,8 @@ function Resolve-DriveSyncPath {
   }
   $candidates = @(
     "G:\My Drive\Other computers\My Laptop\NGO AI LLM",
-    "G:\My Drive\AASHA_AIOS_SYNC",
     "G:\My Drive\NGO AI LLM",
+    "G:\My Drive\AASHA_AIOS_SYNC",
     $RepoPath
   )
   foreach ($c in $candidates) {
