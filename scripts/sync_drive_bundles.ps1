@@ -93,11 +93,14 @@ try {
   git push origin "${TargetBranch}:${TargetBranch}"
   if ($LASTEXITCODE -ne 0) { throw "git push origin ${TargetBranch} failed" }
 
-  # 3. Export PC full bundle and state to DriveSync
+  # 3. Export PC full bundle (build on local NTFS temp, then copy to DriveSync) and state
+  $tempBundle = Join-Path $env:TEMP "aasha_aios_v2_bootstrap_pc_full.bundle"
   $pcBundle = Join-Path $ResolvedDriveSync "aasha_aios_v2_bootstrap_pc_full.bundle"
   Write-Host "[drive:sync] Creating PC bundle: $pcBundle"
-  git bundle create $pcBundle --all
+  git bundle create $tempBundle --all
   if ($LASTEXITCODE -ne 0) { throw "git bundle create failed" }
+  Copy-Item -Path $tempBundle -Destination $pcBundle -Force
+  Remove-Item -Path $tempBundle -Force -ErrorAction SilentlyContinue
 
   $statePath = Join-Path $ResolvedDriveSync "PC_ANTIGRAVITY_STATE.json"
   @{
