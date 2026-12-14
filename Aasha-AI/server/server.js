@@ -8,6 +8,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import {
+  TEAS_EVALUATION_VERSION,
+  evaluateAttemptWithAnswerKey,
+  computeTeasMastery,
+  buildCanonicalTeasEvent,
+} from './teas_evaluator.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -33,6 +39,27 @@ db.exec(`
     passed INTEGER NOT NULL DEFAULT 0,
     recorded_at TEXT NOT NULL
   );
+`);
+const existingMasteryCols = new Set(db.prepare('PRAGMA table_info(mastery_events)').all().map((c) => c.name));
+for (const [col, colType] of [
+  ['session_id', 'TEXT'],
+  ['tln_id', 'TEXT'],
+  ['question_id', 'TEXT'],
+  ['assessment_id', 'TEXT'],
+  ['attempt_id', 'TEXT'],
+  ['selected_response', 'TEXT'],
+  ['expected_response', 'TEXT'],
+  ['evaluation_result', 'TEXT'],
+  ['misconception_id', 'TEXT'],
+  ['hint_used', 'INTEGER DEFAULT 0'],
+  ['time_spent', 'REAL DEFAULT 0'],
+  ['teas_evaluation_version', 'TEXT'],
+]) {
+  if (!existingMasteryCols.has(col)) {
+    db.exec(`ALTER TABLE mastery_events ADD COLUMN ${col} ${colType};`);
+  }
+}
+db.exec(`
   CREATE TABLE IF NOT EXISTS token_balances (
     student_id TEXT PRIMARY KEY,
     balance INTEGER NOT NULL DEFAULT 0,
@@ -156,51 +183,150 @@ export function buildServer() {
     return { ...bal, transactions: txs, redemptions };
   });
 
-  app.post('/api/sync/quiz-results', async (req) => {
+  app.post('/api/sync/quiz-results', async (req, reply) => {
     const { studentId, events = [] } = req.body || {};
     if (!studentId || !Array.isArray(events)) {
-      return { synced: 0, coinsAwarded: 0 };
+      return { synced: 0, coinsAwarded: 0, chapterMastery: {} };
     }
     const now = new Date().toISOString();
+    const preparedEvents = [];
+    for (const ev of events) {
+      let evaluated = null;
+      if (ev && ev.question) {
+        evaluated = evaluateAttemptWithAnswerKey({
+          question: ev.question,
+          selectedResponse: ev.selected_response ?? ev.selectedResponse ?? '',
+        });
+        if (!evaluated.valid) {
+          return reply.code(400).send({
+            error: 'INVALID_QUESTION_CONTRACT',
+            detail: evaluated.error,
+          });
+        }
+      }
+      preparedEvents.push({
+        raw: ev,
+        canonical: buildCanonicalTeasEvent(ev, studentId, evaluated, now),
+      });
+    }
+
     let synced = 0;
     let coinsAwarded = 0;
+    const touchedChapters = new Set();
 
     const tx = db.transaction(() => {
-      for (const ev of events) {
-        const eventId = ev.id || `${studentId}:${ev.chapterId || 'ch'}:${ev.nodeId || 'final'}`;
+      for (const { raw, canonical } of preparedEvents) {
+        const eventId = raw.id || `${studentId}:${canonical.chapter_id}:${canonical.atomic_node_id || 'final'}`;
         const exists = db.prepare('SELECT id FROM mastery_events WHERE id = ?').get(eventId);
         if (exists) continue;
 
-        const score = Number(ev.score ?? 0);
+        const score = Math.round(canonical.score);
         const passed = score >= 60 ? 1 : 0;
         db.prepare(`
-          INSERT INTO mastery_events (id, student_id, chapter_id, node_id, score, passed, recorded_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(eventId, studentId, ev.chapterId || 'unknown', ev.nodeId || null, score, passed, ev.timestamp || now);
+          INSERT INTO mastery_events (
+            id, student_id, chapter_id, node_id, score, passed, recorded_at,
+            session_id, tln_id, question_id, assessment_id, attempt_id,
+            selected_response, expected_response, evaluation_result,
+            misconception_id, hint_used, time_spent, teas_evaluation_version
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          eventId,
+          studentId,
+          canonical.chapter_id,
+          canonical.atomic_node_id,
+          score,
+          passed,
+          canonical.evidence_timestamp,
+          canonical.session_id,
+          canonical.tln_id,
+          canonical.question_id,
+          canonical.assessment_id,
+          canonical.attempt_id || eventId,
+          canonical.selected_response,
+          canonical.expected_response,
+          canonical.evaluation_result,
+          canonical.misconception_id,
+          canonical.hint_used,
+          canonical.time_spent,
+          canonical.teas_evaluation_version
+        );
         synced++;
+        touchedChapters.add(canonical.chapter_id);
+      }
 
-        if (passed) {
-          const reward = score >= 85 ? 100 : 50;
-          coinsAwarded += reward;
-          db.prepare(`
-            INSERT INTO token_balances (student_id, balance, lifetime_earned, updated_at)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT(student_id) DO UPDATE SET
-              balance = balance + excluded.balance,
-              lifetime_earned = lifetime_earned + excluded.lifetime_earned,
-              updated_at = excluded.updated_at
-          `).run(studentId, reward, reward, now);
+      for (const chId of touchedChapters) {
+        const rows = db.prepare(
+          'SELECT score FROM mastery_events WHERE student_id = ? AND chapter_id = ? ORDER BY recorded_at ASC, rowid ASC'
+        ).all(studentId, chId);
+        const mRes = computeTeasMastery(rows.map((r) => r.score));
+        if (mRes.passed) {
+          const alreadyRewarded = db.prepare(
+            "SELECT tx_id FROM token_transactions WHERE student_id = ? AND chapter_id = ? AND reason IN ('chapter_pass', 'chapter_mastery_gold') LIMIT 1"
+          ).get(studentId, chId);
+          if (!alreadyRewarded) {
+            const reward = mRes.M >= 85 ? 100 : 50;
+            coinsAwarded += reward;
+            db.prepare(`
+              INSERT INTO token_balances (student_id, balance, lifetime_earned, updated_at)
+              VALUES (?, ?, ?, ?)
+              ON CONFLICT(student_id) DO UPDATE SET
+                balance = balance + excluded.balance,
+                lifetime_earned = lifetime_earned + excluded.lifetime_earned,
+                updated_at = excluded.updated_at
+            `).run(studentId, reward, reward, now);
 
-          db.prepare(`
-            INSERT INTO token_transactions (tx_id, student_id, delta, reason, chapter_id, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-          `).run(crypto.randomUUID(), studentId, reward, score >= 85 ? 'chapter_mastery_gold' : 'chapter_pass', ev.chapterId || null, now);
+            db.prepare(`
+              INSERT INTO token_transactions (tx_id, student_id, delta, reason, chapter_id, created_at)
+              VALUES (?, ?, ?, ?, ?, ?)
+            `).run(crypto.randomUUID(), studentId, reward, mRes.M >= 85 ? 'chapter_mastery_gold' : 'chapter_pass', chId, now);
+          }
         }
       }
     });
     tx();
+
+    const chapterMastery = {};
+    for (const chId of touchedChapters) {
+      const rows = db.prepare(
+        'SELECT score FROM mastery_events WHERE student_id = ? AND chapter_id = ? ORDER BY recorded_at ASC, rowid ASC'
+      ).all(studentId, chId);
+      chapterMastery[chId] = computeTeasMastery(rows.map((r) => r.score));
+    }
+
     const updated = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(studentId) || { balance: 0, lifetime_earned: 0 };
-    return { synced, coinsAwarded, balance: updated.balance, lifetimeEarned: updated.lifetime_earned };
+    return {
+      synced,
+      coinsAwarded,
+      balance: updated.balance,
+      lifetimeEarned: updated.lifetime_earned,
+      teas_evaluation_version: TEAS_EVALUATION_VERSION,
+      chapterMastery,
+    };
+  });
+
+  app.get('/api/student/:id/teas-mastery', async (req) => {
+    const { id } = req.params;
+    const rows = db.prepare(
+      'SELECT chapter_id, score FROM mastery_events WHERE student_id = ? ORDER BY recorded_at ASC, rowid ASC'
+    ).all(id);
+    const byChapter = new Map();
+    for (const r of rows) {
+      if (!byChapter.has(r.chapter_id)) byChapter.set(r.chapter_id, []);
+      byChapter.get(r.chapter_id).push(r.score);
+    }
+    const chapters = [];
+    for (const [chapterId, scores] of byChapter.entries()) {
+      chapters.push({ chapterId, ...computeTeasMastery(scores) });
+    }
+    const overall = computeTeasMastery(rows.map((r) => r.score));
+    return {
+      status: 'ok',
+      student_id: id,
+      teas_evaluation_version: TEAS_EVALUATION_VERSION,
+      formula: 'M = 0.6 * H + 0.4 * R',
+      overall,
+      chapters,
+    };
   });
 
   app.post('/api/student/:id/redeem', async (req, reply) => {
@@ -795,10 +921,6 @@ export function buildServer() {
         if (!existing) {
           db.prepare('INSERT INTO mastery_events (id, student_id, chapter_id, node_id, score, passed, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
             .run(evId, sid, cid, nid, score, passed, now);
-          mastery_records_merged++;
-        } else if (score > Number(existing.score || 0)) {
-          db.prepare('UPDATE mastery_events SET score = ?, passed = ? WHERE id = ?')
-            .run(score, passed, evId);
           mastery_records_merged++;
         }
       }

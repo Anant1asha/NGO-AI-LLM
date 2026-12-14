@@ -26,7 +26,21 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
     const data = await res.json();
     state.syncOutbox = [];
     if (typeof data.balance === 'number') {
-      state.coins = Math.max(Number(state.coins || 0), data.balance);
+      state.coins = data.balance;
+    }
+    if (data.chapterMastery && typeof data.chapterMastery === 'object') {
+      state.progress = state.progress || {};
+      for (const [chId, m] of Object.entries(data.chapterMastery)) {
+        state.progress[chId] = {
+          completed: Boolean(m.passed),
+          provisional: false,
+          certificationAuthority: 'TEAS_SERVER',
+          scorePct: Number(m.M ?? 0),
+          H: Number(m.H ?? 0),
+          R: Number(m.R ?? 0),
+          updatedAt: new Date().toISOString()
+        };
+      }
     }
     state.lastSyncAt = new Date().toISOString();
     return { ok: true, synced: data.synced || outbox.length, remaining: 0, serverBalance: data.balance };

@@ -1,3 +1,9 @@
+## [TASK-TEAS-01] 2026-12-14T21:36:36Z — Deterministic TEAS Mastery Engine (M = 0.6*H + 0.4*R) & Server-Authoritative Certification
+- Added `Aasha-AI/server/teas_evaluator.mjs` implementing `computeTeasMastery()` (`M = 0.6 * H + 0.4 * R`), `validateQuestionContract()` (rejecting missing/ambiguous `c: true` / `correct_answer` keys without defaulting to option 0), `evaluateAttemptWithAnswerKey()`, and `buildCanonicalTeasEvent()` across all 16 canonical TEAS fields.
+- Added additive SQLite migration on `mastery_events`, server-side validation/grading in `POST /api/sync/quiz-results` (single coin issuance per `(student_id, chapter_id)`), `GET /api/student/:id/teas-mastery`, and immutable USB sync replay in `Aasha-AI/server/server.js`.
+- Updated `handleChapterMasteryMessage()` in `Aasha-AI/aasha-student-pwa/src/app.js` and `syncNowWithServer()` in `src/sync.js` so client progress is provisional until server TEAS sync reconciles `state.coins` and `state.progress`.
+- Added `tests/test_teas_evaluator_and_authority.mjs`, updated `sw_cache_manifest.json` (Merkle `c70dfc90fb9eee22ac42df8bc159d810235465665c1aa6b66f932387cec51732`), and verified `23/23` `npm run verify` + Chromium 156 CDP.
+
 ## [PWA-3PLANE-RECENT-JOBS-LIST-AND-SW] 2026-12-14T18:45:30Z — Wire GET /api/platform/jobs into Student/Teacher PWA 3-Plane Hub & Network-First SW
 - Added `fetchThreePlaneJobs()` and recent-job rendering (`[data-testid="three-plane-jobs-list"]` with XSS escaping) to `renderThreePlaneLoopStatusCard()` and `attachVerifiedModulesHubHandlers()` in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js` and hydrated in `index.html`).
 - Added `/api/platform/jobs` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js`.

@@ -623,15 +623,30 @@ export function handleChapterMasteryMessage(state, payload = {}) {
   const prevBest = Number(state.progress[chapterId]?.scorePct || 0);
   state.progress[chapterId] = {
     completed: scorePct >= 60,
+    provisional: true,
+    certificationAuthority: 'PENDING_TEAS_SYNC',
     scorePct: Math.max(prevBest, scorePct),
     updatedAt: ts
   };
   const rewardRes = awardChapterPassReward(state, chapterId, scorePct);
   let outboxLen = enqueueSyncEvent(state, {
+    student_id: state.studentId || 'student_local_01',
+    session_id: payload.sessionId || `sess_${state.studentId || 'local'}`,
     chapterId,
+    tln_id: payload.tlnId || `${chapterId}:v1`,
     nodeId,
+    question_id: payload.questionId || null,
+    assessment_id: payload.assessmentId || null,
+    attempt_id: payload.attemptId || `att_${Date.now()}`,
+    selected_response: payload.selectedResponse ?? null,
+    expected_response: payload.expectedResponse ?? null,
+    evaluation_result: scorePct >= 60 ? 'PROVISIONAL_PASS' : 'PROVISIONAL_FAIL',
+    misconception_id: payload.misconceptionId || null,
+    hint_used: Boolean(payload.hintUsed),
+    time_spent: Number(payload.timeSpent || 0),
     score: scorePct,
-    timestamp: ts
+    timestamp: ts,
+    teas_evaluation_version: 'teas-eval-v1.0.0'
   });
 
   // Auto-assign remediation hotspot when Arena reports wrong > 0 or scorePct < 60
