@@ -16,7 +16,7 @@ description: >-
 
 ## 2. Dynamic Paths & Git Security
 1. Replace any hardcoded user paths (e.g., `C:\Users\admin\...`) in `.ps1` scripts with `$PSScriptRoot\..`.
-2. Check `git remote -v` in all repos (`NGO-AI-LLM`, `Aasha-AI`, `aasha-studio`) and scrub any embedded `github_pat_...` tokens from `origin` URLs; authenticate via `gh auth login --hostname github.com --git-protocol https --web` and `gh auth setup-git`.
+2. Check `git remote -v` in all repos (`NGO-AI-LLM`, `Aasha-AI`, `aasha-studio`) and scrub any embedded `x-access-token:` / `github_pat_...` credentials from `origin` URLs (`git remote set-url origin https://github.com/Anant1asha/<repo>.git`). Embedded tokens in `.git/config` bypass Windows Credential Manager (`manager`) and cause `Invalid username or token` errors even on **public** repos (public only allows unauthenticated reads, never `git push`). Check `cmdkey /list | Select-String "github"` and test with `git push --dry-run` first; only run `gh auth login --hostname github.com --git-protocol https --web` and `gh auth setup-git` if `git:https://github.com` is missing or rejected.
 3. Enable `git config --global core.longpaths true` and `git config --global advice.addIgnoredFile false`.
 4. Purge both `desktop.ini` and Google Drive conflict ref files (`*(*)*`) inside `.git/refs/` across root and nested repos (`Aasha-AI/.git`, `aasha-studio/.git`).
 5. When running `git push` from non-interactive agent shells, set `$env:GIT_TERMINAL_PROMPT="0"` and `$env:GCM_INTERACTIVE="never"` so missing credentials fail immediately (`exit 128`) instead of hanging.

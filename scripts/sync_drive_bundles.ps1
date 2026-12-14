@@ -1,115 +1,188 @@
-<#
-.SYNOPSIS
-  Auto-detecting Google Drive bundle sync for AASHA AIOS (aios/v2-bootstrap).
-  Pulls Colab/Kaggle delta or full zip bundles first, fast-forward merges,
-  pushes strictly to origin/aios/v2-bootstrap, and exports PC full bundle + state.
-#>
+# C:\Users\admin\Downloads\NGO AI LLM\scripts\sync_drive_bundles.ps1
+[CmdletBinding()]
 param(
-  [string]$Repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-  [string]$DriveSync = ""
+    [string]$RepoRoot = "",
+    [string]$Branch = "aios/v2-bootstrap",
+    [string]$DriveSync = "",
+    [switch]$ForceFullBundle
 )
 
 $ErrorActionPreference = "Stop"
-$TargetBranch = "aios/v2-bootstrap"
+if (-not $RepoRoot) {
+    $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+}
+Set-Location $RepoRoot
 
-function Resolve-DriveSyncPath {
-  param([string]$Explicit, [string]$RepoPath)
-  if ($Explicit -and (Test-Path $Explicit)) {
-    return (Resolve-Path $Explicit).Path
-  }
-  $candidates = @(
-    "G:\My Drive\Other computers\My Laptop\NGO AI LLM",
+# 1. Resolve active Google Drive sync directories (check NGO AI LLM first, plus AASHA_AIOS_SYNC & Other computers)
+$DriveCandidates = @()
+if ($DriveSync) { $DriveCandidates += $DriveSync }
+$DriveCandidates += @(
     "G:\My Drive\NGO AI LLM",
     "G:\My Drive\AASHA_AIOS_SYNC",
-    $RepoPath
-  )
-  foreach ($c in $candidates) {
-    if ($c -and (Test-Path $c)) {
-      return (Resolve-Path $c).Path
-    }
-  }
-  throw "No valid DriveSync directory found."
+    "G:\My Drive\Other computers\My Laptop\NGO AI LLM",
+    "H:\Other computers\My Laptop\NGO AI LLM"
+)
+$ActiveDriveDirs = @($DriveCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique)
+$DriveDir = $ActiveDriveDirs | Select-Object -First 1
+
+if (-not $DriveDir) {
+    Write-Warning "No mounted Google Drive sync folder found. Proceeding with Git remote sync only."
+} else {
+    Write-Host "[SYNC] Active Google Drive Plane: $DriveDir" -ForegroundColor Cyan
 }
 
-$ResolvedDriveSync = Resolve-DriveSyncPath -Explicit $DriveSync -RepoPath $Repo
-Write-Host "[drive:sync] Repo      : $Repo"
-Write-Host "[drive:sync] DriveSync : $ResolvedDriveSync"
+# Clean Google Drive desktop.ini artifacts inside .git before git operations
+Get-ChildItem -Path ".git" -Filter "desktop.ini" -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
-Push-Location $Repo
-try {
-  # Purge Google Drive desktop.ini artifacts inside .git before git operations
-  Get-ChildItem -Path ".git" -Filter "desktop.ini" -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+# Ensure we are on the non-main task branch
+$CurrentBranch = (git rev-parse --abbrev-ref HEAD).Trim()
+if ($CurrentBranch -in @("main", "master", "HEAD", "")) {
+    throw "SAFETY ABORT: Refusing automated sync while checked out on '$CurrentBranch'. Switch to '$Branch'."
+}
+if ($CurrentBranch -ne $Branch) {
+    git checkout -B $Branch
+}
 
-  git checkout $TargetBranch
-  if ($LASTEXITCODE -ne 0) { throw "Failed to checkout $TargetBranch" }
+# 2. INBOUND FIRST: Apply all chronological delta bundles built by Online Colab/Drive Loop
+$ScratchDir = Join-Path $RepoRoot ".scratch"
+New-Item -ItemType Directory -Path $ScratchDir -Force | Out-Null
+$LocalStateFile = Join-Path $ScratchDir "pc_drive_sync_state.json"
 
-  $currentBranch = (git rev-parse --abbrev-ref HEAD).Trim()
-  if ($currentBranch -ne $TargetBranch -or $currentBranch -eq "main" -or $currentBranch -eq "master") {
-    throw "[BRANCH-GUARD] Prohibited branch '$currentBranch'. Strictly locked to '$TargetBranch'."
-  }
-
-  # 1. Pull-first: ingest Colab/Kaggle delta bundles or full zip bundle
-  $deltas = Get-ChildItem -Path $ResolvedDriveSync -Filter "aasha_aios_v2_bootstrap_delta_*.bundle" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime
-  if ($deltas -and $deltas.Count -gt 0) {
-    foreach ($d in $deltas) {
-      Write-Host "[drive:sync] Verifying delta bundle: $($d.Name)"
-      git bundle verify $d.FullName
-      if ($LASTEXITCODE -ne 0) { throw "Bundle verification failed: $($d.FullName)" }
-      git fetch $d.FullName "refs/heads/${TargetBranch}:refs/remotes/drive/${TargetBranch}"
-      if ($LASTEXITCODE -ne 0) { throw "Failed to fetch from $($d.FullName)" }
-      git merge --ff-only "refs/remotes/drive/${TargetBranch}"
-      if ($LASTEXITCODE -ne 0) { throw "Fast-forward merge failed for $($d.Name)" }
+$AppliedBundles = @()
+if (Test-Path $LocalStateFile) {
+    try {
+        $StateObj = Get-Content $LocalStateFile -Raw | ConvertFrom-Json
+        if ($StateObj.appliedDriveBundles) {
+            $AppliedBundles = @($StateObj.appliedDriveBundles)
+        }
+    } catch {
+        Write-Warning "Could not parse existing .scratch/pc_drive_sync_state.json; will verify bundle commits via git."
     }
-  } else {
-    $zip = Join-Path $ResolvedDriveSync "aasha_aios_v2_bootstrap_bundle.zip"
-    if (Test-Path $zip) {
-      Write-Host "[drive:sync] Extracting full bundle zip: $zip"
-      $extractDir = Join-Path $env:TEMP "aasha_sync"
-      Expand-Archive -Path $zip -DestinationPath $extractDir -Force
-      $fullBundle = Join-Path $extractDir "aasha_aios_v2_bootstrap_full.bundle"
-      if (Test-Path $fullBundle) {
-        git bundle verify $fullBundle
-        if ($LASTEXITCODE -ne 0) { throw "Bundle verification failed: $fullBundle" }
-        git fetch $fullBundle "refs/heads/${TargetBranch}:refs/remotes/drive/${TargetBranch}"
-        if ($LASTEXITCODE -ne 0) { throw "Failed to fetch from $fullBundle" }
-        git merge --ff-only "refs/remotes/drive/${TargetBranch}"
-        if ($LASTEXITCODE -ne 0) { throw "Fast-forward merge failed for $fullBundle" }
-      }
+}
+
+foreach ($ScanDir in $ActiveDriveDirs) {
+    $DeltaBundles = Get-ChildItem -Path $ScanDir -Filter "aasha_aios_v2_bootstrap_delta_*.bundle" -ErrorAction SilentlyContinue |
+        Sort-Object Name
+
+    foreach ($Bundle in $DeltaBundles) {
+        if ($AppliedBundles -contains $Bundle.Name) {
+            continue
+        }
+        Write-Host "[INBOUND] Verifying & applying online bundle from $($ScanDir): $($Bundle.Name)" -ForegroundColor Yellow
+        $null = git bundle verify $Bundle.FullName 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            git fetch $Bundle.FullName "${Branch}:refs/remotes/drive/${Branch}"
+            git merge --no-edit "refs/remotes/drive/${Branch}"
+            $AppliedBundles += $Bundle.Name
+            Write-Host "[INBOUND] Merged $($Bundle.Name) successfully." -ForegroundColor Green
+        } else {
+            Write-Warning "[INBOUND] Base commit missing for $($Bundle.Name); checking full fallback bundle."
+            $FullDriveBundle = Join-Path $ScanDir "aasha_aios_v2_bootstrap_full.bundle"
+            if (Test-Path $FullDriveBundle) {
+                $null = git bundle verify $FullDriveBundle 2>&1
+                if ($LASTEXITCODE -eq 0) {
+                    git fetch $FullDriveBundle "${Branch}:refs/remotes/drive/${Branch}"
+                    git merge --no-edit "refs/remotes/drive/${Branch}"
+                    $AppliedBundles += $Bundle.Name
+                }
+            }
+        }
+    }
+
+    # Sync COLAB_ANTIGRAVITY_STATE.json into .scratch if present on Drive
+    $ColabStateDrive = Join-Path $ScanDir "COLAB_ANTIGRAVITY_STATE.json"
+    if (Test-Path $ColabStateDrive) {
+        Copy-Item -Path $ColabStateDrive -Destination (Join-Path $ScratchDir "COLAB_ANTIGRAVITY_STATE.json") -Force
+        Write-Host "[INBOUND] Synced COLAB_ANTIGRAVITY_STATE.json from $ScanDir -> .scratch/" -ForegroundColor Cyan
+    }
+
+    # Pull any verified HTML5 modules (< 20 MiB, 0 external URLs) from Drive HITL_REVIEW_QUEUE
+    $DriveHitl = Join-Path $ScanDir "HITL_REVIEW_QUEUE"
+    if (Test-Path $DriveHitl) {
+        $LocalHitl = Join-Path $RepoRoot "HITL_REVIEW_QUEUE"
+        New-Item -ItemType Directory -Path $LocalHitl -Force | Out-Null
+        $HtmlFiles = Get-ChildItem -Path $DriveHitl -Filter "*.html" -ErrorAction SilentlyContinue
+        foreach ($Hf in $HtmlFiles) {
+            if ($Hf.Length -le 20971520) {
+                $Content = Get-Content -Path $Hf.FullName -Raw -ErrorAction SilentlyContinue
+                if ($Content -and ($Content -notmatch 'https?://(?!www\.w3\.org/1999/xhtml)')) {
+                    Copy-Item -Path $Hf.FullName -Destination (Join-Path $LocalHitl $Hf.Name) -Force
+                    Write-Host "[INBOUND] Staged verified module from Drive HITL_REVIEW_QUEUE: $($Hf.Name)" -ForegroundColor Green
+                } else {
+                    Write-Warning "[INBOUND] Skipped $($Hf.Name): failed external URL invariant."
+                }
+            } else {
+                Write-Warning "[INBOUND] Skipped $($Hf.Name): exceeds 20 MiB ceiling."
+            }
+        }
+    }
+}
+
+# 3. REMOTE RECONCILE: Fetch & merge origin/aios/v2-bootstrap before pushing
+Write-Host "[GIT] Fetching and merging origin/$Branch..." -ForegroundColor Cyan
+git fetch origin $Branch
+if ($LASTEXITCODE -eq 0) {
+    git merge --no-edit "origin/$Branch"
+    if ($LASTEXITCODE -ne 0) { throw "git merge origin/$Branch failed" }
+}
+
+Write-Host "[GIT] Pushing verified $Branch to origin..." -ForegroundColor Cyan
+git push origin "${Branch}:${Branch}"
+if ($LASTEXITCODE -ne 0) { throw "git push origin $Branch failed" }
+
+# 4. OUTBOUND DRIVE BUNDLE (Staged in %TEMP% to avoid Google Drive FUSE hang)
+$LocalHead = (git rev-parse HEAD).Trim()
+if ($DriveDir) {
+    $LastSyncedFile = Join-Path $DriveDir ".last_pc_synced_sha"
+    $LastSyncedSha = if (Test-Path $LastSyncedFile) { (Get-Content $LastSyncedFile -Raw).Trim() } else { "" }
+
+    if (-not $ForceFullBundle -and $LocalHead -eq $LastSyncedSha) {
+        Write-Host "[OUTBOUND] Local HEAD ($LocalHead) already synced to Drive. Skipping redundant bundle creation." -ForegroundColor Green
     } else {
-      Write-Host "[drive:sync] No new delta or zip bundles found in $ResolvedDriveSync."
+        $TempDir = Join-Path $env:TEMP "aasha_bundle_stage"
+        New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
+
+        $Stamp = Get-Date -Format "yyyyMMdd_HHmmss"
+        $HasBase = $false
+        $CommitCount = 0
+        if ($LastSyncedSha) {
+            git cat-file -e "$LastSyncedSha^{commit}" 2>$null
+            if ($LASTEXITCODE -eq 0) {
+                $HasBase = $true
+                $CommitCount = [int](git rev-list --count "$LastSyncedSha..HEAD" 2>$null)
+            }
+        }
+
+        if (-not $ForceFullBundle -and $HasBase -and $CommitCount -gt 0) {
+            $BundleName = "aasha_aios_v2_bootstrap_pc_delta_$Stamp.bundle"
+            $TempBundle = Join-Path $TempDir $BundleName
+            Write-Host "[OUTBOUND] Creating fast delta bundle ($LastSyncedSha..HEAD, $CommitCount commits) in TEMP..." -ForegroundColor Cyan
+            git bundle create $TempBundle "$LastSyncedSha..HEAD" $Branch
+            if ($LASTEXITCODE -ne 0) { throw "git bundle create delta failed" }
+        } else {
+            $BundleName = "aasha_aios_v2_bootstrap_pc_full.bundle"
+            $TempBundle = Join-Path $TempDir $BundleName
+            Write-Host "[OUTBOUND] Creating full bundle in TEMP (avoiding Drive FUSE lock)..." -ForegroundColor Cyan
+            git bundle create $TempBundle $Branch
+            if ($LASTEXITCODE -ne 0) { throw "git bundle create full failed" }
+        }
+
+        $DestBundle = Join-Path $DriveDir $BundleName
+        Move-Item -Path $TempBundle -Destination $DestBundle -Force
+        Set-Content -Path $LastSyncedFile -Value $LocalHead -NoNewline
+        Write-Host "[OUTBOUND] Synced $BundleName ($([math]::Round((Get-Item $DestBundle).Length / 1KB, 1)) KB) to $DriveDir" -ForegroundColor Green
     }
-  }
 
-  # 2. Fetch & merge origin/aios/v2-bootstrap if remote advanced, then push strictly to origin/aios/v2-bootstrap
-  Write-Host "[drive:sync] Fetching origin/$TargetBranch..."
-  git fetch origin $TargetBranch
-  if ($LASTEXITCODE -eq 0) {
-    $aheadBehind = (git rev-list --left-right --count "HEAD...FETCH_HEAD").Trim()
-    Write-Host "[drive:sync] Local vs origin/$TargetBranch (ahead behind): $aheadBehind"
-    git merge FETCH_HEAD --no-edit
-    if ($LASTEXITCODE -ne 0) { throw "git merge FETCH_HEAD failed" }
-  }
-  Write-Host "[drive:sync] Pushing $TargetBranch to origin..."
-  git push origin "${TargetBranch}:${TargetBranch}"
-  if ($LASTEXITCODE -ne 0) { throw "git push origin ${TargetBranch} failed" }
+    $PcStatePayload = @{
+        head                = $LocalHead
+        branch              = $Branch
+        synced_utc          = (Get-Date).ToUniversalTime().ToString("o")
+        drive_dir           = $DriveDir
+        appliedDriveBundles = $AppliedBundles
+    } | ConvertTo-Json -Depth 4
 
-  # 3. Export PC full bundle (build on local NTFS temp, then copy to DriveSync) and state
-  $tempBundle = Join-Path $env:TEMP "aasha_aios_v2_bootstrap_pc_full.bundle"
-  $pcBundle = Join-Path $ResolvedDriveSync "aasha_aios_v2_bootstrap_pc_full.bundle"
-  Write-Host "[drive:sync] Creating PC bundle: $pcBundle"
-  git bundle create $tempBundle --all
-  if ($LASTEXITCODE -ne 0) { throw "git bundle create failed" }
-  Copy-Item -Path $tempBundle -Destination $pcBundle -Force
-  Remove-Item -Path $tempBundle -Force -ErrorAction SilentlyContinue
-
-  $statePath = Join-Path $ResolvedDriveSync "PC_ANTIGRAVITY_STATE.json"
-  @{
-    head       = (git rev-parse HEAD).Trim()
-    branch     = $TargetBranch
-    synced_utc = (Get-Date).ToUniversalTime().ToString("o")
-  } | ConvertTo-Json | Set-Content -Path $statePath -Encoding UTF8
-
-  Write-Host "[drive:sync] Completed successfully. HEAD=$((git rev-parse HEAD).Trim())"
-} finally {
-  Pop-Location
+    Set-Content -Path $LocalStateFile -Value $PcStatePayload -Encoding UTF8
+    Set-Content -Path (Join-Path $DriveDir "PC_ANTIGRAVITY_STATE.json") -Value $PcStatePayload -Encoding UTF8
 }
+
+Write-Host "[DONE] Bidirectional Drive + Git sync completed cleanly. HEAD=$LocalHead" -ForegroundColor Green

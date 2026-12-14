@@ -1,6 +1,6 @@
 {
   "schema_version": "7.0.0",
-  "generated_at_utc": "2026-12-13T17:23:04.996597+00:00",
+  "generated_at_utc": "2026-12-14T20:32:26.319505+00:00",
   "planes": {
     "plane_1_google_drive": {
       "folder_id": "1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD",
@@ -20,9 +20,14 @@
   },
   "sqlite_operational_tables": [
     "build_cache_metrics",
+    "codebase_sources",
+    "concept_nodes",
+    "gurukul_curriculum_items",
     "lle_vocabulary",
     "memory_nodes",
+    "memory_sync_audit_log",
     "open_source_foundations",
+    "operational_state",
     "reusable_mechanics",
     "wm_compounding_lexicon"
   ]
