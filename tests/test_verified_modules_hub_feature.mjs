@@ -5,6 +5,7 @@ import * as vmhMod from "../Aasha-AI/aasha-student-pwa/src/features/verified_mod
 const expectedExports = [
   "fetchVerifiedModulesCatalog",
   "fetchThreePlaneLoopStatus",
+  "fetchThreePlaneJobs",
   "fetchGurukulStats",
   "promoteHitlModule",
   "promoteAllValidHitlModules",
@@ -106,3 +107,10 @@ assert.ok(statusHtml.includes("process-colab-queue"), "3-plane status card must 
 
 const gHtml = appMod.renderGurukulCurriculumCard({ status: "ok", total_items: 42, subjects: [{ subject: "Science", grade: "8", count: 42 }] });
 assert.ok(gHtml.includes("gurukul-curriculum-card") && gHtml.includes("42 items"), "Gurukul curriculum card must render item count");
+
+const jobsCardHtml = vmhMod.renderThreePlaneLoopStatusCard(
+  { status: "ok", live_counts: { colab_queue: 1 } },
+  { jobs: [{ topic: "Friction <script>xss</script>", target: "colab", status: "queued" }] }
+);
+assert.ok(jobsCardHtml.includes("three-plane-jobs-list"), "3-plane card must render recent jobs list");
+assert.ok(!jobsCardHtml.includes("<script>xss</script>"), "Job topic XSS payload must be escaped");

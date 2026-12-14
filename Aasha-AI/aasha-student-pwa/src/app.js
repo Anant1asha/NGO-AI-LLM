@@ -212,6 +212,7 @@ import {
 import {
   fetchVerifiedModulesCatalog,
   fetchThreePlaneLoopStatus,
+  fetchThreePlaneJobs,
   fetchGurukulStats,
   promoteHitlModule,
   promoteAllValidHitlModules,
@@ -449,7 +450,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderPeerMeshMergeCard(cohortSummary)}
       ${renderResilienceE2ECertCard(cohortSummary)}
       ${renderAudioPackVerifyCard(cohortSummary)}
-      ${renderThreePlaneLoopStatusCard(cohortSummary.threePlaneStatus || {})}
+      ${renderThreePlaneLoopStatusCard(cohortSummary.threePlaneStatus || {}, cohortSummary.threePlaneJobs || {})}
     </section>
   `.trim();
 }
@@ -841,7 +842,7 @@ export function renderActiveTab(state = {}, activeTab = "home") {
       return renderTeacherCohortDashboard(state.cohortSummary || {});
     case "modules":
     case "3plane":
-      return `<section id="verified-modules-3plane-tab" style="padding:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom, 16px));">${renderThreePlaneLoopStatusCard(state.threePlaneStatus || {})}<div style="margin-top:12px;">${renderVerifiedModulesCatalogCard(state.verifiedModulesCatalog || {}, state.apiBase || "")}</div></section>`;
+      return `<section id="verified-modules-3plane-tab" style="padding:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom, 16px));">${renderThreePlaneLoopStatusCard(state.threePlaneStatus || {}, state.threePlaneJobs || {})}<div style="margin-top:12px;">${renderVerifiedModulesCatalogCard(state.verifiedModulesCatalog || {}, state.apiBase || "")}</div></section>`;
     default:
       return renderHomeDashboard(state);
   }
@@ -6809,6 +6810,7 @@ export {
 export {
   fetchVerifiedModulesCatalog,
   fetchThreePlaneLoopStatus,
+  fetchThreePlaneJobs,
   fetchGurukulStats,
   promoteHitlModule,
   promoteAllValidHitlModules,

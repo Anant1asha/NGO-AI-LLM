@@ -1,3 +1,8 @@
+## [PWA-3PLANE-RECENT-JOBS-LIST-AND-SW] 2026-12-14T18:45:30Z — Wire GET /api/platform/jobs into Student/Teacher PWA 3-Plane Hub & Network-First SW
+- Added `fetchThreePlaneJobs()` and recent-job rendering (`[data-testid="three-plane-jobs-list"]` with XSS escaping) to `renderThreePlaneLoopStatusCard()` and `attachVerifiedModulesHubHandlers()` in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js` and hydrated in `index.html`).
+- Added `/api/platform/jobs` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js`.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,807,634` bytes, Merkle `44c8183980745d9bcce5b94f7fda699b610d36d40475f07f4f87233fc2c10930`), expanded `test_verified_modules_hub_feature.mjs` & `test_phase_fg_offline_pwa_sw_precache.mjs`, and verified `23/23` suites + pre-bundle parity/workflow lints.
+
 ## [CENTER-SERVER-COLAB-QUEUE-RUNNER-AND-JOB-LIST] 2026-12-14T14:41:01Z — Add /api/platform/jobs, /api/platform/process-colab-queue & PWA Run Queue Control
 - Added `--once` one-shot CLI mode to `scripts/kolibri_colab_harvester.py` so local/cloud runners can drain `colab_queue/` and exit with JSON telemetry.
 - Added `GET /api/platform/jobs` and `POST /api/platform/process-colab-queue` (using `execFileAsync` with zero shell interpolation and 15s timeout) in `Aasha-AI/server/server.js`.

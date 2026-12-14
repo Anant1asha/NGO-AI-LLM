@@ -54,6 +54,25 @@ export async function fetchThreePlaneLoopStatus(
   }
 }
 
+export async function fetchThreePlaneJobs(
+  apiBase = "",
+  fetchFn = typeof fetch === "function" ? fetch : null
+) {
+  if (typeof fetchFn !== "function") {
+    return { status: "offline", counts: { colab_queue: 0, kaggle_queue: 0, colab_done: 0, colab_failed: 0 }, jobs: [] };
+  }
+  try {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const res = await fetchFn(`${base}/api/platform/jobs`);
+    if (!res || !res.ok) {
+      return { status: "error", counts: { colab_queue: 0, kaggle_queue: 0, colab_done: 0, colab_failed: 0 }, jobs: [] };
+    }
+    return await res.json();
+  } catch (_err) {
+    return { status: "offline", counts: { colab_queue: 0, kaggle_queue: 0, colab_done: 0, colab_failed: 0 }, jobs: [] };
+  }
+}
+
 export async function fetchGurukulStats(
   apiBase = "",
   fetchFn = typeof fetch === "function" ? fetch : null
@@ -222,9 +241,19 @@ export function renderVerifiedModulesCatalogCard(catalog = {}, apiBase = "") {
   </section>`;
 }
 
-export function renderThreePlaneLoopStatusCard(statusData = {}) {
+export function renderThreePlaneLoopStatusCard(statusData = {}, jobsData = {}) {
   const counts = statusData.live_counts || {};
   const statusLabel = escapeVmHtml(String(statusData.status || "offline").toUpperCase());
+  const rawJobs = Array.isArray(jobsData?.jobs) ? jobsData.jobs : (Array.isArray(statusData?.recent_jobs) ? statusData.recent_jobs : []);
+  const jobRows = rawJobs
+    .slice(0, 5)
+    .map((j) => {
+      const topic = escapeVmHtml(j.topic || j.keyword || j.job_id || "Module Job");
+      const target = escapeVmHtml(String(j.target || "colab").toUpperCase());
+      const st = escapeVmHtml(String(j.status || j.bucket || "queued").toUpperCase());
+      return `<li style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #e2e8f0;font-size:0.85rem;"><span><strong>${topic}</strong> (${target})</span><span>${st}</span></li>`;
+    })
+    .join("");
   return `<section class="aasha-card three-plane-status" data-testid="three-plane-status" style="padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;">
     <h3 style="margin:0 0 8px 0;">3-Plane Autonomous Loop Status (${statusLabel})</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
@@ -243,19 +272,21 @@ export function renderThreePlaneLoopStatusCard(statusData = {}) {
       <button type="button" data-action="enqueue-3plane-job" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:none;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">Queue Job</button>
       <button type="button" data-action="process-colab-queue" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;font-weight:700;cursor:pointer;">Run Queue</button>
     </div>
+    ${jobRows ? `<ul data-testid="three-plane-jobs-list" style="list-style:none;padding:0;margin:10px 0 0 0;">${jobRows}</ul>` : ""}
   </section>`;
 }
 
 export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn } = {}) {
   if (!rootEl || typeof rootEl.addEventListener !== "function") return () => {};
   const refreshHub = async () => {
-    const [catalog, statusData, gurukulStats] = await Promise.all([
+    const [catalog, statusData, gurukulStats, jobsData] = await Promise.all([
       fetchVerifiedModulesCatalog(apiBase, fetchFn),
       fetchThreePlaneLoopStatus(apiBase, fetchFn),
       fetchGurukulStats(apiBase, fetchFn),
+      fetchThreePlaneJobs(apiBase, fetchFn),
     ]);
     rootEl.innerHTML =
-      renderThreePlaneLoopStatusCard(statusData) +
+      renderThreePlaneLoopStatusCard(statusData, jobsData) +
       renderGurukulCurriculumCard(gurukulStats) +
       renderVerifiedModulesCatalogCard(catalog, apiBase);
   };
