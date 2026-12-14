@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>English — eng_poem_02 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>English — eng_poem_02</strong> <span id="aasha-mission-map">Mission 1/7</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_9b190261c87658d5", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "What are the things the wind does in the first stanza?", "question_hi": "[हिन्दी] What are the things the wind does in the first stanza?", "answer_en": "The poem starts with the poet describing the violent face of the wind. Wind with its violent action, especially during a natural calamity, breaks off the shutters of windows and scatters the papers in the room. It also throws down books from the shelf, tears the pages of the books, and brings down showers.", "answer_hi": "[हिन्दी] The poem starts with the poet describing the violent face of the wind. Wind with its violent action, especially during a natural calamity, breaks off the shutters of windows and scatters the papers in the room. It also throws down books from the shelf, tears the pages of the books, and brings down showers.", "difficulty": "core"}, {"item_id": "gurukul_db9b1b9b789a45da", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "Have you witnessed winnowing?", "question_hi": "[हिन्दी] Have you witnessed winnowing?", "answer_en": "Yes, I have witnessed women winnowing grain in villages. It is the process of separating grains from the chaff. It is majorly done for paddy crops. In the process, traditionally the dried grains are allowed to fall from a height. 'Soop' is the winnowing basket that is used for the process and 'ooswoni' is the term used in Hindi for winnowing.", "answer_hi": "[हिन्दी] Yes, I have witnessed women winnowing grain in villages. It is the process of separating grains from the chaff. It is majorly done for paddy crops. In the process, traditionally the dried grains are allowed to fall from a height. 'Soop' is the winnowing basket that is used for the process and 'ooswoni' is the term used in Hindi for winnowing.", "difficulty": "core"}, {"item_id": "gurukul_1b4a4becd6d62992", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "What does the poet say the wind god winnows?", "question_hi": "[हिन्दी] What does the poet say the wind god winnows?", "answer_en": "The poet has compared the traditional farming practices of winnowing with the destruction that the wind creates during a natural calamity.", "answer_hi": "[हिन्दी] The poet has compared the traditional farming practices of winnowing with the destruction that the wind creates during a natural calamity.", "difficulty": "core"}, {"item_id": "gurukul_4ef9f99bb90f5fe2", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "What should we do to make friends with the wind?", "question_hi": "[हिन्दी] What should we do to make friends with the wind?", "answer_en": "To make friends with them, we need to build strong homes. We should also make ourselves physically and mentally strong by building strong, firm bodies and having steadfast hearts, so that next time when such a calamity hits the area again, we are ready to combat and withstand it physically and emotionally.", "answer_hi": "[हिन्दी] To make friends with them, we need to build strong homes. We should also make ourselves physically and mentally strong by building strong, firm bodies and having steadfast hearts, so that next time when such a calamity hits the area again, we are ready to combat and withstand it physically and emotionally.", "difficulty": "core"}, {"item_id": "gurukul_7fa7b450beb4d72f", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "What do the last four lines of the poem mean to you?", "question_hi": "[हिन्दी] What do the last four lines of the poem mean to you?", "answer_en": "In the last four lines, the poet reminds everyone to be strong-willed because it is highly unlikely that a storm will not hit them again. We should be mentally strong to face all the challenges that life throws at us. These challenges do make the weak heart crumble and extinguish like weak fires. Contrary to its effect on weak people, challenges make the strong people stronger, just like wind makes strong fires roar and flourish. Having a positive attitude towards hardships not only makes them easier to deal with but also teaches a lesson that we carry with us throughout our lives.", "answer_hi": "[हिन्दी] In the last four lines, the poet reminds everyone to be strong-willed because it is highly unlikely that a storm will not hit them again. We should be mentally strong to face all the challenges that life throws at us. These challenges do make the weak heart crumble and extinguish like weak fires. Contrary to its effect on weak people, challenges make the strong people stronger, just like wind makes strong fires roar and flourish. Having a positive attitude towards hardships not only makes them easier to deal with but also teaches a lesson that we carry with us throughout our lives.", "difficulty": "core"}, {"item_id": "gurukul_b7b1ccaa85e7f03d", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "What is your response to the idea of the wind 'crumbling lives'? Is it like the poets?", "question_hi": "[हिन्दी] What is your response to the idea of the wind 'crumbling lives'? Is it like the poets?", "answer_en": "There is a tinge of anger in the poet's tone while speaking to the wind. Strong wind breaks away the fragile items human beings have put together. They cause plenty of damage and destruction to both life and property and human beings are bound to submit to the cruelty of nature. Storms, cyclones, gales, and intense winds cause havoc on the land. They uproot trees, bring down houses, electric posts, and claim an encumber of lives. Yet, I do not agree with the poet that the wind only 'crumbles lives.' The wind is also responsible for bringing rains.", "answer_hi": "[हिन्दी] There is a tinge of anger in the poet's tone while speaking to the wind. Strong wind breaks away the fragile items human beings have put together. They cause plenty of damage and destruction to both life and property and human beings are bound to submit to the cruelty of nature. Storms, cyclones, gales, and intense winds cause havoc on the land. They uproot trees, bring down houses, electric posts, and claim an encumber of lives. Yet, I do not agree with the poet that the wind only 'crumbles lives.' The wind is also responsible for bringing rains.", "difficulty": "core"}, {"item_id": "gurukul_ffab4c0b74b843df", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_02", "question_en": "Do you know any poems about the wind in your language?", "question_hi": "[हिन्दी] Do you know any poems about the wind in your language?", "answer_en": "Need Ka Nirman Fir' by Harivansh Rai Bacchan is a poem on the wind, written originally in Hindi.", "answer_hi": "[हिन्दी] Need Ka Nirman Fir' by Harivansh Rai Bacchan is a poem on the wind, written originally in Hindi.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

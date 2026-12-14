@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_04 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_04</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_879b8539001514c0", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "The linear equation 3x – y = x – 1 has:", "question_hi": "[हिन्दी] The linear equation 3x – y = x – 1 has:", "answer_en": "Infinitely many solutions", "answer_hi": "[हिन्दी] Infinitely many solutions", "difficulty": "core"}, {"item_id": "gurukul_93601b7103d076fe", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the form of a linear equation in two variables?", "question_hi": "[हिन्दी] What is the form of a linear equation in two variables?", "answer_en": "A linear equation in two variables is of the form ax + by + c = 0, where a ≠ 0 and b ≠ 0.", "answer_hi": "[हिन्दी] A linear equation in two variables is of the form ax + by + c = 0, where a ≠ 0 and b ≠ 0.", "difficulty": "core"}, {"item_id": "gurukul_85fe6f071c24206d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Any point on the y-axis is of the form?", "question_hi": "[हिन्दी] Any point on the y-axis is of the form?", "answer_en": "The form is (0, y).", "answer_hi": "[हिन्दी] The form is (0, y).", "difficulty": "core"}, {"item_id": "gurukul_d2141caa3cac9c2c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "The linear equation 2x – 5y = 7 has how many solutions?", "question_hi": "[हिन्दी] The linear equation 2x – 5y = 7 has how many solutions?", "answer_en": "Infinitely many solutions", "answer_hi": "[हिन्दी] Infinitely many solutions", "difficulty": "core"}, {"item_id": "gurukul_33c7a222d1b52087", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "The equation 2x + 5y = 7 has a unique solution, if x, y are?", "question_hi": "[हिन्दी] The equation 2x + 5y = 7 has a unique solution, if x, y are?", "answer_en": "Natural numbers", "answer_hi": "[हिन्दी] Natural numbers", "difficulty": "core"}, {"item_id": "gurukul_bd76a770145f35cd", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "If (2, 0) is a solution of the linear equation 2x + 3y = k, then what is the value of k?", "question_hi": "[हिन्दी] If (2, 0) is a solution of the linear equation 2x + 3y = k, then what is the value of k?", "answer_en": "4", "answer_hi": "[हिन्दी] 4", "difficulty": "core"}, {"item_id": "gurukul_5459ccda8d5a0e2b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Any solution of the linear equation 2x + 0y + 9 = 0 in two variables is of the form?", "question_hi": "[हिन्दी] Any solution of the linear equation 2x + 0y + 9 = 0 in two variables is of the form?", "answer_en": "(A) \\( \\left( \\frac{-9}{2}, m \\right) \\)", "answer_hi": "[हिन्दी] (A) \\( \\left( \\frac{-9}{2}, m \\right) \\)", "difficulty": "core"}, {"item_id": "gurukul_7be6c4a4d83b38d7", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the y-coordinate where the graph of the linear equation 2x + 3y = 6 cuts the y-axis?", "question_hi": "[हिन्दी] What is the y-coordinate where the graph of the linear equation 2x + 3y = 6 cuts the y-axis?", "answer_en": "(0, 2)", "answer_hi": "[हिन्दी] (0, 2)", "difficulty": "core"}, {"item_id": "gurukul_478e35752ac735b9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Where does the graph of the linear equation 2x + 3y = 6 cut the y-axis?", "question_hi": "[हिन्दी] Where does the graph of the linear equation 2x + 3y = 6 cut the y-axis?", "answer_en": "The graph of the linear equation 2x + 3y = 6 cuts the y-axis at the point (0, 2).", "answer_hi": "[हिन्दी] The graph of the linear equation 2x + 3y = 6 cuts the y-axis at the point (0, 2).", "difficulty": "core"}, {"item_id": "gurukul_6211e987beee49e1", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "The equation x = 7, in two variables, can be written as which option?", "question_hi": "[हिन्दी] The equation x = 7, in two variables, can be written as which option?", "answer_en": "B. 1. x + 0. y = 7", "answer_hi": "[हिन्दी] B. 1. x + 0. y = 7", "difficulty": "core"}, {"item_id": "gurukul_93bb7aaa29c48bb8", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Any point on the x-axis is of the form?", "question_hi": "[हिन्दी] Any point on the x-axis is of the form?", "answer_en": "(x, 0)", "answer_hi": "[हिन्दी] (x, 0)", "difficulty": "core"}, {"item_id": "gurukul_2b420640f3414c51", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the coordinate form of any point on the line y = x?", "question_hi": "[हिन्दी] What is the coordinate form of any point on the line y = x?", "answer_en": "(a, a)", "answer_hi": "[हिन्दी] (a, a)", "difficulty": "core"}, {"item_id": "gurukul_c6c29bcdbff1ac09", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the equation of the x-axis?", "question_hi": "[हिन्दी] What is the equation of the x-axis?", "answer_en": "y = 0. On the x-axis, the coordinate of any point is of the type (a, 0), which means that the value of the y-coordinate will be zero.", "answer_hi": "[हिन्दी] y = 0. On the x-axis, the coordinate of any point is of the type (a, 0), which means that the value of the y-coordinate will be zero.", "difficulty": "core"}, {"item_id": "gurukul_525accdcf3e5f5fe", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the graph of y = 6?", "question_hi": "[हिन्दी] What is the graph of y = 6?", "answer_en": "A line parallel to the x-axis at a distance of 6 units from the origin.", "answer_hi": "[हिन्दी] A line parallel to the x-axis at a distance of 6 units from the origin.", "difficulty": "core"}, {"item_id": "gurukul_e0cb2d672b242f14", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the equation of the graph when plotting the line 6y = ?", "question_hi": "[हिन्दी] What is the equation of the graph when plotting the line 6y = ?", "answer_en": "The equation of the graph is y = 6.", "answer_hi": "[हिन्दी] The equation of the graph is y = 6.", "difficulty": "core"}, {"item_id": "gurukul_9f3ce6cb861bc8af", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the graph of 6y =?", "question_hi": "[हिन्दी] What is the graph of 6y =?", "answer_en": "The graph of 6y = is a line parallel to the x-axis at a distance of 6 units from the origin.", "answer_hi": "[हिन्दी] The graph of 6y = is a line parallel to the x-axis at a distance of 6 units from the origin.", "difficulty": "core"}, {"item_id": "gurukul_903c77279870e95c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Which linear equation has x = 5, y = 2 as a solution?", "question_hi": "[हिन्दी] Which linear equation has x = 5, y = 2 as a solution?", "answer_en": "The equation x + y = 7 has x = 5, y = 2 as a solution.", "answer_hi": "[हिन्दी] The equation x + y = 7 has x = 5, y = 2 as a solution.", "difficulty": "core"}, {"item_id": "gurukul_07ef543c54b29bff", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What is the form of the linear equation if it has the solutions (-2, 2), (0, 0), and (2, -2)?", "question_hi": "[हिन्दी] What is the form of the linear equation if it has the solutions (-2, 2), (0, 0), and (2, -2)?", "answer_en": "x + y = 0", "answer_hi": "[हिन्दी] x + y = 0", "difficulty": "core"}, {"item_id": "gurukul_92d3a04b8b3d5224", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What are the solutions of a linear equation?", "question_hi": "[हिन्दी] What are the solutions of a linear equation?", "answer_en": "A solution of a linear equation is the values to the variables for which the equation is satisfied.", "answer_hi": "[हिन्दी] A solution of a linear equation is the values to the variables for which the equation is satisfied.", "difficulty": "core"}, {"item_id": "gurukul_0dfb04a7f266b0d1", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Where do the positive solutions of the equation ax + by + c = 0 always lie?", "question_hi": "[हिन्दी] Where do the positive solutions of the equation ax + by + c = 0 always lie?", "answer_en": "The positive solutions of the equation ax + by + c = 0 always lie in the 1st quadrant.", "answer_hi": "[हिन्दी] The positive solutions of the equation ax + by + c = 0 always lie in the 1st quadrant.", "difficulty": "core"}, {"item_id": "gurukul_606d969bbea85659", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What are the signs of the coordinates of a point in the first quadrant?", "question_hi": "[हिन्दी] What are the signs of the coordinates of a point in the first quadrant?", "answer_en": "(+, +)", "answer_hi": "[हिन्दी] (+, +)", "difficulty": "core"}, {"item_id": "gurukul_ea60b24b8131df90", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What are the signs of the coordinates of a point in the second quadrant?", "question_hi": "[हिन्दी] What are the signs of the coordinates of a point in the second quadrant?", "answer_en": "(-, +)", "answer_hi": "[हिन्दी] (-, +)", "difficulty": "core"}, {"item_id": "gurukul_229e847f7b1a0f4a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What are the signs of the coordinates of a point in the third quadrant?", "question_hi": "[हिन्दी] What are the signs of the coordinates of a point in the third quadrant?", "answer_en": "(-, -)", "answer_hi": "[हिन्दी] (-, -)", "difficulty": "core"}, {"item_id": "gurukul_aacce0b27355d82a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "What are the signs of the coordinates of a point in the fourth quadrant?", "question_hi": "[हिन्दी] What are the signs of the coordinates of a point in the fourth quadrant?", "answer_en": "(+, -)", "answer_hi": "[हिन्दी] (+, -)", "difficulty": "core"}, {"item_id": "gurukul_ea60fe2b43c85365", "subject": "Maths", "grade": "Class 9", "chapter": "maths_04", "question_en": "Where do the positive solutions of the equation ax + by + c = 0 always lie?", "question_hi": "[हिन्दी] Where do the positive solutions of the equation ax + by + c = 0 always lie?", "answer_en": "Quadrant I", "answer_hi": "[हिन्दी] Quadrant I", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

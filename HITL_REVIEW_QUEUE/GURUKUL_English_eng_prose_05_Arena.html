@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>English — eng_prose_05 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>English — eng_prose_05</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_8085692d5583b9ee", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What sound did the doctor hear and what did he think it was?", "question_hi": "[हिन्दी] What sound did the doctor hear and what did he think it was?", "answer_en": "The doctor heard the sound of rats running back and forth on the beam.", "answer_hi": "[हिन्दी] The doctor heard the sound of rats running back and forth on the beam.", "difficulty": "core"}, {"item_id": "gurukul_17e1a0b02d891db8", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "How many times did the doctor hear the sound and when did it stop?", "question_hi": "[हिन्दी] How many times did the doctor hear the sound and when did it stop?", "answer_en": "He heard the sound thrice and then it stopped suddenly.", "answer_hi": "[हिन्दी] He heard the sound thrice and then it stopped suddenly.", "difficulty": "core"}, {"item_id": "gurukul_708bbd4489ab2aaa", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What two “important” and “earth-shaking” decisions did the doctor take while he was looking into the mirror?", "question_hi": "[हिन्दी] What two “important” and “earth-shaking” decisions did the doctor take while he was looking into the mirror?", "answer_en": "The doctor first decided to shave daily and grow a thin moustache and secondly, he decided to keep an attractive smile always on his lips. These were the two “important” and “earth-shaking” decisions the doctor made while looking in the mirror.", "answer_hi": "[हिन्दी] The doctor first decided to shave daily and grow a thin moustache and secondly, he decided to keep an attractive smile always on his lips. These were the two “important” and “earth-shaking” decisions the doctor made while looking in the mirror.", "difficulty": "core"}, {"item_id": "gurukul_e4d6e2d19563a7dd", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "In what way do the doctor's thoughts change between his first smile and his second smile, and why?", "question_hi": "[हिन्दी] In what way do the doctor's thoughts change between his first smile and his second smile, and why?", "answer_en": "Later the doctor smiled at his helplessness and foolishness. But his thoughts changed after he encountered the snake and accepted his stupidity.", "answer_hi": "[हिन्दी] Later the doctor smiled at his helplessness and foolishness. But his thoughts changed after he encountered the snake and accepted his stupidity.", "difficulty": "core"}, {"item_id": "gurukul_3827bfc9f1cadc6a", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What makes the story about a frightening incident humorous?", "question_hi": "[हिन्दी] What makes the story about a frightening incident humorous?", "answer_en": "The story is narrated in a humorous way by presenting contrasts between dreams and reality.", "answer_hi": "[हिन्दी] The story is narrated in a humorous way by presenting contrasts between dreams and reality.", "difficulty": "core"}, {"item_id": "gurukul_282baf4865e46ef1", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What is the doctor's financial status and living condition?", "question_hi": "[हिन्दी] What is the doctor's financial status and living condition?", "answer_en": "The doctor is a poor person with hardly any wealth. He lived in a small rented room with no electricity and lots of rats in it, since he just started with his medical practice, he didn't have much.", "answer_hi": "[हिन्दी] The doctor is a poor person with hardly any wealth. He lived in a small rented room with no electricity and lots of rats in it, since he just started with his medical practice, he didn't have much.", "difficulty": "core"}, {"item_id": "gurukul_26f6ac05253095e1", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What kind of person does the doctor want to be in terms of appearance and ambition?", "question_hi": "[हिन्दी] What kind of person does the doctor want to be in terms of appearance and ambition?", "answer_en": "He wants to be a person who is rich and attractive and hence decides to grow a thin moustache.", "answer_hi": "[हिन्दी] He wants to be a person who is rich and attractive and hence decides to grow a thin moustache.", "difficulty": "core"}, {"item_id": "gurukul_4c0d9d763a27e1a3", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What kind of person does the doctor want to marry?", "question_hi": "[हिन्दी] What kind of person does the doctor want to marry?", "answer_en": "He wants to marry a woman who is fat so she couldn't run after him to catch him. She should possess a lot of money and have a good medical practice.", "answer_hi": "[हिन्दी] He wants to marry a woman who is fat so she couldn't run after him to catch him. She should possess a lot of money and have a good medical practice.", "difficulty": "core"}, {"item_id": "gurukul_290ab9d6b77b5f13", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "His thoughts when he looks into the mirror", "question_hi": "[हिन्दी] His thoughts when he looks into the mirror", "answer_en": "While looking into the mirror, he found his smile attractive. He decides to grow a thin moustache and keep smiling to show the joy and satisfaction he carried within.", "answer_hi": "[हिन्दी] While looking into the mirror, he found his smile attractive. He decides to grow a thin moustache and keep smiling to show the joy and satisfaction he carried within.", "difficulty": "core"}, {"item_id": "gurukul_2ccf482e33bcce30", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "His thoughts when the snake is coiled around his arm", "question_hi": "[हिन्दी] His thoughts when the snake is coiled around his arm", "answer_en": "The sight of the snake frightened him. He sat like a stone image in flesh but his mind was active and felt the presence of the creator.", "answer_hi": "[हिन्दी] The sight of the snake frightened him. He sat like a stone image in flesh but his mind was active and felt the presence of the creator.", "difficulty": "core"}, {"item_id": "gurukul_6961db3e4547de4b", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "How did I feel when I looked into the mirror?", "question_hi": "[हिन्दी] How did I feel when I looked into the mirror?", "answer_en": "I smiled and it was an attractive smile.", "answer_hi": "[हिन्दी] I smiled and it was an attractive smile.", "difficulty": "core"}, {"item_id": "gurukul_822b6c4fd6935eb9", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What was the realization about my physical state?", "question_hi": "[हिन्दी] What was the realization about my physical state?", "answer_en": "I was suddenly a man of flesh and blood.", "answer_hi": "[हिन्दी] I was suddenly a man of flesh and blood.", "difficulty": "core"}, {"item_id": "gurukul_95df61230343ac3a", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What was the fellow's opinion about the cleanliness of the item?", "question_hi": "[हिन्दी] What was the fellow's opinion about the cleanliness of the item?", "answer_en": "The fellow had such a sense of cleanliness.", "answer_hi": "[हिन्दी] The fellow had such a sense of cleanliness.", "difficulty": "core"}, {"item_id": "gurukul_867eb494e55d276b", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What decision was being contemplated involving a moustache, eye shadow, mascara, or vermilion spot?", "question_hi": "[हिन्दी] What decision was being contemplated involving a moustache, eye shadow, mascara, or vermilion spot?", "answer_en": "The decision was about growing a moustache or using eye shadow and mascara or wearing a vermilion spot on the forehead.", "answer_hi": "[हिन्दी] The decision was about growing a moustache or using eye shadow and mascara or wearing a vermilion spot on the forehead.", "difficulty": "core"}, {"item_id": "gurukul_0ddd48907a392940", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What expression is used to describe the author being frightened and unable to move?", "question_hi": "[हिन्दी] What expression is used to describe the author being frightened and unable to move?", "answer_en": "I was turned to stone.", "answer_hi": "[हिन्दी] I was turned to stone.", "difficulty": "core"}, {"item_id": "gurukul_d31310912f40dcec", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "How does the author describe their reaction while sitting?", "question_hi": "[हिन्दी] How does the author describe their reaction while sitting?", "answer_en": "I sat there holding my breath.", "answer_hi": "[हिन्दी] I sat there holding my breath.", "difficulty": "core"}, {"item_id": "gurukul_c115e3f4082cb0f7", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What is the expression used to describe the author as being immobile in the light of the lamp?", "question_hi": "[हिन्दी] What is the expression used to describe the author as being immobile in the light of the lamp?", "answer_en": "In the light of the lamp, I sat there like a stone image in the flesh.", "answer_hi": "[हिन्दी] In the light of the lamp, I sat there like a stone image in the flesh.", "difficulty": "core"}, {"item_id": "gurukul_a7b54454d5281e88", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "I knew a man was following me, I was scared out of my wits.", "question_hi": "[हिन्दी] I knew a man was following me, I was scared out of my wits.", "answer_en": "very frightened", "answer_hi": "[हिन्दी] very frightened", "difficulty": "core"}, {"item_id": "gurukul_54fd45856a6578ba", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "I got a fright when I realised how close I was to the cliff edge.", "question_hi": "[हिन्दी] I got a fright when I realised how close I was to the cliff edge.", "answer_en": "frightened by something that happens suddenly", "answer_hi": "[हिन्दी] frightened by something that happens suddenly", "difficulty": "core"}, {"item_id": "gurukul_60019e38501f064c", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "He nearly jumped out of his skin when he saw the bull coming towards him.", "question_hi": "[हिन्दी] He nearly jumped out of his skin when he saw the bull coming towards him.", "answer_en": "very frightened", "answer_hi": "[हिन्दी] very frightened", "difficulty": "core"}, {"item_id": "gurukul_a089c30036fdc62c", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "You really gave me a fright when you crept up behind me like that.", "question_hi": "[हिन्दी] You really gave me a fright when you crept up behind me like that.", "answer_en": "frightened by something that happens suddenly", "answer_hi": "[हिन्दी] frightened by something that happens suddenly", "difficulty": "core"}, {"item_id": "gurukul_9b4a8fb441e16fd1", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "Wait until I tell his story — it will make your hair stand on end.", "question_hi": "[हिन्दी] Wait until I tell his story — it will make your hair stand on end.", "answer_en": "makes another feel frightened", "answer_hi": "[हिन्दी] makes another feel frightened", "difficulty": "core"}, {"item_id": "gurukul_09d5cc25bb6775af", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What was the boy's response while hiding behind the door?", "question_hi": "[हिन्दी] What was the boy's response while hiding behind the door?", "answer_en": "Too scared to move.", "answer_hi": "[हिन्दी] Too scared to move.", "difficulty": "core"}, {"item_id": "gurukul_0b95ae97fffadedb", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What did Meena ask her friend regarding her teacher?", "question_hi": "[हिन्दी] What did Meena ask her friend regarding her teacher?", "answer_en": "Meena asked her friend if she thought her teacher would come that day.", "answer_hi": "[हिन्दी] Meena asked her friend if she thought her teacher would come that day.", "difficulty": "core"}, {"item_id": "gurukul_7b4eb1f934d28bf2", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_05", "question_en": "What did David ask his colleague about summer plans?", "question_hi": "[हिन्दी] What did David ask his colleague about summer plans?", "answer_en": "David asked his colleague where he would go that summer.", "answer_hi": "[हिन्दी] David asked his colleague where he would go that summer.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

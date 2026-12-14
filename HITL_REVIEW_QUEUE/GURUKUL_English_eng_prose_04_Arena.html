@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>English — eng_prose_04 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>English — eng_prose_04</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_2da65ae6ccf2e89f", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'Einstein's equation'?", "question_hi": "[हिन्दी] Which paragraph is titled 'Einstein's equation'?", "answer_en": "9", "answer_hi": "[हिन्दी] 9", "difficulty": "core"}, {"item_id": "gurukul_45e832d4019147d3", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'Einstein meets his future wife'?", "question_hi": "[हिन्दी] Which paragraph is titled 'Einstein meets his future wife'?", "answer_en": "7", "answer_hi": "[हिन्दी] 7", "difficulty": "core"}, {"item_id": "gurukul_e1a2be83c3690853", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'The making of a violinist'?", "question_hi": "[हिन्दी] Which paragraph is titled 'The making of a violinist'?", "answer_en": "3", "answer_hi": "[हिन्दी] 3", "difficulty": "core"}, {"item_id": "gurukul_26bbec802092fadd", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'Mileva and Einstein’s mother'?", "question_hi": "[हिन्दी] Which paragraph is titled 'Mileva and Einstein’s mother'?", "answer_en": "10", "answer_hi": "[हिन्दी] 10", "difficulty": "core"}, {"item_id": "gurukul_0397665c24fb023b", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'A letter that launched the arms race'?", "question_hi": "[हिन्दी] Which paragraph is titled 'A letter that launched the arms race'?", "answer_en": "15", "answer_hi": "[हिन्दी] 15", "difficulty": "core"}, {"item_id": "gurukul_3dd4f96c96b08e5f", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'A desk drawer full of ideas'?", "question_hi": "[हिन्दी] Which paragraph is titled 'A desk drawer full of ideas'?", "answer_en": "8", "answer_hi": "[हिन्दी] 8", "difficulty": "core"}, {"item_id": "gurukul_6ee6a04f46405ce7", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which paragraph is titled 'Marriage and divorce'?", "question_hi": "[हिन्दी] Which paragraph is titled 'Marriage and divorce'?", "answer_en": "11", "answer_hi": "[हिन्दी] 11", "difficulty": "core"}, {"item_id": "gurukul_fa5e03011dbb9322", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Why was Einstein considered boring by his playmates?", "question_hi": "[हिन्दी] Why was Einstein considered boring by his playmates?", "answer_en": "Einstein was considered boring by his playmates.", "answer_hi": "[हिन्दी] Einstein was considered boring by his playmates.", "difficulty": "core"}, {"item_id": "gurukul_f6183fbccfa7efee", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "What did Einstein's headmaster think of him regarding his future?", "question_hi": "[हिन्दी] What did Einstein's headmaster think of him regarding his future?", "answer_en": "Einstein's headmaster used to think that he was stupid and assumed he would never succeed in his life.", "answer_hi": "[हिन्दी] Einstein's headmaster used to think that he was stupid and assumed he would never succeed in his life.", "difficulty": "core"}, {"item_id": "gurukul_0e8d61848e3ded5c", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "What did Einstein's mother think of him?", "question_hi": "[हिन्दी] What did Einstein's mother think of him?", "answer_en": "Einstein’s mother used to think that he was a freak.", "answer_hi": "[हिन्दी] Einstein’s mother used to think that he was a freak.", "difficulty": "core"}, {"item_id": "gurukul_3d2b850055cb5f37", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Why did Einstein leave the school in Munich for good?", "question_hi": "[हिन्दी] Why did Einstein leave the school in Munich for good?", "answer_en": "Einstein used to hate his school’s regimentation in Munich therefore he left it for good.", "answer_hi": "[हिन्दी] Einstein used to hate his school’s regimentation in Munich therefore he left it for good.", "difficulty": "core"}, {"item_id": "gurukul_ec3ac814d1236756", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Why did Einstein want to study in Switzerland rather than in Munich?", "question_hi": "[हिन्दी] Why did Einstein want to study in Switzerland rather than in Munich?", "answer_en": "Switzerland was a more...", "answer_hi": "[हिन्दी] Switzerland was a more...", "difficulty": "core"}, {"item_id": "gurukul_61eab18b68514cda", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "What do these tell you about Einstein?", "question_hi": "[हिन्दी] What do these tell you about Einstein?", "answer_en": "These tell us that he was a liberal and cultured person and he loved freedom.", "answer_hi": "[हिन्दी] These tell us that he was a liberal and cultured person and he loved freedom.", "difficulty": "core"}, {"item_id": "gurukul_3dfc4efd957c0207", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Why did Einstein call his desk drawer at the patent office?", "question_hi": "[हिन्दी] Why did Einstein call his desk drawer at the patent office?", "answer_en": "Einstein called his desk drawer at the patent office the 'bureau of theoretical physics' as he had used the drawer to store his secretly developed ideas.", "answer_hi": "[हिन्दी] Einstein called his desk drawer at the patent office the 'bureau of theoretical physics' as he had used the drawer to store his secretly developed ideas.", "difficulty": "core"}, {"item_id": "gurukul_ab79b31b5e5e00dd", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Why did Einstein write a letter to Franklin Roosevelt?", "question_hi": "[हिन्दी] Why did Einstein write a letter to Franklin Roosevelt?", "answer_en": "The letter by Einstein to Roosevelt was written to warn about the bomb effect and he also wanted to encourage them to create a bomb so as to utilize its destruction potential.", "answer_hi": "[हिन्दी] The letter by Einstein to Roosevelt was written to warn about the bomb effect and he also wanted to encourage them to create a bomb so as to utilize its destruction potential.", "difficulty": "core"}, {"item_id": "gurukul_53c6f4f28e11e8f8", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "How did Einstein react to the bombing of Hiroshima and Nagasaki?", "question_hi": "[हिन्दी] How did Einstein react to the bombing of Hiroshima and Nagasaki?", "answer_en": "Einstein was shook by the news of disaster in Hiroshima and Nagasaki. He also wrote a public letter to the United. He wanted a world government to be formed to cease nuclear weapons.", "answer_hi": "[हिन्दी] Einstein was shook by the news of disaster in Hiroshima and Nagasaki. He also wrote a public letter to the United. He wanted a world government to be formed to cease nuclear weapons.", "difficulty": "core"}, {"item_id": "gurukul_5b74d1bde2891b0f", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Why does the world remember Einstein as a 'world citizen'?", "question_hi": "[हिन्दी] Why does the world remember Einstein as a 'world citizen'?", "answer_en": "Einstein put a lot of effort towards democracy and world peace. Alongside being a great scientist, he also fought against the use of arms.", "answer_hi": "[हिन्दी] Einstein put a lot of effort towards democracy and world peace. Alongside being a great scientist, he also fought against the use of arms.", "difficulty": "core"}, {"item_id": "gurukul_7df362ee34873e77", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "What significant theory did Einstein publish?", "question_hi": "[हिन्दी] What significant theory did Einstein publish?", "answer_en": "Einstein publishes his special theory of relativity.", "answer_hi": "[हिन्दी] Einstein publishes his special theory of relativity.", "difficulty": "core"}, {"item_id": "gurukul_594f9eb3c4027408", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Which prestigious award did Einstein receive?", "question_hi": "[हिन्दी] Which prestigious award did Einstein receive?", "answer_en": "He is awarded the Nobel prize in Physics.", "answer_hi": "[हिन्दी] He is awarded the Nobel prize in Physics.", "difficulty": "core"}, {"item_id": "gurukul_34375f003326d81a", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "What warning did Einstein give to the U.S. President Franklin D. Roosevelt?", "question_hi": "[हिन्दी] What warning did Einstein give to the U.S. President Franklin D. Roosevelt?", "answer_en": "Einstein writes a letter to U.S. President, Franklin D. Roosevelt, and warns against Germany building an atomic bomb.", "answer_hi": "[हिन्दी] Einstein writes a letter to U.S. President, Franklin D. Roosevelt, and warns against Germany building an atomic bomb.", "difficulty": "core"}, {"item_id": "gurukul_aa3015828b111b59", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Where did Einstein attend high school?", "question_hi": "[हिन्दी] Where did Einstein attend high school?", "answer_en": "Einstein attends a high school in Munich.", "answer_hi": "[हिन्दी] Einstein attends a high school in Munich.", "difficulty": "core"}, {"item_id": "gurukul_2c299c0fbd19ccab", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "To where did Einstein's family move?", "question_hi": "[हिन्दी] To where did Einstein's family move?", "answer_en": "Einstein’s family moves to Milan.", "answer_hi": "[हिन्दी] Einstein’s family moves to Milan.", "difficulty": "core"}, {"item_id": "gurukul_1b4f70dd19c49634", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Where was Einstein born?", "question_hi": "[हिन्दी] Where was Einstein born?", "answer_en": "Einstein is born in the German city of Ulm.", "answer_hi": "[हिन्दी] Einstein is born in the German city of Ulm.", "difficulty": "core"}, {"item_id": "gurukul_25e25213b0faa802", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "Where did Einstein join university, and whom did he meet there?", "question_hi": "[हिन्दी] Where did Einstein join university, and whom did he meet there?", "answer_en": "Einstein joins a university in Zurich, where he meets Milega.", "answer_hi": "[हिन्दी] Einstein joins a university in Zurich, where he meets Milega.", "difficulty": "core"}, {"item_id": "gurukul_cc2ef7f2b0e2816f", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_04", "question_en": "When did Einstein pass away?", "question_hi": "[हिन्दी] When did Einstein pass away?", "answer_en": "Einstein dies.", "answer_hi": "[हिन्दी] Einstein dies.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

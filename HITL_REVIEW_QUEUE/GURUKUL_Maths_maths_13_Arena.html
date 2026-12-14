@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_13 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_13</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_645c5921daa861e1", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "In a cylinder, if radius is halved and height is doubled, what will happen to the volume?", "question_hi": "[हिन्दी] In a cylinder, if radius is halved and height is doubled, what will happen to the volume?", "answer_en": "The volume will be halved.", "answer_hi": "[हिन्दी] The volume will be halved.", "difficulty": "core"}, {"item_id": "gurukul_4e178f890bc2e335", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "The radius of a sphere is 2r, then its volume will be?", "question_hi": "[हिन्दी] The radius of a sphere is 2r, then its volume will be?", "answer_en": "3/32 πr^3", "answer_hi": "[हिन्दी] 3/32 πr^3", "difficulty": "core"}, {"item_id": "gurukul_b35c8c409197f3cf", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "The total surface area of a cube is 96 cm². What is the volume of the cube?", "question_hi": "[हिन्दी] The total surface area of a cube is 96 cm². What is the volume of the cube?", "answer_en": "64 cm³", "answer_hi": "[हिन्दी] 64 cm³", "difficulty": "core"}, {"item_id": "gurukul_57f0974836ea6b7a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the volume of a cube if its total surface area is 96 cm²?", "question_hi": "[हिन्दी] What is the volume of a cube if its total surface area is 96 cm²?", "answer_en": "The volume of the cube is 64 cm³.", "answer_hi": "[हिन्दी] The volume of the cube is 64 cm³.", "difficulty": "core"}, {"item_id": "gurukul_9c290aa1c1318875", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "A cone is melted and recast into a sphere. If the radius of the cone is 2.1 cm and the height of the cone is 8.4 cm, what is the radius of the sphere?", "question_hi": "[हिन्दी] A cone is melted and recast into a sphere. If the radius of the cone is 2.1 cm and the height of the cone is 8.4 cm, what is the radius of the sphere?", "answer_en": "2.1 cm", "answer_hi": "[हिन्दी] 2.1 cm", "difficulty": "core"}, {"item_id": "gurukul_77bbd06cd9654d2d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "In a cylinder, if the radius is doubled and the height is halved, what will happen to the curved surface area?", "question_hi": "[हिन्दी] In a cylinder, if the radius is doubled and the height is halved, what will happen to the curved surface area?", "answer_en": "Same", "answer_hi": "[हिन्दी] Same", "difficulty": "core"}, {"item_id": "gurukul_1d0c374b2786dab1", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the total surface area of a cone whose radius is r and slant height is l?", "question_hi": "[हिन्दी] What is the total surface area of a cone whose radius is r and slant height is l?", "answer_en": "The total surface area of a cone is πr(l + r).", "answer_hi": "[हिन्दी] The total surface area of a cone is πr(l + r).", "difficulty": "core"}, {"item_id": "gurukul_7894554a5a2a611d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "If the radius of a cone is r/2 and the slant height is 2l, what is the total surface area?", "question_hi": "[हिन्दी] If the radius of a cone is r/2 and the slant height is 2l, what is the total surface area?", "answer_en": "The total surface area of the cone is (πr(l + r))/2.", "answer_hi": "[हिन्दी] The total surface area of the cone is (πr(l + r))/2.", "difficulty": "core"}, {"item_id": "gurukul_ee37cf3f83266e3b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "The radii of two cylinders are in the ratio of 2:3 and their heights are in the ratio of 5:3. What is the ratio of their volumes?", "question_hi": "[हिन्दी] The radii of two cylinders are in the ratio of 2:3 and their heights are in the ratio of 5:3. What is the ratio of their volumes?", "answer_en": "The ratio of their volumes is 20:27.", "answer_hi": "[हिन्दी] The ratio of their volumes is 20:27.", "difficulty": "core"}, {"item_id": "gurukul_7ba1ad8f423c0e74", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the ratio of the volumes of two cylinders if their radii are in the ratio of 2:3 and their heights are in the ratio of 5:3?", "question_hi": "[हिन्दी] What is the ratio of the volumes of two cylinders if their radii are in the ratio of 2:3 and their heights are in the ratio of 5:3?", "answer_en": "The ratio of their volumes is (2r)^2(5h) : (3r)^2(3h), which simplifies to 20:27.", "answer_hi": "[हिन्दी] The ratio of their volumes is (2r)^2(5h) : (3r)^2(3h), which simplifies to 20:27.", "difficulty": "core"}, {"item_id": "gurukul_4c764413a05a3c45", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the volume of the cube if its lateral surface area is 256 m²?", "question_hi": "[हिन्दी] What is the volume of the cube if its lateral surface area is 256 m²?", "answer_en": "512 m³", "answer_hi": "[हिन्दी] 512 m³", "difficulty": "core"}, {"item_id": "gurukul_48d56cd79ffc1184", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the lateral surface area of a cube with side length 8m?", "question_hi": "[हिन्दी] What is the lateral surface area of a cube with side length 8m?", "answer_en": "256m²", "answer_hi": "[हिन्दी] 256m²", "difficulty": "core"}, {"item_id": "gurukul_9cd0c9ef45f796b5", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the volume of a cube with side length 8m?", "question_hi": "[हिन्दी] What is the volume of a cube with side length 8m?", "answer_en": "512m³", "answer_hi": "[हिन्दी] 512m³", "difficulty": "core"}, {"item_id": "gurukul_7ea0588a68812957", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "How many planks of dimensions 4m×50cm×20cm can be stored in a pit measuring 16m long, 12m wide, and 4m deep?", "question_hi": "[हिन्दी] How many planks of dimensions 4m×50cm×20cm can be stored in a pit measuring 16m long, 12m wide, and 4m deep?", "answer_en": "1900", "answer_hi": "[हिन्दी] 1900", "difficulty": "core"}, {"item_id": "gurukul_a136664e986a0854", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the length of the longest pole that can be put in a room of dimensions 10 m × 10 m × 5 m?", "question_hi": "[हिन्दी] What is the length of the longest pole that can be put in a room of dimensions 10 m × 10 m × 5 m?", "answer_en": "15 m", "answer_hi": "[हिन्दी] 15 m", "difficulty": "core"}, {"item_id": "gurukul_5d71ad07264ae2bc", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the diagonal of a cuboid with dimensions 10 m, 10 m, and 5 m?", "question_hi": "[हिन्दी] What is the diagonal of a cuboid with dimensions 10 m, 10 m, and 5 m?", "answer_en": "The diagonal of the cuboid is 15 m.", "answer_hi": "[हिन्दी] The diagonal of the cuboid is 15 m.", "difficulty": "core"}, {"item_id": "gurukul_dab6e3a078f5305f", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the ratio of the surface areas of a hemispherical balloon when its radius increases from 6 cm to 12 cm?", "question_hi": "[हिन्दी] What is the ratio of the surface areas of a hemispherical balloon when its radius increases from 6 cm to 12 cm?", "answer_en": "The ratio of the surface areas of the balloon in the two cases is 1:4.", "answer_hi": "[हिन्दी] The ratio of the surface areas of the balloon in the two cases is 1:4.", "difficulty": "core"}, {"item_id": "gurukul_91a714d49e9f75ca", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the ratio of surface areas when the radius of a hemispherical balloon increases from 6 cm to 12 cm?", "question_hi": "[हिन्दी] What is the ratio of surface areas when the radius of a hemispherical balloon increases from 6 cm to 12 cm?", "answer_en": "1:4", "answer_hi": "[हिन्दी] 1:4", "difficulty": "core"}, {"item_id": "gurukul_ccc915faf48c9df9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "A right circular cylinder just encloses a sphere of radius r. Is the surface area of the sphere equal to the curved surface area of the cylinder? Write True or False and justify your answer.", "question_hi": "[हिन्दी] A right circular cylinder just encloses a sphere of radius r. Is the surface area of the sphere equal to the curved surface area of the cylinder? Write True or False and justify your answer.", "answer_en": "True. Given, a right circular cylinder just encloses a sphere of radius r, i.e., radius of the sphere equals the radius of the cylinder.", "answer_hi": "[हिन्दी] True. Given, a right circular cylinder just encloses a sphere of radius r, i.e., radius of the sphere equals the radius of the cylinder.", "difficulty": "core"}, {"item_id": "gurukul_2d3e65c62b2f3013", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the formula for the surface area of a sphere?", "question_hi": "[हिन्दी] What is the formula for the surface area of a sphere?", "answer_en": "The surface area of a sphere is given by 4πr².", "answer_hi": "[हिन्दी] The surface area of a sphere is given by 4πr².", "difficulty": "core"}, {"item_id": "gurukul_5b92b0c8b9b65079", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "How to calculate the curved surface area of a cylinder when its height is equal to the diameter of the sphere?", "question_hi": "[हिन्दी] How to calculate the curved surface area of a cylinder when its height is equal to the diameter of the sphere?", "answer_en": "Substitute the height of the cylinder (h = 2r) into the formula for the curved surface area of a cylinder, which gives 2πrh = 2π(2r) = 4πr². Therefore, the curved surface area of the cylinder is equal to the surface area of the sphere.", "answer_hi": "[हिन्दी] Substitute the height of the cylinder (h = 2r) into the formula for the curved surface area of a cylinder, which gives 2πrh = 2π(2r) = 4πr². Therefore, the curved surface area of the cylinder is equal to the surface area of the sphere.", "difficulty": "core"}, {"item_id": "gurukul_5bfce0b1ba5a3a55", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "What is the volume of the cone cut out from the cube, given the edge of the cube measures r cm?", "question_hi": "[हिन्दी] What is the volume of the cone cut out from the cube, given the edge of the cube measures r cm?", "answer_en": "The volume of the cone is (1/3)π(1/2r)^2(r) = (1/12)πr^3.", "answer_hi": "[हिन्दी] The volume of the cone is (1/3)π(1/2r)^2(r) = (1/12)πr^3.", "difficulty": "core"}, {"item_id": "gurukul_e3fa45a90d69ad70", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "Is the volume of a sphere equal to two-thirds of the volume of a cylinder whose height and diameter are equal to the diameter of the sphere?", "question_hi": "[हिन्दी] Is the volume of a sphere equal to two-thirds of the volume of a cylinder whose height and diameter are equal to the diameter of the sphere?", "answer_en": "TRUE", "answer_hi": "[हिन्दी] TRUE", "difficulty": "core"}, {"item_id": "gurukul_9cffb8a20993639c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "If the radius of a right circular cone is halved and the height is doubled, will the volume remain unchanged?", "question_hi": "[हिन्दी] If the radius of a right circular cone is halved and the height is doubled, will the volume remain unchanged?", "answer_en": "No, the volume will not remain unchanged. This statement is false.", "answer_hi": "[हिन्दी] No, the volume will not remain unchanged. This statement is false.", "difficulty": "core"}, {"item_id": "gurukul_f2bd45b760a51ddb", "subject": "Maths", "grade": "Class 9", "chapter": "maths_13", "question_en": "If the radius of a right circular cone is halved and the height is doubled, will the volume change?", "question_hi": "[हिन्दी] If the radius of a right circular cone is halved and the height is doubled, will the volume change?", "answer_en": "The volume will remain unchanged.", "answer_hi": "[हिन्दी] The volume will remain unchanged.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

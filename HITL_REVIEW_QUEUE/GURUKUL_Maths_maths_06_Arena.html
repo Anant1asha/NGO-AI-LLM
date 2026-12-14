@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_06 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_06</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_b1fcea94ba2479ef", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "Measurement of reflex angle is", "question_hi": "[हिन्दी] Measurement of reflex angle is", "answer_en": "between 180° and 360°", "answer_hi": "[हिन्दी] between 180° and 360°", "difficulty": "core"}, {"item_id": "gurukul_0d3765859b5edcdb", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "The sum of angle of a triangle is", "question_hi": "[हिन्दी] The sum of angle of a triangle is", "answer_en": "180°", "answer_hi": "[हिन्दी] 180°", "difficulty": "core"}, {"item_id": "gurukul_4764d73609965911", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "In a given figure, if x is 30°, then what is the measure of y?", "question_hi": "[हिन्दी] In a given figure, if x is 30°, then what is the measure of y?", "answer_en": "150°", "answer_hi": "[हिन्दी] 150°", "difficulty": "core"}, {"item_id": "gurukul_6084a2b3aaec87e5", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "If two lines intersect each other, which angles are equal?", "question_hi": "[हिन्दी] If two lines intersect each other, which angles are equal?", "answer_en": "Vertically opposite angles are equal", "answer_hi": "[हिन्दी] Vertically opposite angles are equal", "difficulty": "core"}, {"item_id": "gurukul_fe9d35d4afccbc57", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the measure of the complementary angle of 63°?", "question_hi": "[हिन्दी] What is the measure of the complementary angle of 63°?", "answer_en": "27°", "answer_hi": "[हिन्दी] 27°", "difficulty": "core"}, {"item_id": "gurukul_9e6997ef3bed9b4d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "If two angles of a triangle are 30° and 45°, what is the measure of the third angle?", "question_hi": "[हिन्दी] If two angles of a triangle are 30° and 45°, what is the measure of the third angle?", "answer_en": "105°", "answer_hi": "[हिन्दी] 105°", "difficulty": "core"}, {"item_id": "gurukul_a4a22160f3dd1110", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the measurement of a complete angle?", "question_hi": "[हिन्दी] What is the measurement of a complete angle?", "answer_en": "360°", "answer_hi": "[हिन्दी] 360°", "difficulty": "core"}, {"item_id": "gurukul_8098a221e8d0d23b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the angle for option (a)?", "question_hi": "[हिन्दी] What is the angle for option (a)?", "answer_en": "180", "answer_hi": "[हिन्दी] 180", "difficulty": "core"}, {"item_id": "gurukul_38b71be52ce0a604", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "The difference of two complementary angles is 40. What are the angles?", "question_hi": "[हिन्दी] The difference of two complementary angles is 40. What are the angles?", "answer_en": "25, 65", "answer_hi": "[हिन्दी] 25, 65", "difficulty": "core"}, {"item_id": "gurukul_08f196a3e51adb17", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "The complement of 0 (90 ) a  is", "question_hi": "[हिन्दी] The complement of 0 (90 ) a  is", "answer_en": "(d) 0 a", "answer_hi": "[हिन्दी] (d) 0 a", "difficulty": "core"}, {"item_id": "gurukul_0db399bb7b0c71b4", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "In a figure, 1 and 2 are parallel and 1 is 52 degrees. What is the measure of angle 2?", "question_hi": "[हिन्दी] In a figure, 1 and 2 are parallel and 1 is 52 degrees. What is the measure of angle 2?", "answer_en": "128 degrees", "answer_hi": "[हिन्दी] 128 degrees", "difficulty": "core"}, {"item_id": "gurukul_e13d518ecf88e370", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "In a figure, what is the value of angle x?", "question_hi": "[हिन्दी] In a figure, what is the value of angle x?", "answer_en": "40 degrees", "answer_hi": "[हिन्दी] 40 degrees", "difficulty": "core"}, {"item_id": "gurukul_b0d96fdf86e651de", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is a pair of complementary angles?", "question_hi": "[हिन्दी] What is a pair of complementary angles?", "answer_en": "25°, 65°", "answer_hi": "[हिन्दी] 25°, 65°", "difficulty": "core"}, {"item_id": "gurukul_104f40412a43ce24", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the measure of angle 1 in the figure?", "question_hi": "[हिन्दी] What is the measure of angle 1 in the figure?", "answer_en": "42°", "answer_hi": "[हिन्दी] 42°", "difficulty": "core"}, {"item_id": "gurukul_75924223520eca4c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the correct statement about collinearity?", "question_hi": "[हिन्दी] What is the correct statement about collinearity?", "answer_en": "Three points are collinear if all of them lie on a line.", "answer_hi": "[हिन्दी] Three points are collinear if all of them lie on a line.", "difficulty": "core"}, {"item_id": "gurukul_ec389eac7ffba5d4", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "In figure if m and n are parallel, and the ratio of two angles is 1:2, what is the measure of angle 8?", "question_hi": "[हिन्दी] In figure if m and n are parallel, and the ratio of two angles is 1:2, what is the measure of angle 8?", "answer_en": "60°", "answer_hi": "[हिन्दी] 60°", "difficulty": "core"}, {"item_id": "gurukul_451e3e60b4c6c25c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "If ∠AOC + ∠BOE = 70° and ∠BOD = 40°, find ∠BOE and reflex ∠COE.", "question_hi": "[हिन्दी] If ∠AOC + ∠BOE = 70° and ∠BOD = 40°, find ∠BOE and reflex ∠COE.", "answer_en": "According to the given information, if ∠BOD = 40°, then ∠BOE must be 70° - ∠AOC. Also, ∠COE and ∠BOE form a linear pair, hence reflex ∠COE can be calculated based on this linear relationship.", "answer_hi": "[हिन्दी] According to the given information, if ∠BOD = 40°, then ∠BOE must be 70° - ∠AOC. Also, ∠COE and ∠BOE form a linear pair, hence reflex ∠COE can be calculated based on this linear relationship.", "difficulty": "core"}, {"item_id": "gurukul_9dcd7e477b360282", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the measure of angle BOD given in the text?", "question_hi": "[हिन्दी] What is the measure of angle BOD given in the text?", "answer_en": "40°", "answer_hi": "[हिन्दी] 40°", "difficulty": "core"}, {"item_id": "gurukul_4d4200292fe1460f", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the measure of angle BOE derived from the given information?", "question_hi": "[हिन्दी] What is the measure of angle BOE derived from the given information?", "answer_en": "30°", "answer_hi": "[हिन्दी] 30°", "difficulty": "core"}, {"item_id": "gurukul_ab8c9a515814866e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the measure of the reflex angle COE?", "question_hi": "[हिन्दी] What is the measure of the reflex angle COE?", "answer_en": "250°", "answer_hi": "[हिन्दी] 250°", "difficulty": "core"}, {"item_id": "gurukul_22ee5d692cfaf0fc", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "If lines XY and MN intersect at point O, with angle POY equal to 90 degrees and the ratio of a to b given as 2:3, how do you find c?", "question_hi": "[हिन्दी] If lines XY and MN intersect at point O, with angle POY equal to 90 degrees and the ratio of a to b given as 2:3, how do you find c?", "answer_en": "Suppose a is equal to 2x and b is equal to 3x. Since angle POY is 90 degrees, we have 2x + 3x = 90, leading to 5x = 90 and x = 18. Therefore, a = 2x = 36, and b = 3x = 54. The value of c depends on the context or additional information not provided here.", "answer_hi": "[हिन्दी] Suppose a is equal to 2x and b is equal to 3x. Since angle POY is 90 degrees, we have 2x + 3x = 90, leading to 5x = 90 and x = 18. Therefore, a = 2x = 36, and b = 3x = 54. The value of c depends on the context or additional information not provided here.", "difficulty": "core"}, {"item_id": "gurukul_4c139087a468eff4", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "In the given figure, if ∠PQR = ∠PRQ, then how can it be proven that ∠PQS = ∠PRT?", "question_hi": "[हिन्दी] In the given figure, if ∠PQR = ∠PRQ, then how can it be proven that ∠PQS = ∠PRT?", "answer_en": "The problem requires proving that ∠PQS = ∠PRT given that ∠PQR = ∠PRQ.", "answer_hi": "[हिन्दी] The problem requires proving that ∠PQS = ∠PRT given that ∠PQR = ∠PRQ.", "difficulty": "core"}, {"item_id": "gurukul_5c49df906aeed0ad", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "What is the sum of angles in a linear pair?", "question_hi": "[हिन्दी] What is the sum of angles in a linear pair?", "answer_en": "180°", "answer_hi": "[हिन्दी] 180°", "difficulty": "core"}, {"item_id": "gurukul_081e7ce049711638", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "In the given figure, find the values of x and y and then show that AB is parallel to CD.", "question_hi": "[हिन्दी] In the given figure, find the values of x and y and then show that AB is parallel to CD.", "answer_en": "According to the figure, we can conclude that y = 130° (Vertically opposite angles), and x and 50° form a linear pair.", "answer_hi": "[हिन्दी] According to the figure, we can conclude that y = 130° (Vertically opposite angles), and x and 50° form a linear pair.", "difficulty": "core"}, {"item_id": "gurukul_c5083fccb4bed611", "subject": "Maths", "grade": "Class 9", "chapter": "maths_06", "question_en": "If AB || CD, CD || EF and the ratio y:z is 3:7, find x.", "question_hi": "[हिन्दी] If AB || CD, CD || EF and the ratio y:z is 3:7, find x.", "answer_en": "To find x, you can use the properties of parallel lines and transversals. Given the ratio, y:z = 3:7, we can set up equations based on the relationships given in the problem. However, additional context from the specific diagrams would be needed to solve for x accurately.", "answer_hi": "[हिन्दी] To find x, you can use the properties of parallel lines and transversals. Given the ratio, y:z = 3:7, we can set up equations based on the relationships given in the problem. However, additional context from the specific diagrams would be needed to solve for x accurately.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_01 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_01</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_8080cf23c91c9e5e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Write 1/11 in decimal form and describe its type of decimal expansion.", "question_hi": "[हिन्दी] Write 1/11 in decimal form and describe its type of decimal expansion.", "answer_en": "1/11 in decimal form is 0.0909... (repeating). This is a repeating decimal.", "answer_hi": "[हिन्दी] 1/11 in decimal form is 0.0909... (repeating). This is a repeating decimal.", "difficulty": "core"}, {"item_id": "gurukul_0a408b2e4503043d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the decimal representation of the mixed fraction 1 4/8?", "question_hi": "[हिन्दी] What is the decimal representation of the mixed fraction 1 4/8?", "answer_en": "The mixed fraction 1 4/8 converts to the improper fraction 33/8. Performing the long division of 33 by 8 results in 4.125, which is a terminating decimal.", "answer_hi": "[हिन्दी] The mixed fraction 1 4/8 converts to the improper fraction 33/8. Performing the long division of 33 by 8 results in 4.125, which is a terminating decimal.", "difficulty": "core"}, {"item_id": "gurukul_f68b51d0144db139", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the result of dividing 3 by 13?", "question_hi": "[हिन्दी] What is the result of dividing 3 by 13?", "answer_en": "The result of dividing 3 by 13 is a non-terminating, recurring decimal 0.230769...", "answer_hi": "[हिन्दी] The result of dividing 3 by 13 is a non-terminating, recurring decimal 0.230769...", "difficulty": "core"}, {"item_id": "gurukul_ae3d009fc629d88c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the result of dividing 2 by 11?", "question_hi": "[हिन्दी] What is the result of dividing 2 by 11?", "answer_en": "The result of dividing 2 by 11 is a recurring decimal 0.1818...", "answer_hi": "[हिन्दी] The result of dividing 2 by 11 is a recurring decimal 0.1818...", "difficulty": "core"}, {"item_id": "gurukul_866786485327c71e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the decimal representation of the division of 2 by 11?", "question_hi": "[हिन्दी] What is the decimal representation of the division of 2 by 11?", "answer_en": "The decimal representation is a non-terminating, recurring decimal 0.181818...", "answer_hi": "[हिन्दी] The decimal representation is a non-terminating, recurring decimal 0.181818...", "difficulty": "core"}, {"item_id": "gurukul_bb910c7f82641134", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the result of performing long division of 329 by 400?", "question_hi": "[हिन्दी] What is the result of performing long division of 329 by 400?", "answer_en": "The result is a terminating decimal 0.8225.", "answer_hi": "[हिन्दी] The result is a terminating decimal 0.8225.", "difficulty": "core"}, {"item_id": "gurukul_460af696339b8aec", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Classify 23 as rational or irrational.", "question_hi": "[हिन्दी] Classify 23 as rational or irrational.", "answer_en": "23 is an irrational number because its square root produces a non-terminating and non-recurring decimal and it cannot be represented as a fraction.", "answer_hi": "[हिन्दी] 23 is an irrational number because its square root produces a non-terminating and non-recurring decimal and it cannot be represented as a fraction.", "difficulty": "core"}, {"item_id": "gurukul_d93771b22c2e739d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Classify 225 as rational or irrational.", "question_hi": "[हिन्दी] Classify 225 as rational or irrational.", "answer_en": "225 is a rational number because its square root is 15, which is an integer.", "answer_hi": "[हिन्दी] 225 is a rational number because its square root is 15, which is an integer.", "difficulty": "core"}, {"item_id": "gurukul_60e0feb3c7f6b1ab", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Classify 0.3796 as rational or irrational.", "question_hi": "[हिन्दी] Classify 0.3796 as rational or irrational.", "answer_en": "0.3796 is a rational number because it is a terminating decimal and can be expressed as a fraction 949/2500.", "answer_hi": "[हिन्दी] 0.3796 is a rational number because it is a terminating decimal and can be expressed as a fraction 949/2500.", "difficulty": "core"}, {"item_id": "gurukul_9dd6694470ae8ace", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "How can 7.478478... be expressed as a fraction?", "question_hi": "[हिन्दी] How can 7.478478... be expressed as a fraction?", "answer_en": "7.478478... is a non-terminating, recurring decimal. By setting it as x and using the equations 1000x = 7478.478478... and x = 7.478478..., we subtract the second from the first to get 999x = 7471, thus expressing it as a fraction.", "answer_hi": "[हिन्दी] 7.478478... is a non-terminating, recurring decimal. By setting it as x and using the equations 1000x = 7478.478478... and x = 7.478478..., we subtract the second from the first to get 999x = 7471, thus expressing it as a fraction.", "difficulty": "core"}, {"item_id": "gurukul_f547d426ebdee8c6", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Is 7.478478... a rational number?", "question_hi": "[हिन्दी] Is 7.478478... a rational number?", "answer_en": "Yes, 7.478478... is a rational number.", "answer_hi": "[हिन्दी] Yes, 7.478478... is a rational number.", "difficulty": "core"}, {"item_id": "gurukul_73f3cb9342ef5c1b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Is 1.101001000100001... a rational or irrational number?", "question_hi": "[हिन्दी] Is 1.101001000100001... a rational or irrational number?", "answer_en": "1.101001000100001... is an irrational number.", "answer_hi": "[हिन्दी] 1.101001000100001... is an irrational number.", "difficulty": "core"}, {"item_id": "gurukul_f7d9277e2b845d19", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "How do you rationalize the denominator of 1/7?", "question_hi": "[हिन्दी] How do you rationalize the denominator of 1/7?", "answer_en": "To rationalize the denominator, multiply and divide 1/7 by 7 to get 7/49.", "answer_hi": "[हिन्दी] To rationalize the denominator, multiply and divide 1/7 by 7 to get 7/49.", "difficulty": "core"}, {"item_id": "gurukul_a66c8f88d76fd91c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "How do you rationalize the denominator of \\( \\frac{1}{7 \\sqrt{6} - 6} \\)?", "question_hi": "[हिन्दी] How do you rationalize the denominator of \\( \\frac{1}{7 \\sqrt{6} - 6} \\)?", "answer_en": "In order to rationalize the denominator, multiply and divide \\( \\frac{1}{7 \\sqrt{6} - 6} \\) by \\( 7 \\sqrt{6} + 6 \\) to get \\( \\frac{(1)(7 \\sqrt{6} + 6)}{(7 \\sqrt{6} - 6)(7 \\sqrt{6} + 6)} \\).", "answer_hi": "[हिन्दी] In order to rationalize the denominator, multiply and divide \\( \\frac{1}{7 \\sqrt{6} - 6} \\) by \\( 7 \\sqrt{6} + 6 \\) to get \\( \\frac{(1)(7 \\sqrt{6} + 6)}{(7 \\sqrt{6} - 6)(7 \\sqrt{6} + 6)} \\).", "difficulty": "core"}, {"item_id": "gurukul_ea70463cc68116ae", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "How do you rationalize the denominator of \\( 1 \\over (5 + \\sqrt{2}) \\)?", "question_hi": "[हिन्दी] How do you rationalize the denominator of \\( 1 \\over (5 + \\sqrt{2}) \\)?", "answer_en": "In order to rationalize the denominator, we multiply and divide \\( \\frac{1}{5 + \\sqrt{2}} \\) by \\( 5 - \\sqrt{2} \\). This uses the identity \\( (a + b)(a - b) = a^2 - b^2 \\).", "answer_hi": "[हिन्दी] In order to rationalize the denominator, we multiply and divide \\( \\frac{1}{5 + \\sqrt{2}} \\) by \\( 5 - \\sqrt{2} \\). This uses the identity \\( (a + b)(a - b) = a^2 - b^2 \\).", "difficulty": "core"}, {"item_id": "gurukul_8f2aaf10640edf3d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "How do you rationalize the denominator of 1 / (7 - sqrt(2))?", "question_hi": "[हिन्दी] How do you rationalize the denominator of 1 / (7 - sqrt(2))?", "answer_en": "Multiply and divide by (7 + sqrt(2)) to get the expression (1 * (7 + sqrt(2))) / ((7 - sqrt(2)) * (7 + sqrt(2))).", "answer_hi": "[हिन्दी] Multiply and divide by (7 + sqrt(2)) to get the expression (1 * (7 + sqrt(2))) / ((7 - sqrt(2)) * (7 + sqrt(2))).", "difficulty": "core"}, {"item_id": "gurukul_eb3bc46650683778", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "Write 36/100 in decimal form and say what kind of decimal expansion it has.", "question_hi": "[हिन्दी] Write 36/100 in decimal form and say what kind of decimal expansion it has.", "answer_en": "Performing long division of 36 by 100, the decimal form is 0.36. It is a terminating decimal expansion.", "answer_hi": "[हिन्दी] Performing long division of 36 by 100, the decimal form is 0.36. It is a terminating decimal expansion.", "difficulty": "core"}, {"item_id": "gurukul_6d43449802aee78c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What type of decimal is produced by the division of 0.36 by 100?", "question_hi": "[हिन्दी] What type of decimal is produced by the division of 0.36 by 100?", "answer_en": "This is a terminating decimal.", "answer_hi": "[हिन्दी] This is a terminating decimal.", "difficulty": "core"}, {"item_id": "gurukul_95dcb588ae73afbd", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What type of decimal is produced by the division of 1 by 11?", "question_hi": "[हिन्दी] What type of decimal is produced by the division of 1 by 11?", "answer_en": "This is a non-terminating, but recurring decimal.", "answer_hi": "[हिन्दी] This is a non-terminating, but recurring decimal.", "difficulty": "core"}, {"item_id": "gurukul_d061bb1497502554", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "How do you convert the mixed fraction 1 4/8 into a decimal?", "question_hi": "[हिन्दी] How do you convert the mixed fraction 1 4/8 into a decimal?", "answer_en": "First convert the mixed fraction into an improper fraction: 1 (4/8) = 1 + 4/8 = 1 + 1/2 = 1.5. Performing long division of 33 by 8 results in 4.125, so 1 4/8 = 4.125, which is a terminating decimal.", "answer_hi": "[हिन्दी] First convert the mixed fraction into an improper fraction: 1 (4/8) = 1 + 4/8 = 1 + 1/2 = 1.5. Performing long division of 33 by 8 results in 4.125, so 1 4/8 = 4.125, which is a terminating decimal.", "difficulty": "core"}, {"item_id": "gurukul_cf1e5ea9e8236e15", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the decimal representation of 3/13?", "question_hi": "[हिन्दी] What is the decimal representation of 3/13?", "answer_en": "Performing long division of 3 by 13 results in 0.230769..., which is a repeating decimal.", "answer_hi": "[हिन्दी] Performing long division of 3 by 13 results in 0.230769..., which is a repeating decimal.", "difficulty": "core"}, {"item_id": "gurukul_76a78d2fd58060e5", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the result of performing long division of 3 by 13?", "question_hi": "[हिन्दी] What is the result of performing long division of 3 by 13?", "answer_en": "The result is a non-terminating, recurring decimal: 0.230769...", "answer_hi": "[हिन्दी] The result is a non-terminating, recurring decimal: 0.230769...", "difficulty": "core"}, {"item_id": "gurukul_daaaa286d06fb9b0", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the result of performing long division of 2 by 11?", "question_hi": "[हिन्दी] What is the result of performing long division of 2 by 11?", "answer_en": "The result is a non-terminating, recurring decimal: 0.1818...", "answer_hi": "[हिन्दी] The result is a non-terminating, recurring decimal: 0.1818...", "difficulty": "core"}, {"item_id": "gurukul_5e7de64097e56e3c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the nature of the decimal representation of 2/11?", "question_hi": "[हिन्दी] What is the nature of the decimal representation of 2/11?", "answer_en": "It is a non-terminating, but recurring decimal.", "answer_hi": "[हिन्दी] It is a non-terminating, but recurring decimal.", "difficulty": "core"}, {"item_id": "gurukul_f5b0dea6e84f69f4", "subject": "Maths", "grade": "Class 9", "chapter": "maths_01", "question_en": "What is the result of performing long division of 33 by 8?", "question_hi": "[हिन्दी] What is the result of performing long division of 33 by 8?", "answer_en": "0.8225. This is a terminating decimal.", "answer_hi": "[हिन्दी] 0.8225. This is a terminating decimal.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_12 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_12</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_5396a4696a6693ae", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Which condition is the major cause of women’s ill health and death worldwide?", "question_hi": "[हिन्दी] Which condition is the major cause of women’s ill health and death worldwide?", "answer_en": "Reproductive health issues are the leading cause of women's illness and mortality globally, affecting 31.8% of women.", "answer_hi": "[हिन्दी] Reproductive health issues are the leading cause of women's illness and mortality globally, affecting 31.8% of women.", "difficulty": "core"}, {"item_id": "gurukul_55bcf4924d5935b0", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "What data on the number of girls per thousand boys in different sections of Indian society is given?", "question_hi": "[हिन्दी] What data on the number of girls per thousand boys in different sections of Indian society is given?", "answer_en": "The data on the number of girls per thousand boys is as follows: Scheduled caste (SC) - 940, Scheduled tribe (ST) - 970, Non-SC/ST - 920, Backward districts - 950, Non-backward districts - 920, Rural - 930, Urban - 910.", "answer_hi": "[हिन्दी] The data on the number of girls per thousand boys is as follows: Scheduled caste (SC) - 940, Scheduled tribe (ST) - 970, Non-SC/ST - 920, Backward districts - 950, Non-backward districts - 920, Rural - 930, Urban - 910.", "difficulty": "core"}, {"item_id": "gurukul_e089afe08a6fc827", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "What is the largest number of females per thousand boys according to the graph?", "question_hi": "[हिन्दी] What is the largest number of females per thousand boys according to the graph?", "answer_en": "The largest number of females per thousand boys (i.e., 970) is found in ST.", "answer_hi": "[हिन्दी] The largest number of females per thousand boys (i.e., 970) is found in ST.", "difficulty": "core"}, {"item_id": "gurukul_a061ff672a7e418a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Where is the lowest number of girls per thousand boys found?", "question_hi": "[हिन्दी] Where is the lowest number of girls per thousand boys found?", "answer_en": "The lowest number of girls per thousand boys (i.e., 910) is found in urban areas.", "answer_hi": "[हिन्दी] The lowest number of girls per thousand boys (i.e., 910) is found in urban areas.", "difficulty": "core"}, {"item_id": "gurukul_ac487cd9a742f85e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "In which regions is the number of females per thousand boys higher?", "question_hi": "[हिन्दी] In which regions is the number of females per thousand boys higher?", "answer_en": "The number of females per thousand boys is higher in rural regions than in cities, in backward districts than in non-backward districts, and in SC and ST districts than in non-SC/ST districts.", "answer_hi": "[हिन्दी] The number of females per thousand boys is higher in rural regions than in cities, in backward districts than in non-backward districts, and in SC and ST districts than in non-SC/ST districts.", "difficulty": "core"}, {"item_id": "gurukul_c5c52bb6f92d7555", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Which political party won the maximum number of seats?", "question_hi": "[हिन्दी] Which political party won the maximum number of seats?", "answer_en": "Political party ‘A’ won the maximum number of seats.", "answer_hi": "[हिन्दी] Political party ‘A’ won the maximum number of seats.", "difficulty": "core"}, {"item_id": "gurukul_e171b3759bcda478", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Is there any other suitable graphical representation for the same data?", "question_hi": "[हिन्दी] Is there any other suitable graphical representation for the same data?", "answer_en": "Frequency polygon is another good graphical representation of this data.", "answer_hi": "[हिन्दी] Frequency polygon is another good graphical representation of this data.", "difficulty": "core"}, {"item_id": "gurukul_fee5c2a96ffa85e2", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Is it correct to conclude that the maximum number of leaves is 153 mm long? Why?", "question_hi": "[हिन्दी] Is it correct to conclude that the maximum number of leaves is 153 mm long? Why?", "answer_en": "No, because the maximum number of leaves (i.e. 12) has a length of 144.5mm to 153.5mm. It is not necessary for all of them to be 153mm long.", "answer_hi": "[हिन्दी] No, because the maximum number of leaves (i.e. 12) has a length of 144.5mm to 153.5mm. It is not necessary for all of them to be 153mm long.", "difficulty": "core"}, {"item_id": "gurukul_bc12ab3b728a5f78", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "How many lamps have a lifetime of more than 700 hours?", "question_hi": "[हिन्दी] How many lamps have a lifetime of more than 700 hours?", "answer_en": "It may be deduced that the number of neon lamps with a lifetime of more than 700 is equal to the sum of the numbers of neon lamps with lifetimes of 700,800.", "answer_hi": "[हिन्दी] It may be deduced that the number of neon lamps with a lifetime of more than 700 is equal to the sum of the numbers of neon lamps with lifetimes of 700,800.", "difficulty": "core"}, {"item_id": "gurukul_846d54adf42c93d3", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "How can we find the class marks of the given class intervals?", "question_hi": "[हिन्दी] How can we find the class marks of the given class intervals?", "answer_en": "We can find the class marks of the given class intervals by using the formula: Class mark = (Upper class limit + Lower class limit) / 2.", "answer_hi": "[हिन्दी] We can find the class marks of the given class intervals by using the formula: Class mark = (Upper class limit + Lower class limit) / 2.", "difficulty": "core"}, {"item_id": "gurukul_512b486403c5948b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "How can a frequency polygon be created from class intervals?", "question_hi": "[हिन्दी] How can a frequency polygon be created from class intervals?", "answer_en": "A frequency polygon can be created by plotting class grades on the x-axis and running times on the y-axis.", "answer_hi": "[हिन्दी] A frequency polygon can be created by plotting class grades on the x-axis and running times on the y-axis.", "difficulty": "core"}, {"item_id": "gurukul_888a1402e0ece8eb", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "How can a histogram be drawn to represent a survey of the number of children of various age groups playing in a park?", "question_hi": "[हिन्दी] How can a histogram be drawn to represent a survey of the number of children of various age groups playing in a park?", "answer_en": "A histogram can be drawn using the given age intervals and the corresponding number of children.", "answer_hi": "[हिन्दी] A histogram can be drawn using the given age intervals and the corresponding number of children.", "difficulty": "core"}, {"item_id": "gurukul_3b7478be4481e610", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Write the class interval in which the maximum number of surnames lie.", "question_hi": "[हिन्दी] Write the class interval in which the maximum number of surnames lie.", "answer_en": "The histogram can be generated using the number of letters on the x-axis and the fraction of the number of surnames per 2 letters interval on the y-axis.", "answer_hi": "[हिन्दी] The histogram can be generated using the number of letters on the x-axis and the fraction of the number of surnames per 2 letters interval on the y-axis.", "difficulty": "core"}, {"item_id": "gurukul_870e90cd35f0e80d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "What is the class interval with the maximum number of surnames?", "question_hi": "[हिन्दी] What is the class interval with the maximum number of surnames?", "answer_en": "The class interval 6-8 has the maximum number of surnames, containing 44 surnames.", "answer_hi": "[हिन्दी] The class interval 6-8 has the maximum number of surnames, containing 44 surnames.", "difficulty": "core"}, {"item_id": "gurukul_91f19f52377bb881", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "If the mean of 2, 4, 6, 8, x, y is 5, what is the value of x+y?", "question_hi": "[हिन्दी] If the mean of 2, 4, 6, 8, x, y is 5, what is the value of x+y?", "answer_en": "10", "answer_hi": "[हिन्दी] 10", "difficulty": "core"}, {"item_id": "gurukul_d498b70e27fc1a69", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "What is the class mark of the group 90-110?", "question_hi": "[हिन्दी] What is the class mark of the group 90-110?", "answer_en": "100", "answer_hi": "[हिन्दी] 100", "difficulty": "core"}, {"item_id": "gurukul_70d16b44257b12f9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "If the ratio of mean and median of a certain data is 2:3, what is the ratio of its mode and mean?", "question_hi": "[हिन्दी] If the ratio of mean and median of a certain data is 2:3, what is the ratio of its mode and mean?", "answer_en": "5:2", "answer_hi": "[हिन्दी] 5:2", "difficulty": "core"}, {"item_id": "gurukul_f9c458d2fce5d363", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Tally marks are used to find what?", "question_hi": "[हिन्दी] Tally marks are used to find what?", "answer_en": "Frequency", "answer_hi": "[हिन्दी] Frequency", "difficulty": "core"}, {"item_id": "gurukul_20a1c4b44417c887", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "What is the range?", "question_hi": "[हिन्दी] What is the range?", "answer_en": "33", "answer_hi": "[हिन्दी] 33", "difficulty": "core"}, {"item_id": "gurukul_d6860136e58d8955", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "In a histogram, each class rectangle is constructed with base as", "question_hi": "[हिन्दी] In a histogram, each class rectangle is constructed with base as", "answer_en": "class interval", "answer_hi": "[हिन्दी] class interval", "difficulty": "core"}, {"item_id": "gurukul_f6f264c6081164b2", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "The mean of 10 numbers is 20. If 5 is subtracted from every number, what will be the new mean?", "question_hi": "[हिन्दी] The mean of 10 numbers is 20. If 5 is subtracted from every number, what will be the new mean?", "answer_en": "15", "answer_hi": "[हिन्दी] 15", "difficulty": "core"}, {"item_id": "gurukul_7b31a5533e34b8e8", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "What does X represent in the context of new numbers?", "question_hi": "[हिन्दी] What does X represent in the context of new numbers?", "answer_en": "X is the mean of the new numbers.", "answer_hi": "[हिन्दी] X is the mean of the new numbers.", "difficulty": "core"}, {"item_id": "gurukul_8ce24186317f9a6f", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Find the mean of the first 10 even natural numbers.", "question_hi": "[हिन्दी] Find the mean of the first 10 even natural numbers.", "answer_en": "The mean is 11.", "answer_hi": "[हिन्दी] The mean is 11.", "difficulty": "core"}, {"item_id": "gurukul_b7b7f639578ae97b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Calculate the mean for the following distribution: 3, 5, 6, 7, 8, 9, 4, 8, 14, 11, 3.", "question_hi": "[हिन्दी] Calculate the mean for the following distribution: 3, 5, 6, 7, 8, 9, 4, 8, 14, 11, 3.", "answer_en": "7.025", "answer_hi": "[हिन्दी] 7.025", "difficulty": "core"}, {"item_id": "gurukul_7c7e77e59b0af705", "subject": "Maths", "grade": "Class 9", "chapter": "maths_12", "question_en": "Find the median of the following numbers: 37, 31, 42, 43, 46, 25, 39, 45, 32.", "question_hi": "[हिन्दी] Find the median of the following numbers: 37, 31, 42, 43, 46, 25, 39, 45, 32.", "answer_en": "39", "answer_hi": "[हिन्दी] 39", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

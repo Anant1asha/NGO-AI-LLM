@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Science — science_01 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Science — science_01</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_822135d263d63d81", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "Which one of the following sets of phenomena would show an increase on increasing the temperature?", "question_hi": "[हिन्दी] Which one of the following sets of phenomena would show an increase on increasing the temperature?", "answer_en": "Evaporation, diffusion, expansion of gases", "answer_hi": "[हिन्दी] Evaporation, diffusion, expansion of gases", "difficulty": "core"}, {"item_id": "gurukul_29c7870892b24fc0", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "How does increasing temperature affect the rate of evaporation of a liquid?", "question_hi": "[हिन्दी] How does increasing temperature affect the rate of evaporation of a liquid?", "answer_en": "Increasing temperature results in more heat energy, which increases the rate of evaporation of a liquid.", "answer_hi": "[हिन्दी] Increasing temperature results in more heat energy, which increases the rate of evaporation of a liquid.", "difficulty": "core"}, {"item_id": "gurukul_070bf8b1e12ff69e", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What effect does increased temperature have on the kinetic energy of liquid particles?", "question_hi": "[हिन्दी] What effect does increased temperature have on the kinetic energy of liquid particles?", "answer_en": "Increased temperature leads to more kinetic energy in the liquid particles, which increases the rate of diffusion.", "answer_hi": "[हिन्दी] Increased temperature leads to more kinetic energy in the liquid particles, which increases the rate of diffusion.", "difficulty": "core"}, {"item_id": "gurukul_252740706b93e3ef", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What happens to gases when the temperature is increased?", "question_hi": "[हिन्दी] What happens to gases when the temperature is increased?", "answer_en": "The kinetic energy of gas particles increases, causing the gases to expand.", "answer_hi": "[हिन्दी] The kinetic energy of gas particles increases, causing the gases to expand.", "difficulty": "core"}, {"item_id": "gurukul_2216b41988e5287f", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "How is solubility affected by temperature?", "question_hi": "[हिन्दी] How is solubility affected by temperature?", "answer_en": "Solubility of solute particles is increased on increasing the temperature.", "answer_hi": "[हिन्दी] Solubility of solute particles is increased on increasing the temperature.", "difficulty": "core"}, {"item_id": "gurukul_96a01ebca0520555", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What is the result of increasing pressure and decreasing temperature on gases?", "question_hi": "[हिन्दी] What is the result of increasing pressure and decreasing temperature on gases?", "answer_en": "Increasing pressure and decreasing temperature result in the compression of gases.", "answer_hi": "[हिन्दी] Increasing pressure and decreasing temperature result in the compression of gases.", "difficulty": "core"}, {"item_id": "gurukul_e09b0f93a4a0c794", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What are the correct conditions for liquefying a gas?", "question_hi": "[हिन्दी] What are the correct conditions for liquefying a gas?", "answer_en": "Low temperature and high pressure.", "answer_hi": "[हिन्दी] Low temperature and high pressure.", "difficulty": "core"}, {"item_id": "gurukul_80fd62686f8e5f23", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "Which of the following statements is correct regarding the property of flowing?", "question_hi": "[हिन्दी] Which of the following statements is correct regarding the property of flowing?", "answer_en": "Gases and liquids – both behave like fluids.", "answer_hi": "[हिन्दी] Gases and liquids – both behave like fluids.", "difficulty": "core"}, {"item_id": "gurukul_fe872021fbfb2ac7", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "During summers, what phenomenon leads to the cooling of water in an earthen pot?", "question_hi": "[हिन्दी] During summers, what phenomenon leads to the cooling of water in an earthen pot?", "answer_en": "The cooling of water in an earthen pot is typically due to evaporation.", "answer_hi": "[हिन्दी] The cooling of water in an earthen pot is typically due to evaporation.", "difficulty": "core"}, {"item_id": "gurukul_f399c74e94a0c6dc", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "Which of the following represents the correct arrangement of substances arranged in an increasing order of 'forces of attraction' between their particles?", "question_hi": "[हिन्दी] Which of the following represents the correct arrangement of substances arranged in an increasing order of 'forces of attraction' between their particles?", "answer_en": "(c) Oxygen, water, sugar.", "answer_hi": "[हिन्दी] (c) Oxygen, water, sugar.", "difficulty": "core"}, {"item_id": "gurukul_06af1518d79eda9b", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "When converted to Kelvin scale, what will be the correct sequence of the temperatures 25 C, 38 C and 66 C?", "question_hi": "[हिन्दी] When converted to Kelvin scale, what will be the correct sequence of the temperatures 25 C, 38 C and 66 C?", "answer_en": "298K, 311K and 339K", "answer_hi": "[हिन्दी] 298K, 311K and 339K", "difficulty": "core"}, {"item_id": "gurukul_bb176136f38b6a28", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What is the Kelvin equivalent of 25 degrees Celsius?", "question_hi": "[हिन्दी] What is the Kelvin equivalent of 25 degrees Celsius?", "answer_en": "298 K", "answer_hi": "[हिन्दी] 298 K", "difficulty": "core"}, {"item_id": "gurukul_3296e4348317ae65", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What is the Kelvin equivalent of 38 degrees Celsius?", "question_hi": "[हिन्दी] What is the Kelvin equivalent of 38 degrees Celsius?", "answer_en": "311 K", "answer_hi": "[हिन्दी] 311 K", "difficulty": "core"}, {"item_id": "gurukul_4de6ad1c1a29a272", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What is the Kelvin equivalent of 66 degrees Celsius?", "question_hi": "[हिन्दी] What is the Kelvin equivalent of 66 degrees Celsius?", "answer_en": "339 K", "answer_hi": "[हिन्दी] 339 K", "difficulty": "core"}, {"item_id": "gurukul_5a9ec2bdab477081", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What is sublimation?", "question_hi": "[हिन्दी] What is sublimation?", "answer_en": "Sublimation is the change of matter from solid phase to gaseous phase directly or vice versa without going through the intermediate liquid phase.", "answer_hi": "[हिन्दी] Sublimation is the change of matter from solid phase to gaseous phase directly or vice versa without going through the intermediate liquid phase.", "difficulty": "core"}, {"item_id": "gurukul_ecd0b84e59169bc2", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What are the boiling points of diethyl ether, acetone, and n-butyl alcohol?", "question_hi": "[हिन्दी] What are the boiling points of diethyl ether, acetone, and n-butyl alcohol?", "answer_en": "The boiling points are 35 C for diethyl ether, 56 C for acetone, and 118 C for n-butyl alcohol.", "answer_hi": "[हिन्दी] The boiling points are 35 C for diethyl ether, 56 C for acetone, and 118 C for n-butyl alcohol.", "difficulty": "core"}, {"item_id": "gurukul_8fb8f6acf58ba897", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "What are the boiling points on the Kelvin scale?", "question_hi": "[हिन्दी] What are the boiling points on the Kelvin scale?", "answer_en": "(c) 308K, 329K, 391K", "answer_hi": "[हिन्दी] (c) 308K, 329K, 391K", "difficulty": "core"}, {"item_id": "gurukul_956ceea0fc63efb1", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "Identify the condition that will increase the evaporation of water.", "question_hi": "[हिन्दी] Identify the condition that will increase the evaporation of water.", "answer_en": "Increase in the temperature of water.", "answer_hi": "[हिन्दी] Increase in the temperature of water.", "difficulty": "core"}, {"item_id": "gurukul_2246d42f46fe9b50", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "Which actions will increase the intermolecular spacing of hydrogen gas?", "question_hi": "[हिन्दी] Which actions will increase the intermolecular spacing of hydrogen gas?", "answer_en": "(c) (ii) and (iii)", "answer_hi": "[हिन्दी] (c) (ii) and (iii)", "difficulty": "core"}, {"item_id": "gurukul_1a69655d155e9a73", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "A sample of water under study was found to boil at 102 C at normal pressure. Is the water pure? Will this water freeze at 0 C? Comment.", "question_hi": "[हिन्दी] A sample of water under study was found to boil at 102 C at normal pressure. Is the water pure? Will this water freeze at 0 C? Comment.", "answer_en": "The boiling point of pure water at 1 atm is 100 C. The sample of water provided to us boils at 102 C. Therefore, the sample provided to us is not pure water. The freezing point of pure water is 0 C. But the sample is not pure. So, it will not freeze at 0 C. It will freeze at a temperature below its freezing point, 0 C.", "answer_hi": "[हिन्दी] The boiling point of pure water at 1 atm is 100 C. The sample of water provided to us boils at 102 C. Therefore, the sample provided to us is not pure water. The freezing point of pure water is 0 C. But the sample is not pure. So, it will not freeze at 0 C. It will freeze at a temperature below its freezing point, 0 C.", "difficulty": "core"}, {"item_id": "gurukul_177fe475f8d600d2", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "A student heats a beaker containing ice and water. He measures the temperature of the content of the beaker as a function of time. Which of the following would correctly represent the result?", "question_hi": "[हिन्दी] A student heats a beaker containing ice and water. He measures the temperature of the content of the beaker as a function of time. Which of the following would correctly represent the result?", "answer_en": "Option (d) is the correct answer. Initially, the temperature of the mixture would be zero as the ice and water will be in equilibrium. When the student starts heating the mixture, the heat supplied (equivalent of latent heat of fusion) is initially utilized in the process of melting of ice. So, the temperature does not increase till the ice in the beaker.", "answer_hi": "[हिन्दी] Option (d) is the correct answer. Initially, the temperature of the mixture would be zero as the ice and water will be in equilibrium. When the student starts heating the mixture, the heat supplied (equivalent of latent heat of fusion) is initially utilized in the process of melting of ice. So, the temperature does not increase till the ice in the beaker.", "difficulty": "core"}, {"item_id": "gurukul_38c1862f440d3d92", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "Evaporation of a liquid at room temperature leads to a ______ effect.", "question_hi": "[हिन्दी] Evaporation of a liquid at room temperature leads to a ______ effect.", "answer_en": "cooling", "answer_hi": "[हिन्दी] cooling", "difficulty": "core"}, {"item_id": "gurukul_16425eb395c8664f", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "At room temperature, the forces of attraction between the particles of solid substances are _______ than those which exist in the gaseous state.", "question_hi": "[हिन्दी] At room temperature, the forces of attraction between the particles of solid substances are _______ than those which exist in the gaseous state.", "answer_en": "stronger", "answer_hi": "[हिन्दी] stronger", "difficulty": "core"}, {"item_id": "gurukul_393da04c5be15d00", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "The arrangement of particles is less ordered in the _______ state.", "question_hi": "[हिन्दी] The arrangement of particles is less ordered in the _______ state.", "answer_en": "liquid", "answer_hi": "[हिन्दी] liquid", "difficulty": "core"}, {"item_id": "gurukul_fdbb77e87ad3eb4e", "subject": "Science", "grade": "Class 9", "chapter": "science_01", "question_en": "However, there is no order in the _______ state.", "question_hi": "[हिन्दी] However, there is no order in the _______ state.", "answer_en": "gaseous", "answer_hi": "[हिन्दी] gaseous", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

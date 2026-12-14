@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Science — science_10 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Science — science_10</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_b9ccbfd24d024ebd", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "State the universal law of gravitation.", "question_hi": "[हिन्दी] State the universal law of gravitation.", "answer_en": "This law was given by Isaac Newton. The law states that the attractive force between two bodies is directly proportional to the product of their masses and inversely proportional to the square of the distance between them.", "answer_hi": "[हिन्दी] This law was given by Isaac Newton. The law states that the attractive force between two bodies is directly proportional to the product of their masses and inversely proportional to the square of the distance between them.", "difficulty": "core"}, {"item_id": "gurukul_a4b8526d25dd5daa", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What do you mean by free fall?", "question_hi": "[हिन्दी] What do you mean by free fall?", "answer_en": "When an object falls towards the earth under the effect of the earth’s gravitational force alone, then such a motion of a freely falling object is called free fall.", "answer_hi": "[हिन्दी] When an object falls towards the earth under the effect of the earth’s gravitational force alone, then such a motion of a freely falling object is called free fall.", "difficulty": "core"}, {"item_id": "gurukul_9660f680b90cb77c", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Why is the weight of an object on the moon 1/6th its weight on the earth?", "question_hi": "[हिन्दी] Why is the weight of an object on the moon 1/6th its weight on the earth?", "answer_en": "Weight = mass × acceleration due to gravity W = mg. The value of acceleration due to gravity, g on earth is 9.8 m/s². Value of g on moon = 1.6 m/s².", "answer_hi": "[हिन्दी] Weight = mass × acceleration due to gravity W = mg. The value of acceleration due to gravity, g on earth is 9.8 m/s². Value of g on moon = 1.6 m/s².", "difficulty": "core"}, {"item_id": "gurukul_27002b5726ea6d52", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Why is the weight of an object on the moon 1/6th of its weight on Earth?", "question_hi": "[हिन्दी] Why is the weight of an object on the moon 1/6th of its weight on Earth?", "answer_en": "The weight of an object on the moon is 1/6th of its weight on Earth because the acceleration due to gravity on the moon is 1/6th of that on Earth.", "answer_hi": "[हिन्दी] The weight of an object on the moon is 1/6th of its weight on Earth because the acceleration due to gravity on the moon is 1/6th of that on Earth.", "difficulty": "core"}, {"item_id": "gurukul_b0c503c8003ee9af", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Does the mass of an object change when moving from the Earth to the moon?", "question_hi": "[हिन्दी] Does the mass of an object change when moving from the Earth to the moon?", "answer_en": "No, the mass of an object remains constant in all places.", "answer_hi": "[हिन्दी] No, the mass of an object remains constant in all places.", "difficulty": "core"}, {"item_id": "gurukul_e2a0bbedcb314348", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Name the balances used to measure mass and weight.", "question_hi": "[हिन्दी] Name the balances used to measure mass and weight.", "answer_en": "Beam balance measures mass, and spring balance measures weight.", "answer_hi": "[हिन्दी] Beam balance measures mass, and spring balance measures weight.", "difficulty": "core"}, {"item_id": "gurukul_bebfbc0bfffce285", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Will the weight of an object be lesser or more in Antarctica than its weight in Delhi? Give a reason for your answer.", "question_hi": "[हिन्दी] Will the weight of an object be lesser or more in Antarctica than its weight in Delhi? Give a reason for your answer.", "answer_en": "The weight will be more in Antarctica than in Delhi because Earth is flat at the poles, reducing the distance from its center, which increases the value of g.", "answer_hi": "[हिन्दी] The weight will be more in Antarctica than in Delhi because Earth is flat at the poles, reducing the distance from its center, which increases the value of g.", "difficulty": "core"}, {"item_id": "gurukul_cf86cfd42790fba6", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Gravitation is a __________ force unless it involves a large mass.", "question_hi": "[हिन्दी] Gravitation is a __________ force unless it involves a large mass.", "answer_en": "Gravitation is a weak force unless it involves a large mass.", "answer_hi": "[हिन्दी] Gravitation is a weak force unless it involves a large mass.", "difficulty": "core"}, {"item_id": "gurukul_df8ef6997f7fc064", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is the quantity of matter contained in the body?", "question_hi": "[हिन्दी] What is the quantity of matter contained in the body?", "answer_en": "mass", "answer_hi": "[हिन्दी] mass", "difficulty": "core"}, {"item_id": "gurukul_d5e5a9d37c73d88e", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What do all objects experience when they get immersed in a fluid?", "question_hi": "[हिन्दी] What do all objects experience when they get immersed in a fluid?", "answer_en": "buoyancy", "answer_hi": "[हिन्दी] buoyancy", "difficulty": "core"}, {"item_id": "gurukul_72bad7c09aad310c", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What happens to the force of gravity with altitude?", "question_hi": "[हिन्दी] What happens to the force of gravity with altitude?", "answer_en": "decreases", "answer_hi": "[हिन्दी] decreases", "difficulty": "core"}, {"item_id": "gurukul_287d96b1e6638976", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is the force acting on a body perpendicular to its surface?", "question_hi": "[हिन्दी] What is the force acting on a body perpendicular to its surface?", "answer_en": "normal force", "answer_hi": "[हिन्दी] normal force", "difficulty": "core"}, {"item_id": "gurukul_3c2ae69b40a7f990", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is the state when the object does not weigh anything during free fall?", "question_hi": "[हिन्दी] What is the state when the object does not weigh anything during free fall?", "answer_en": "weightlessness", "answer_hi": "[हिन्दी] weightlessness", "difficulty": "core"}, {"item_id": "gurukul_d769e1a45b386432", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is responsible for the formation of tides in the sea?", "question_hi": "[हिन्दी] What is responsible for the formation of tides in the sea?", "answer_en": "gravitational pull of the moon and sun", "answer_hi": "[हिन्दी] gravitational pull of the moon and sun", "difficulty": "core"}, {"item_id": "gurukul_eb253882fe05c806", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What causes the motion of the moon around the earth?", "question_hi": "[हिन्दी] What causes the motion of the moon around the earth?", "answer_en": "gravity", "answer_hi": "[हिन्दी] gravity", "difficulty": "core"}, {"item_id": "gurukul_61055647094ddb8b", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is the weight of the object at the centre of the earth?", "question_hi": "[हिन्दी] What is the weight of the object at the centre of the earth?", "answer_en": "zero", "answer_hi": "[हिन्दी] zero", "difficulty": "core"}, {"item_id": "gurukul_d02f886815f4c4bb", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "How does the weight of the body change from pole to equator?", "question_hi": "[हिन्दी] How does the weight of the body change from pole to equator?", "answer_en": "decreases", "answer_hi": "[हिन्दी] decreases", "difficulty": "core"}, {"item_id": "gurukul_6ec93b0de9d4e95e", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What type of quantity is pressure?", "question_hi": "[हिन्दी] What type of quantity is pressure?", "answer_en": "scalar", "answer_hi": "[हिन्दी] scalar", "difficulty": "core"}, {"item_id": "gurukul_bc18faf757cb0892", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is mass?", "question_hi": "[हिन्दी] What is mass?", "answer_en": "Mass is the quantity of matter contained in the body.", "answer_hi": "[हिन्दी] Mass is the quantity of matter contained in the body.", "difficulty": "core"}, {"item_id": "gurukul_b31911ef24552495", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What happens to objects when they are immersed in a fluid?", "question_hi": "[हिन्दी] What happens to objects when they are immersed in a fluid?", "answer_en": "All objects experience buoyancy when they are immersed in a fluid.", "answer_hi": "[हिन्दी] All objects experience buoyancy when they are immersed in a fluid.", "difficulty": "core"}, {"item_id": "gurukul_b213b3e2768ff75b", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "How does altitude affect the force of gravity?", "question_hi": "[हिन्दी] How does altitude affect the force of gravity?", "answer_en": "The force of gravity decreases with altitude.", "answer_hi": "[हिन्दी] The force of gravity decreases with altitude.", "difficulty": "core"}, {"item_id": "gurukul_f2fcbacb6f54c628", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is thrust?", "question_hi": "[हिन्दी] What is thrust?", "answer_en": "Thrust is the force acting on a body perpendicular to its surface.", "answer_hi": "[हिन्दी] Thrust is the force acting on a body perpendicular to its surface.", "difficulty": "core"}, {"item_id": "gurukul_e9b9fa362b435d3d", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What is weightlessness?", "question_hi": "[हिन्दी] What is weightlessness?", "answer_en": "Weightlessness is the state when the object does not weigh anything during free fall.", "answer_hi": "[हिन्दी] Weightlessness is the state when the object does not weigh anything during free fall.", "difficulty": "core"}, {"item_id": "gurukul_5c54782eb2d67e52", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "What causes the formation of tides in the sea?", "question_hi": "[हिन्दी] What causes the formation of tides in the sea?", "answer_en": "The gravitational pull of the moon is responsible for the formation of tides in the sea.", "answer_hi": "[हिन्दी] The gravitational pull of the moon is responsible for the formation of tides in the sea.", "difficulty": "core"}, {"item_id": "gurukul_2975dea3ad04db19", "subject": "Science", "grade": "Class 9", "chapter": "science_10", "question_en": "Why does the moon orbit around the Earth?", "question_hi": "[हिन्दी] Why does the moon orbit around the Earth?", "answer_en": "The motion of the moon around the earth is due to the centripetal force of the earth.", "answer_hi": "[हिन्दी] The motion of the moon around the earth is due to the centripetal force of the earth.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

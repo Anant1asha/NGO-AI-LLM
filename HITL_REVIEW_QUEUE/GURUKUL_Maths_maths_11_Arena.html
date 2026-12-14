@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_11 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_11</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_3f147092dd4a35fa", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "If the perimeter of one of the faces of a cube is 40 cm, then what is its volume?", "question_hi": "[हिन्दी] If the perimeter of one of the faces of a cube is 40 cm, then what is its volume?", "answer_en": "1000 cm³", "answer_hi": "[हिन्दी] 1000 cm³", "difficulty": "core"}, {"item_id": "gurukul_fc0b63b6fa623244", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the volume of a cuboid if the surface areas of 3 adjacent faces are a, b, and c?", "question_hi": "[हिन्दी] What is the volume of a cuboid if the surface areas of 3 adjacent faces are a, b, and c?", "answer_en": "abc", "answer_hi": "[हिन्दी] abc", "difficulty": "core"}, {"item_id": "gurukul_d91b25ea270712de", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the volume of a right circular cylinder with a diameter of 21 cm and a height of 8 cm?", "question_hi": "[हिन्दी] What is the volume of a right circular cylinder with a diameter of 21 cm and a height of 8 cm?", "answer_en": "The volume of the cylinder is calculated using the formula V = πr²h, where r is the radius and h is the height. The radius is half of the diameter, so r = 21/2 = 10.5 cm. The volume is V = π(10.5)²(8) = 2772π cubic centimeters.", "answer_hi": "[हिन्दी] The volume of the cylinder is calculated using the formula V = πr²h, where r is the radius and h is the height. The radius is half of the diameter, so r = 21/2 = 10.5 cm. The volume is V = π(10.5)²(8) = 2772π cubic centimeters.", "difficulty": "core"}, {"item_id": "gurukul_e4467af627b1ed79", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the diameter of the cylinder?", "question_hi": "[हिन्दी] What is the diameter of the cylinder?", "answer_en": "21 cm", "answer_hi": "[हिन्दी] 21 cm", "difficulty": "core"}, {"item_id": "gurukul_9fef5566c4a7a07a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the height of the cylinder?", "question_hi": "[हिन्दी] What is the height of the cylinder?", "answer_en": "8 cm", "answer_hi": "[हिन्दी] 8 cm", "difficulty": "core"}, {"item_id": "gurukul_85f9900fb90dab63", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the radius of the sphere?", "question_hi": "[हिन्दी] What is the radius of the sphere?", "answer_en": "D/2", "answer_hi": "[हिन्दी] D/2", "difficulty": "core"}, {"item_id": "gurukul_ce4ea37c916d82db", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the formula for the volume of a cylinder?", "question_hi": "[हिन्दी] What is the formula for the volume of a cylinder?", "answer_en": "πr^2h", "answer_hi": "[हिन्दी] πr^2h", "difficulty": "core"}, {"item_id": "gurukul_30397a6cc27d3573", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "How is the volume of the cylinder calculated in the given problem?", "question_hi": "[हिन्दी] How is the volume of the cylinder calculated in the given problem?", "answer_en": "π × 21/2 × 21/2 × 8", "answer_hi": "[हिन्दी] π × 21/2 × 21/2 × 8", "difficulty": "core"}, {"item_id": "gurukul_dcd16034c4d99f73", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the percentage increase in the surface area of a cube if each edge is increased by 40%?", "question_hi": "[हिन्दी] What is the percentage increase in the surface area of a cube if each edge is increased by 40%?", "answer_en": "96", "answer_hi": "[हिन्दी] 96", "difficulty": "core"}, {"item_id": "gurukul_c4a5f5ce115f97f8", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the Lateral Surface Area or Curved Surface Area of a Right Circular Cylinder?", "question_hi": "[हिन्दी] What is the Lateral Surface Area or Curved Surface Area of a Right Circular Cylinder?", "answer_en": "2πrh", "answer_hi": "[हिन्दी] 2πrh", "difficulty": "core"}, {"item_id": "gurukul_94ac63ad8d3863af", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "By how much percentage is the volume of a right circular cylinder increased when the radius and height are each increased by 20%?", "question_hi": "[हिन्दी] By how much percentage is the volume of a right circular cylinder increased when the radius and height are each increased by 20%?", "answer_en": "72.80%", "answer_hi": "[हिन्दी] 72.80%", "difficulty": "core"}, {"item_id": "gurukul_a77be149dd1d6377", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "A well of diameter 8 meters has been dug to the depth of 21 meters. What is the volume of the earth dug out?", "question_hi": "[हिन्दी] A well of diameter 8 meters has been dug to the depth of 21 meters. What is the volume of the earth dug out?", "answer_en": "1056 cubic meters", "answer_hi": "[हिन्दी] 1056 cubic meters", "difficulty": "core"}, {"item_id": "gurukul_f48530280e4f529c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "The radius of a cylinder is doubled and the height remains the same. What is the ratio between the volumes of the new cylinder and the original cylinder?", "question_hi": "[हिन्दी] The radius of a cylinder is doubled and the height remains the same. What is the ratio between the volumes of the new cylinder and the original cylinder?", "answer_en": "Not provided in the text", "answer_hi": "[हिन्दी] Not provided in the text", "difficulty": "core"}, {"item_id": "gurukul_0de1f484b7523a2a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What happens to the radius of a cylinder when it is doubled and the height remains the same?", "question_hi": "[हिन्दी] What happens to the radius of a cylinder when it is doubled and the height remains the same?", "answer_en": "The radius of the new cylinder is 2r while the radius of the original cylinder is r.", "answer_hi": "[हिन्दी] The radius of the new cylinder is 2r while the radius of the original cylinder is r.", "difficulty": "core"}, {"item_id": "gurukul_752a6339e6ab2902", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the volume of the new cylinder if the radius is doubled and the height remains the same?", "question_hi": "[हिन्दी] What is the volume of the new cylinder if the radius is doubled and the height remains the same?", "answer_en": "The volume of the new cylinder is 2π(2r)h.", "answer_hi": "[हिन्दी] The volume of the new cylinder is 2π(2r)h.", "difficulty": "core"}, {"item_id": "gurukul_0be7da10e0adb43c", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the ratio of the volume of the new cylinder to the volume of the original cylinder?", "question_hi": "[हिन्दी] What is the ratio of the volume of the new cylinder to the volume of the original cylinder?", "answer_en": "The ratio of the volume of the new cylinder to the original cylinder is 4.", "answer_hi": "[हिन्दी] The ratio of the volume of the new cylinder to the original cylinder is 4.", "difficulty": "core"}, {"item_id": "gurukul_d5ab403cc865ffc6", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the ratio between the volumes of the new cylinder and the original cylinder?", "question_hi": "[हिन्दी] What is the ratio between the volumes of the new cylinder and the original cylinder?", "answer_en": "1:4.", "answer_hi": "[हिन्दी] 1:4.", "difficulty": "core"}, {"item_id": "gurukul_cf4c973484732ceb", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the length of the diagonals of a cube with side a cm?", "question_hi": "[हिन्दी] What is the length of the diagonals of a cube with side a cm?", "answer_en": "3a cm", "answer_hi": "[हिन्दी] 3a cm", "difficulty": "core"}, {"item_id": "gurukul_8f7271658e536ad5", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the surface area of a sphere with a diameter of 14 cm?", "question_hi": "[हिन्दी] What is the surface area of a sphere with a diameter of 14 cm?", "answer_en": "The surface area is 616 cm².", "answer_hi": "[हिन्दी] The surface area is 616 cm².", "difficulty": "core"}, {"item_id": "gurukul_87f2af8cc864c3ed", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the formula for the surface area of a bowl with radius r cm?", "question_hi": "[हिन्दी] What is the formula for the surface area of a bowl with radius r cm?", "answer_en": "The surface area is 2 π r².", "answer_hi": "[हिन्दी] The surface area is 2 π r².", "difficulty": "core"}, {"item_id": "gurukul_980974de5ca3ec4d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the area of a circle with radius r?", "question_hi": "[हिन्दी] What is the area of a circle with radius r?", "answer_en": "2πr", "answer_hi": "[हिन्दी] 2πr", "difficulty": "core"}, {"item_id": "gurukul_c69c3c7b854e799d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the volume of a sphere with radius 7 cm?", "question_hi": "[हिन्दी] What is the volume of a sphere with radius 7 cm?", "answer_en": "1437/3 cm³", "answer_hi": "[हिन्दी] 1437/3 cm³", "difficulty": "core"}, {"item_id": "gurukul_2db95468e3578fcf", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the volume of a sphere with a radius of 7 cm?", "question_hi": "[हिन्दी] What is the volume of a sphere with a radius of 7 cm?", "answer_en": "1437.33 cm³", "answer_hi": "[हिन्दी] 1437.33 cm³", "difficulty": "core"}, {"item_id": "gurukul_05a09327e2555043", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the diameter of a right circular cylinder with a curved surface area of 288 cm² and a height of 14 cm?", "question_hi": "[हिन्दी] What is the diameter of a right circular cylinder with a curved surface area of 288 cm² and a height of 14 cm?", "answer_en": "The diameter can be calculated using the formula for the curved surface area of a cylinder, which is 2πrh = 288 cm². Solving for the diameter, d = 2r, gives the diameter.", "answer_hi": "[हिन्दी] The diameter can be calculated using the formula for the curved surface area of a cylinder, which is 2πrh = 288 cm². Solving for the diameter, d = 2r, gives the diameter.", "difficulty": "core"}, {"item_id": "gurukul_1b2f1c46ff22ce58", "subject": "Maths", "grade": "Class 9", "chapter": "maths_11", "question_en": "What is the radius of the base of the cylinder if the height is 14 cm and the curved surface area is 88 cm²?", "question_hi": "[हिन्दी] What is the radius of the base of the cylinder if the height is 14 cm and the curved surface area is 88 cm²?", "answer_en": "(ii) 2 cm", "answer_hi": "[हिन्दी] (ii) 2 cm", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

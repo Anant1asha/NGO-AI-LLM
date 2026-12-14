@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Science — science_06 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Science — science_06</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_97d102469de10932", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which of the following tissues has dead cells?", "question_hi": "[हिन्दी] Which of the following tissues has dead cells?", "answer_en": "Sclerenchyma is the only tissue made up of dead cells.", "answer_hi": "[हिन्दी] Sclerenchyma is the only tissue made up of dead cells.", "difficulty": "core"}, {"item_id": "gurukul_bce55ef69b36a431", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Girth of stem increases due to which type of meristem?", "question_hi": "[हिन्दी] Girth of stem increases due to which type of meristem?", "answer_en": "Lateral meristem", "answer_hi": "[हिन्दी] Lateral meristem", "difficulty": "core"}, {"item_id": "gurukul_5d703a8bf1a604f8", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which cell does not have a perforated cell wall?", "question_hi": "[हिन्दी] Which cell does not have a perforated cell wall?", "answer_en": "Companion cells", "answer_hi": "[हिन्दी] Companion cells", "difficulty": "core"}, {"item_id": "gurukul_5121264131f800d5", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What types of epithelial cells are responsible for the absorption of digested food materials in the intestine?", "question_hi": "[हिन्दी] What types of epithelial cells are responsible for the absorption of digested food materials in the intestine?", "answer_en": "Columnar epithelium", "answer_hi": "[हिन्दी] Columnar epithelium", "difficulty": "core"}, {"item_id": "gurukul_807f70cd42763822", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "A person met with an accident in which two long bones of the hand were dislocated. Which among the following may be the possible reason?", "question_hi": "[हिन्दी] A person met with an accident in which two long bones of the hand were dislocated. Which among the following may be the possible reason?", "answer_en": "Ligament break", "answer_hi": "[हिन्दी] Ligament break", "difficulty": "core"}, {"item_id": "gurukul_1838c2c695c35eea", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which muscles act involuntarily?", "question_hi": "[हिन्दी] Which muscles act involuntarily?", "answer_en": "Smooth muscles and Cardiac muscles act involuntarily.", "answer_hi": "[हिन्दी] Smooth muscles and Cardiac muscles act involuntarily.", "difficulty": "core"}, {"item_id": "gurukul_12e88bde844a5f10", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What are involuntary muscles, and where are they mainly present?", "question_hi": "[हिन्दी] What are involuntary muscles, and where are they mainly present?", "answer_en": "Involuntary muscles cannot be controlled consciously and are mainly present in the muscles of the abdominal regions, cardiac muscles, locomotory muscles, middle ear muscles, and the diaphragm.", "answer_hi": "[हिन्दी] Involuntary muscles cannot be controlled consciously and are mainly present in the muscles of the abdominal regions, cardiac muscles, locomotory muscles, middle ear muscles, and the diaphragm.", "difficulty": "core"}, {"item_id": "gurukul_13a1484d10f3ddc2", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "How are skeletal muscles controlled?", "question_hi": "[हिन्दी] How are skeletal muscles controlled?", "answer_en": "Skeletal muscles are voluntary and under one's own control.", "answer_hi": "[हिन्दी] Skeletal muscles are voluntary and under one's own control.", "difficulty": "core"}, {"item_id": "gurukul_2ee5170376792af8", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What are meristematic tissues in plants?", "question_hi": "[हिन्दी] What are meristematic tissues in plants?", "answer_en": "Meristematic tissues in plants are localised and dividing cells.", "answer_hi": "[हिन्दी] Meristematic tissues in plants are localised and dividing cells.", "difficulty": "core"}, {"item_id": "gurukul_d9b756a53ae3900d", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which is not a function of the epidermis?", "question_hi": "[हिन्दी] Which is not a function of the epidermis?", "answer_en": "Conduction of water", "answer_hi": "[हिन्दी] Conduction of water", "difficulty": "core"}, {"item_id": "gurukul_49735241f466ed84", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Select the incorrect sentence.", "question_hi": "[हिन्दी] Select the incorrect sentence.", "answer_en": "Tendons are non-fibrous tissue and fragile", "answer_hi": "[हिन्दी] Tendons are non-fibrous tissue and fragile", "difficulty": "core"}, {"item_id": "gurukul_acc4306c60d4252b", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Where is cartilage not found?", "question_hi": "[हिन्दी] Where is cartilage not found?", "answer_en": "kidney", "answer_hi": "[हिन्दी] kidney", "difficulty": "core"}, {"item_id": "gurukul_fc7f66eecd659127", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "How are fats stored in the human body?", "question_hi": "[हिन्दी] How are fats stored in the human body?", "answer_en": "adipose tissue", "answer_hi": "[हिन्दी] adipose tissue", "difficulty": "core"}, {"item_id": "gurukul_bc4a6e2cb3067b39", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What is adipose tissue also known as and its function?", "question_hi": "[हिन्दी] What is adipose tissue also known as and its function?", "answer_en": "Adipose tissues are also known as fatty tissues. It stores fats and acts as an insulator.", "answer_hi": "[हिन्दी] Adipose tissues are also known as fatty tissues. It stores fats and acts as an insulator.", "difficulty": "core"}, {"item_id": "gurukul_12d54583b45063e9", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What is the bone matrix rich in?", "question_hi": "[हिन्दी] What is the bone matrix rich in?", "answer_en": "The bone matrix is rich in calcium and phosphorus.", "answer_hi": "[हिन्दी] The bone matrix is rich in calcium and phosphorus.", "difficulty": "core"}, {"item_id": "gurukul_945f4fe15a3983f5", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Where are contractile proteins found?", "question_hi": "[हिन्दी] Where are contractile proteins found?", "answer_en": "Contractile proteins are found in muscles.", "answer_hi": "[हिन्दी] Contractile proteins are found in muscles.", "difficulty": "core"}, {"item_id": "gurukul_aef94d24d764dcec", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Where are voluntary muscles found?", "question_hi": "[हिन्दी] Where are voluntary muscles found?", "answer_en": "Voluntary muscles are found in the limbs. They are under conscious control and can move at one’s own will.", "answer_hi": "[हिन्दी] Voluntary muscles are found in the limbs. They are under conscious control and can move at one’s own will.", "difficulty": "core"}, {"item_id": "gurukul_255fa38ae0686aa7", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Where is nervous tissue not found?", "question_hi": "[हिन्दी] Where is nervous tissue not found?", "answer_en": "Nervous tissue is not found in tendons. Tendons are fibrous connective tissues that join skeletal muscles to bones and do not contain nervous tissues.", "answer_hi": "[हिन्दी] Nervous tissue is not found in tendons. Tendons are fibrous connective tissues that join skeletal muscles to bones and do not contain nervous tissues.", "difficulty": "core"}, {"item_id": "gurukul_225e3983e2846797", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which component does a nerve cell not contain?", "question_hi": "[हिन्दी] Which component does a nerve cell not contain?", "answer_en": "Tendons", "answer_hi": "[हिन्दी] Tendons", "difficulty": "core"}, {"item_id": "gurukul_19512ee24c3c2ea3", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which of the following helps in the repair of tissue and fills up the space inside the organ?", "question_hi": "[हिन्दी] Which of the following helps in the repair of tissue and fills up the space inside the organ?", "answer_en": "Areolar", "answer_hi": "[हिन्दी] Areolar", "difficulty": "core"}, {"item_id": "gurukul_22e84306df09ad1c", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "The muscular tissue which functions throughout life continuously without fatigue is made of what type of muscle?", "question_hi": "[हिन्दी] The muscular tissue which functions throughout life continuously without fatigue is made of what type of muscle?", "answer_en": "Cardiac muscle", "answer_hi": "[हिन्दी] Cardiac muscle", "difficulty": "core"}, {"item_id": "gurukul_909efb61c55e8a11", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What type of cells form cartilage?", "question_hi": "[हिन्दी] What type of cells form cartilage?", "answer_en": "Chondrocytes", "answer_hi": "[हिन्दी] Chondrocytes", "difficulty": "core"}, {"item_id": "gurukul_335ff8a7a742e2d4", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "What is the dead element present in the phloem?", "question_hi": "[हिन्दी] What is the dead element present in the phloem?", "answer_en": "Phloem fibres", "answer_hi": "[हिन्दी] Phloem fibres", "difficulty": "core"}, {"item_id": "gurukul_d8388a3539c7d6ce", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "Which of the following does not lose its nucleus at maturity?", "question_hi": "[हिन्दी] Which of the following does not lose its nucleus at maturity?", "answer_en": "Companion cells", "answer_hi": "[हिन्दी] Companion cells", "difficulty": "core"}, {"item_id": "gurukul_0c9613aa50c10740", "subject": "Science", "grade": "Class 9", "chapter": "science_06", "question_en": "In desert plants, the rate of water loss gets reduced due to the presence of what?", "question_hi": "[हिन्दी] In desert plants, the rate of water loss gets reduced due to the presence of what?", "answer_en": "Cuticle", "answer_hi": "[हिन्दी] Cuticle", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

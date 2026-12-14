@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Science — science_04 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Science — science_04</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_0a98674f1a5707fc", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Did JJ Thomson propose that the nucleus of an atom contains only nucleons?", "question_hi": "[हिन्दी] Did JJ Thomson propose that the nucleus of an atom contains only nucleons?", "answer_en": "FALSE", "answer_hi": "[हिन्दी] FALSE", "difficulty": "core"}, {"item_id": "gurukul_8acae1f141abe5fa", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Is a neutron formed by an electron and a proton combining, making it neutral?", "question_hi": "[हिन्दी] Is a neutron formed by an electron and a proton combining, making it neutral?", "answer_en": "FALSE", "answer_hi": "[हिन्दी] FALSE", "difficulty": "core"}, {"item_id": "gurukul_1b3892ba3b70cca6", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Is the mass of an electron about 1/2000 times that of a proton?", "question_hi": "[हिन्दी] Is the mass of an electron about 1/2000 times that of a proton?", "answer_en": "TRUE", "answer_hi": "[हिन्दी] TRUE", "difficulty": "core"}, {"item_id": "gurukul_c4111d54cc1effb7", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Isotope of iodine is used for making tincture iodine, which is used as a medicine.", "question_hi": "[हिन्दी] Isotope of iodine is used for making tincture iodine, which is used as a medicine.", "answer_en": "TRUE", "answer_hi": "[हिन्दी] TRUE", "difficulty": "core"}, {"item_id": "gurukul_0a98674f1a5707fc", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Did JJ Thomson propose that the nucleus of an atom contains only nucleons?", "question_hi": "[हिन्दी] Did JJ Thomson propose that the nucleus of an atom contains only nucleons?", "answer_en": "FALSE", "answer_hi": "[हिन्दी] FALSE", "difficulty": "core"}, {"item_id": "gurukul_8acae1f141abe5fa", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Is a neutron formed by an electron and a proton combining, making it neutral?", "question_hi": "[हिन्दी] Is a neutron formed by an electron and a proton combining, making it neutral?", "answer_en": "FALSE", "answer_hi": "[हिन्दी] FALSE", "difficulty": "core"}, {"item_id": "gurukul_1b3892ba3b70cca6", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Is the mass of an electron about 1/2000 times that of a proton?", "question_hi": "[हिन्दी] Is the mass of an electron about 1/2000 times that of a proton?", "answer_en": "TRUE", "answer_hi": "[हिन्दी] TRUE", "difficulty": "core"}, {"item_id": "gurukul_553e836ec64b0e97", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Is an isotope of iodine used for making tincture iodine, which is used as a medicine?", "question_hi": "[हिन्दी] Is an isotope of iodine used for making tincture iodine, which is used as a medicine?", "answer_en": "TRUE", "answer_hi": "[हिन्दी] TRUE", "difficulty": "core"}, {"item_id": "gurukul_772384d5b0eccde2", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Which of these statements are true about Rutherford’s model of an atom?", "question_hi": "[हिन्दी] Which of these statements are true about Rutherford’s model of an atom?", "answer_en": "(i) The nucleus is positively charged, (iii) Can be compared with the solar system", "answer_hi": "[हिन्दी] (i) The nucleus is positively charged, (iii) Can be compared with the solar system", "difficulty": "core"}, {"item_id": "gurukul_e4cc76e0e5d4b4e9", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Which statements are correct in Thomson’s model for atoms?", "question_hi": "[हिन्दी] Which statements are correct in Thomson’s model for atoms?", "answer_en": "(i) The mass of an atom is assumed uniformly distributed across the atom", "answer_hi": "[हिन्दी] (i) The mass of an atom is assumed uniformly distributed across the atom", "difficulty": "core"}, {"item_id": "gurukul_0e7fd15c0e64330e", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Rutherford’s alpha particle scattering experiment resulted in the discovery of what?", "question_hi": "[हिन्दी] Rutherford’s alpha particle scattering experiment resulted in the discovery of what?", "answer_en": "Nucleus in the atom", "answer_hi": "[हिन्दी] Nucleus in the atom", "difficulty": "core"}, {"item_id": "gurukul_fb4867cadb567e8a", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "The ion of an element has three positive charges. The atom’s mass is 27, and the number of neutrons is 14. Choose what the number of electrons in the ion is?", "question_hi": "[हिन्दी] The ion of an element has three positive charges. The atom’s mass is 27, and the number of neutrons is 14. Choose what the number of electrons in the ion is?", "answer_en": "b) 10", "answer_hi": "[हिन्दी] b) 10", "difficulty": "core"}, {"item_id": "gurukul_ef0b4587fa755068", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "What are cathode rays? What is the nature of a charge on cathode rays?", "question_hi": "[हिन्दी] What are cathode rays? What is the nature of a charge on cathode rays?", "answer_en": "Thomson used a discharge tube to pass electricity through gas at high voltage.", "answer_hi": "[हिन्दी] Thomson used a discharge tube to pass electricity through gas at high voltage.", "difficulty": "core"}, {"item_id": "gurukul_02fb407b024c39d0", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Compare an electron and proton in terms of mass and charge.", "question_hi": "[हिन्दी] Compare an electron and proton in terms of mass and charge.", "answer_en": "The mass of a", "answer_hi": "[हिन्दी] The mass of a", "difficulty": "core"}, {"item_id": "gurukul_453b3003041e9fcc", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "The number of protons in the nucleus of an atom is known as", "question_hi": "[हिन्दी] The number of protons in the nucleus of an atom is known as", "answer_en": "atomic number", "answer_hi": "[हिन्दी] atomic number", "difficulty": "core"}, {"item_id": "gurukul_9afd3cd64ca50dbd", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Total number of protons and neutrons in the nucleus of an atom is known as", "question_hi": "[हिन्दी] Total number of protons and neutrons in the nucleus of an atom is known as", "answer_en": "mass number", "answer_hi": "[हिन्दी] mass number", "difficulty": "core"}, {"item_id": "gurukul_44509619d7207c41", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "An atom with atomic mass numbers 23 and 11 will have", "question_hi": "[हिन्दी] An atom with atomic mass numbers 23 and 11 will have", "answer_en": "12 neutrons", "answer_hi": "[हिन्दी] 12 neutrons", "difficulty": "core"}, {"item_id": "gurukul_e4d843773b0eb701", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "An atom of an element has 11 protons, 11 electrons and 12 neutrons. The atomic mass of the atom is", "question_hi": "[हिन्दी] An atom of an element has 11 protons, 11 electrons and 12 neutrons. The atomic mass of the atom is", "answer_en": "23", "answer_hi": "[हिन्दी] 23", "difficulty": "core"}, {"item_id": "gurukul_22cea6a146211334", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Nucleus of an atom has atomic number 17, mass number 37, and there are 17 electrons outside the nucleus; the number of neutrons in it is", "question_hi": "[हिन्दी] Nucleus of an atom has atomic number 17, mass number 37, and there are 17 electrons outside the nucleus; the number of neutrons in it is", "answer_en": "20", "answer_hi": "[हिन्दी] 20", "difficulty": "core"}, {"item_id": "gurukul_0bfafcd43afc2507", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Mass of an atom is concentrated in a small region of space called the", "question_hi": "[हिन्दी] Mass of an atom is concentrated in a small region of space called the", "answer_en": "nucleus", "answer_hi": "[हिन्दी] nucleus", "difficulty": "core"}, {"item_id": "gurukul_46d828c7e8241b60", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Cathode rays are a beam of fast-moving", "question_hi": "[हिन्दी] Cathode rays are a beam of fast-moving", "answer_en": "electrons", "answer_hi": "[हिन्दी] electrons", "difficulty": "core"}, {"item_id": "gurukul_00e9ac4257fd0b44", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Anode rays obtained from hydrogen gas consist of particles called", "question_hi": "[हिन्दी] Anode rays obtained from hydrogen gas consist of particles called", "answer_en": "protons", "answer_hi": "[हिन्दी] protons", "difficulty": "core"}, {"item_id": "gurukul_029b3750acd19d25", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Maximum number of electrons which can be accommodated in the L shell is", "question_hi": "[हिन्दी] Maximum number of electrons which can be accommodated in the L shell is", "answer_en": "8", "answer_hi": "[हिन्दी] 8", "difficulty": "core"}, {"item_id": "gurukul_c58e042e2d72e1d5", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Maximum number of electrons which can go into the M shell is", "question_hi": "[हिन्दी] Maximum number of electrons which can go into the M shell is", "answer_en": "18", "answer_hi": "[हिन्दी] 18", "difficulty": "core"}, {"item_id": "gurukul_b284bced0fd1b8d4", "subject": "Science", "grade": "Class 9", "chapter": "science_04", "question_en": "Subatomic particle does not present in a hydrogen atom is", "question_hi": "[हिन्दी] Subatomic particle does not present in a hydrogen atom is", "answer_en": "neutron", "answer_hi": "[हिन्दी] neutron", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

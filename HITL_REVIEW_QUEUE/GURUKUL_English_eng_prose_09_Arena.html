@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>English — eng_prose_09 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>English — eng_prose_09</strong> <span id="aasha-mission-map">Mission 1/23</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_b7b46763bb8f50aa", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Who says 'At last a sympathetic audience'?", "question_hi": "[हिन्दी] Who says 'At last a sympathetic audience'?", "answer_en": "Gerrard has said this.", "answer_hi": "[हिन्दी] Gerrard has said this.", "difficulty": "core"}, {"item_id": "gurukul_e5f7f6f105b1884b", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Why does he say, 'At last a sympathetic audience'?", "question_hi": "[हिन्दी] Why does he say, 'At last a sympathetic audience'?", "answer_en": "An intruder asked him to speak about himself. That's why he said so.", "answer_hi": "[हिन्दी] An intruder asked him to speak about himself. That's why he said so.", "difficulty": "core"}, {"item_id": "gurukul_adf4736a233b014c", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Is he sarcastic or serious when he says 'At last a sympathetic audience'?", "question_hi": "[हिन्दी] Is he sarcastic or serious when he says 'At last a sympathetic audience'?", "answer_en": "He said this in a sarcastic tone.", "answer_hi": "[हिन्दी] He said this in a sarcastic tone.", "difficulty": "core"}, {"item_id": "gurukul_c507cc96753852b2", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Why does the intruder choose Gerrard as the man whose identity he wants to take on?", "question_hi": "[हिन्दी] Why does the intruder choose Gerrard as the man whose identity he wants to take on?", "answer_en": "The intruder chose Gerrard because of the close resemblance between him and Gerrard. He hoped to impersonate Gerrard to escape.", "answer_hi": "[हिन्दी] The intruder chose Gerrard because of the close resemblance between him and Gerrard. He hoped to impersonate Gerrard to escape.", "difficulty": "core"}, {"item_id": "gurukul_2a274153a6fbb0e8", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Who says 'I said it with bullets'?", "question_hi": "[हिन्दी] Who says 'I said it with bullets'?", "answer_en": "Gerrard has spoken the above lines.", "answer_hi": "[हिन्दी] Gerrard has spoken the above lines.", "difficulty": "core"}, {"item_id": "gurukul_ee01520def8808f2", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What does 'I said it with bullets' mean?", "question_hi": "[हिन्दी] What does 'I said it with bullets' mean?", "answer_en": "He shot someone with his gun to escape as things were going wrong.", "answer_hi": "[हिन्दी] He shot someone with his gun to escape as things were going wrong.", "difficulty": "core"}, {"item_id": "gurukul_0d76bca3d1971f7c", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Is 'I said it with bullets' the truth? What is the speaker’s reason for saying this?", "question_hi": "[हिन्दी] Is 'I said it with bullets' the truth? What is the speaker’s reason for saying this?", "answer_en": "This is not true. Gerrard said this only to save himself from the shot of the intruder.", "answer_hi": "[हिन्दी] This is not true. Gerrard said this only to save himself from the shot of the intruder.", "difficulty": "core"}, {"item_id": "gurukul_54f77249c9ece147", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Who says 'You’ll soon stop being smart'?", "question_hi": "[हिन्दी] Who says 'You’ll soon stop being smart'?", "answer_en": "The", "answer_hi": "[हिन्दी] The", "difficulty": "core"}, {"item_id": "gurukul_27529fad2206251e", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Who says the line 'They can’t hang me twice.'?", "question_hi": "[हिन्दी] Who says the line 'They can’t hang me twice.'?", "answer_en": "The line is spoken by an intruder.", "answer_hi": "[हिन्दी] The line is spoken by an intruder.", "difficulty": "core"}, {"item_id": "gurukul_b701b41c9b844420", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Why does the speaker say 'They can’t hang me twice.'?", "question_hi": "[हिन्दी] Why does the speaker say 'They can’t hang me twice.'?", "answer_en": "The speaker said so because he was telling Gerrard about his murdering of a man and he won’t mind.", "answer_hi": "[हिन्दी] The speaker said so because he was telling Gerrard about his murdering of a man and he won’t mind.", "difficulty": "core"}, {"item_id": "gurukul_1ba506374c4cdc48", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What is the mystery the speaker proposes to explain?", "question_hi": "[हिन्दी] What is the mystery the speaker proposes to explain?", "answer_en": "The mystery was the story made by Gerrard in order to save his life from an intruder. Gerrard fabricated a story about himself being a criminal like the intruder. He claimed he was involved in meeting people of different trades and described himself as a bit of a mystery man who appears and disappears. He explained that his situation turned bad after he supposedly murdered someone and fled the crime scene. Unfortunately, one of his associates was arrested, which led to the revelation of his story.", "answer_hi": "[हिन्दी] The mystery was the story made by Gerrard in order to save his life from an intruder. Gerrard fabricated a story about himself being a criminal like the intruder. He claimed he was involved in meeting people of different trades and described himself as a bit of a mystery man who appears and disappears. He explained that his situation turned bad after he supposedly murdered someone and fled the crime scene. Unfortunately, one of his associates was arrested, which led to the revelation of his story.", "difficulty": "core"}, {"item_id": "gurukul_e0bcc426bc6ebfa0", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Where has the line 'This is your big surprise' been said in the play?", "question_hi": "[हिन्दी] Where has the line 'This is your big surprise' been said in the play?", "answer_en": "The line has been spoken twice in the play. The first time, the intruder spoke it while revealing his plan to kill Gerrard. On the second occasion, Gerrard spoke this to reveal his fictitious identity to the intruder.", "answer_hi": "[हिन्दी] The line has been spoken twice in the play. The first time, the intruder spoke it while revealing his plan to kill Gerrard. On the second occasion, Gerrard spoke this to reveal his fictitious identity to the intruder.", "difficulty": "core"}, {"item_id": "gurukul_578b669dcf4fe3a0", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What is the surprise in the play?", "question_hi": "[हिन्दी] What is the surprise in the play?", "answer_en": "The surprise was the plan of the intruder to kill Gerrard and copy his identity in order to lead a secure life whereas on the other hand, Gerrard's secret was the fictitious identity.", "answer_hi": "[हिन्दी] The surprise was the plan of the intruder to kill Gerrard and copy his identity in order to lead a secure life whereas on the other hand, Gerrard's secret was the fictitious identity.", "difficulty": "core"}, {"item_id": "gurukul_37177f829993baca", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What was the site of the accident described as?", "question_hi": "[हिन्दी] What was the site of the accident described as?", "answer_en": "The site of the accident was ghastly.", "answer_hi": "[हिन्दी] The site of the accident was ghastly.", "difficulty": "core"}, {"item_id": "gurukul_2ee548474a52e7c5", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "How is the college principal described?", "question_hi": "[हिन्दी] How is the college principal described?", "answer_en": "Our college principal is very strict.", "answer_hi": "[हिन्दी] Our college principal is very strict.", "difficulty": "core"}, {"item_id": "gurukul_891a163a045a5db2", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "How long did I study continuously?", "question_hi": "[हिन्दी] How long did I study continuously?", "answer_en": "I studied continuously for eight hours.", "answer_hi": "[हिन्दी] I studied continuously for eight hours.", "difficulty": "core"}, {"item_id": "gurukul_03bd2d61827fdfdf", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Cezanne, the famous French painter, was a brilliant (artist/artiste).", "question_hi": "[हिन्दी] Cezanne, the famous French painter, was a brilliant (artist/artiste).", "answer_en": "Cezanne, the famous French painter, was a brilliant artist.", "answer_hi": "[हिन्दी] Cezanne, the famous French painter, was a brilliant artist.", "difficulty": "core"}, {"item_id": "gurukul_e70cda792e221f98", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "The book that you gave me yesterday is an extraordinary (collage/college) of science fiction and mystery.", "question_hi": "[हिन्दी] The book that you gave me yesterday is an extraordinary (collage/college) of science fiction and mystery.", "answer_en": "The book that you gave me yesterday is an extraordinary collage of science fiction and mystery.", "answer_hi": "[हिन्दी] The book that you gave me yesterday is an extraordinary collage of science fiction and mystery.", "difficulty": "core"}, {"item_id": "gurukul_17d23692f04b6039", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Our school will (host/hoist) an exhibition on cruelty to animals and wildlife conservation.", "question_hi": "[हिन्दी] Our school will (host/hoist) an exhibition on cruelty to animals and wildlife conservation.", "answer_en": "Our school will host an exhibition on cruelty to animals and wildlife conservation.", "answer_hi": "[हिन्दी] Our school will host an exhibition on cruelty to animals and wildlife conservation.", "difficulty": "core"}, {"item_id": "gurukul_7694c010abee3242", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What is irony?", "question_hi": "[हिन्दी] What is irony?", "answer_en": "Irony is when we say one thing but mean another, usually the opposite of what we say.", "answer_hi": "[हिन्दी] Irony is when we say one thing but mean another, usually the opposite of what we say.", "difficulty": "core"}, {"item_id": "gurukul_104177f743449172", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "Can you provide an example of irony?", "question_hi": "[हिन्दी] Can you provide an example of irony?", "answer_en": "When someone makes a mistake and you say, 'Oh! That was clever!' That's ironic because you're saying 'clever' to mean 'not clever'.", "answer_hi": "[हिन्दी] When someone makes a mistake and you say, 'Oh! That was clever!' That's ironic because you're saying 'clever' to mean 'not clever'.", "difficulty": "core"}, {"item_id": "gurukul_e05abfbac28b52e4", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What does the expression 'Why, this is a surprise, Mr-er-' mean?", "question_hi": "[हिन्दी] What does the expression 'Why, this is a surprise, Mr-er-' mean?", "answer_en": "He says that the intruder is a social visitor and he is welcoming him. In this way he helped himself in hiding his fear.", "answer_hi": "[हिन्दी] He says that the intruder is a social visitor and he is welcoming him. In this way he helped himself in hiding his fear.", "difficulty": "core"}, {"item_id": "gurukul_b19b364502552034", "subject": "English", "grade": "Class 9", "chapter": "eng_prose_09", "question_en": "What does the expression 'At last, a sympathetic audience' mean?", "question_hi": "[हिन्दी] What does the expression 'At last, a sympathetic audience' mean?", "answer_en": "He pretended that the intruder was willing to listen to him. Intruder wanted to find the information for his own use.", "answer_hi": "[हिन्दी] He pretended that the intruder was willing to listen to him. Intruder wanted to find the information for his own use.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

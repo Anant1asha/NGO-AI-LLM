@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_02 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_02</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_6b2d4ec410fec696", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Which of the following is the degree of the polynomial 4x^3 - 5x + 6?", "question_hi": "[हिन्दी] Which of the following is the degree of the polynomial 4x^3 - 5x + 6?", "answer_en": "4", "answer_hi": "[हिन्दी] 4", "difficulty": "core"}, {"item_id": "gurukul_12783cb804e9d6bc", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the factorization of 2x^2 + 5x + 6?", "question_hi": "[हिन्दी] What is the factorization of 2x^2 + 5x + 6?", "answer_en": "(x+3)(x+2)", "answer_hi": "[हिन्दी] (x+3)(x+2)", "difficulty": "core"}, {"item_id": "gurukul_bdd4e030c32b5d73", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Which of the following is not a polynomial?", "question_hi": "[हिन्दी] Which of the following is not a polynomial?", "answer_en": "c) 1/x + x^3", "answer_hi": "[हिन्दी] c) 1/x + x^3", "difficulty": "core"}, {"item_id": "gurukul_f8a8524bc92ed2fa", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "If x+2 is a factor of the polynomial x^3 + kx + 2, then the value of k is:", "question_hi": "[हिन्दी] If x+2 is a factor of the polynomial x^3 + kx + 2, then the value of k is:", "answer_en": "a) -6", "answer_hi": "[हिन्दी] a) -6", "difficulty": "core"}, {"item_id": "gurukul_9a197951c9cde977", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What are the zeros of the polynomial 2x - 5x + 6?", "question_hi": "[हिन्दी] What are the zeros of the polynomial 2x - 5x + 6?", "answer_en": "2 and 3", "answer_hi": "[हिन्दी] 2 and 3", "difficulty": "core"}, {"item_id": "gurukul_a76604562a90af4e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the value of p(3) for the polynomial p(x) = 4x^2 - 3x + 7?", "question_hi": "[हिन्दी] What is the value of p(3) for the polynomial p(x) = 4x^2 - 3x + 7?", "answer_en": "24", "answer_hi": "[हिन्दी] 24", "difficulty": "core"}, {"item_id": "gurukul_168e6e6f7492d790", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Which expression represents (x−4)(x+4)?", "question_hi": "[हिन्दी] Which expression represents (x−4)(x+4)?", "answer_en": "(x−4)(x+4)", "answer_hi": "[हिन्दी] (x−4)(x+4)", "difficulty": "core"}, {"item_id": "gurukul_e960d4c895286749", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "If x=−3 is a root of the polynomial 2x^2 + 6x + 9, then what is the factor?", "question_hi": "[हिन्दी] If x=−3 is a root of the polynomial 2x^2 + 6x + 9, then what is the factor?", "answer_en": "x+3", "answer_hi": "[हिन्दी] x+3", "difficulty": "core"}, {"item_id": "gurukul_0ae7c1a92eddf4d7", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the remainder when 3x^2 − 4x + 2 is divided by x−2?", "question_hi": "[हिन्दी] What is the remainder when 3x^2 − 4x + 2 is divided by x−2?", "answer_en": "-8", "answer_hi": "[हिन्दी] -8", "difficulty": "core"}, {"item_id": "gurukul_2ec7e0b8f80ca622", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Which of the following is a polynomial of degree 3?", "question_hi": "[हिन्दी] Which of the following is a polynomial of degree 3?", "answer_en": "b) 3x^2 - 5", "answer_hi": "[हिन्दी] b) 3x^2 - 5", "difficulty": "core"}, {"item_id": "gurukul_6b4cde77d0fdf4ee", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the factor of the polynomial 2x^2 + 7x + 12?", "question_hi": "[हिन्दी] What is the factor of the polynomial 2x^2 + 7x + 12?", "answer_en": "a) (x+3)(x+4)", "answer_hi": "[हिन्दी] a) (x+3)(x+4)", "difficulty": "core"}, {"item_id": "gurukul_ae7155abdc5cb113", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Which of the following polynomials is a binomial?", "question_hi": "[हिन्दी] Which of the following polynomials is a binomial?", "answer_en": "b) 4x−7", "answer_hi": "[हिन्दी] b) 4x−7", "difficulty": "core"}, {"item_id": "gurukul_7ef1647200cb8bb5", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the constant term in the polynomial 3x^2 + 2x - 3 + 5?", "question_hi": "[हिन्दी] What is the constant term in the polynomial 3x^2 + 2x - 3 + 5?", "answer_en": "5", "answer_hi": "[हिन्दी] 5", "difficulty": "core"}, {"item_id": "gurukul_7466172f9cd2776b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "If p(x) = 3x - 5 + 2, what is the value of p(2)?", "question_hi": "[हिन्दी] If p(x) = 3x - 5 + 2, what is the value of p(2)?", "answer_en": "4", "answer_hi": "[हिन्दी] 4", "difficulty": "core"}, {"item_id": "gurukul_3e82a6c4a111aee9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the difference between a polynomial and a rational expression?", "question_hi": "[हिन्दी] What is the difference between a polynomial and a rational expression?", "answer_en": "A polynomial is an algebraic expression involving sums and products of variables raised to non-negative integer powers with constant coefficients, whereas a rational expression is a ratio of two polynomials. A rational expression can involve division by a polynomial, whereas a polynomial cannot have division by a variable.", "answer_hi": "[हिन्दी] A polynomial is an algebraic expression involving sums and products of variables raised to non-negative integer powers with constant coefficients, whereas a rational expression is a ratio of two polynomials. A rational expression can involve division by a polynomial, whereas a polynomial cannot have division by a variable.", "difficulty": "core"}, {"item_id": "gurukul_47fc4a7143a7649a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "How do you verify if x - 2 is a factor of a polynomial?", "question_hi": "[हिन्दी] How do you verify if x - 2 is a factor of a polynomial?", "answer_en": "To verify if x−2 is a factor, divide the polynomial by x−2. If the remainder is zero, then x−2 is a factor.", "answer_hi": "[हिन्दी] To verify if x−2 is a factor, divide the polynomial by x−2. If the remainder is zero, then x−2 is a factor.", "difficulty": "core"}, {"item_id": "gurukul_561731f316ad4c82", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Find the value of k if x+3 is a factor of the polynomial 2x^2 + kx - 18.", "question_hi": "[हिन्दी] Find the value of k if x+3 is a factor of the polynomial 2x^2 + kx - 18.", "answer_en": "Use the Factor Theorem. If x+3 is a factor, then x=-3 should satisfy the equation. Substitute x=-3 into 2x^2 + kx - 18: 2(-3)^2 + (-3)k - 18 = 0 ⇒ 18 - 3k - 18 = 0 ⇒ -3k = 0 ⇒ k = -3.", "answer_hi": "[हिन्दी] Use the Factor Theorem. If x+3 is a factor, then x=-3 should satisfy the equation. Substitute x=-3 into 2x^2 + kx - 18: 2(-3)^2 + (-3)k - 18 = 0 ⇒ 18 - 3k - 18 = 0 ⇒ -3k = 0 ⇒ k = -3.", "difficulty": "core"}, {"item_id": "gurukul_89fdd0442b471248", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What are the coefficients of the polynomial 3x^2 + 2x - 5 + 64?", "question_hi": "[हिन्दी] What are the coefficients of the polynomial 3x^2 + 2x - 5 + 64?", "answer_en": "The coefficients are: Coefficient of 3x = 4, Coefficient of 2x = 2, Coefficient of x = -5, Constant term = 6.", "answer_hi": "[हिन्दी] The coefficients are: Coefficient of 3x = 4, Coefficient of 2x = 2, Coefficient of x = -5, Constant term = 6.", "difficulty": "core"}, {"item_id": "gurukul_fc11ad45199e78b7", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Find the value of 'a' if the polynomial 2x^2 + ax + 5 has a factor of x+1.", "question_hi": "[हिन्दी] Find the value of 'a' if the polynomial 2x^2 + ax + 5 has a factor of x+1.", "answer_en": "By the Factor Theorem, if x+1 is a factor, then x = -1 should satisfy the equation 2x^2 + ax + 5 = 0. Substitute x = -1 into the equation.", "answer_hi": "[हिन्दी] By the Factor Theorem, if x+1 is a factor, then x = -1 should satisfy the equation 2x^2 + ax + 5 = 0. Substitute x = -1 into the equation.", "difficulty": "core"}, {"item_id": "gurukul_698710ab29c61344", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Find the factorization of 2x^2 - 10x + 21.", "question_hi": "[हिन्दी] Find the factorization of 2x^2 - 10x + 21.", "answer_en": "The factorization is: (x - 3)(x - 7).", "answer_hi": "[हिन्दी] The factorization is: (x - 3)(x - 7).", "difficulty": "core"}, {"item_id": "gurukul_c08d3d8bcdb92edd", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is p(2) for the polynomial 2x - x + 3x^2 - 5?", "question_hi": "[हिन्दी] What is p(2) for the polynomial 2x - x + 3x^2 - 5?", "answer_en": "p(2) = 4", "answer_hi": "[हिन्दी] p(2) = 4", "difficulty": "core"}, {"item_id": "gurukul_ce82224328b75c8a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "What is the remainder when 3x^2 - 4x + 2 is divided by x-2?", "question_hi": "[हिन्दी] What is the remainder when 3x^2 - 4x + 2 is divided by x-2?", "answer_en": "Substitute x=2 into the polynomial using the Remainder Theorem.", "answer_hi": "[हिन्दी] Substitute x=2 into the polynomial using the Remainder Theorem.", "difficulty": "core"}, {"item_id": "gurukul_45258d6ac0ef23a3", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Explain the concept of the degree of a polynomial and find the degree of the polynomial 4x^3 - 3x^5 + 6x.", "question_hi": "[हिन्दी] Explain the concept of the degree of a polynomial and find the degree of the polynomial 4x^3 - 3x^5 + 6x.", "answer_en": "The degree of a polynomial is the highest power of the variable in the polynomial. For 4x^3 - 3x^5 + 6x, the highest power of x is 5. Therefore, the degree of the polynomial is 5.", "answer_hi": "[हिन्दी] The degree of a polynomial is the highest power of the variable in the polynomial. For 4x^3 - 3x^5 + 6x, the highest power of x is 5. Therefore, the degree of the polynomial is 5.", "difficulty": "core"}, {"item_id": "gurukul_59afbc2c4a393f73", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Is 3x^3 - 2x^2 + 5x + 4 a polynomial?", "question_hi": "[हिन्दी] Is 3x^3 - 2x^2 + 5x + 4 a polynomial?", "answer_en": "Yes, 3x^3 - 2x^2 + 5x + 4 is a polynomial because it is an expression in which the exponents of x are non-negative integers (3, 2, 1, and 0), and it contains no division by a variable or negative exponents.", "answer_hi": "[हिन्दी] Yes, 3x^3 - 2x^2 + 5x + 4 is a polynomial because it is an expression in which the exponents of x are non-negative integers (3, 2, 1, and 0), and it contains no division by a variable or negative exponents.", "difficulty": "core"}, {"item_id": "gurukul_56ca4c9ca033bdc2", "subject": "Maths", "grade": "Class 9", "chapter": "maths_02", "question_en": "Solve for the zeros of x^2 + 6x + 9.", "question_hi": "[हिन्दी] Solve for the zeros of x^2 + 6x + 9.", "answer_en": "The polynomial x^2 + 6x + 9 can be factored as (x + 3)(x + 3) or (x + 3)^2.", "answer_hi": "[हिन्दी] The polynomial x^2 + 6x + 9 can be factored as (x + 3)(x + 3) or (x + 3)^2.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

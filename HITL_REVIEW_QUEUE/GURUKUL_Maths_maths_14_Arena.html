@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_14 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_14</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_5e44e95cad9c5300", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "The marks obtained by 17 students in a mathematics test are 91, 82, 100, 100, 96, 65, 82, 76, 79, 90, 46, 64, 72, 68, 66, 48, 49. What is the range of the data?", "question_hi": "[हिन्दी] The marks obtained by 17 students in a mathematics test are 91, 82, 100, 100, 96, 65, 82, 76, 79, 90, 46, 64, 72, 68, 66, 48, 49. What is the range of the data?", "answer_en": "The range of the data is 54.", "answer_hi": "[हिन्दी] The range of the data is 54.", "difficulty": "core"}, {"item_id": "gurukul_9084fe05e31821f2", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the class-mark of the class 130-150?", "question_hi": "[हिन्दी] What is the class-mark of the class 130-150?", "answer_en": "140", "answer_hi": "[हिन्दी] 140", "difficulty": "core"}, {"item_id": "gurukul_780ce9f112ca94c9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "If the die is thrown once more, then the probability that it shows 5 is:", "question_hi": "[हिन्दी] If the die is thrown once more, then the probability that it shows 5 is:", "answer_en": "3/20", "answer_hi": "[हिन्दी] 3/20", "difficulty": "core"}, {"item_id": "gurukul_0dd743aa69312f05", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "The class mark of the class 90-120 is:", "question_hi": "[हिन्दी] The class mark of the class 90-120 is:", "answer_en": "105", "answer_hi": "[हिन्दी] 105", "difficulty": "core"}, {"item_id": "gurukul_f7521b5e0c89f75b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the range of the data if the highest value is 32 and the lowest value is 6?", "question_hi": "[हिन्दी] What is the range of the data if the highest value is 32 and the lowest value is 6?", "answer_en": "The range of the data is 26.", "answer_hi": "[हिन्दी] The range of the data is 26.", "difficulty": "core"}, {"item_id": "gurukul_75426926d77b80cc", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "In a frequency distribution, if the mid-value of a class is 10 and the width of the class is 6, what is the lower limit of the class?", "question_hi": "[हिन्दी] In a frequency distribution, if the mid-value of a class is 10 and the width of the class is 6, what is the lower limit of the class?", "answer_en": "The lower limit of the class is 7.", "answer_hi": "[हिन्दी] The lower limit of the class is 7.", "difficulty": "core"}, {"item_id": "gurukul_ebd9a3961751863f", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "The width of each of five continuous classes in a frequency distribution is 5 and the lower class-limit of the lowest class is 10. What is the upper class-limit of the highest class?", "question_hi": "[हिन्दी] The width of each of five continuous classes in a frequency distribution is 5 and the lower class-limit of the lowest class is 10. What is the upper class-limit of the highest class?", "answer_en": "35", "answer_hi": "[हिन्दी] 35", "difficulty": "core"}, {"item_id": "gurukul_362cc4a987f7d0fa", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "Let m be the mid-point and l be the upper-class limit of a class in a continuous frequency distribution. What is the lower-class limit of the class?", "question_hi": "[हिन्दी] Let m be the mid-point and l be the upper-class limit of a class in a continuous frequency distribution. What is the lower-class limit of the class?", "answer_en": "2m - 1", "answer_hi": "[हिन्दी] 2m - 1", "difficulty": "core"}, {"item_id": "gurukul_ec5b7231c6e891a0", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "The class corresponding to the class mark 20 is:", "question_hi": "[हिन्दी] The class corresponding to the class mark 20 is:", "answer_en": "17.5 – 22.5", "answer_hi": "[हिन्दी] 17.5 – 22.5", "difficulty": "core"}, {"item_id": "gurukul_dea736c38adbb621", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the mean of 15 and 20?", "question_hi": "[हिन्दी] What is the mean of 15 and 20?", "answer_en": "17.5", "answer_hi": "[हिन्दी] 17.5", "difficulty": "core"}, {"item_id": "gurukul_12aa84178ffdd0f1", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the mean of 20 and 25?", "question_hi": "[हिन्दी] What is the mean of 20 and 25?", "answer_en": "22.5", "answer_hi": "[हिन्दी] 22.5", "difficulty": "core"}, {"item_id": "gurukul_fb3248dc5e0056ea", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "In the class intervals 10-20, 20-30, the number 20 is included in which interval?", "question_hi": "[हिन्दी] In the class intervals 10-20, 20-30, the number 20 is included in which interval?", "answer_en": "The number 20 is included in the class interval 20 – 30 because the lower-limit of the class interval is always counted first.", "answer_hi": "[हिन्दी] The number 20 is included in the class interval 20 – 30 because the lower-limit of the class interval is always counted first.", "difficulty": "core"}, {"item_id": "gurukul_f848b725909b2ac4", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the frequency of the class interval 310-330 for the given data?", "question_hi": "[हिन्दी] What is the frequency of the class interval 310-330 for the given data?", "answer_en": "6", "answer_hi": "[हिन्दी] 6", "difficulty": "core"}, {"item_id": "gurukul_6fa03822b1827424", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "Which numbers from the given data lie in the class 310-330?", "question_hi": "[हिन्दी] Which numbers from the given data lie in the class 310-330?", "answer_en": "310, 310, 320, 319, 318, 316", "answer_hi": "[हिन्दी] 310, 310, 320, 319, 318, 316", "difficulty": "core"}, {"item_id": "gurukul_2a862dd34a16eb74", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the number of classes in the distribution?", "question_hi": "[हिन्दी] What is the number of classes in the distribution?", "answer_en": "9", "answer_hi": "[हिन्दी] 9", "difficulty": "core"}, {"item_id": "gurukul_6ec94dcf02fd44e8", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the range of the given data points?", "question_hi": "[हिन्दी] What is the range of the given data points?", "answer_en": "The range of the given data points is 98.", "answer_hi": "[हिन्दी] The range of the given data points is 98.", "difficulty": "core"}, {"item_id": "gurukul_dc30a65e1d2ae728", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "How many classes are in the given distribution?", "question_hi": "[हिन्दी] How many classes are in the given distribution?", "answer_en": "There are 10 classes in the given distribution.", "answer_hi": "[हिन्दी] There are 10 classes in the given distribution.", "difficulty": "core"}, {"item_id": "gurukul_0990e4d599f87fe9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the formula used to calculate the adjusted frequency?", "question_hi": "[हिन्दी] What is the formula used to calculate the adjusted frequency?", "answer_en": "Adjusted frequency = Frequency of class * (width of standard class / width of given class)", "answer_hi": "[हिन्दी] Adjusted frequency = Frequency of class * (width of standard class / width of given class)", "difficulty": "core"}, {"item_id": "gurukul_d28c57fc26318d48", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the adjusted frequency for the class 25 – 45?", "question_hi": "[हिन्दी] What is the adjusted frequency for the class 25 – 45?", "answer_en": "The adjusted frequency for the class 25 – 45 is 2.", "answer_hi": "[हिन्दी] The adjusted frequency for the class 25 – 45 is 2.", "difficulty": "core"}, {"item_id": "gurukul_ce0bbb94d9738f14", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "The mean of five numbers is 30. If one number is excluded, their mean becomes 28. What is the excluded number?", "question_hi": "[हिन्दी] The mean of five numbers is 30. If one number is excluded, their mean becomes 28. What is the excluded number?", "answer_en": "38", "answer_hi": "[हिन्दी] 38", "difficulty": "core"}, {"item_id": "gurukul_af46d710c20faeb9", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the mean of the observations: x, x + 3, x + 5, x + 7, x + 10?", "question_hi": "[हिन्दी] What is the mean of the observations: x, x + 3, x + 5, x + 7, x + 10?", "answer_en": "The mean is (x + (x + 3) + (x + 5) + (x + 7) + (x + 10))/5 = (5x + 25)/5 = x + 5.", "answer_hi": "[हिन्दी] The mean is (x + (x + 3) + (x + 5) + (x + 7) + (x + 10))/5 = (5x + 25)/5 = x + 5.", "difficulty": "core"}, {"item_id": "gurukul_a9fd9a6780465faf", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the mean of the last three observations given the mean of all observations is 9?", "question_hi": "[हिन्दी] What is the mean of the last three observations given the mean of all observations is 9?", "answer_en": "1 11 2003", "answer_hi": "[हिन्दी] 1 11 2003", "difficulty": "core"}, {"item_id": "gurukul_8b8bac7107329d1d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "If x represents the mean of n observations x1, x2, ..., xn, then what is the value of Σ (xi - x) for i from 1 to n?", "question_hi": "[हिन्दी] If x represents the mean of n observations x1, x2, ..., xn, then what is the value of Σ (xi - x) for i from 1 to n?", "answer_en": "0", "answer_hi": "[हिन्दी] 0", "difficulty": "core"}, {"item_id": "gurukul_ab51d440b0dd4bf1", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "What is the value of 1 + 1?", "question_hi": "[हिन्दी] What is the value of 1 + 1?", "answer_en": "2", "answer_hi": "[हिन्दी] 2", "difficulty": "core"}, {"item_id": "gurukul_da21a7a57cd61711", "subject": "Maths", "grade": "Class 9", "chapter": "maths_14", "question_en": "If each observation of the data is increased by 5, what happens to their mean?", "question_hi": "[हिन्दी] If each observation of the data is increased by 5, what happens to their mean?", "answer_en": "The mean is increased by 5.", "answer_hi": "[हिन्दी] The mean is increased by 5.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

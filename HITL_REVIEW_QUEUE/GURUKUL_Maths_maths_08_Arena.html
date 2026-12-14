@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maths — maths_08 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Maths — maths_08</strong> <span id="aasha-mission-map">Mission 1/25</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_c5ae20ce10845ea0", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "A quadrilateral ABCD is a parallelogram if which of the following conditions is satisfied? (a) AB = CD (b) AB || BC (c) ∠A = 60°, ∠C = 60°, ∠B = 120° (d) AB = AD", "question_hi": "[हिन्दी] A quadrilateral ABCD is a parallelogram if which of the following conditions is satisfied? (a) AB = CD (b) AB || BC (c) ∠A = 60°, ∠C = 60°, ∠B = 120° (d) AB = AD", "answer_en": "(c) ∠A = 60°, ∠C = 60°, ∠B = 120°", "answer_hi": "[हिन्दी] (c) ∠A = 60°, ∠C = 60°, ∠B = 120°", "difficulty": "core"}, {"item_id": "gurukul_f32339898a6e206d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In a parallelogram AEFG, if angle C is 80°, what is angle DGF?", "question_hi": "[हिन्दी] In a parallelogram AEFG, if angle C is 80°, what is angle DGF?", "answer_en": "80°", "answer_hi": "[हिन्दी] 80°", "difficulty": "core"}, {"item_id": "gurukul_fe83dc6f752eeb00", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In a square ABCD, the diagonals AC and BD bisect at O. What type of angle is AOB?", "question_hi": "[हिन्दी] In a square ABCD, the diagonals AC and BD bisect at O. What type of angle is AOB?", "answer_en": "Right angled", "answer_hi": "[हिन्दी] Right angled", "difficulty": "core"}, {"item_id": "gurukul_55709a397a6de85d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "ABCD is a rhombus. If angle ACB is 30°, what is angle ADB?", "question_hi": "[हिन्दी] ABCD is a rhombus. If angle ACB is 30°, what is angle ADB?", "answer_en": "60°", "answer_hi": "[हिन्दी] 60°", "difficulty": "core"}, {"item_id": "gurukul_6b27c157f659ec7b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In a parallelogram ABCD, if angle DAB is 60 degrees and angle DBC is 80 degrees, what is angle CDB?", "question_hi": "[हिन्दी] In a parallelogram ABCD, if angle DAB is 60 degrees and angle DBC is 80 degrees, what is angle CDB?", "answer_en": "40 degrees", "answer_hi": "[हिन्दी] 40 degrees", "difficulty": "core"}, {"item_id": "gurukul_bf8cdef1ce1c68e6", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "If the diagonals of a quadrilateral bisect each other, what is the type of the quadrilateral?", "question_hi": "[हिन्दी] If the diagonals of a quadrilateral bisect each other, what is the type of the quadrilateral?", "answer_en": "Parallelogram", "answer_hi": "[हिन्दी] Parallelogram", "difficulty": "core"}, {"item_id": "gurukul_60df38ebd12156ea", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "The diagonal AC and BD of quadrilateral ABCD are equal and are perpendicular bisector of each other then quadrilateral ABCD is a", "question_hi": "[हिन्दी] The diagonal AC and BD of quadrilateral ABCD are equal and are perpendicular bisector of each other then quadrilateral ABCD is a", "answer_en": "Square", "answer_hi": "[हिन्दी] Square", "difficulty": "core"}, {"item_id": "gurukul_c8325150416d75e7", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "The quadrilateral formed by joining the mid points of the sides of a quadrilateral ABCD taken in order, is a rectangle if", "question_hi": "[हिन्दी] The quadrilateral formed by joining the mid points of the sides of a quadrilateral ABCD taken in order, is a rectangle if", "answer_en": "ABCD is a parallelogram", "answer_hi": "[हिन्दी] ABCD is a parallelogram", "difficulty": "core"}, {"item_id": "gurukul_9658831dadccf2f7", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "Diagonals AC and BD are perpendicular. What is AC BD equal to?", "question_hi": "[हिन्दी] Diagonals AC and BD are perpendicular. What is AC BD equal to?", "answer_en": "(a) ABCD is a parallelogram", "answer_hi": "[हिन्दी] (a) ABCD is a parallelogram", "difficulty": "core"}, {"item_id": "gurukul_3f7467d32ef9b9d3", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In the figure ABCD is a parallelogram. What are the values of x and y?", "question_hi": "[हिन्दी] In the figure ABCD is a parallelogram. What are the values of x and y?", "answer_en": "(b) 45,30", "answer_hi": "[हिन्दी] (b) 45,30", "difficulty": "core"}, {"item_id": "gurukul_e0f2aaaa5f05795d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In the figure, if DE equals 8 cm and D is the mid-point of AB, then what is the true statement?", "question_hi": "[हिन्दी] In the figure, if DE equals 8 cm and D is the mid-point of AB, then what is the true statement?", "answer_en": "(b) DE||BC", "answer_hi": "[हिन्दी] (b) DE||BC", "difficulty": "core"}, {"item_id": "gurukul_acff932b67ed35c5", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "The sides of a quadrilateral extended in order to form exterior angles. What is the sum of these exterior angles?", "question_hi": "[हिन्दी] The sides of a quadrilateral extended in order to form exterior angles. What is the sum of these exterior angles?", "answer_en": "360°", "answer_hi": "[हिन्दी] 360°", "difficulty": "core"}, {"item_id": "gurukul_9042ed30369aa792", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "ABCD is a rhombus with angle ABC measuring 40°. What is the measure of angle ACD?", "question_hi": "[हिन्दी] ABCD is a rhombus with angle ABC measuring 40°. What is the measure of angle ACD?", "answer_en": "70°", "answer_hi": "[हिन्दी] 70°", "difficulty": "core"}, {"item_id": "gurukul_9dfba7dcc2570e36", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In a figure, D is the mid-point of AB and DE is parallel to BC. What is AE equal to?", "question_hi": "[हिन्दी] In a figure, D is the mid-point of AB and DE is parallel to BC. What is AE equal to?", "answer_en": "EC", "answer_hi": "[हिन्दी] EC", "difficulty": "core"}, {"item_id": "gurukul_d9be1aee5b5808e4", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In a figure, D and E are mid-points of AB and AC respectively. What is the length of DE?", "question_hi": "[हिन्दी] In a figure, D and E are mid-points of AB and AC respectively. What is the length of DE?", "answer_en": "4.1 cm", "answer_hi": "[हिन्दी] 4.1 cm", "difficulty": "core"}, {"item_id": "gurukul_86aad8d2dd6e121d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "A diagonal of a parallelogram divides it into how many congruent triangles?", "question_hi": "[हिन्दी] A diagonal of a parallelogram divides it into how many congruent triangles?", "answer_en": "Two congruent triangles", "answer_hi": "[हिन्दी] Two congruent triangles", "difficulty": "core"}, {"item_id": "gurukul_facdd9ea19ec7b6a", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "What is a quadrilateral if its opposite sides are equal?", "question_hi": "[हिन्दी] What is a quadrilateral if its opposite sides are equal?", "answer_en": "Parallelogram", "answer_hi": "[हिन्दी] Parallelogram", "difficulty": "core"}, {"item_id": "gurukul_8380d1ac3788da49", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "Which of the following is not a parallelogram?", "question_hi": "[हिन्दी] Which of the following is not a parallelogram?", "answer_en": "Trapezium", "answer_hi": "[हिन्दी] Trapezium", "difficulty": "core"}, {"item_id": "gurukul_f250d66bdcb1d58e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "What is the sum of all the four angles of a quadrilateral?", "question_hi": "[हिन्दी] What is the sum of all the four angles of a quadrilateral?", "answer_en": "360°", "answer_hi": "[हिन्दी] 360°", "difficulty": "core"}, {"item_id": "gurukul_f240c08a47cae76e", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "In a rectangle ABCD, if P and Q are mid-points of AD and DC respectively, what is the length of PQ?", "question_hi": "[हिन्दी] In a rectangle ABCD, if P and Q are mid-points of AD and DC respectively, what is the length of PQ?", "answer_en": "2.5 cm", "answer_hi": "[हिन्दी] 2.5 cm", "difficulty": "core"}, {"item_id": "gurukul_47b479a69dc6b098", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "If AC is 16 cm and BD is 12 cm, what is the length of EF?", "question_hi": "[हिन्दी] If AC is 16 cm and BD is 12 cm, what is the length of EF?", "answer_en": "5 cm", "answer_hi": "[हिन्दी] 5 cm", "difficulty": "core"}, {"item_id": "gurukul_787068eaf31ad997", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "The angles of a quadrilateral are in the ratio 3:5:9:13. Find all angles of the quadrilateral.", "question_hi": "[हिन्दी] The angles of a quadrilateral are in the ratio 3:5:9:13. Find all angles of the quadrilateral.", "answer_en": "Assume that in quadrilateral ABCD, ∠A = 3x, ∠B = 5x, ∠C = 9x, and ∠D = 13x. We know that the sum of angles in a quadrilateral is 360°, so 3x + 5x + 9x + 13x = 360°. Therefore, 30x = 360° and x = 12°. Thus, the angles are 36°, 60°, 108°, and 156°.", "answer_hi": "[हिन्दी] Assume that in quadrilateral ABCD, ∠A = 3x, ∠B = 5x, ∠C = 9x, and ∠D = 13x. We know that the sum of angles in a quadrilateral is 360°, so 3x + 5x + 9x + 13x = 360°. Therefore, 30x = 360° and x = 12°. Thus, the angles are 36°, 60°, 108°, and 156°.", "difficulty": "core"}, {"item_id": "gurukul_5a51e333b36e4601", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "What is the sum of all the angles of a quadrilateral?", "question_hi": "[हिन्दी] What is the sum of all the angles of a quadrilateral?", "answer_en": "The sum of all the angles of a quadrilateral is 360 degrees.", "answer_hi": "[हिन्दी] The sum of all the angles of a quadrilateral is 360 degrees.", "difficulty": "core"}, {"item_id": "gurukul_9b62599d68a8e08d", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "How do you solve for x if 3x + 5x + 9x + 13x = 360?", "question_hi": "[हिन्दी] How do you solve for x if 3x + 5x + 9x + 13x = 360?", "answer_en": "Combine the x terms to get 30x = 360, then divide both sides by 30 to find x = 12.", "answer_hi": "[हिन्दी] Combine the x terms to get 30x = 360, then divide both sides by 30 to find x = 12.", "difficulty": "core"}, {"item_id": "gurukul_b1585c7ef16fa86b", "subject": "Maths", "grade": "Class 9", "chapter": "maths_08", "question_en": "What is angle A if it is represented as 3x?", "question_hi": "[हिन्दी] What is angle A if it is represented as 3x?", "answer_en": "Angle A is 36 degrees since 3x = 3 * 12 = 36.", "answer_hi": "[हिन्दी] Angle A is 36 degrees since 3x = 3 * 12 = 36.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>

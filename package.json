@@ -60,6 +60,7 @@
     "chapter:test:e2e": "cd Aasha-AI/aasha-pipeline-with-master-json && .\\.venv\\Scripts\\python.exe -m pytest tests/test_e2e_smoke.py::TestFullE2EPipeline -v --timeout=600",
     "planning:reconcile": "node scripts/reconcile_planning_ssot.mjs",
     "workspace:sync:verify": "node scripts/sync_workspaces.mjs --verify",
+    "drive:sync": "powershell -ExecutionPolicy Bypass -File scripts/sync_drive_bundles.ps1",
     "verify": "node scripts/verify_ecosystem.mjs"
   },
   "engines": {

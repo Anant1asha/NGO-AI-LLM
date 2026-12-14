@@ -954,7 +954,9 @@ def build_spec_from_entry(entry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
+def compile_and_certify_13_chapter_learn_arena_batch(repo_root: Path | None = None) -> dict[str, Any]:
+    root = Path(repo_root).resolve() if repo_root is not None else REPO_ROOT
+    out_pipeline_root = root / "Aasha-AI" / "aasha-pipeline-with-master-json"
     tpl_dir = PIPELINE_ROOT / "template"
     cfg_dir = PIPELINE_ROOT / "config"
     qa_runner = PIPELINE_ROOT / "qa" / "run_qa.js"
@@ -972,7 +974,7 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
 
     for entry in CANONICAL_13_CHAPTER_BATCH:
         cid = entry["chapter_id"]
-        out_dir = PIPELINE_ROOT / "output" / entry["pack_dir"]
+        out_dir = out_pipeline_root / "output" / entry["pack_dir"]
         out_dir.mkdir(parents=True, exist_ok=True)
 
         spec = build_spec_from_entry(entry)
@@ -983,9 +985,9 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
         arena_path = out_dir / f"{base_stem}_Arena.html"
         spec_path = out_dir / f"{base_stem}_spec.json"
 
-        learn_path.write_text(learn_html, encoding="utf-8")
-        arena_path.write_text(arena_html, encoding="utf-8")
-        spec_path.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+        learn_path.write_text(learn_html, encoding="utf-8", newline="\n")
+        arena_path.write_text(arena_html, encoding="utf-8", newline="\n")
+        spec_path.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
 
         pair_audit: dict[str, Any] = {"chapter_id": cid, "title": entry["title"]}
         for mode, hpath in [("learn", learn_path), ("arena", arena_path)]:
@@ -998,7 +1000,7 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
                 if rep.get("passed"):
                     total_qa_checks += rep["checks_total"]
                     total_qa_passed += rep["checks_passed"]
-                    pair_audit[f"{mode}_file"] = str(hpath.relative_to(REPO_ROOT))
+                    pair_audit[f"{mode}_file"] = hpath.relative_to(root).as_posix()
                     pair_audit[f"{mode}_size_bytes"] = hpath.stat().st_size
                     pair_audit[f"{mode}_sha256"] = _sha256_file(hpath)
                     pair_audit[f"{mode}_qa"] = f"{rep['checks_passed']}/{rep['checks_total']}"
@@ -1010,9 +1012,23 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
         results.append(pair_audit)
 
     # Update SQLite catalogue teas_content.db + teas_content.db.gz with Learn & Arena columns
-    db_path = PIPELINE_ROOT / "output" / "g3_10chapter_pack" / "teas_content.db"
+    db_path = out_pipeline_root / "output" / "g3_10chapter_pack" / "teas_content.db"
+    db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     cur = conn.cursor()
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS chapters (
+            chapter_id TEXT PRIMARY KEY,
+            learn_file TEXT DEFAULT '',
+            arena_file TEXT DEFAULT '',
+            learn_sha256 TEXT DEFAULT '',
+            arena_sha256 TEXT DEFAULT '',
+            learn_size_bytes INTEGER DEFAULT 0,
+            arena_size_bytes INTEGER DEFAULT 0
+        )
+        """
+    )
     existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(chapters)").fetchall()}
     for col_def in [
         ("learn_file", "TEXT DEFAULT ''"),
@@ -1049,36 +1065,43 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
         else:
             cur.execute(
                 """
-                UPDATE chapters
-                   SET learn_file = ?, arena_file = ?, learn_sha256 = ?, arena_sha256 = ?,
-                       learn_size_bytes = ?, arena_size_bytes = ?
-                 WHERE chapter_id = ?
+                INSERT INTO chapters (
+                    chapter_id, learn_file, arena_file, learn_sha256, arena_sha256,
+                    learn_size_bytes, arena_size_bytes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(chapter_id) DO UPDATE SET
+                    learn_file = excluded.learn_file,
+                    arena_file = excluded.arena_file,
+                    learn_sha256 = excluded.learn_sha256,
+                    arena_sha256 = excluded.arena_sha256,
+                    learn_size_bytes = excluded.learn_size_bytes,
+                    arena_size_bytes = excluded.arena_size_bytes
                 """,
                 (
+                    r["chapter_id"],
                     r["learn_file"],
                     r["arena_file"],
                     r["learn_sha256"],
                     r["arena_sha256"],
                     r["learn_size_bytes"],
                     r["arena_size_bytes"],
-                    r["chapter_id"],
                 ),
             )
     conn.commit()
     conn.close()
 
-    gz_path = PIPELINE_ROOT / "output" / "g3_10chapter_pack" / "teas_content.db.gz"
+    gz_path = out_pipeline_root / "output" / "g3_10chapter_pack" / "teas_content.db.gz"
     with open(db_path, "rb") as f_in, gzip.open(gz_path, "wb") as f_out:
         shutil.copyfileobj(f_in, f_out)
 
     # Update PWA sw_cache_manifest.json with the 26 Learn & Arena modules
-    sw_manifest_path = REPO_ROOT / "Aasha-AI" / "aasha-student-pwa" / "src" / "sw_cache_manifest.json"
+    sw_manifest_path = root / "Aasha-AI" / "aasha-student-pwa" / "src" / "sw_cache_manifest.json"
     if sw_manifest_path.exists():
         sw_data = json.loads(sw_manifest_path.read_text(encoding="utf-8"))
         sw_data["learn_arena_modules"] = results
         sw_data["learn_arena_count"] = len(results) * 2
         sw_data["updated_at"] = datetime.now(timezone.utc).isoformat()
-        sw_manifest_path.write_text(json.dumps(sw_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        sw_manifest_path.write_text(json.dumps(sw_data, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
 
     summary = {
         "compiled_at": datetime.now(timezone.utc).isoformat(),
@@ -1089,8 +1112,9 @@ def compile_and_certify_13_chapter_learn_arena_batch() -> dict[str, Any]:
         "sqlite_gz_bytes": gz_path.stat().st_size,
         "modules": results,
     }
-    manifest_out = REPO_ROOT / "manifests/PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json"
-    manifest_out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    manifest_out = root / "manifests/PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json"
+    manifest_out.parent.mkdir(parents=True, exist_ok=True)
+    manifest_out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
     return summary
 
 

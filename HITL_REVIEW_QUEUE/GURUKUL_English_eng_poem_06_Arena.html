@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>English — eng_poem_06 — AASHA Offline Gurukul</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+  header { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 0; padding: 10px 14px; font-weight: 700; cursor: pointer; background: #38bdf8; color: #0f172a; }
+  main { padding: 16px; max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+  canvas { width: 100%; height: 150px; background: #020617; border-radius: 10px; touch-action: none; }
+  input { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>English — eng_poem_06</strong> <span id="aasha-mission-map">Mission 1/4</span></div>
+  <nav id="aasha-screen-nav">
+    <button id="btn-lang" type="button">EN / हिन्दी</button>
+    <button id="btn-next" type="button">Next</button>
+  </nav>
+</header>
+<main>
+  <section class="card">
+    <div id="aasha-word-panel"></div>
+    <p id="q-text"></p>
+    <input id="aasha-perseus-num-input" type="text" placeholder="Type your answer..." />
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="btn-check" type="button">Check Answer</button>
+      <button id="btn-hint" type="button">Hint</button>
+    </div>
+    <p id="a-feedback"></p>
+  </section>
+  <section class="card">
+    <canvas id="aasha-chapter-sim-canvas" width="760" height="150"></canvas>
+  </section>
+</main>
+<script>
+const ITEMS = [{"item_id": "gurukul_571849587ce3e3af", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_06", "question_en": "What uniforms do you think the poet is speaking about?", "question_hi": "[हिन्दी] What uniforms do you think the poet is speaking about?", "answer_en": "Uniform could refer to the military uniform or the uniform or government employees which symbolizes the country they are from. It could also be pointing towards the traditional dress of the country which helps to differentiate between us as humans on a superficial level.", "answer_hi": "[हिन्दी] Uniform could refer to the military uniform or the uniform or government employees which symbolizes the country they are from. It could also be pointing towards the traditional dress of the country which helps to differentiate between us as humans on a superficial level.", "difficulty": "core"}, {"item_id": "gurukul_b19f981c3dcbb7e3", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_06", "question_en": "In stanza 1, find five ways in which we all are alike.", "question_hi": "[हिन्दी] In stanza 1, find five ways in which we all are alike.", "answer_en": "These are certain phrases and words in the poem that tells us that we all are alike. Some of them are mentioned below: (i) Each of us has a similar body (ii) All of us breathe (iii) All of us walk (iv) All of us lie (v) We live and die on the same earth", "answer_hi": "[हिन्दी] These are certain phrases and words in the poem that tells us that we all are alike. Some of them are mentioned below: (i) Each of us has a similar body (ii) All of us breathe (iii) All of us walk (iv) All of us lie (v) We live and die on the same earth", "difficulty": "core"}, {"item_id": "gurukul_bb2fd5e6048a49c0", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_06", "question_en": "How many common features can you find in stanza 2? Pick out the words.", "question_hi": "[हिन्दी] How many common features can you find in stanza 2? Pick out the words.", "answer_en": "There are certain common features common in stanza 2. Sun, air, water, hands, labour, and peaceful harvest are some of them.", "answer_hi": "[हिन्दी] There are certain common features common in stanza 2. Sun, air, water, hands, labour, and peaceful harvest are some of them.", "difficulty": "core"}, {"item_id": "gurukul_2125392622ee8c0c", "subject": "English", "grade": "Class 9", "chapter": "eng_poem_06", "question_en": "When are we told to hate our brothers, who tells us, and should we do as we are told at such times? What does the poet say?", "question_hi": "[हिन्दी] When are we told to hate our brothers, who tells us, and should we do as we are told at such times? What does the poet say?", "answer_en": "We are often told under the label of patriotism to love our country and people more than others. This over a period of time cultivates hate in our heart and we start to despise people of other countries.", "answer_hi": "[हिन्दी] We are often told under the label of patriotism to love our country and people more than others. This over a period of time cultivates hate in our heart and we start to despise people of other countries.", "difficulty": "core"}];
+let idx = 0;
+let lang = "en";
+function playTone(freq) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  } catch (_) {}
+}
+function render() {
+  const item = ITEMS[idx] || {};
+  document.getElementById("aasha-mission-map").textContent = "Mission " + (idx + 1) + "/" + ITEMS.length;
+  document.getElementById("aasha-word-panel").textContent = (item.subject || "") + " • " + (item.chapter || "");
+  document.getElementById("q-text").textContent = lang === "hi" ? (item.question_hi || "") : (item.question_en || "");
+  document.getElementById("a-feedback").textContent = "";
+}
+document.getElementById("btn-lang").addEventListener("click", () => { lang = lang === "en" ? "hi" : "en"; render(); });
+document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ITEMS.length; render(); });
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const item = ITEMS[idx] || {};
+  document.getElementById("a-feedback").textContent = lang === "hi" ? (item.answer_hi || "") : (item.answer_en || "");
+  playTone(520);
+});
+document.getElementById("btn-check").addEventListener("click", () => {
+  const val = (document.getElementById("aasha-perseus-num-input").value || "").trim().toLowerCase();
+  const item = ITEMS[idx] || {};
+  const expected = String(item.answer_en || "").trim().toLowerCase();
+  const ok = Boolean(val) && (expected.includes(val) || val === expected);
+  document.getElementById("a-feedback").textContent = ok ? "Correct! +10 Aasha Coins" : ("Expected: " + (item.answer_en || ""));
+  playTone(ok ? 720 : 280);
+});
+window.__AASHA_QA_HARNESS__ = {
+  getState: () => ({ idx, total: ITEMS.length, lang }),
+  verifyOffline: () => ({ ok: ITEMS.length > 0, externalUrls: 0 }),
+};
+render();
+</script>
+</body>
+</html>
