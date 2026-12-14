@@ -701,4 +701,12 @@ def run_colab_worker_loop(poll_seconds: int = 20) -> None:
 
 
 if __name__ == "__main__":
-    run_colab_worker_loop(poll_seconds=int(os.environ.get("AASHA_POLL_SECONDS", "20")))
+    import argparse
+    parser = argparse.ArgumentParser(description="AASHA Kolibri Colab Harvester")
+    parser.add_argument("--once", action="store_true", help="Process pending jobs once and exit")
+    args = parser.parse_args()
+    if args.once:
+        processed = process_pending_jobs()
+        print(json.dumps({"status": "ok", "processed_count": processed}))
+    else:
+        run_colab_worker_loop(poll_seconds=int(os.environ.get("AASHA_POLL_SECONDS", "20")))

@@ -139,6 +139,27 @@ export async function enqueueThreePlaneJob(
   }
 }
 
+export async function processColabQueue(
+  apiBase = "",
+  fetchFn = typeof fetch === "function" ? fetch : null
+) {
+  if (typeof fetchFn !== "function") {
+    return { ok: false, status: "offline", processed_count: 0 };
+  }
+  try {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const res = await fetchFn(`${base}/api/platform/process-colab-queue`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await res.json();
+    return { ok: Boolean(res.ok), httpStatus: res.status, ...data };
+  } catch (_err) {
+    return { ok: false, status: "offline", processed_count: 0 };
+  }
+}
+
 export function renderGurukulCurriculumCard(statsData = {}) {
   const total = Number(statsData.total_items || 0);
   const subjects = Array.isArray(statsData.subjects) ? statsData.subjects : [];
@@ -220,6 +241,7 @@ export function renderThreePlaneLoopStatusCard(statusData = {}) {
         <option value="kaggle">Kaggle GPU</option>
       </select>
       <button type="button" data-action="enqueue-3plane-job" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:none;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">Queue Job</button>
+      <button type="button" data-action="process-colab-queue" style="min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;font-weight:700;cursor:pointer;">Run Queue</button>
     </div>
   </section>`;
 }
@@ -240,6 +262,12 @@ export function attachVerifiedModulesHubHandlers(rootEl, { apiBase = "", fetchFn
   const onClick = async (evt) => {
     const target = evt.target && typeof evt.target.closest === "function" ? evt.target : null;
     if (!target) return;
+    const runQueueBtn = target.closest('[data-action="process-colab-queue"]');
+    if (runQueueBtn) {
+      await processColabQueue(apiBase, fetchFn);
+      await refreshHub();
+      return;
+    }
     const enqueueBtn = target.closest('[data-action="enqueue-3plane-job"]');
     if (enqueueBtn) {
       const card = enqueueBtn.closest('[data-testid="three-plane-status"]') || rootEl;

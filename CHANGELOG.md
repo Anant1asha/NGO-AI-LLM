@@ -1,3 +1,9 @@
+## [CENTER-SERVER-COLAB-QUEUE-RUNNER-AND-JOB-LIST] 2026-12-14T14:41:01Z — Add /api/platform/jobs, /api/platform/process-colab-queue & PWA Run Queue Control
+- Added `--once` one-shot CLI mode to `scripts/kolibri_colab_harvester.py` so local/cloud runners can drain `colab_queue/` and exit with JSON telemetry.
+- Added `GET /api/platform/jobs` and `POST /api/platform/process-colab-queue` (using `execFileAsync` with zero shell interpolation and 15s timeout) in `Aasha-AI/server/server.js`.
+- Added `processColabQueue()` and the `Run Queue` (`data-action="process-colab-queue"`) button to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,805,653` bytes, Merkle `2e26902b13838d4cde0b99fa22511ca0d00bdd86354c1a20f766cd37addb0ef6`), expanded `test_platform_boot_and_deploy_http.mjs` (`23/23` HTTP checks) & `test_verified_modules_hub_feature.mjs`, and verified `23/23` suites + pre-bundle parity/workflow lints.
+
 ## [KOLIBRI-HARVESTER-GURUKUL-SQLITE-GROUNDING] 2026-12-14T14:07:13Z — Ground Kolibri Colab Harvester in Gurukul SQLite & Support PWA 3-Plane Jobs
 - Added `query_gurukul_items(op_db_path, keyword, limit=5)` and updated `process_job()` in `scripts/kolibri_colab_harvester.py` to support optional `channel_id` (enabling `pwa_3plane_hub` jobs using `topic`, `grade`, and `subject`), prepend grounded `gurukul_curriculum_items` Q&A from `aasha_operational.db` into `perseus_collected`, and guard `fetch_studio_channel_metadata(channel_id)`.
 - Added `test_pwa_job_grounds_in_gurukul_sqlite_without_channel_id` in `tests/test_kolibri_colab_harvester.py` (`6/6` tests PASS) and verified `23/23` suites + pre-bundle parity/workflow lints.

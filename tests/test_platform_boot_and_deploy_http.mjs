@@ -196,7 +196,24 @@ async function main() {
     const gItemsJson = await gItemsRes.json();
     assert.ok(Array.isArray(gItemsJson.items));
 
-    console.log('✅ Live Platform Boot, PWA Static, Verified Modules, HITL Promote, 3-Plane & Gurukul HTTP Test PASSED (21/21)');
+    // 10. 3-Plane jobs listing & Colab queue runner endpoints
+    const jobsRes = await fetch(`${baseUrl}/api/platform/jobs`);
+    assert.equal(jobsRes.status, 200);
+    const jobsJson = await jobsRes.json();
+    assert.equal(jobsJson.status, 'ok');
+    assert.ok(Array.isArray(jobsJson.jobs));
+
+    const procRes = await fetch(`${baseUrl}/api/platform/process-colab-queue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(procRes.status, 200);
+    const procJson = await procRes.json();
+    assert.equal(procJson.status, 'ok');
+    assert.equal(typeof procJson.processed_count, 'number');
+
+    console.log('✅ Live Platform Boot, PWA Static, Verified Modules, HITL Promote, 3-Plane & Gurukul HTTP Test PASSED (23/23)');
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('exit', resolve));

@@ -9507,6 +9507,64 @@ export function buildServer() {
     }
   });
 
+  app.get('/api/platform/jobs', async () => {
+    const readJobsFromDir = (rel, bucket) => {
+      const dir = path.join(platformRepoRoot, rel);
+      if (!fs.existsSync(dir)) return [];
+      const out = [];
+      for (const fname of fs.readdirSync(dir)) {
+        if (!fname.startsWith('job_') || !fname.endsWith('.json')) continue;
+        try {
+          const parsed = JSON.parse(fs.readFileSync(path.join(dir, fname), 'utf-8'));
+          out.push({ bucket, queue_file: fname, ...parsed });
+        } catch (_e) {}
+      }
+      return out;
+    };
+    const colabQueued = readJobsFromDir('colab_queue', 'colab_queue');
+    const kaggleQueued = readJobsFromDir('kaggle_queue', 'kaggle_queue');
+    const colabDone = readJobsFromDir('colab_done', 'colab_done');
+    const colabFailed = readJobsFromDir('colab_failed', 'colab_failed');
+    const jobs = [...colabQueued, ...kaggleQueued, ...colabDone, ...colabFailed]
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+      .slice(0, 25);
+    return {
+      status: 'ok',
+      counts: {
+        colab_queue: colabQueued.length,
+        kaggle_queue: kaggleQueued.length,
+        colab_done: colabDone.length,
+        colab_failed: colabFailed.length,
+      },
+      jobs,
+    };
+  });
+
+  app.post('/api/platform/process-colab-queue', async (_req, reply) => {
+    const scriptPath = path.join(platformRepoRoot, 'scripts', 'kolibri_colab_harvester.py');
+    if (!fs.existsSync(scriptPath)) {
+      return reply.code(404).send({ error: 'HARVESTER_SCRIPT_MISSING' });
+    }
+    try {
+      const { stdout } = await execFileAsync('python3', [scriptPath, '--once'], {
+        cwd: platformRepoRoot,
+        env: { ...process.env, AASHA_SYNC_ROOT: platformRepoRoot },
+        timeout: 15000,
+      });
+      const lastLine = String(stdout || '').trim().split(/\r?\n/).pop() || '{}';
+      const parsed = JSON.parse(lastLine);
+      return {
+        status: 'ok',
+        processed_count: Number(parsed.processed_count || 0),
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: 'COLAB_QUEUE_PROCESS_FAILED',
+        detail: String(err?.message || err),
+      });
+    }
+  });
+
   app.get('/api/platform/3plane-status', async () => {
     const countHtml = (rel) => {
       const dir = path.join(platformRepoRoot, rel);
