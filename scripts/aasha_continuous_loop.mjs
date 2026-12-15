@@ -27,6 +27,8 @@ const {
   evaluateZeroNoOpDiff
 } = require('./aasha_phase_a_foundation_hardening.js');
 
+export { evaluateZeroNoOpDiff };
+
 const {
   authorizeZeroApprovalAction,
   verifyAntiContradictionGrounding
@@ -40,7 +42,8 @@ export const V3_TASK_SPECIFICATION = {
     autonomy_policy: 'AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF',
     swarm_capacity: 1080,
     infinity_rap_adapter: 'HYDRO_INFINITY_APACHE2_CLEANROOM_ADAPTER',
-    version: '3.0.0',
+    version: '6.0.0',
+    release_status: 'PENDING_REVIEW',
     organization: 'Annanth Aasha Foundation (Anant1asha)'
   },
   project_phase_chunking_roadmap: PHASE_CHUNKING_ROADMAP
@@ -48,19 +51,28 @@ export const V3_TASK_SPECIFICATION = {
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
-  console.log('Usage: node scripts/aasha_continuous_loop.mjs [--once] [--audit-only] [--16-stage] [--swarm] [--frequent] [--interval <min>] [--help]');
+  console.log('Usage: node scripts/aasha_continuous_loop.mjs [--once] [--sync-only] [--compile] [--audit-only] [--16-stage] [--swarm] [--frequent] [--interval <min>] [--help]');
   process.exit(0);
 }
+const IS_ONCE = args.includes('--once');
+const IS_COMPILE = args.includes('--compile');
+const IS_SYNC_ONLY = args.includes('--sync-only') || (process.platform === 'win32' && !IS_COMPILE);
 const IS_AUDIT_ONLY = args.includes('--audit-only');
 const IS_SWARM_MODE = args.includes('--swarm');
 const IS_16_STAGE_MODE = args.includes('--16-stage') || IS_SWARM_MODE;
+const intervalIdx = args.indexOf('--interval');
+const INTERVAL_MINUTES = intervalIdx !== -1 && args[intervalIdx + 1] ? Math.max(1, Number(args[intervalIdx + 1]) || 60) : 60;
 
-function assertNonMainBranch(branchName, repoLabel = 'repo') {
+export function assertSafeBranch(branchName, repoLabel = 'repo') {
   const cleaned = String(branchName || '').trim();
   if (PROTECTED_BRANCHES.has(cleaned) || cleaned !== TARGET_TASK_BRANCH) {
     throw new Error(`[SEC-001/BRANCH-GUARD] Prohibited branch "${cleaned}" in ${repoLabel}. Strictly locked to ${TARGET_TASK_BRANCH}.`);
   }
   return cleaned;
+}
+
+function assertNonMainBranch(branchName, repoLabel = 'repo') {
+  return assertSafeBranch(branchName, repoLabel);
 }
 
 const PYTHON_PATH_ENV = ['.', 'src', ROOT_DIR, path.join(ROOT_DIR, 'src')].join(path.delimiter);
@@ -151,6 +163,7 @@ async function executeIteration(iterationNumber) {
   console.log(`--- [STAGE 1-2/12: OBSERVE & AUDIT] Active Plane: ${activePlane} ---`);
   console.log(`  Active Focus (${activeFocus.source}): ${activeFocus.active_milestone || 'N/A'} — ${activeFocus.focus_title || 'N/A'}`);
   const rootBranch = runCmdCapture('git rev-parse --abbrev-ref HEAD', ROOT_DIR) || TARGET_TASK_BRANCH;
+  assertSafeBranch(rootBranch, 'NGO-AI-LLM');
   const rootCommit = runCmdCapture('git rev-parse HEAD', ROOT_DIR);
   console.log(`  Git Branch: ${rootBranch} @ ${rootCommit.slice(0, 7)}`);
 
@@ -173,13 +186,7 @@ async function executeIteration(iterationNumber) {
   }
 
   if (IS_16_STAGE_MODE) {
-    console.log('  [16-Stage Executive Engineering Loop v2.0] Running Laya + Chief Executive Swarm 16-Stage Lifecycle...');
-    const s16Res = runCmd(
-      `"${PYTHON_BIN}" -c "import json, pathlib; from src.aasha.orchestrator.sixteen_stage_executive_loop import Executive16StageLoopOrchestrator; rep = Executive16StageLoopOrchestrator('.').execute_16_stage_cycle(); p = pathlib.Path('docs/archive/state/AASHA_16_STAGE_LAST_EXECUTION_REPORT.json'); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(rep, indent=2), encoding='utf-8'); print('  [16-Stage Certification]:', rep['CERTIFICATION']['verdict'], '| State:', rep['CERTIFICATION']['task_lifecycle_state'], '| Stages:', len(rep['STAGE_STATUS']))"`,
-      ROOT_DIR,
-      { silent: false }
-    );
-    if (!s16Res.success) throw new Error('16-Stage Executive Engineering Loop failed');
+    console.warn('  [DEPRECATED] --16-stage legacy reporting loop is deprecated in AASHA AIOS v6.0.0; skipping.');
   }
 
   if (IS_AUDIT_ONLY) {
@@ -334,12 +341,14 @@ async function executeIteration(iterationNumber) {
   const stagedFiles = runCmdCapture('git diff --cached --name-only', ROOT_DIR).split(/\r?\n/).filter(Boolean);
   const stagedDiff = runCmdCapture('git diff --cached -U0', ROOT_DIR);
   const noopEval = evaluateZeroNoOpDiff(stagedFiles, stagedDiff, TARGET_TASK_BRANCH);
-  console.log(`  [Zero-No-Op Gate] Status=${noopEval.reason}, FunctionalFiles=${noopEval.functionalFilesCount}, DiffSHA256=${noopEval.functionalDiffSha256.slice(0, 16)}`);
+  const nonMarkdownFiles = stagedFiles.filter((f) => !f.toLowerCase().endsWith('.md'));
+  const isMarkdownOnly = stagedFiles.length > 0 && nonMarkdownFiles.length === 0;
+  console.log(`  [Zero-No-Op Gate] Status=${noopEval.reason}, FunctionalFiles=${noopEval.functionalFilesCount}, MarkdownOnly=${isMarkdownOnly}, DiffSHA256=${noopEval.functionalDiffSha256.slice(0, 16)}`);
 
   const headShaBefore = runCmdCapture('git rev-parse HEAD', ROOT_DIR);
   const finalCommitSha = headShaBefore;
 
-  if (noopEval.allowCommit) {
+  if (noopEval.allowCommit && !isMarkdownOnly) {
     updateChangelog(tests, activePlane, nextFocusUnitG31, timestamp, headShaBefore, g30Summary);
     runCmd(
       'git add CHANGELOG.md manifests/PHASE_G30_TEACHER_MISCONCEPTION_AND_FULL_SYNTHESIS_BUNDLER_MANIFEST.json',
@@ -395,6 +404,7 @@ function printSection18Report(info) {
   console.log('======================================================================');
   console.log(`- **Plane**: ${info.activePlane}`);
   console.log(`- **Autonomy Gate**: AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF (human_approval_required=false)`);
+  console.log(`- **Release Status**: PENDING_REVIEW`);
   console.log(`- **Swarm Capacity**: 1,080 Stackless Coroutine Agents (6 Divisions x 180 Agents, 0 B Idle RAM)`);
   console.log(`- **Active Phase**: ${info.activePhase}`);
   console.log(`- **Completed Chunk IDs**: ${info.completedChunks.join(', ')}`);
@@ -412,7 +422,28 @@ const isMain = Boolean(
 );
 
 if (isMain) {
-  executeIteration(1).catch(err => {
+  const runLoop = async () => {
+    let iteration = 1;
+    do {
+      if (IS_SYNC_ONLY) {
+        const currentBranch = runCmdCapture('git branch --show-current', ROOT_DIR);
+        assertSafeBranch(currentBranch, 'NGO-AI-LLM');
+        console.log(`[AASHA-LOOP] Iteration ${iteration} (--sync-only) on branch ${currentBranch}`);
+        const syncRes = runCmd('npm run drive:sync', ROOT_DIR, { silent: false });
+        if (!syncRes.success) {
+          console.warn('[AASHA-LOOP] drive:sync exited with non-zero status:', syncRes.code);
+        }
+      } else {
+        await executeIteration(iteration);
+      }
+      if (IS_ONCE) break;
+      iteration += 1;
+      console.log(`[AASHA-LOOP] Sleeping ${INTERVAL_MINUTES}m until next iteration...`);
+      await new Promise((resolve) => setTimeout(resolve, INTERVAL_MINUTES * 60 * 1000));
+    } while (!IS_ONCE);
+  };
+
+  runLoop().catch(err => {
     console.error('V3 Continuous Chunk Engine failed:', err);
     process.exit(1);
   });

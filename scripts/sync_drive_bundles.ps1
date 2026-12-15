@@ -34,13 +34,11 @@ if (-not $DriveDir) {
 # Clean Google Drive desktop.ini artifacts inside .git before git operations
 Get-ChildItem -Path ".git" -Filter "desktop.ini" -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
-# Ensure we are on the non-main task branch
+# Ensure we are on the locked task branch (block main, master, HEAD, production, release)
 $CurrentBranch = (git rev-parse --abbrev-ref HEAD).Trim()
-if ($CurrentBranch -in @("main", "master", "HEAD", "")) {
-    throw "SAFETY ABORT: Refusing automated sync while checked out on '$CurrentBranch'. Switch to '$Branch'."
-}
-if ($CurrentBranch -ne $Branch) {
-    git checkout -B $Branch
+$ProtectedBranches = @("main", "master", "HEAD", "production", "release", "")
+if ($CurrentBranch -in $ProtectedBranches -or $CurrentBranch -ne $Branch) {
+    throw "SAFETY ABORT: Refusing automated sync while checked out on '$CurrentBranch'. Strictly locked to '$Branch'."
 }
 
 # 2. INBOUND FIRST: Apply all chronological delta bundles built by Online Colab/Drive Loop
@@ -174,6 +172,8 @@ if ($DriveDir) {
     }
 
     $PcStatePayload = @{
+        version             = "6.0.0"
+        release_status      = "PENDING_REVIEW"
         head                = $LocalHead
         branch              = $Branch
         synced_utc          = (Get-Date).ToUniversalTime().ToString("o")

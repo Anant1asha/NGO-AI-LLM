@@ -61,6 +61,10 @@
     "planning:reconcile": "node scripts/reconcile_planning_ssot.mjs",
     "workspace:sync:verify": "node scripts/sync_workspaces.mjs --verify",
     "drive:sync": "powershell -ExecutionPolicy Bypass -File scripts/sync_drive_bundles.ps1",
+    "loop:once": "node scripts/aasha_continuous_loop.mjs --once",
+    "loop:daemon": "node scripts/aasha_continuous_loop.mjs --interval 60",
+    "compile:kpack": "node scripts/aasha_lean_5stage_compiler.mjs",
+    "verify:gate": "node scripts/verify_sprint_integrity.mjs --quick",
     "verify": "node scripts/verify_ecosystem.mjs"
   },
   "engines": {
