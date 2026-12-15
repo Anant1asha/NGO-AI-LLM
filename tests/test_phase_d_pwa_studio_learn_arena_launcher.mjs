@@ -989,10 +989,10 @@ try {
   assert.equal(getFairBody.showcase_sha256.length, 64);
 
   // Verify G66 Per-Child HTML5 Video/Audio/WebGL2 Asset Size Budget Inspector
-  const bRes = inspectChildHtmlAssetBudget({ chapterId: 'NCERT-G08-SCI-CH08' });
-  assert.equal(bRes.ok, true);
-  assert.equal(bRes.capScope, 'PER_INDIVIDUAL_CHILD_OUTPUT_HTML_FILE_ONLY');
-  assert.equal(bRes.maxChildHtmlBytes, 20971520);
+  const budgetRes = inspectChildHtmlAssetBudget({ chapterId: 'NCERT-G08-SCI-CH08' });
+  assert.equal(budgetRes.ok, true);
+  assert.equal(budgetRes.capScope, 'PER_INDIVIDUAL_CHILD_OUTPUT_HTML_FILE_ONLY');
+  assert.equal(budgetRes.maxChildHtmlBytes, 20971520);
   const bCard = renderChildHtmlAssetBudgetInspectorCard({});
   assert.ok(bCard.includes('id="child-html-asset-budget-inspector-card"'));
 

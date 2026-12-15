@@ -12,6 +12,7 @@ import {
   TEAS_EVALUATION_VERSION,
   evaluateAttemptWithAnswerKey,
   computeTeasMastery,
+  computeFourDimensionProfile,
   buildCanonicalTeasEvent,
 } from './teas_evaluator.mjs';
 
@@ -307,34 +308,51 @@ export function buildServer() {
   app.get('/api/student/:id/teas-mastery', async (req) => {
     const { id } = req.params;
     const rows = db.prepare(
-      'SELECT chapter_id, score FROM mastery_events WHERE student_id = ? ORDER BY recorded_at ASC, rowid ASC'
+      'SELECT chapter_id, score, hint_used, time_spent, evaluation_result, node_id, misconception_id FROM mastery_events WHERE student_id = ? ORDER BY recorded_at ASC, rowid ASC'
     ).all(id);
     const byChapter = new Map();
     for (const r of rows) {
       if (!byChapter.has(r.chapter_id)) byChapter.set(r.chapter_id, []);
-      byChapter.get(r.chapter_id).push(r.score);
+      byChapter.get(r.chapter_id).push(r);
     }
     const chapters = [];
-    for (const [chapterId, scores] of byChapter.entries()) {
-      chapters.push({ chapterId, ...computeTeasMastery(scores) });
+    for (const [chapterId, evRows] of byChapter.entries()) {
+      const dims = computeFourDimensionProfile(evRows);
+      chapters.push({ chapterId, ...dims.mastery, dimensions: dims });
     }
-    const overall = computeTeasMastery(rows.map((r) => r.score));
+    const overallDims = computeFourDimensionProfile(rows);
     return {
       status: 'ok',
       student_id: id,
       teas_evaluation_version: TEAS_EVALUATION_VERSION,
       formula: 'M = 0.6 * H + 0.4 * R',
-      overall,
+      overall: overallDims.mastery,
+      dimensions: overallDims,
       chapters,
     };
   });
 
   app.post('/api/student/:id/redeem', async (req, reply) => {
     const { id } = req.params;
-    const { itemId, staffPin } = req.body || {};
+    const { itemId, staffPin, redemptionId: reqRedemptionId } = req.body || {};
     const expectedPin = process.env.AASHA_STAFF_PIN || '1080';
     if (String(staffPin || '') !== expectedPin) {
       return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required (1080)' });
+    }
+    const cleanReqId = String(reqRedemptionId || '').trim();
+    if (cleanReqId) {
+      const existing = db.prepare('SELECT * FROM redemptions WHERE redemption_id = ?').get(cleanReqId);
+      if (existing) {
+        const curBal = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id) || { balance: 0 };
+        const curItem = db.prepare('SELECT * FROM store_items WHERE item_id = ?').get(existing.item_id) || null;
+        return {
+          status: 'already_redeemed',
+          idempotent: true,
+          redemptionId: cleanReqId,
+          item: curItem,
+          balance: curBal.balance,
+        };
+      }
     }
     const item = db.prepare('SELECT * FROM store_items WHERE item_id = ?').get(itemId);
     if (!item || item.stock_qty <= 0) {
@@ -345,7 +363,7 @@ export function buildServer() {
       return reply.code(400).send({ error: 'INSUFFICIENT_COINS', balance: bal.balance, required: item.cost_coins });
     }
     const now = new Date().toISOString();
-    const redemptionId = crypto.randomUUID();
+    const redemptionId = cleanReqId || crypto.randomUUID();
     const tx = db.transaction(() => {
       db.prepare('UPDATE token_balances SET balance = balance - ?, updated_at = ? WHERE student_id = ?')
         .run(item.cost_coins, now, id);
@@ -2187,12 +2205,35 @@ export function buildServer() {
     ['input_path', 'input_path TEXT'],
     ['html_path', 'html_path TEXT'],
     ['modules_json', 'modules_json TEXT'],
+    ['chapters_json', 'chapters_json TEXT'],
     ['exec_sha256', 'exec_sha256 TEXT']
   ]) {
     if (!existingStudioPdfCols.has(colName)) {
       db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`);
     }
   }
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS studio_compiled_chapters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id TEXT NOT NULL,
+      chapter_id TEXT NOT NULL,
+      chapter_number INTEGER NOT NULL DEFAULT 1,
+      title TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      grade INTEGER NOT NULL DEFAULT 8,
+      board TEXT NOT NULL DEFAULT 'NCERT',
+      arena_html TEXT,
+      learn_html TEXT,
+      tln_json TEXT,
+      qa_passed INTEGER NOT NULL DEFAULT 0,
+      under_20mib INTEGER NOT NULL DEFAULT 0,
+      zero_external_urls INTEGER NOT NULL DEFAULT 0,
+      artifact_sha256 TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE(job_id, chapter_id)
+    )
+  `);
 
   app.post('/api/studio/pdf-compile-job', async (request, reply) => {
     const body = request.body || {};
@@ -2306,6 +2347,16 @@ export function buildServer() {
       maxBuffer: 10 * 1024 * 1024
     });
     const compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
+    if (compiled.assessment_contract_passed === false) {
+      db.prepare(`UPDATE studio_pdf_jobs SET status = 'CONTRACT_FAILED' WHERE job_id = ?`).run(jobId);
+      return reply.code(422).send({
+        error: 'ASSESSMENT_CONTRACT_FAILED',
+        jobId,
+        sourceExerciseCount: Number(compiled.source_exercise_count || 0),
+        contractExerciseCount: Number(compiled.contract_exercise_count || 0),
+        errors: Array.isArray(compiled.assessment_contract_errors) ? compiled.assessment_contract_errors : [],
+      });
+    }
     const htmlPath = compiled.html_path || compiled.arena_html || null;
     const modules = Array.isArray(compiled.modules) ? compiled.modules : [];
     const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
@@ -2321,17 +2372,117 @@ export function buildServer() {
       .update(`${jobId}|COMPILED_READY|${row.pdf_name}|${htmlPath || ''}`, 'utf-8')
       .digest('hex');
 
-    db.prepare(`
-      UPDATE studio_pdf_jobs
-      SET status = 'COMPILED_READY', html_path = ?, modules_json = ?, exec_sha256 = ?
-      WHERE job_id = ?
-    `).run(htmlPath, JSON.stringify(modules), exec_sha256, jobId);
+    const compiledChapters = Array.isArray(compiled.chapters) && compiled.chapters.length > 0
+      ? compiled.chapters
+      : (compiled.chapter_id ? [{
+          chapter_id: compiled.chapter_id,
+          chapter_number: 1,
+          title: compiled.title || row.pdf_name,
+          arena_html: htmlPath,
+          learn_html: compiled.learn_html || null,
+          qa_passed: qaPassed,
+          under_20mib: under20MiB,
+          zero_external_urls: zeroExternalUrls
+        }] : []);
+
+    const nowIso = new Date().toISOString();
+    const governanceState = qaPassed ? 'READY_FOR_REVIEW' : 'QA';
+    const upsertChapterStmt = db.prepare(`
+      INSERT INTO studio_compiled_chapters (
+        job_id, chapter_id, chapter_number, title, subject, grade, board,
+        arena_html, learn_html, tln_json, qa_passed, under_20mib, zero_external_urls,
+        artifact_sha256, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(job_id, chapter_id) DO UPDATE SET
+        title = excluded.title,
+        arena_html = excluded.arena_html,
+        learn_html = excluded.learn_html,
+        tln_json = excluded.tln_json,
+        qa_passed = excluded.qa_passed,
+        under_20mib = excluded.under_20mib,
+        zero_external_urls = excluded.zero_external_urls,
+        artifact_sha256 = excluded.artifact_sha256
+    `);
+    const insertGovStmt = db.prepare(`
+      INSERT INTO chapter_governance_transitions (
+        id, chapter_id, filename, from_state, to_state, actor_id, artifact_sha256, recorded_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const persistedChapters = [];
+    const persistTx = db.transaction(() => {
+      db.prepare(`
+        UPDATE studio_pdf_jobs
+        SET status = 'COMPILED_READY', html_path = ?, modules_json = ?, chapters_json = ?, exec_sha256 = ?
+        WHERE job_id = ?
+      `).run(htmlPath, JSON.stringify(modules), JSON.stringify(compiledChapters), exec_sha256, jobId);
+
+      for (const ch of compiledChapters) {
+        const cid = String(ch.chapter_id || '').trim().toUpperCase();
+        if (!cid) continue;
+        const chArenaPath = ch.arena_html || htmlPath || '';
+        let artifactSha = exec_sha256;
+        if (chArenaPath && fs.existsSync(chArenaPath) && fs.statSync(chArenaPath).isFile()) {
+          artifactSha = crypto.createHash('sha256').update(fs.readFileSync(chArenaPath)).digest('hex');
+        }
+        const tlnSummary = {
+          chapter_id: cid,
+          title: ch.title || row.pdf_name,
+          subject: row.subject,
+          grade: row.grade,
+          board: row.board,
+          book_index_path: compiled.book_index_path || null,
+          source_job_id: jobId,
+          governance_state: governanceState,
+        };
+        upsertChapterStmt.run(
+          jobId,
+          cid,
+          Number(ch.chapter_number || 1),
+          String(ch.title || row.pdf_name),
+          String(row.subject),
+          Number(row.grade),
+          String(row.board),
+          chArenaPath || null,
+          ch.learn_html || null,
+          JSON.stringify(tlnSummary),
+          ch.qa_passed ? 1 : 0,
+          ch.under_20mib ? 1 : 0,
+          ch.zero_external_urls ? 1 : 0,
+          artifactSha,
+          nowIso
+        );
+        const arenaFilename = chArenaPath ? path.basename(chArenaPath) : `${cid}_Arena.html`;
+        insertGovStmt.run(
+          crypto.randomUUID(),
+          cid,
+          arenaFilename,
+          'CREATED',
+          governanceState,
+          'studio_pdf_compiler',
+          artifactSha,
+          nowIso
+        );
+        persistedChapters.push({
+          chapterId: cid,
+          chapterNumber: Number(ch.chapter_number || 1),
+          title: String(ch.title || row.pdf_name),
+          governanceState,
+          artifactSha256: artifactSha,
+        });
+      }
+    });
+    persistTx();
 
     return {
       status: 'ok',
       jobId,
       executionStatus: 'COMPILED_READY',
+      governanceState,
       chaptersCompiled,
+      persistedChapters,
       modules,
       htmlPath,
       under20MiB,
@@ -9404,7 +9555,7 @@ export function buildServer() {
 
   app.get('/verified-modules/:filename', async (req, reply) => {
     const filename = String(req.params.filename || '').trim();
-    if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) {
+    if (!/^[A-Za-z0-9._-]+\.(html|kpack)$/.test(filename)) {
       return reply.code(400).send({ error: 'INVALID_MODULE_FILENAME' });
     }
     const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
@@ -9423,11 +9574,36 @@ export function buildServer() {
   ]);
   const MAX_VERIFIED_BYTES = 20 * 1024 * 1024;
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS chapter_governance_transitions (
+      id TEXT PRIMARY KEY,
+      chapter_id TEXT NOT NULL,
+      filename TEXT NOT NULL,
+      from_state TEXT NOT NULL,
+      to_state TEXT NOT NULL,
+      actor_id TEXT NOT NULL,
+      artifact_sha256 TEXT,
+      recorded_at TEXT NOT NULL
+    )
+  `);
+
+  app.get('/api/governance/chapters/:chapterId', async (req) => {
+    const cid = String(req.params.chapterId || '').trim().toUpperCase();
+    const review = db.prepare('SELECT * FROM hitl_chapter_reviews WHERE chapter_id = ?').get(cid) || null;
+    const transitions = db.prepare(
+      'SELECT * FROM chapter_governance_transitions WHERE chapter_id = ? ORDER BY recorded_at ASC, rowid ASC'
+    ).all(cid);
+    const currentState = transitions.length > 0
+      ? transitions[transitions.length - 1].to_state
+      : (review ? (review.decision === 'APPROVED' ? 'APPROVED' : 'READY_FOR_REVIEW') : 'CREATED');
+    return { status: 'ok', chapterId: cid, currentState, review, transitions };
+  });
+
   app.post('/api/verified-modules/promote', async (req, reply) => {
     const body = req.body || {};
     const filename = String(body.filename || '').trim();
     const action = String(body.action || 'promote').trim().toLowerCase();
-    if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) {
+    if (!/^[A-Za-z0-9._-]+\.(html|kpack)$/i.test(filename)) {
       return reply.code(400).send({ error: 'INVALID_MODULE_FILENAME' });
     }
     if (action !== 'promote' && action !== 'reject') {
@@ -9446,12 +9622,14 @@ export function buildServer() {
       return { status: 'rejected', filename };
     }
 
+    const isKpack = /\.kpack$/i.test(filename);
+    const maxBytes = isKpack ? (15 * 1024 * 1024) : MAX_VERIFIED_BYTES;
     const buf = fs.readFileSync(srcPath);
-    if (buf.length > MAX_VERIFIED_BYTES) {
+    if (buf.length > maxBytes) {
       return reply.code(422).send({
-        error: 'BUNDLE_EXCEEDS_20MIB',
+        error: isKpack ? 'BUNDLE_EXCEEDS_15MIB' : 'BUNDLE_EXCEEDS_20MIB',
         size_bytes: buf.length,
-        max_bytes: MAX_VERIFIED_BYTES,
+        max_bytes: maxBytes,
       });
     }
     const html = buf.toString('utf-8');
@@ -9464,13 +9642,67 @@ export function buildServer() {
       });
     }
 
+    const chapterId = filename.replace(/_(Arena|Learning|v\d+)\.html$/i, '').replace(/\.(html|kpack)$/i, '').toUpperCase();
+    const hitlReview = db.prepare('SELECT * FROM hitl_chapter_reviews WHERE chapter_id = ?').get(chapterId);
+    if (hitlReview && hitlReview.decision !== 'APPROVED') {
+      return reply.code(409).send({
+        error: 'TEACHER_APPROVAL_REQUIRED',
+        chapterId,
+        decision: hitlReview.decision,
+      });
+    }
+    if ((isKpack || body.requireTeacherApproval === true) && (!hitlReview || hitlReview.decision !== 'APPROVED')) {
+      return reply.code(409).send({
+        error: 'TEACHER_APPROVAL_REQUIRED',
+        chapterId,
+        decision: hitlReview ? hitlReview.decision : 'MISSING_REVIEW',
+      });
+    }
+
     const verifiedDir = path.join(platformRepoRoot, 'dist', 'verified_offline_modules');
     fs.mkdirSync(verifiedDir, { recursive: true });
     const destPath = path.join(verifiedDir, filename);
     fs.copyFileSync(srcPath, destPath);
+    if (isKpack) {
+      try {
+        const kpackJson = JSON.parse(buf.toString('utf-8'));
+        kpackJson.release_status = 'APPROVED';
+        kpackJson.approved_at_utc = new Date().toISOString();
+        fs.writeFileSync(destPath, JSON.stringify(kpackJson, null, 2), 'utf-8');
+      } catch {
+        // Preserve raw copy if non-JSON
+      }
+      const manifestSrc = path.join(hitlDir, `${chapterId}.review_manifest.json`);
+      if (fs.existsSync(manifestSrc)) {
+        try {
+          const mJson = JSON.parse(fs.readFileSync(manifestSrc, 'utf-8'));
+          mJson.release_status = 'APPROVED';
+          mJson.approved_at_utc = new Date().toISOString();
+          fs.writeFileSync(manifestSrc, JSON.stringify(mJson, null, 2), 'utf-8');
+        } catch {
+          // Ignore malformed manifest
+        }
+      }
+    }
     const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+    const nowIso = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO chapter_governance_transitions (id, chapter_id, filename, from_state, to_state, actor_id, artifact_sha256, recorded_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      crypto.randomUUID(),
+      chapterId,
+      filename,
+      hitlReview ? 'APPROVED' : 'READY_FOR_REVIEW',
+      'DEPLOYED',
+      String(hitlReview?.reviewer_id || body.reviewerId || 'system_gate'),
+      sha256,
+      nowIso
+    );
     return {
       status: 'promoted',
+      governance_state: 'DEPLOYED',
+      chapterId,
       filename,
       size_bytes: buf.length,
       sha256,

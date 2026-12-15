@@ -152,9 +152,14 @@ export function isNetworkFirstApiRequest(url = "") {
 }
 
 if (typeof self !== "undefined" && typeof self.addEventListener === "function") {
+  const CORE_SHELL_ASSETS = PRECACHE_ASSETS.filter((u) => !u.startsWith("/chapters/") && !u.startsWith("/hitl-arena/"));
+  const BACKGROUND_WARM_ASSETS = PRECACHE_ASSETS.filter((u) => u.startsWith("/chapters/") || u.startsWith("/hitl-arena/"));
+
   self.addEventListener("install", (event) => {
     event.waitUntil(
-      caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE_ASSETS)).then(() => self.skipWaiting())
+      caches.open(CACHE_VERSION)
+        .then((cache) => Promise.allSettled(CORE_SHELL_ASSETS.map((u) => cache.add(u))))
+        .then(() => self.skipWaiting())
     );
   });
 
@@ -162,7 +167,18 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
     event.waitUntil(
       caches.keys().then((keys) =>
         Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)))
-      ).then(() => self.clients.claim())
+      ).then(() => self.clients.claim()).then(() => {
+        // Warm chapter & arena bundles sequentially in background so API sync/telemetry fetches are never starved
+        (async () => {
+          const cache = await caches.open(CACHE_VERSION);
+          for (const url of BACKGROUND_WARM_ASSETS) {
+            try {
+              const hit = await cache.match(url);
+              if (!hit) await cache.add(url);
+            } catch (_) {}
+          }
+        })();
+      })
     );
   });
 

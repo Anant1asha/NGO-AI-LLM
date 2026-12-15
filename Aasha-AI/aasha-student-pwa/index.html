@@ -78,6 +78,8 @@
       renderChapterPlayerModal,
       renderFacilitatorPinModal,
       handleChapterMasteryMessage,
+      handleChapterSessionProgressMessage,
+      wireActiveTabHandlers,
       handlePinModalConfirm,
       exportStudentProgressSnapshot,
       toggleNcvetPracticalTask,
@@ -115,6 +117,7 @@
       renderVillageScienceFairShowcaseHtml,
       inspectChildHtmlAssetBudget,
       syncNowWithServer,
+      redeemWithServer,
       fetchVerifiedModulesCatalog,
       fetchThreePlaneLoopStatus,
       fetchThreePlaneJobs,
@@ -144,6 +147,7 @@
     function persistAndRefresh() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       mount.innerHTML = renderActiveTab(state, currentTab);
+      try { wireActiveTabHandlers(mount, currentTab, state, state.apiBase || ''); } catch (_) {}
     }
     persistAndRefresh();
     attachVerifiedModulesHubHandlers(mount, { apiBase: state.apiBase || '' });
@@ -201,7 +205,7 @@
         return;
       }
       if (e.target && e.target.id === 'btn-sync-outbox') {
-        await syncNowWithServer(state);
+        await syncNowWithServer(state, state.apiBase || '');
         persistAndRefresh();
         return;
       }
@@ -211,7 +215,21 @@
       if (action === 'launch-chapter' || action === 'launch-practice' || action === 'launch-arena' || action === 'switch-player-mode' || action === 'launch-remediation-group' || action === 'launch-peer-buddy-session') {
         const chId = target.getAttribute('data-chapter-id');
         const mode = target.getAttribute('data-mode') || (action === 'launch-arena' || action === 'launch-practice' ? 'arena' : 'learn');
-        modalMount.innerHTML = renderChapterPlayerModal(chId, mode);
+        modalMount.innerHTML = renderChapterPlayerModal(chId, mode, state);
+        const playerFrame = document.getElementById('chapter-player-iframe');
+        if (playerFrame) {
+          playerFrame.addEventListener('load', () => {
+            const rN = Number(playerFrame.getAttribute('data-resume-nidx') || 0);
+            const rS = Number(playerFrame.getAttribute('data-resume-sidx') || 0);
+            if (rN > 0 || rS > 0) {
+              try {
+                playerFrame.contentWindow.postMessage({ type: 'TEAS_RESUME_SESSION', chapterId: chId, nIdx: rN, sIdx: rS }, '*');
+              } catch (err) {
+              toastMount.innerHTML = `<div id="mastery-sync-toast" role="status" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#fee2e2;color:#991b1b;margin-top:10px;font-weight:600;">⚠️ Sync Error (${err?.message || err})</div>`;
+            }
+            }
+          });
+        }
       } else if (action === 'close-chapter-player' || action === 'cancel-pin-modal') {
         modalMount.innerHTML = '';
         persistAndRefresh();
@@ -221,7 +239,17 @@
         const enteredPin = pinInput ? pinInput.value : '';
         const res = handlePinModalConfirm(state, itemId, enteredPin);
         toastMount.innerHTML = res.toastHtml || '';
-        if (res.ok) modalMount.innerHTML = '';
+        if (res.ok) {
+          modalMount.innerHTML = '';
+          const srv = await redeemWithServer(state, itemId, enteredPin, res.receipt.id, state.apiBase || '');
+          if (srv.serverRejected) {
+            state.coins = Number(state.coins || 0) + Number(res.receipt.costCoins || 0);
+            state.syncOutbox = (state.syncOutbox || []).filter((e) => e?.redemptionId !== res.receipt.id);
+            toastMount.innerHTML = `<div id="store-redemption-toast" role="alert" style="min-height:44px;padding:12px;border-radius:10px;background:#fef2f2;color:#991b1b;border-left:4px solid #dc2626;margin-top:12px;">❌ Server rejected redemption: ${srv.message}</div>`;
+          } else if (srv.ok) {
+            toastMount.innerHTML = `<div id="store-redemption-toast" role="status" style="min-height:44px;padding:12px;border-radius:10px;background:#dcfce7;color:#166534;border-left:4px solid #16a34a;margin-top:12px;">✅ Redeemed <strong>${res.receipt.titleHi}</strong> (${res.receipt.id}) — Server Verified! Remaining: 🪙 ${state.coins}</div>`;
+          }
+        }
         persistAndRefresh();
       } else if (action === 'filter-subject') {
         state.activeSubject = target.getAttribute('data-subject') || 'ALL';
@@ -483,10 +511,28 @@
       });
     }
 
-    window.addEventListener('message', (ev) => {
-      if (ev.data && ev.data.type === 'TEAS_CHAPTER_MASTERY') {
-        handleChapterMasteryMessage(state, ev.data);
-        persistAndRefresh();
+    window.addEventListener('message', async (ev) => {
+      if (!ev.data || typeof ev.data !== 'object') return;
+      if (ev.data.type === 'TEAS_SESSION_PROGRESS') {
+        const res = handleChapterSessionProgressMessage(state, ev.data);
+        if (res.handled) persistAndRefresh();
+      } else if (ev.data.type === 'TEAS_CHAPTER_MASTERY') {
+        const mRes = handleChapterMasteryMessage(state, ev.data);
+        if (mRes.handled) {
+          toastMount.innerHTML = `<div id="mastery-sync-toast" role="status" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#fef3c7;color:#92400e;margin-top:10px;font-weight:600;">🏅 ${mRes.chapterId}: ${mRes.scorePct}% (Provisional +${mRes.awarded} 🪙 — syncing TEAS server...)</div>`;
+          persistAndRefresh();
+          if (true) { // Always attempt local/origin TEAS server sync; offline falls back to outbox
+            try {
+              const sRes = await syncNowWithServer(state, state.apiBase || '');
+              if (sRes && sRes.ok) {
+                toastMount.innerHTML = `<div id="mastery-sync-toast" role="status" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#dcfce7;color:#166534;margin-top:10px;font-weight:600;">✅ TEAS Server Certified (${mRes.chapterId}) • Balance: 🪙 ${state.coins}</div>`;
+                persistAndRefresh();
+              } else {
+                toastMount.innerHTML = `<div id="mastery-sync-toast" role="status" style="min-height:44px;padding:10px 14px;border-radius:10px;background:#fee2e2;color:#991b1b;margin-top:10px;font-weight:600;">⚠️ Queued Offline (${sRes?.error || 'sync pending'})</div>`;
+              }
+            } catch (_) {}
+          }
+        }
       }
     });
 

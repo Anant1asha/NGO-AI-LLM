@@ -72,6 +72,11 @@ def stage_lean_kaggle_dataset(workspace: Path, ds_stage: Path, ds_slug: str = "p
             "*.pyc",
             "*.bundle",
             "*.zip",
+            "*.db",
+            "*.sqlite",
+            "*.sqlite3",
+            "*.db-wal",
+            "*.db-shm",
             "desktop.ini",
         ),
     )
@@ -193,7 +198,7 @@ def dispatch_from_colab(
             plane="COLAB_KAGGLE_3PLANE",
             objective_id="KAGGLE_GPU_DISPATCH",
             status="DISPATCHED",
-            summary=f"Kernel={kernel_slug} | Queue={state_3p.get('planes', {}).get('kaggle_gpu', {}).get('queue_count', 0)}",
+            summary=f"Kernel={kernel_slug} | Queue={state_3p.get('pending_kaggle_jobs', 0)}",
         )
     except Exception:
         pass
@@ -201,6 +206,146 @@ def dispatch_from_colab(
     if (k_dir / "kernel-metadata.json").exists():
         subprocess.run(["kaggle", "kernels", "push", "-p", str(k_dir), "-t", "7200"], check=True)
         subprocess.run(["kaggle", "kernels", "status", kernel_slug], check=False)
+
+
+
+
+def import_logical_deltas_jsonl(db_path: Path, jsonl_path: Path) -> dict:
+    """Idempotently imports logical-delta JSONL records into SQLite without overwriting live .db files."""
+    import hashlib
+    import sqlite3
+
+    db_path = Path(db_path)
+    jsonl_path = Path(jsonl_path)
+    if not jsonl_path.exists():
+        raise FileNotFoundError(f"Logical delta JSONL not found: {jsonl_path}")
+
+    applied = 0
+    skipped = 0
+    rejected = 0
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS applied_logical_deltas (
+                delta_id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL,
+                payload_sha256 TEXT NOT NULL,
+                applied_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS studio_compiled_chapters (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id TEXT NOT NULL,
+                chapter_id TEXT NOT NULL,
+                chapter_number INTEGER NOT NULL DEFAULT 1,
+                title TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                grade INTEGER NOT NULL DEFAULT 8,
+                board TEXT NOT NULL DEFAULT 'NCERT',
+                arena_html TEXT,
+                learn_html TEXT,
+                tln_json TEXT,
+                qa_passed INTEGER NOT NULL DEFAULT 0,
+                under_20mib INTEGER NOT NULL DEFAULT 0,
+                zero_external_urls INTEGER NOT NULL DEFAULT 0,
+                artifact_sha256 TEXT,
+                created_at TEXT NOT NULL,
+                UNIQUE(job_id, chapter_id)
+            )
+            """
+        )
+
+        with conn:
+            for raw_line in jsonl_path.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                delta_id = str(rec.get("delta_id") or "").strip()
+                entity_type = str(rec.get("entity_type") or "").strip()
+                entity_id = str(rec.get("entity_id") or "").strip()
+                payload = rec.get("payload")
+
+                if not delta_id or not entity_type or not entity_id or not isinstance(payload, dict):
+                    rejected += 1
+                    continue
+                if entity_type == "raw_db_overwrite":
+                    rejected += 1
+                    continue
+
+                exists = conn.execute(
+                    "SELECT 1 FROM applied_logical_deltas WHERE delta_id = ?",
+                    (delta_id,),
+                ).fetchone()
+                if exists:
+                    skipped += 1
+                    continue
+
+                payload_sha = hashlib.sha256(
+                    json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                ).hexdigest()
+
+                if entity_type == "chapter_compile":
+                    job_id = str(payload.get("job_id") or f"KAGGLE-{delta_id}")
+                    conn.execute(
+                        """
+                        INSERT INTO studio_compiled_chapters (
+                            job_id, chapter_id, chapter_number, title, subject, grade, board,
+                            arena_html, learn_html, tln_json, qa_passed, under_20mib,
+                            zero_external_urls, artifact_sha256, created_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(job_id, chapter_id) DO UPDATE SET
+                            title = excluded.title,
+                            arena_html = excluded.arena_html,
+                            learn_html = excluded.learn_html,
+                            tln_json = excluded.tln_json,
+                            qa_passed = excluded.qa_passed,
+                            under_20mib = excluded.under_20mib,
+                            zero_external_urls = excluded.zero_external_urls,
+                            artifact_sha256 = excluded.artifact_sha256
+                        """,
+                        (
+                            job_id,
+                            entity_id.upper(),
+                            int(payload.get("chapter_number", 1)),
+                            str(payload.get("title", entity_id)),
+                            str(payload.get("subject", "science")),
+                            int(payload.get("grade", 8)),
+                            str(payload.get("board", "NCERT")),
+                            payload.get("arena_html"),
+                            payload.get("learn_html"),
+                            json.dumps(payload.get("tln", {}), ensure_ascii=False),
+                            1 if payload.get("qa_passed") else 0,
+                            1 if payload.get("under_20mib") else 0,
+                            1 if payload.get("zero_external_urls") else 0,
+                            str(payload.get("artifact_sha256") or payload_sha),
+                            now_iso,
+                        ),
+                    )
+                else:
+                    rejected += 1
+                    continue
+
+                conn.execute(
+                    """
+                    INSERT INTO applied_logical_deltas (delta_id, entity_type, entity_id, payload_sha256, applied_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (delta_id, entity_type, entity_id.upper(), payload_sha, now_iso),
+                )
+                applied += 1
+    finally:
+        conn.close()
+
+    return {"applied": applied, "skipped": skipped, "rejected": rejected}
 
 
 if __name__ == "__main__":

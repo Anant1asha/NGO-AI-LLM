@@ -136,3 +136,47 @@ export function buildCanonicalTeasEvent(ev = {}, studentId = '', evaluated = nul
     score: scorePct,
   };
 }
+
+export function computeFourDimensionProfile(events = [], minEvidenceForMastery = 2) {
+  const list = Array.isArray(events) ? events : [];
+  const totalTime = list.reduce((s, e) => s + (Number(e?.time_spent ?? e?.timeSpent ?? 0) || 0), 0);
+  const hintsUsed = list.filter((e) => Boolean(e?.hint_used ?? e?.hintUsed)).length;
+  const engagement = {
+    attempts_count: list.length,
+    total_time_spent_sec: Math.round(totalTime * 10) / 10,
+    hints_used_count: hintsUsed,
+    participated: list.length > 0,
+  };
+
+  const scores = list.map((e) => Math.max(0, Math.min(100, Number(e?.score ?? 0))));
+  const correctCount = list.filter((e) => {
+    const res = String(e?.evaluation_result || '').toUpperCase();
+    return res === 'CORRECT' || res === 'PASS' || Number(e?.score ?? 0) >= 60;
+  }).length;
+  const performance = {
+    scored_count: scores.length,
+    correct_count: correctCount,
+    avg_score_pct: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : 0,
+  };
+
+  const independentCorrect = list.filter((e) => {
+    const noHint = !Boolean(e?.hint_used ?? e?.hintUsed);
+    const res = String(e?.evaluation_result || '').toUpperCase();
+    const ok = res === 'CORRECT' || res === 'PASS' || Number(e?.score ?? 0) >= 60;
+    return noHint && ok;
+  }).length;
+  const understanding = {
+    independent_correct_count: independentCorrect,
+    understanding_pct: list.length ? Math.round((independentCorrect / list.length) * 1000) / 10 : 0,
+  };
+
+  const mRes = computeTeasMastery(scores);
+  const sufficientEvidence = list.length >= minEvidenceForMastery;
+  const mastery = {
+    ...mRes,
+    sufficient_evidence: sufficientEvidence,
+    certified: Boolean(mRes.passed && sufficientEvidence),
+  };
+
+  return { engagement, performance, understanding, mastery };
+}

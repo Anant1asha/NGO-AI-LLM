@@ -2,13 +2,13 @@
   "schema_version": "2.1.0",
   "cache_version": "aasha-student-pwa-v2.2",
   "learn_arena_count": 26,
-  "generated_at_utc": "2026-12-09T07:02:46.690203+00:00",
+  "generated_at_utc": "2026-12-14T22:38:28.728Z",
   "total_assets": 65,
   "certified_html5_modules_count": 21,
-  "total_precache_bytes": 28808900,
+  "total_precache_bytes": 28822710,
   "under_20mib_ceiling": true,
   "zero_external_urls": true,
-  "merkle_root_sha256": "c70dfc90fb9eee22ac42df8bc159d810235465665c1aa6b66f932387cec51732",
+  "merkle_root_sha256": "c4fcaa81f701d638ccb748e5581762ffb0ebce9782bb1647ec8403cc3aef18b2",
   "assets": [
     {
       "rel_path": "AASHA_Visual_Mass_Harvest_Phase3/E2E_Regression_G39_Golden_Master_Hub_v5.html",
@@ -252,8 +252,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/index.html",
-      "size_bytes": 27931,
-      "sha256": "4e7f2616df5e4424332ecb3872b578a0f7b80f9a497ad3c1d4366d8aa8c17954"
+      "size_bytes": 31561,
+      "sha256": "37ac64237d6467bfe741f730d2e41468f394b93f2e4749494d6229d05c442ede"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/public/teas_content.db.gz",
@@ -262,8 +262,8 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/app.js",
-      "size_bytes": 349075,
-      "sha256": "faa792d1c4a6dbbad2fb68ddf82fcdc1387c34834b9a8298ced86426ea5b63dd"
+      "size_bytes": 356167,
+      "sha256": "eb010c9fcf09839495129dc46f4171c71a9e9c331494bbf6f43a243979e9c60f"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/features/attendance_dignity.js",
@@ -322,13 +322,13 @@
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/src/sync.js",
-      "size_bytes": 31740,
-      "sha256": "a1707004015c24959b0458fee7c298fa5a8f4916b60ea17e68d12a7597f43dc5"
+      "size_bytes": 34092,
+      "sha256": "02251526e858d2f0b97bd7bac155dd80dddf1476fb02b00a90fe56b15a92d1d7"
     },
     {
       "rel_path": "Aasha-AI/aasha-student-pwa/sw.js",
-      "size_bytes": 8108,
-      "sha256": "5d32aa387a287d37a119fdf8f7faab024d9c21c47e5a820c67ec24d655cb9bd9"
+      "size_bytes": 8844,
+      "sha256": "67cd9e7da23c1154257bb773c1d231c4eb12b009d41f4982f4ee695974e593f3"
     },
     {
       "url": "/src/features/verified_modules_hub.js",

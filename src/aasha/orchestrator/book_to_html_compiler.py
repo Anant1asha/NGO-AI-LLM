@@ -513,7 +513,7 @@ def _build_bilingual_qa_from_text(
                 "options_en": [
                     key_fact,
                     "This concept never depends on underlying rules or units.",
-                    "This concept cannot be tested or observed in Class {grade}.",
+                    f"This concept cannot be tested or observed in Class {grade}.",
                 ],
                 "options_hi": [
                     key_fact,
@@ -548,6 +548,81 @@ def _build_bilingual_qa_from_text(
 
     numeric_qas = _extract_numeric_perseus_qa(text, chapter_id, topic, grade)
     return custom_qas + numeric_qas + list(base_qa)
+
+
+
+def _count_source_exercises(text: str) -> int:
+    """Count explicit exercise/question items in source textbook text."""
+    if not text:
+        return 0
+    matches = re.findall(
+        r"(?im)^\s*(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+\b",
+        text,
+    )
+    return len(matches)
+
+
+def validate_bilingual_qa_contracts(
+    bilingual_qa: List[Dict[str, Any]],
+    source_exercise_count: int = 0,
+) -> Dict[str, Any]:
+    """Enforce AssessmentAgent contract rules + SOURCE_EXERCISE_COUNT <= CONTRACT_EXERCISE_COUNT."""
+    errors: List[str] = []
+    if not isinstance(bilingual_qa, list) or len(bilingual_qa) == 0:
+        errors.append("EMPTY_ASSESSMENT_CONTRACT: 0 questions generated")
+        return {
+            "passed": False,
+            "source_exercise_count": int(source_exercise_count),
+            "contract_exercise_count": 0,
+            "errors": errors,
+        }
+
+    nodes_for_agent: List[Dict[str, Any]] = []
+    for idx, q in enumerate(bilingual_qa):
+        qid = str(q.get("id") or f"Q{idx + 1}")
+        opts_en = q.get("options_en") or []
+        c_idx = q.get("correct_index")
+        m_en = q.get("m_en") or []
+
+        if not isinstance(opts_en, list) or len(opts_en) < 2:
+            errors.append(f"{qid}: insufficient options (<2)")
+            continue
+        if isinstance(c_idx, bool) or not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
+            errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
+            continue
+
+        opts_contract = []
+        for o_i, opt in enumerate(opts_en):
+            is_c = o_i == c_idx
+            m_txt = "" if is_c else str(m_en[o_i] if o_i < len(m_en) else "").strip()
+            opts_contract.append({"t": str(opt), "c": is_c, "m": m_txt})
+        nodes_for_agent.append({
+            "steps": [{"t": "quiz", "q": {"q": str(q.get("en") or qid), "opts": opts_contract}}]
+        })
+
+    # Delegate to canonical AssessmentAgent.validate_assessment_contracts
+    pipeline_aasha_dir = str(PIPELINE_ROOT / "src" / "aasha")
+    pipeline_src_dir = str(PIPELINE_ROOT / "src")
+    if pipeline_src_dir not in sys.path:
+        sys.path.append(pipeline_src_dir)
+    import aasha as _aasha_pkg
+    if hasattr(_aasha_pkg, "__path__") and pipeline_aasha_dir not in _aasha_pkg.__path__:
+        _aasha_pkg.__path__.append(pipeline_aasha_dir)
+    from aasha.agents.assessment_agent import AssessmentAgent
+    errors.extend(AssessmentAgent(llm=None).validate_assessment_contracts({"NODES": nodes_for_agent, "WE": {}}))
+
+    contract_count = len(bilingual_qa)
+    if source_exercise_count > 0 and contract_count < source_exercise_count:
+        errors.append(
+            f"SOURCE_EXERCISE_COUNT_MISMATCH: source={source_exercise_count} > contract={contract_count}"
+        )
+
+    return {
+        "passed": len(errors) == 0,
+        "source_exercise_count": int(source_exercise_count),
+        "contract_exercise_count": contract_count,
+        "errors": errors,
+    }
 
 
 def _enrich_with_llm_if_online(
@@ -966,11 +1041,13 @@ def _compile_single_chapter(
     llm_data = _enrich_with_llm_if_online(chapter_text, title, subject, grade, board, chapter_id)
     llm_enriched = llm_data is not None
 
+    source_exercise_count = _count_source_exercises(chapter_text)
     bilingual_qa = (
         list(llm_data["qa_items"])
         if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]
         else _build_bilingual_qa_from_text(chapter_text, chapter_id, title, subject, grade)
     )
+    contract_report = validate_bilingual_qa_contracts(bilingual_qa, source_exercise_count=source_exercise_count)
     custom_material = llm_data if llm_data else None
 
     spec = build_chapter_design_spec(
@@ -1060,8 +1137,9 @@ def _compile_single_chapter(
         },
     ]
 
+    contract_ok = bool(contract_report["passed"])
     return {
-        "ok": verify_ok and qa_ok and under_20mib and zero_ext,
+        "ok": verify_ok and qa_ok and under_20mib and zero_ext and contract_ok,
         "chapter_id": chapter_id,
         "title": title,
         "learn_html": str(learn_out),
@@ -1071,7 +1149,11 @@ def _compile_single_chapter(
         "under_20mib": under_20mib,
         "zero_external_urls": zero_ext,
         "verify_gate_passed": verify_ok,
-        "qa_passed": qa_ok,
+        "qa_passed": qa_ok and contract_ok,
+        "assessment_contract_passed": contract_ok,
+        "assessment_contract_errors": contract_report["errors"],
+        "source_exercise_count": contract_report["source_exercise_count"],
+        "contract_exercise_count": contract_report["contract_exercise_count"],
         "verify_gate_report": gate_report,
         "qa_report": qa_report,
         "avr_widget": {k: v for k, v in avr_widget.items() if k != "markup"} if avr_widget else None,
@@ -1207,6 +1289,9 @@ def compile_book_to_html_modules(
         "zero_external_urls": all_zero_ext,
         "verify_gate_passed": all_verify_ok,
         "qa_passed": all_qa_ok,
+        "assessment_contract_passed": all(c.get("assessment_contract_passed", True) for c in compiled_chapters),
+        "source_exercise_count": sum(int(c.get("source_exercise_count", 0)) for c in compiled_chapters),
+        "contract_exercise_count": sum(int(c.get("contract_exercise_count", 0)) for c in compiled_chapters),
         "verify_gate_report": first["verify_gate_report"],
         "qa_report": first["qa_report"],
     }

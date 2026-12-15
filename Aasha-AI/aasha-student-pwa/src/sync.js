@@ -8,10 +8,47 @@ export function enqueueSyncEvent(state, event) {
   return state.syncOutbox.length;
 }
 
+export async function redeemWithServer(state, itemId, staffPin, redemptionId, baseUrl = '') {
+  const sid = encodeURIComponent(state.studentId || 'student_local_01');
+  try {
+    const res = await fetch(`${baseUrl}/api/student/${sid}/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId, staffPin, redemptionId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        serverRejected: true,
+        error: data.error || `HTTP_${res.status}`,
+        message: data.message || data.error || `HTTP ${res.status}`,
+      };
+    }
+    if (typeof data.balance === 'number') {
+      state.coins = data.balance;
+    }
+    if (Array.isArray(state.syncOutbox) && redemptionId) {
+      state.syncOutbox = state.syncOutbox.filter((e) => e?.redemptionId !== redemptionId);
+    }
+    return {
+      ok: true,
+      serverVerified: true,
+      idempotent: Boolean(data.idempotent),
+      redemptionId: data.redemptionId || redemptionId,
+      balance: data.balance,
+    };
+  } catch (err) {
+    return { ok: false, offline: true, error: err.message };
+  }
+}
+
 export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001') {
   const outbox = Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
-  if (outbox.length === 0) {
-    return { ok: true, synced: 0, remaining: 0 };
+  const quizEvents = outbox.filter((e) => e?.type !== 'STORE_REDEMPTION');
+  const remainingStoreEvents = outbox.filter((e) => e?.type === 'STORE_REDEMPTION');
+  if (quizEvents.length === 0) {
+    return { ok: true, synced: 0, remaining: remainingStoreEvents.length };
   }
   try {
     const res = await fetch(`${baseUrl}/api/sync/quiz-results`, {
@@ -19,12 +56,12 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         studentId: state.studentId || 'student_local_01',
-        events: outbox
+        events: quizEvents
       })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    state.syncOutbox = [];
+    state.syncOutbox = remainingStoreEvents;
     if (typeof data.balance === 'number') {
       state.coins = data.balance;
     }
@@ -42,8 +79,37 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
         };
       }
     }
+    try {
+      const sid = encodeURIComponent(state.studentId || 'student_local_01');
+      const teasRes = await fetch(`${baseUrl}/api/student/${sid}/teas-mastery`);
+      if (teasRes.ok) {
+        const teasData = await teasRes.json();
+        if (teasData && teasData.dimensions) {
+          state.teasDimensions = {
+            ...teasData.dimensions,
+            authority: 'TEAS_SERVER',
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        if (Array.isArray(teasData?.chapters) && state.progress) {
+          for (const ch of teasData.chapters) {
+            if (ch && ch.chapterId && state.progress[ch.chapterId] && ch.dimensions) {
+              state.progress[ch.chapterId].dimensions = ch.dimensions;
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal if /teas-mastery is unavailable on legacy mock server
+    }
     state.lastSyncAt = new Date().toISOString();
-    return { ok: true, synced: data.synced || outbox.length, remaining: 0, serverBalance: data.balance };
+    return {
+      ok: true,
+      synced: data.synced || outbox.length,
+      remaining: 0,
+      serverBalance: data.balance,
+      teasDimensions: state.teasDimensions || null,
+    };
   } catch (err) {
     return { ok: false, synced: 0, remaining: outbox.length, error: err.message };
   }
