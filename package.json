@@ -65,6 +65,8 @@
     "loop:daemon": "node scripts/aasha_continuous_loop.mjs --interval 60",
     "compile:kpack": "node scripts/aasha_lean_5stage_compiler.mjs",
     "verify:gate": "node scripts/verify_sprint_integrity.mjs --quick",
+    "hitl:list": "node scripts/admin_release_kpack.mjs --list",
+    "hitl:approve": "node scripts/admin_release_kpack.mjs --approve",
     "verify": "node scripts/verify_ecosystem.mjs"
   },
   "engines": {
