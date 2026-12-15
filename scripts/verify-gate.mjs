@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 export const MAX_OFFLINE_BUNDLE_BYTES = 20_971_520;
+export const MAX_KPACK_BYTES = 15_728_640;
 
 const EXTERNAL_URL_PATTERNS = [
   /https?:\/\/[^\s"'`<>)]+/gi,
@@ -345,14 +346,53 @@ export async function runFullVerificationGate(htmlPath, options = {}) {
   return result;
 }
 
+/**
+ * Audit a .kpack bundle or manifest against the v6.0.0 15 MiB ceiling and zero-external-URL policy.
+ * @param {string} kpackPath
+ */
+export function auditKpackBundle(kpackPath) {
+  const absPath = path.resolve(kpackPath);
+  if (!fs.existsSync(absPath)) {
+    return { ok: false, mode: "kpack", error: "FILE_NOT_FOUND", filePath: absPath, checks: {} };
+  }
+
+  const stat = fs.statSync(absPath);
+  const sizeOk = stat.size > 0 && stat.size <= MAX_KPACK_BYTES;
+  const raw = fs.readFileSync(absPath, "utf-8");
+  const cleaned = raw
+    .replace(/http:\/\/www\.w3\.org\/[0-9]{4}\/[a-zA-Z0-9_-]+/g, "")
+    .replace(/https?:\/\/schemas\.openxmlformats\.org\/[^\s"'`<>)]+/g, "");
+  const externalMatches = [];
+  for (const pat of EXTERNAL_URL_PATTERNS) {
+    const m = cleaned.match(pat);
+    if (m) externalMatches.push(...m.slice(0, 5));
+  }
+  const zeroExternalUrls = externalMatches.length === 0;
+
+  return {
+    ok: sizeOk && zeroExternalUrls,
+    mode: "kpack",
+    filePath: absPath,
+    sizeBytes: stat.size,
+    maxBytes: MAX_KPACK_BYTES,
+    checks: {
+      sizeOk,
+      zeroExternalUrls,
+      externalMatches,
+    },
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const args = process.argv.slice(2);
   let target = null;
   let usePlaywright = false;
+  let useKpack = false;
   let specPath = null;
 
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--playwright") usePlaywright = true;
+    else if (args[i] === "--kpack") useKpack = true;
     else if (args[i] === "--spec" && args[i + 1]) {
       specPath = args[i + 1];
       i += 1;
@@ -362,12 +402,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
   }
 
   if (!target) {
-    console.error("Usage: node scripts/verify-gate.mjs <output.html> [--playwright] [--spec <stage2.json>]");
+    console.error("Usage: node scripts/verify-gate.mjs <output.html|bundle.kpack> [--kpack] [--playwright] [--spec <stage2.json>]");
     process.exit(2);
   }
 
-  const res =
-    usePlaywright || specPath
+  const res = useKpack
+    ? auditKpackBundle(target)
+    : usePlaywright || specPath
       ? await runFullVerificationGate(target, { playwright: usePlaywright, specPath: specPath || undefined })
       : auditHtml5Bundle(target);
   console.log(JSON.stringify(res, null, 2));
