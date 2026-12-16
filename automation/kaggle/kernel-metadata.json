@@ -1,0 +1,17 @@
+﻿{
+  "id": "pavanshrivastav/aasha-gpu-worker",
+  "title": "aasha-gpu-worker",
+  "code_file": "kaggle_v6_unified_automation.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "pavanshrivastav/safe-learning"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
