@@ -47,8 +47,24 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
   const outbox = Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
   const quizEvents = outbox.filter((e) => e?.type !== 'STORE_REDEMPTION');
   const remainingStoreEvents = outbox.filter((e) => e?.type === 'STORE_REDEMPTION');
-  if (quizEvents.length === 0) {
-    return { ok: true, synced: 0, remaining: remainingStoreEvents.length };
+  let kpackOutbox = [];
+  try {
+    const rawKpack = globalThis.localStorage?.getItem('aasha_kpack_teas_outbox');
+    if (rawKpack) {
+      const parsed = JSON.parse(rawKpack);
+      if (Array.isArray(parsed)) kpackOutbox = parsed;
+    }
+  } catch {}
+  const seenIds = new Set(quizEvents.map((e) => e?.id).filter(Boolean));
+  const mergedEvents = [...quizEvents];
+  for (const kev of kpackOutbox) {
+    if (kev && (!kev.id || !seenIds.has(kev.id))) {
+      if (kev.id) seenIds.add(kev.id);
+      mergedEvents.push(kev);
+    }
+  }
+  if (mergedEvents.length === 0) {
+    return { ok: true, synced: 0, remaining: remainingStoreEvents.length, kpackFlushed: 0 };
   }
   try {
     const res = await fetch(`${baseUrl}/api/sync/quiz-results`, {
@@ -56,12 +72,15 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         studentId: state.studentId || 'student_local_01',
-        events: quizEvents
+        events: mergedEvents
       })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     state.syncOutbox = remainingStoreEvents;
+    if (kpackOutbox.length > 0) {
+      try { globalThis.localStorage?.removeItem('aasha_kpack_teas_outbox'); } catch {}
+    }
     if (typeof data.balance === 'number') {
       state.coins = data.balance;
     }
@@ -105,8 +124,9 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
     state.lastSyncAt = new Date().toISOString();
     return {
       ok: true,
-      synced: data.synced || outbox.length,
-      remaining: 0,
+      synced: data.synced ?? mergedEvents.length,
+      remaining: remainingStoreEvents.length,
+      kpackFlushed: kpackOutbox.length,
       serverBalance: data.balance,
       teasDimensions: state.teasDimensions || null,
     };

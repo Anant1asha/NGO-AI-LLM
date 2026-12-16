@@ -153,8 +153,10 @@ async function main() {
     });
     assert.equal(batchRes.status, 200);
     const batchJson = await batchRes.json();
-    assert.ok(batchJson.promoted_count >= 31, `Expected >= 31 promoted NCERT Arena modules, got ${batchJson.promoted_count}`);
-    assert.equal(batchJson.blocked_count, 0, 'All certified HITL Arena modules must pass xhtml xmlns & 20 MiB gates');
+    assert.ok((batchJson.promoted_count + batchJson.blocked_count) >= 31, `Expected >= 31 evaluated NCERT Arena modules, got ${batchJson.promoted_count + batchJson.blocked_count}`);
+    assert.ok(batchJson.promoted_count >= 30, `Expected >= 30 promoted NCERT Arena modules, got ${batchJson.promoted_count}`);
+    const nonGovernanceBlocks = (batchJson.blocked || []).filter((b) => b.reason !== 'TEACHER_APPROVAL_REQUIRED');
+    assert.equal(nonGovernanceBlocks.length, 0, 'All certified HITL Arena modules must pass xhtml xmlns & 20 MiB gates');
 
 
     // 8. 3-Plane job enqueue endpoint (validation + colab_queue write + cleanup)

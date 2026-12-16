@@ -248,6 +248,41 @@ class TestStudentPwaLiveE2EChromium(unittest.TestCase):
                 tok_data = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(tok_data["balance"], 50)
 
+            # Verify offline .kpack TEAS outbox replay via #btn-sync-outbox in live Chromium
+            eval_js('''(() => {
+                localStorage.setItem('aasha_kpack_teas_outbox', JSON.stringify([{
+                    id: 'stu_local_01:NCERT_G08_SCI_CH11_KPACK:DIAG-1:offline',
+                    chapter_id: 'NCERT_G08_SCI_CH11_KPACK',
+                    atomic_node_id: 'NCERT_G08_SCI_CH11_KPACK:TLN-1',
+                    tln_id: 'NCERT_G08_SCI_CH11_KPACK',
+                    question_id: 'DIAG-1',
+                    assessment_id: 'NCERT_G08_SCI_CH11_KPACK:kpack_diag',
+                    selected_response: 'Pascal',
+                    hint_used: false,
+                    time_spent: 12,
+                    question: {
+                        id: 'DIAG-1',
+                        options: [
+                            { t: 'Pascal', c: true, m: '' },
+                            { t: 'Newton', c: false, m: 'Newton is the unit of force, not pressure.' }
+                        ]
+                    }
+                }]));
+            })()''')
+            eval_js('''document.querySelector('[data-tab="store"]')?.click()''')
+            time.sleep(0.2)
+            eval_js('''document.getElementById('btn-sync-outbox')?.click()''')
+            kpack_flushed = False
+            for _ in range(30):
+                if eval_js("localStorage.getItem('aasha_kpack_teas_outbox')") is None:
+                    kpack_flushed = True
+                    break
+                time.sleep(0.2)
+            self.assertTrue(kpack_flushed, 'Offline .kpack TEAS outbox was not flushed by #btn-sync-outbox')
+            with urllib.request.urlopen(f'{base_url}/api/student/stu_local_01/teas-mastery', timeout=3.0) as resp:
+                teas_after = json.loads(resp.read().decode('utf-8'))
+            ch_ids = [c.get('chapterId') for c in teas_after.get('chapters', [])]
+            self.assertIn('NCERT_G08_SCI_CH11_KPACK', ch_ids, f'Replayed .kpack chapter missing from teas-mastery: {ch_ids}')
             e2e_errors = eval_js("window.__e2eErrors || []")
             self.assertEqual(e2e_errors, [], f"Unexpected browser runtime errors: {e2e_errors}")
 

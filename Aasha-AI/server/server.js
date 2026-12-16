@@ -9530,11 +9530,12 @@ export function buildServer() {
     const verifiedModules = [];
     if (fs.existsSync(verifiedDir)) {
       for (const name of fs.readdirSync(verifiedDir).sort()) {
-        if (!name.endsWith('.html')) continue;
+        if (!/\.(html|kpack)$/i.test(name)) continue;
         const fp = path.join(verifiedDir, name);
         const buf = fs.readFileSync(fp);
         verifiedModules.push({
           filename: name,
+          artifact_type: /\.kpack$/i.test(name) ? 'kpack' : 'html',
           size_bytes: buf.length,
           sha256: crypto.createHash('sha256').update(buf).digest('hex'),
           launch_url: `/verified-modules/${encodeURIComponent(name)}`,
@@ -9542,7 +9543,7 @@ export function buildServer() {
       }
     }
     const hitlPending = fs.existsSync(hitlDir)
-      ? fs.readdirSync(hitlDir).filter((n) => n.endsWith('.html')).sort()
+      ? fs.readdirSync(hitlDir).filter((n) => /\.(html|kpack)$/i.test(n)).sort()
       : [];
     return {
       status: 'ok',
@@ -9563,7 +9564,8 @@ export function buildServer() {
     if (!fs.existsSync(fp)) {
       return reply.code(404).send({ error: 'VERIFIED_MODULE_NOT_FOUND', filename });
     }
-    return reply.type('text/html; charset=utf-8').send(fs.readFileSync(fp, 'utf-8'));
+    const mime = /\.kpack$/i.test(filename) ? 'application/json; charset=utf-8' : 'text/html; charset=utf-8';
+    return reply.type(mime).send(fs.readFileSync(fp, 'utf-8'));
   });
 
   const ALLOWED_XMLNS_URLS = new Set([
@@ -9718,12 +9720,14 @@ export function buildServer() {
     const blocked = [];
     if (fs.existsSync(hitlDir)) {
       for (const filename of fs.readdirSync(hitlDir).sort()) {
-        if (!/^[A-Za-z0-9._-]+\.html$/.test(filename)) continue;
+        if (!/^[A-Za-z0-9._-]+\.(html|kpack)$/i.test(filename)) continue;
         const srcPath = path.join(hitlDir, filename);
         if (!fs.statSync(srcPath).isFile()) continue;
+        const isKpack = /\.kpack$/i.test(filename);
+        const maxBytes = isKpack ? (15 * 1024 * 1024) : MAX_VERIFIED_BYTES;
         const buf = fs.readFileSync(srcPath);
-        if (buf.length > MAX_VERIFIED_BYTES) {
-          blocked.push({ filename, reason: 'BUNDLE_EXCEEDS_20MIB', size_bytes: buf.length });
+        if (buf.length > maxBytes) {
+          blocked.push({ filename, reason: isKpack ? 'BUNDLE_EXCEEDS_15MIB' : 'BUNDLE_EXCEEDS_20MIB', size_bytes: buf.length });
           continue;
         }
         const html = buf.toString('utf-8');
@@ -9733,11 +9737,48 @@ export function buildServer() {
           blocked.push({ filename, reason: 'EXTERNAL_URL_DETECTED', blocked_urls: badUrls.slice(0, 3) });
           continue;
         }
-        fs.copyFileSync(srcPath, path.join(verifiedDir, filename));
+        const chapterId = filename.replace(/_(Arena|Learning|v\d+)\.html$/i, '').replace(/\.(html|kpack)$/i, '').toUpperCase();
+        const hitlReview = db.prepare('SELECT * FROM hitl_chapter_reviews WHERE chapter_id = ?').get(chapterId);
+        if ((hitlReview && hitlReview.decision !== 'APPROVED') || (isKpack && (!hitlReview || hitlReview.decision !== 'APPROVED'))) {
+          blocked.push({
+            filename,
+            chapterId,
+            reason: 'TEACHER_APPROVAL_REQUIRED',
+            decision: hitlReview ? hitlReview.decision : 'MISSING_REVIEW',
+          });
+          continue;
+        }
+        const destPath = path.join(verifiedDir, filename);
+        fs.copyFileSync(srcPath, destPath);
+        if (isKpack) {
+          try {
+            const kpackJson = JSON.parse(html);
+            kpackJson.release_status = 'APPROVED';
+            kpackJson.approved_at_utc = new Date().toISOString();
+            fs.writeFileSync(destPath, JSON.stringify(kpackJson, null, 2), 'utf-8');
+          } catch {
+            // Preserve raw copy if non-JSON
+          }
+        }
+        const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+        db.prepare(`
+          INSERT INTO chapter_governance_transitions (id, chapter_id, filename, from_state, to_state, actor_id, artifact_sha256, recorded_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          crypto.randomUUID(),
+          chapterId,
+          filename,
+          hitlReview ? 'APPROVED' : 'READY_FOR_REVIEW',
+          'DEPLOYED',
+          String(hitlReview?.reviewer_id || 'system_batch_gate'),
+          sha256,
+          new Date().toISOString()
+        );
         promoted.push({
           filename,
+          artifact_type: isKpack ? 'kpack' : 'html',
           size_bytes: buf.length,
-          sha256: crypto.createHash('sha256').update(buf).digest('hex'),
+          sha256,
           launch_url: `/verified-modules/${encodeURIComponent(filename)}`,
         });
       }

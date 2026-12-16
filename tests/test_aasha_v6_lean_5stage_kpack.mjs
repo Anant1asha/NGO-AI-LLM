@@ -121,7 +121,25 @@ try {
   const app = buildServer();
   const baseUrl = await app.listen({ port: 0, host: "127.0.0.1" });
   try {
-    // 5a. Must block PENDING_REVIEW .kpack without APPROVED review
+    // 5a-0. GET /api/verified-modules must surface staged .kpack in hitl_pending
+    const preListRes = await fetch(`${baseUrl}/api/verified-modules`);
+    assert.equal(preListRes.status, 200);
+    const preListJson = await preListRes.json();
+    assert.ok(preListJson.hitl_pending.includes(kpackFilename), "Staged .kpack must appear in hitl_pending");
+
+    // 5a-1. promote-batch must block PENDING_REVIEW .kpack without APPROVED review
+    const batchBlkRes = await fetch(`${baseUrl}/api/verified-modules/promote-batch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(batchBlkRes.status, 200);
+    const batchBlkJson = await batchBlkRes.json();
+    const blockedEntry = (batchBlkJson.blocked || []).find((b) => b.filename === kpackFilename);
+    assert.ok(blockedEntry, "promote-batch must block unapproved .kpack");
+    assert.equal(blockedEntry.reason, "TEACHER_APPROVAL_REQUIRED");
+
+    // 5a-2. Single promote must block PENDING_REVIEW .kpack without APPROVED review
     const blkRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -153,6 +171,58 @@ try {
     assert.equal(okJson.governance_state, "DEPLOYED");
     const deployedJson = JSON.parse(fs.readFileSync(deployedRepoKpack, "utf-8"));
     assert.equal(deployedJson.release_status, "APPROVED");
+
+    // 5c. GET /api/verified-modules lists promoted .kpack and GET /verified-modules/:filename serves application/json
+    const postListRes = await fetch(`${baseUrl}/api/verified-modules`);
+    assert.equal(postListRes.status, 200);
+    const postListJson = await postListRes.json();
+    const listedKpack = (postListJson.verified_modules || []).find((m) => m.filename === kpackFilename);
+    assert.ok(listedKpack, "Promoted .kpack must appear in verified_modules");
+    assert.equal(listedKpack.artifact_type, "kpack");
+
+    const serveRes = await fetch(`${baseUrl}${okJson.launch_url}`);
+    assert.equal(serveRes.status, 200);
+    assert.ok((serveRes.headers.get("content-type") || "").includes("application/json"), "Served .kpack must use application/json");
+
+    // 5d. Submit .kpack diagnostic attempt via PWA helper -> TEAS evaluation + idempotent Aasha Coins
+    const servedKpack = await serveRes.json();
+    const { submitKpackDiagnosticAttempt, renderKpackViewerHtml } = await import("../Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js");
+    const q1 = servedKpack.diagnostic_questions[0];
+    const teasRes1 = await submitKpackDiagnosticAttempt({
+      kpack: servedKpack,
+      question: q1,
+      selectedOptIdx: q1.correct_index,
+      hintUsedCount: 0,
+      studentId: "student_kpack_01",
+      apiBase: baseUrl,
+      fetchFn: fetch,
+    });
+    assert.equal(teasRes1.ok, true);
+    assert.equal(teasRes1.synced, 1);
+    assert.equal(teasRes1.chapterMastery[kpackCid].M, 100);
+    assert.equal(teasRes1.coinsAwarded, 100);
+    assert.equal(teasRes1.balance, 100);
+
+    // Duplicate retry must be idempotent (0 additional coins)
+    const teasRes2 = await submitKpackDiagnosticAttempt({
+      kpack: servedKpack,
+      question: q1,
+      selectedOptIdx: q1.correct_index,
+      hintUsedCount: 0,
+      studentId: "student_kpack_01",
+      apiBase: baseUrl,
+      fetchFn: fetch,
+    });
+    assert.equal(teasRes2.ok, true);
+    assert.equal(teasRes2.coinsAwarded, 0);
+    assert.equal(teasRes2.balance, 100);
+
+    // Receipt banner + offline fallback
+    const receiptHtml = renderKpackViewerHtml(servedKpack, { answers: { [q1.question_id]: q1.correct_index }, teasReceipt: teasRes1 });
+    assert.ok(receiptHtml.includes("kpack-teas-receipt") && receiptHtml.includes("Mastery 100%") && receiptHtml.includes("Coins Awarded: +100"));
+    const offlineRes = await submitKpackDiagnosticAttempt({ kpack: servedKpack, question: q1, selectedOptIdx: 0, fetchFn: null });
+    assert.equal(offlineRes.ok, false);
+    assert.equal(offlineRes.offlineQueued, true);
   } finally {
     await app.close();
     for (const f of [stagedRepoKpack, stagedRepoManifest, deployedRepoKpack]) {
