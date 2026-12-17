@@ -1,0 +1,15 @@
+{
+  "id": "pavanshrivastav/aasha-aios-v6-gpu-factory",
+  "title": "AASHA AIOS v6 Unified GPU Factory",
+  "code_file": "kaggle_v6_unified_automation.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "pavanshrivastav/safe-learning"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

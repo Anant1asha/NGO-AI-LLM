@@ -43,9 +43,12 @@ try {
   assert.equal(createJson.jobId, jobId);
   assert.equal(createJson.queueStatus, 'QUEUED_FOR_7AGENT_ORCHESTRATOR');
 
-  // 2. Execute compilation pipeline
+  // 2. Execute compilation pipeline with companion v6 .kpack emission
+  const tmpHitlDir = path.join(tmpDir, 'hitl_queue');
   const execRes = await fetch(`${baseUrl}/api/studio/pdf-compile-job/${encodeURIComponent(jobId)}/execute`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emitKpack: true, hitlDir: tmpHitlDir }),
   });
   assert.equal(execRes.status, 200);
   const execJson = await execRes.json();
@@ -59,6 +62,11 @@ try {
   const firstChapter = execJson.persistedChapters[0];
   assert.ok(firstChapter.chapterId);
   assert.equal(firstChapter.governanceState, 'READY_FOR_REVIEW');
+  assert.ok(Array.isArray(execJson.kpackArtifacts) && execJson.kpackArtifacts.length >= 1, 'kpackArtifacts must be emitted');
+  const kArt = execJson.kpackArtifacts[0];
+  assert.equal(kArt.releaseStatus, 'PENDING_REVIEW');
+  assert.ok(kArt.bytes > 0 && kArt.bytes <= 15 * 1024 * 1024, 'companion .kpack must be <= 15 MiB');
+  assert.ok(fs.existsSync(kArt.stagedKpackPath) && fs.existsSync(kArt.reviewManifestPath), 'staged .kpack and review manifest must exist');
 
   // 3. Verify SQLite persistence in studio_pdf_jobs and studio_compiled_chapters
   const testDb = new Database(dbPath);
@@ -78,6 +86,8 @@ try {
     const tlnParsed = JSON.parse(chRow.tln_json);
     assert.equal(tlnParsed.source_job_id, jobId);
     assert.equal(tlnParsed.governance_state, 'READY_FOR_REVIEW');
+    assert.equal(tlnParsed.kpack_path, kArt.kpackPath);
+    assert.equal(tlnParsed.staged_kpack_path, kArt.stagedKpackPath);
   } finally {
     testDb.close();
   }

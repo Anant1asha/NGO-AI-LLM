@@ -2385,6 +2385,46 @@ export function buildServer() {
           zero_external_urls: zeroExternalUrls
         }] : []);
 
+    const emitKpack = Boolean(request.body && request.body.emitKpack === true);
+    const requestedHitlDir = request.body && typeof request.body.hitlDir === 'string' && request.body.hitlDir.trim()
+      ? path.resolve(request.body.hitlDir.trim())
+      : path.join(platformRepoRoot, 'HITL_REVIEW_QUEUE');
+    const kpackByChapter = new Map();
+    const kpackArtifacts = [];
+    if (emitKpack && qaPassed && compiledChapters.length > 0) {
+      const { pathToFileURL } = await import('node:url');
+      const compilerMod = await import(pathToFileURL(path.join(platformRepoRoot, 'scripts', 'aasha_lean_5stage_compiler.mjs')).href);
+      for (const ch of compiledChapters) {
+        const cid = String(ch.chapter_id || '').trim().toUpperCase();
+        if (!cid) continue;
+        const chTitle = String(ch.title || row.pdf_name);
+        const kRes = compilerMod.compileKpack5Stage({
+          chapterId: cid,
+          title: chTitle,
+          subject: String(row.subject),
+          grade: Number(row.grade),
+          board: String(row.board),
+          sourcePath: inputFile || '',
+          sourceText: inputFile ? '' : `${row.board} Class ${row.grade} ${row.subject} — ${chTitle}`,
+          outDir: jobDir,
+          hitlDir: requestedHitlDir,
+        });
+        const kBuf = fs.readFileSync(kRes.kpack_path);
+        const kSha = crypto.createHash('sha256').update(kBuf).digest('hex');
+        const artifactInfo = {
+          chapterId: cid,
+          kpackPath: kRes.kpack_path,
+          stagedKpackPath: kRes.staged_kpack_path,
+          reviewManifestPath: kRes.review_manifest_path,
+          releaseStatus: kRes.release_status,
+          bytes: kBuf.length,
+          sha256: kSha,
+        };
+        kpackByChapter.set(cid, artifactInfo);
+        kpackArtifacts.push(artifactInfo);
+      }
+    }
+
     const nowIso = new Date().toISOString();
     const governanceState = qaPassed ? 'READY_FOR_REVIEW' : 'QA';
     const upsertChapterStmt = db.prepare(`
@@ -2427,6 +2467,7 @@ export function buildServer() {
         if (chArenaPath && fs.existsSync(chArenaPath) && fs.statSync(chArenaPath).isFile()) {
           artifactSha = crypto.createHash('sha256').update(fs.readFileSync(chArenaPath)).digest('hex');
         }
+        const kpackInfo = kpackByChapter.get(cid) || null;
         const tlnSummary = {
           chapter_id: cid,
           title: ch.title || row.pdf_name,
@@ -2436,6 +2477,8 @@ export function buildServer() {
           book_index_path: compiled.book_index_path || null,
           source_job_id: jobId,
           governance_state: governanceState,
+          kpack_path: kpackInfo ? kpackInfo.kpackPath : null,
+          staged_kpack_path: kpackInfo ? kpackInfo.stagedKpackPath : null,
         };
         upsertChapterStmt.run(
           jobId,
@@ -2488,7 +2531,8 @@ export function buildServer() {
       under20MiB,
       zeroExternalUrls,
       qaPassed,
-      exec_sha256
+      exec_sha256,
+      kpackArtifacts
     };
   });
 

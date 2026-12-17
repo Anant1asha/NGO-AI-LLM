@@ -292,8 +292,25 @@ def extract_book_chapters(
         )
         return [{"chapter_number": 1, "title": fallback_title, "text": fallback}]
 
-    full_text = "\n\n".join(pages)
-    matches = list(CHAPTER_HEADER_RE.finditer(full_text))
+    # Strip InDesign / DTP production footer lines (e.g., "Chapter 1.indd 1 2/24/2025 11:56:20 AM")
+    dtp_footer_re = re.compile(r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)?[^\n]*\.indd\b.*$", re.IGNORECASE | re.MULTILINE)
+    cleaned_pages = [dtp_footer_re.sub("", pg).strip() for pg in pages]
+    cleaned_pages = [pg for pg in cleaned_pages if pg]
+    full_text = "\n\n".join(cleaned_pages) if cleaned_pages else "\n\n".join(pages)
+    raw_matches = list(CHAPTER_HEADER_RE.finditer(full_text))
+    matches = []
+    seen_ch_nums = set()
+    for m in raw_matches:
+        sub = (m.group(2) or "").strip()
+        if ".indd" in sub.lower() or re.match(r"^indd\b", sub, re.IGNORECASE):
+            continue
+        if re.search(r"\d{1,2}[:/]\d{2}[:/]\d{2,4}", sub):
+            continue
+        ch_key = m.group(1).strip().upper()
+        if ch_key in seen_ch_nums:
+            continue
+        seen_ch_nums.add(ch_key)
+        matches.append(m)
 
     if len(matches) >= 2:
         chapters: List[Dict[str, Any]] = []

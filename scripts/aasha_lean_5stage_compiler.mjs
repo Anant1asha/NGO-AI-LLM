@@ -205,29 +205,47 @@ export function stage2PedagogicalAndLleSynthesis(s1) {
     },
   }));
 
-  const diagnostic_questions = [1, 2].map((qIdx) => ({
-    question_id: `${s1.chapter_id}-DIAG-${qIdx}`,
-    tln_node_id: tln_nodes[(qIdx - 1) % tln_nodes.length].node_id,
-    en: `Diagnostic ${qIdx}: Which principle accurately describes ${s1.title}?`,
-    hi: `जांच प्रश्न ${qIdx}: ${s1.title} के बारे में कौन-सा सिद्धांत सही है?`,
-    options_en: [
-      `Consistent measurable rule in ${s1.title} (Concept ${qIdx})`,
-      "Results change randomly without cause or measurement",
-      "Physical units never matter in calculations",
-    ],
-    correct_index: 0,
-    hints_en: [
-      "H1: Recall the textbook definition from the first concept card.",
-      "H2: Eliminate statements claiming rules are random.",
-      "H3: Check whether units and measurable quantities are preserved.",
-      "H4: Match the option grounded in the chapter principle.",
-    ],
-    misconceptions_en: [
-      "",
+  const extractedPrompts = s1.insulated_text
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line.length >= 20 && line.length <= 220 && (line.endsWith("?") || /^(?:q(?:uestion)?\s*\d+|exercise|find|calculate|why|how|what|which|explain|compare)/i.test(line)));
+  const targetQCount = Math.max(2, Number(s1.source_exercise_count || 0));
+  const diagnostic_questions = Array.from({ length: targetQCount }, (_, i) => {
+    const qIdx = i + 1;
+    const srcPrompt = extractedPrompts[i] || "";
+    const promptEn = srcPrompt
+      ? `Source Exercise ${qIdx}: ${srcPrompt}`
+      : `Diagnostic ${qIdx}: Which principle accurately describes ${s1.title}?`;
+    const correctIdx = Number(s1.source_exercise_count || 0) > 0 ? (i % 3) : 0;
+    const distractorA = "Results change randomly without cause or measurement";
+    const distractorB = "Physical units never matter in calculations";
+    const correctOpt = srcPrompt
+      ? `Answer grounded in ${s1.title}: ${seedFacts[i % seedFacts.length].slice(0, 120)}`
+      : `Consistent measurable rule in ${s1.title} (Concept ${qIdx})`;
+    const options = [distractorA, distractorB];
+    options.splice(correctIdx, 0, correctOpt);
+    const miscs = [
       "Misconception: Natural and mathematical laws are deterministic, not random.",
       "Misconception: Standard SI units are essential for valid calculations.",
-    ],
-  }));
+    ];
+    miscs.splice(correctIdx, 0, "");
+    return {
+      question_id: `${s1.chapter_id}-DIAG-${qIdx}`,
+      tln_node_id: tln_nodes[i % tln_nodes.length].node_id,
+      source_grounded: Boolean(srcPrompt),
+      en: promptEn,
+      hi: `जांच प्रश्न ${qIdx}: ${s1.title} के बारे में कौन-सा सिद्धांत सही है?`,
+      options_en: options,
+      correct_index: correctIdx,
+      hints_en: [
+        "H1: Recall the textbook definition from the concept card.",
+        "H2: Eliminate statements claiming rules are random.",
+        "H3: Check whether units and measurable quantities are preserved.",
+        "H4: Match the option grounded in the chapter principle.",
+      ],
+      misconceptions_en: miscs,
+    };
+  });
 
   const lle_layers = {
     bilingual_ratio: { en: 0.6, hi: 0.4 },
