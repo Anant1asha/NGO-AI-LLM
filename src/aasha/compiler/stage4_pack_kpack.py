@@ -73,7 +73,7 @@ def _build_sqlite_kpack(kpack_path: Path, payload: dict) -> int:
 
 def main() -> None:
     payload = json.loads(sys.stdin.read() or "{}")
-    kpack_path = Path(payload.get("kpackPath") or "HITL_REVIEW_QUEUE/output.kpack")
+    kpack_path = Path(payload.get("kpackPath") or payload.get("output_path") or "HITL_REVIEW_QUEUE/output.kpack")
     size_bytes = _build_sqlite_kpack(kpack_path, payload)
     out = {
         "ok": 0 < size_bytes <= MAX_KPACK_BYTES,

@@ -195,9 +195,17 @@ const isMain = Boolean(
 
 if (isMain) {
   const args = process.argv.slice(2);
-  const chapterIdx = args.indexOf('--chapter');
-  const chapterId = chapterIdx !== -1 && args[chapterIdx + 1] ? args[chapterIdx + 1] : 'demo_chapter';
-  compileChapterToKpack({ chapterId })
+  const getArg = (names) => {
+    for (const n of names) {
+      const idx = args.indexOf(n);
+      if (idx !== -1 && args[idx + 1]) return args[idx + 1];
+    }
+    return undefined;
+  };
+  const chapterId = getArg(['--chapter', '--chapterId']) || 'demo_chapter';
+  const pdfPath = getArg(['--pdf', '--pdfPath']);
+  const subject = getArg(['--subject']);
+  compileChapterToKpack({ chapterId, pdfPath, subject })
     .then((res) => {
       console.log(JSON.stringify(res, null, 2));
     })

@@ -13,11 +13,12 @@ def _strip_urls(text: str) -> str:
 
 def main() -> None:
     payload = json.loads(sys.stdin.read() or "{}")
-    kpack_path = Path(payload.get("kpackPath") or "")
+    kpack_raw = str(payload.get("kpackPath") or "").strip()
+    kpack_path = Path(kpack_raw) if kpack_raw else None
     attempt = int(payload.get("attempt") or 1)
     healed = False
 
-    if kpack_path.exists():
+    if kpack_path and kpack_path.is_file():
         conn = sqlite3.connect(str(kpack_path))
         cur = conn.cursor()
         for table, col in [("interactive_labs", "html_payload"), ("learning_blocks", "content_en")]:

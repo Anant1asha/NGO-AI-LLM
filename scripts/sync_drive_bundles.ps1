@@ -32,7 +32,7 @@ if (-not $DriveDir) {
 }
 
 # Clean Google Drive desktop.ini artifacts inside .git before git operations
-Get-ChildItem -Path ".git" -Filter "desktop.ini" -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem -Path ".git","Aasha-AI\.git" -Filter "desktop.ini" -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
 # Ensure we are on the locked task branch (block main, master, HEAD, production, release)
 $CurrentBranch = (git rev-parse --abbrev-ref HEAD).Trim()
