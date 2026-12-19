@@ -322,6 +322,8 @@ def extract_book_chapters(
             continue
         if re.fullmatch(r"(?:solutions?|answers?|answer\s+key|exercises?|summary|glossary|notes?|index|contents?)", sub.strip(" :-–—."), re.IGNORECASE):
             continue
+        if re.match(r"^[•●○▪▫■□‣⁃\-*]\s+", sub):
+            continue
         ch_key = m.group(1).strip().upper()
         if ch_key in seen_ch_nums:
             continue
