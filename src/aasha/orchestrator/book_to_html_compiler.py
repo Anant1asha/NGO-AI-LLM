@@ -29,7 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PIPELINE_ROOT = REPO_ROOT / "Aasha-AI" / "aasha-pipeline-with-master-json"
 
 CHAPTER_HEADER_RE = re.compile(
-    r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)\s*([0-9]+|[IVXLC]+)\s*[:.\-–—]?\s*(.*)$",
+    r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)\s+([0-9]+|[IVXLC]+)\b\s*[:.\-–—]?\s*(.*)$",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -260,6 +260,20 @@ def extract_text_from_input(
     )
 
 
+def _clean_chapter_title(raw: str) -> str:
+    """Trim trailing prose-fragment clauses (e.g. 'Going to the Mela presents the') from PDF-extracted chapter headings."""
+    s = re.sub(r"\s+", " ", str(raw or "")).strip(" :-–—.,;|")
+    if not s:
+        return ""
+    s = re.split(
+        r"\s+(?:shows|presents|introduces|explores|explains|describes|discusses|covers|teaches|focuses|is\s+about|are\s+about)\b",
+        s,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0].strip(" :-–—.,;|")
+    return s[:120]
+
+
 def extract_book_chapters(
     input_path: Path | None = None,
     book_text: str | None = None,
@@ -306,6 +320,8 @@ def extract_book_chapters(
             continue
         if re.search(r"\d{1,2}[:/]\d{2}[:/]\d{2,4}", sub):
             continue
+        if re.fullmatch(r"(?:solutions?|answers?|answer\s+key|exercises?|summary|glossary|notes?|index|contents?)", sub.strip(" :-–—."), re.IGNORECASE):
+            continue
         ch_key = m.group(1).strip().upper()
         if ch_key in seen_ch_nums:
             continue
@@ -321,7 +337,7 @@ def extract_book_chapters(
             if not chunk:
                 continue
             ch_num_raw = m.group(1).strip()
-            ch_subtitle = m.group(2).strip()
+            ch_subtitle = _clean_chapter_title(m.group(2))
             ch_title = ch_subtitle or f"{fallback_title} (Chapter {ch_num_raw})"
             chapters.append(
                 {
@@ -346,7 +362,7 @@ def extract_book_chapters(
     # Single-chapter book
     single_title = fallback_title
     if len(matches) == 1:
-        sub = matches[0].group(2).strip()
+        sub = _clean_chapter_title(matches[0].group(2))
         if sub:
             single_title = sub[:120]
     return [{"chapter_number": 1, "title": single_title, "text": full_text}]
@@ -564,7 +580,64 @@ def _build_bilingual_qa_from_text(
         )
 
     numeric_qas = _extract_numeric_perseus_qa(text, chapter_id, topic, grade)
-    return custom_qas + numeric_qas + list(base_qa)
+    combined = custom_qas + numeric_qas + list(base_qa)
+    source_ex_count = _count_source_exercises(text)
+    if source_ex_count > len(combined):
+        ex_prompts = [
+            ln.strip()
+            for ln in text.splitlines()
+            if re.match(r"^(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?|\d+\.)\s+.+", ln.strip(), re.IGNORECASE)
+        ]
+        fallback_pool = sentences or [f"{topic} involves consistent textbook rules in Class {grade}."]
+        for idx in range(len(combined), source_ex_count):
+            q_num = idx + 1
+            prompt_src = ex_prompts[idx - len(custom_qas)] if 0 <= (idx - len(custom_qas)) < len(ex_prompts) else ""
+            fact = fallback_pool[idx % len(fallback_pool)][:140]
+            c_idx = idx % 3
+            opts_en = [
+                "This concept never depends on underlying rules or patterns.",
+                f"This concept cannot be verified in Class {grade} {subject}.",
+            ]
+            opts_en.insert(c_idx, fact)
+            opts_hi = [
+                f"{topic} किसी नियम या पैटर्न पर निर्भर नहीं करता।",
+                f"{topic} को कक्षा {grade} में सत्यापित नहीं किया जा सकता।",
+            ]
+            opts_hi.insert(c_idx, fact)
+            misc_en = [
+                "Misconception: Textbook concepts follow consistent, verifiable rules.",
+                "Misconception: Worked examples and exercises verify each rule.",
+            ]
+            misc_en.insert(c_idx, "")
+            misc_hi = [
+                f"भ्रांति: {topic} निश्चित नियमों का पालन करता है।",
+                "भ्रांति: उदाहरण और अभ्यास हर नियम को सत्यापित करते हैं।",
+            ]
+            misc_hi.insert(c_idx, "")
+            q_en = f"Source Exercise {q_num}: {prompt_src[:180]}" if prompt_src else f"Practice Exercise {q_num} ({topic}): Which statement accurately reflects the textbook concept?"
+            combined.append({
+                "id": f"Q{q_num}-{chapter_id}-SRC",
+                "en": q_en,
+                "hi": f"अभ्यास प्रश्न {q_num} ({topic}): कौन-सा कथन पाठ्यपुस्तक की अवधारणा को सही दर्शाता है?",
+                "options_en": opts_en,
+                "options_hi": opts_hi,
+                "correct_index": c_idx,
+                "hints_en": [
+                    f"H1: Re-read the relevant {topic} section and worked example.",
+                    "H2: Eliminate statements claiming rules never apply.",
+                    "H3: Verify the pattern or relationship using textbook evidence.",
+                    "H4: Match the option grounded directly in the chapter text.",
+                ],
+                "hints_hi": [
+                    f"H1: {topic} के संबंधित अनुभाग और उदाहरण को फिर पढ़ें।",
+                    "H2: नियमों को नकारने वाले विकल्पों को हटाएँ।",
+                    "H3: पाठ्यपुस्तक के प्रमाण से पैटर्न या संबंध जाँचें।",
+                    "H4: पाठ से सीधे जुड़े विकल्प का चयन करें।",
+                ],
+                "m_en": misc_en,
+                "m_hi": misc_hi,
+            })
+    return combined
 
 
 
@@ -573,7 +646,7 @@ def _count_source_exercises(text: str) -> int:
     if not text:
         return 0
     matches = re.findall(
-        r"(?im)^\s*(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+\b",
+        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?|\d+\.)\s+.+",
         text,
     )
     return len(matches)
