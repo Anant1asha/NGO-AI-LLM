@@ -1039,6 +1039,226 @@ def _fill_arena_placeholders(
     return _sanitize_external_urls(arena_html)
 
 
+def _enhance_learn_html_with_lle(
+    learn_html: str,
+    spec: Dict[str, Any],
+    chapter_id: str,
+    title: str,
+) -> str:
+    """Inject offline lle_core_wm.json word drawer (#wp), sentence-level अ/.hiBtn + अ All toggle, wrapWords, and .teach modal."""
+    wm_path = Path(__file__).resolve().parent / "assets" / "lle_core_wm.json"
+    wm_dict: Dict[str, Any] = {}
+    if wm_path.exists():
+        try:
+            loaded = json.loads(wm_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                wm_dict = loaded
+        except Exception:
+            wm_dict = {}
+
+    mat = spec.get("ncert_material") or {}
+    hi_lines: List[str] = []
+    for c in mat.get("concepts", []):
+        hi = str(c.get("body_hi") or c.get("title_hi") or "").strip()
+        if hi:
+            hi_lines.append(hi)
+    for q in spec.get("bilingual_qa") or []:
+        hi = str(q.get("hi") or "").strip()
+        if hi:
+            hi_lines.append(hi)
+
+    style_block = """<style id="aasha-learn-lle-v6">
+.aasha-hi-all-bar{position:fixed;top:12px;right:12px;z-index:940;display:flex;gap:8px;align-items:center}
+#aashaHiAllBtn,.hiBtn{display:inline-grid;place-items:center;border-radius:999px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.14);color:#fde68a;cursor:pointer;font-weight:700}
+#aashaHiAllBtn{padding:0 12px;min-height:44px;min-width:44px;font-size:13px}
+#aashaHiAllBtn.on,.hiBtn.on{background:#fbbf24;color:#1a1200;border-color:#fbbf24}
+.hiBtn{width:28px;height:28px;min-width:28px;font-size:13px;margin-left:6px;vertical-align:middle}
+.hiBox{margin-top:6px;padding:8px 11px;border-left:3px solid #fbbf24;border-radius:8px;background:rgba(251,191,36,.09);color:#fde9b8;font-size:.93em;line-height:1.5}
+.hiBox[hidden]{display:none}
+.lw{border-bottom:1px dotted rgba(251,191,36,.65);cursor:pointer}
+#wp{position:fixed;left:50%;bottom:14px;transform:translate(-50%,130%);z-index:960;width:min(92vw,520px);padding:14px 16px;border-radius:16px;background:#111827;border:1px solid rgba(251,191,36,.45);color:#f8fafc;box-shadow:0 18px 42px rgba(0,0,0,.55);transition:transform .22s ease}
+#wp.up{transform:translate(-50%,0)}
+#wp .r1{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#wpWord{font-weight:800;font-size:17px;color:#fbbf24}
+#wpHindi{color:#fde9b8;font-size:16px;font-weight:700}
+#wpPron{color:#cbd5e1;font-size:12.5px;margin-top:4px}
+#wp button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-weight:700}
+.teach{position:fixed;inset:0;z-index:970;display:none;place-items:center;background:rgba(2,6,23,.72);padding:16px}
+.teach.on{display:grid}
+.teach-card{width:min(92vw,460px);background:#0f172a;border:1px solid rgba(251,191,36,.4);border-radius:16px;padding:18px;color:#f8fafc}
+.teach-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:8px}
+.teach-badge.ok{background:rgba(34,197,94,.2);color:#86efac}
+.teach-badge.no{background:rgba(248,113,113,.2);color:#fca5a5}
+#teachClose{min-width:44px;min-height:44px;margin-top:12px;padding:0 16px;border-radius:10px;border:0;background:#fbbf24;color:#111827;font-weight:800;cursor:pointer}
+</style>"""
+
+    ui_block = f"""
+<div class="aasha-hi-all-bar">
+  <button id="aashaHiAllBtn" type="button" aria-pressed="false" title="Toggle all Hindi translations">अ All</button>
+</div>
+<div id="wp" role="dialog" aria-live="polite" aria-label="Word Meaning">
+  <div class="r1">
+    <span id="wpWord">Word</span>
+    <span id="wpHindi" lang="hi">अर्थ</span>
+    <button id="wpSpeak" type="button" aria-label="Pronounce word">🔊</button>
+    <button id="wpClose" type="button" aria-label="Close word drawer">✕</button>
+  </div>
+  <div id="wpPron"></div>
+</div>
+<div id="aashaTeachModal" class="teach" role="dialog" aria-modal="true" aria-label="Concept Feedback">
+  <div class="teach-card">
+    <div id="teachBadge" class="teach-badge ok">Feedback</div>
+    <p id="teachBody" style="margin:6px 0;line-height:1.55;"></p>
+    <button id="teachClose" type="button">Continue</button>
+  </div>
+</div>
+<script id="aasha-learn-lle-script">
+(function(){{
+  const WM = {_safe_json_for_script(wm_dict)};
+  const HI_LINES = {_safe_json_for_script(hi_lines)};
+  const wp = document.getElementById("wp");
+  const wpWord = document.getElementById("wpWord");
+  const wpHindi = document.getElementById("wpHindi");
+  const wpPron = document.getElementById("wpPron");
+  const wpSpeak = document.getElementById("wpSpeak");
+  const wpClose = document.getElementById("wpClose");
+  let activeWord = "";
+
+  function openWord(w){{
+    const key = String(w || "").toLowerCase().replace(/[^a-z0-9'-]/g, "");
+    const entry = WM[key] || WM[w];
+    if (!entry) return;
+    activeWord = key;
+    const hi = Array.isArray(entry) ? (entry[0] || "") : (entry.hi || entry.meaning || "");
+    const ph = Array.isArray(entry) ? (entry[1] || "") : (entry.ph || entry.pron || "");
+    wpWord.textContent = w;
+    wpHindi.textContent = hi || w;
+    wpPron.textContent = ph ? ("उच्चारण · " + ph) : "";
+    wp.classList.add("up");
+  }}
+  if (wpClose) wpClose.addEventListener("click", () => wp.classList.remove("up"));
+  if (wpSpeak) wpSpeak.addEventListener("click", () => {{
+    if (!activeWord || !window.speechSynthesis) return;
+    try {{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(activeWord);
+      u.lang = "en-IN";
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }} catch (_e) {{}}
+  }});
+
+  function wrapWords(el){{
+    if (!el || el.dataset.lleWrapped === "1") return;
+    el.dataset.lleWrapped = "1";
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {{
+      const parent = n.parentElement;
+      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName)) continue;
+      if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
+    }}
+    nodes.forEach((tn) => {{
+      const parts = tn.nodeValue.split(/([A-Za-z][A-Za-z'-]{{2,}})/);
+      let changed = false;
+      const frag = document.createDocumentFragment();
+      parts.forEach((part) => {{
+        const key = part.toLowerCase();
+        if (WM[key]) {{
+          changed = true;
+          const sp = document.createElement("span");
+          sp.className = "lw";
+          sp.textContent = part;
+          sp.setAttribute("role", "button");
+          sp.setAttribute("tabindex", "0");
+          sp.addEventListener("click", (ev) => {{ ev.stopPropagation(); openWord(part); }});
+          sp.addEventListener("keydown", (ev) => {{ if (ev.key === "Enter" || ev.key === " ") {{ ev.preventDefault(); openWord(part); }} }});
+          frag.appendChild(sp);
+        }} else {{
+          frag.appendChild(document.createTextNode(part));
+        }}
+      }});
+      if (changed && tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+    }});
+  }}
+
+  function attachHiToggles(){{
+    const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
+    blocks.forEach((el, idx) => {{
+      if (el.closest("#wp,#aashaTeachModal") || el.querySelector(".hiBtn")) return;
+      const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
+      if (!hiText) return;
+      const b = document.createElement("button");
+      b.className = "hiBtn";
+      b.type = "button";
+      b.textContent = "अ";
+      b.setAttribute("aria-expanded", "false");
+      b.setAttribute("aria-label", "Toggle Hindi translation");
+      const bx = document.createElement("div");
+      bx.className = "hiBox";
+      bx.hidden = true;
+      bx.lang = "hi";
+      bx.textContent = hiText;
+      b.addEventListener("click", (ev) => {{
+        ev.stopPropagation();
+        const show = bx.hidden;
+        bx.hidden = !show;
+        b.classList.toggle("on", show);
+        b.setAttribute("aria-expanded", String(show));
+      }});
+      el.appendChild(b);
+      el.appendChild(bx);
+    }});
+  }}
+
+  const hiAllBtn = document.getElementById("aashaHiAllBtn");
+  if (hiAllBtn) {{
+    let allOn = false;
+    hiAllBtn.addEventListener("click", () => {{
+      allOn = !allOn;
+      hiAllBtn.classList.toggle("on", allOn);
+      hiAllBtn.setAttribute("aria-pressed", String(allOn));
+      document.querySelectorAll(".hiBtn").forEach((b) => {{
+        const bx = b.nextElementSibling;
+        if (bx && bx.classList.contains("hiBox")) {{
+          bx.hidden = !allOn;
+          b.classList.toggle("on", allOn);
+          b.setAttribute("aria-expanded", String(allOn));
+        }}
+      }});
+    }});
+  }}
+
+  const teachModal = document.getElementById("aashaTeachModal");
+  const teachBadge = document.getElementById("teachBadge");
+  const teachBody = document.getElementById("teachBody");
+  const teachClose = document.getElementById("teachClose");
+  if (teachClose && teachModal) teachClose.addEventListener("click", () => teachModal.classList.remove("on"));
+  window.__aashaShowTeachFeedback = function(isOk, message){{
+    if (!teachModal) return;
+    teachBadge.className = "teach-badge " + (isOk ? "ok" : "no");
+    teachBadge.textContent = isOk ? "Correct Concept" : "Misconception Check";
+    teachBody.textContent = String(message || "");
+    teachModal.classList.add("on");
+  }};
+
+  document.querySelectorAll("p, .step-body, .card-body").forEach(wrapWords);
+  attachHiToggles();
+}})();
+</script>"""
+
+    if "</head>" in learn_html:
+        learn_html = learn_html.replace("</head>", style_block + "\n</head>", 1)
+    else:
+        learn_html = style_block + learn_html
+    if "</body>" in learn_html:
+        learn_html = learn_html.replace("</body>", ui_block + "\n</body>", 1)
+    else:
+        learn_html = learn_html + ui_block
+    return learn_html
+
+
 def _build_learn_module(
     spec: Dict[str, Any],
     chapter_id: str,
@@ -1103,6 +1323,7 @@ def _build_learn_module(
         defaults_path=PIPELINE_ROOT / "config" / "defaults_expanded_v2.json",
     )
     learn_html, _ = assembler.assemble(legacy_spec, {"WM": {}, "WM2": {}, "PH": {}, "CONN": {}})
+    learn_html = _enhance_learn_html_with_lle(learn_html, spec, chapter_id=chapter_id, title=title)
     learn_html = _inject_figures_and_avr_into_html(learn_html, figures or [], avr_widget, chapter_id=chapter_id, job_id=job_id or "")
     learn_html = _sanitize_external_urls(learn_html)
     learn_out.parent.mkdir(parents=True, exist_ok=True)

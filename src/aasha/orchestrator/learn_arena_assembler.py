@@ -3,8 +3,11 @@ Learn Arena Assembler (Prototype-Grade Multi-Screen K-12 Offline Platform Builde
 Embeds the real 1 MB+ offline PixiJS / WebGL / Canvas2D Arena runtime from
 `Aasha-AI/aasha-pipeline-with-master-json/template/aasha-arena-template.html`
 alongside:
+  - Gold-standard dark editorial UI/UX (responsive split-screen deck, HUD, dots nav, 100dvh feel)
   - 5-Screen Focused Quest Flow (Mission Map -> Concepts -> Interactive Sim Lab -> Mastery Arena -> Summary)
-  - 8-Layer LLE Tap-to-Translate Word Panel (`#aasha-word-panel`, `.w`, `.connective`) with Hindi & Devanagari Phonics
+  - Multi-Layer LLE (Word -> Devanagari Phonics -> Simple Hindi -> TTS via slide-up `#wp` drawer
+    + Sentence-level inline `अ` `.hiBtn` toggling `.hiBox` simple Hindi directly below each block)
+  - Misconception-gated `.teach` feedback modal with countdown timer in Mastery Arena
   - TEAS Evidence-Only Telemetry Bus (`window.AASHA_TLN`, `window.__TEAS_LOG`, `'aasha:teas'` CustomEvent)
   - Offline WebAudio SFX (`AudioContext` chimes & mute toggle)
   - Live Chapter-Specific Canvas2D Simulations (`#aasha-chapter-sim-canvas`) for all 12 grades (G01-G12)
@@ -28,6 +31,7 @@ BASE_ARENA_TEMPLATE = (
     / "template"
     / "aasha-arena-template.html"
 )
+CORE_LLE_WM_PATH = Path(__file__).resolve().parent / "assets" / "lle_core_wm.json"
 
 QUALITY_PAYLOAD_BYTES = {
     "high": 4096,
@@ -35,14 +39,15 @@ QUALITY_PAYLOAD_BYTES = {
     "low": 256,
 }
 
-# Built-in 8-Layer LLE STEM + Connective bilingual phonics dictionary (word -> [hindi, phonics, role])
+# Built-in core STEM + Connective bilingual phonics dictionary (word -> [hindi, phonics, role])
 DEFAULT_LLE_PHONICS: Dict[str, list[str]] = {
     "fraction": ["भिन्न", "फ़्रैक्शन", "concept"],
-    "fractions": ["भिन्न", "फ़्रैक्शन्स", "concept"],
+    "fractions": ["भिन्नें", "फ़्रैक्शन्स", "concept"],
     "numerator": ["अंश", "न्यूमरेटर", "concept"],
     "denominator": ["हर", "डिनॉमिनेटर", "concept"],
     "equivalent": ["तुल्य", "इक्विवेलेंट", "concept"],
-    "pattern": ["पैटर्न", "पैटर्न", "concept"],
+    "pattern": ["पैटर्न / नमूना", "पैटर्न", "concept"],
+    "patterns": ["पैटर्न / नमूने", "पैटर्न्स", "concept"],
     "quarter": ["चौथाई", "क्वार्टर", "concept"],
     "half": ["आधा", "हाफ़", "concept"],
     "area": ["क्षेत्रफल", "एरिया", "concept"],
@@ -71,145 +76,605 @@ DEFAULT_LLE_PHONICS: Dict[str, list[str]] = {
 }
 
 
+def _build_lle_dictionary(design_spec: Dict[str, Any]) -> Dict[str, list[str]]:
+    merged: Dict[str, list[str]] = {}
+    if CORE_LLE_WM_PATH.exists():
+        try:
+            loaded = json.loads(CORE_LLE_WM_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                merged.update(loaded)
+        except Exception:
+            pass
+    merged.update(DEFAULT_LLE_PHONICS)
+    mat = design_spec.get("ncert_material") or {}
+    for g in mat.get("glossary", []):
+        en = str(g.get("en", "")).strip()
+        hi = str(g.get("hi", "")).strip()
+        if not en or not hi:
+            continue
+        key = re.sub(r"[^a-z]", "", en.lower())
+        if len(key) >= 2 and key not in merged:
+            merged[key] = [hi, str(g.get("phonics", en)).strip() or en, "concept"]
+    return merged
+
+
+def _hi_toggle_block(hi_text: str) -> str:
+    clean = str(hi_text or "").strip()
+    if not clean:
+        return ""
+    esc = html.escape(clean)
+    return (
+        f'<button class="hiBtn" type="button" aria-expanded="false" '
+        f'title="सरल हिन्दी देखें" aria-label="सरल हिन्दी देखें">अ</button>'
+        f'<div class="hiBox" hidden lang="hi">{esc}</div>'
+    )
+
+
 def _render_ncert_study_drawer_html(design_spec: Dict[str, Any], quality: str) -> str:
     mat = design_spec.get("ncert_material") or {}
     chapter_id = html.escape(str(design_spec["chapter_id"]))
-    title = html.escape(f"{design_spec['chapter_id']} — {design_spec['topic']}")
+    topic_esc = html.escape(str(design_spec["topic"]))
+    subject_label = html.escape(str(design_spec.get("subject", "stem")).title())
     chapter_ref = html.escape(str(mat.get("chapter_ref", "NCERT / NEP 2020")))
     tier = html.escape(str(design_spec["tier"]))
     engine = html.escape(str(design_spec["engine"]))
     nep_stage = html.escape(str(design_spec.get("nep_stage", "MIDDLE_6_8")))
     grade = int(design_spec.get("grade", 8))
 
-    los_html = "".join(f"<li>{html.escape(lo)}</li>" for lo in mat.get("learning_outcomes", []))
-    concepts_html = "".join(
-        f"<div class='aasha-concept-card'><h4>{html.escape(c['title_en'])} / {html.escape(c['title_hi'])}</h4>"
-        f"<p class='lle-rich'>{html.escape(c['body_en'])}</p><p style='color:#93c5fd'>{html.escape(c['body_hi'])}</p></div>"
-        for c in mat.get("concepts", [])
+    los_html = "".join(
+        f'<li class="lle-line"><span class="lle-rich">{html.escape(lo)}</span>'
+        f'{_hi_toggle_block("इस लक्ष्य के अनुसार आप इस अध्याय की मुख्य अवधारणा को उदाहरण सहित समझ पाएँगे।")}</li>'
+        for lo in mat.get("learning_outcomes", [])
     )
-    examples_html = "".join(
-        f"<li><strong>{html.escape(ex['q'])}</strong><br/><span>Ans: {html.escape(ex['sol'])}</span></li>"
-        for ex in mat.get("worked_examples", [])
-    )
+
+    concepts_html = ""
+    for i, c in enumerate(mat.get("concepts", []), start=1):
+        t_en = html.escape(str(c.get("title_en", "")))
+        t_hi = html.escape(str(c.get("title_hi", "")))
+        b_en = html.escape(str(c.get("body_en", "")))
+        b_hi = str(c.get("body_hi", "")).strip() or f"{c.get('title_hi', '')}"
+        concepts_html += (
+            f'<div class="aasha-concept-card">'
+            f'<div class="aasha-step-head"><span class="aasha-step-num">{i}</span>'
+            f'<h4><span class="lle-rich">{t_en}</span></h4></div>'
+            f'<div class="lle-line"><span class="lle-rich">{b_en}</span>{_hi_toggle_block(b_hi)}</div>'
+            f'<div class="aasha-card-subhi" lang="hi">{html.escape(t_hi)}</div>'
+            f'</div>'
+        )
+
+    examples_html = ""
+    for i, ex in enumerate(mat.get("worked_examples", []), start=1):
+        q_txt = html.escape(str(ex.get("q", "")))
+        sol_txt = html.escape(str(ex.get("sol", "")))
+        sol_hi = str(ex.get("sol_hi", "")).strip() or f"उत्तर: {ex.get('sol', '')}"
+        examples_html += (
+            f'<li class="aasha-example-card">'
+            f'<div class="lle-line"><strong><span class="lle-rich">{q_txt}</span></strong>{_hi_toggle_block(str(ex.get("q_hi", "")).strip() or "इस उदाहरण को ध्यान से देखें और नियम पहचानें।")}</div>'
+            f'<div class="aasha-sol lle-line"><span>Ans: </span><span class="lle-rich">{sol_txt}</span>{_hi_toggle_block(sol_hi)}</div>'
+            f'</li>'
+        )
+
     glossary_html = "".join(
-        f"<span class='aasha-badge'>{html.escape(g['en'])} = {html.escape(g['hi'])}</span> "
+        f'<button type="button" class="aasha-chip tapable" data-w="{html.escape(re.sub(r"[^a-z]", "", str(g.get("en", "")).lower()))}" '
+        f'data-word="{html.escape(re.sub(r"[^a-z]", "", str(g.get("en", "")).lower()))}">'
+        f'<strong>{html.escape(str(g.get("en", "")))}</strong> · <span lang="hi">{html.escape(str(g.get("hi", "")))}</span></button>'
         for g in mat.get("glossary", [])
     )
     svg_diagram = mat.get("svg_diagram", "")
     hook_en = html.escape(str(mat.get("inquiry_hook_en", "")))
-    hook_hi = html.escape(str(mat.get("inquiry_hook_hi", "")))
+    hook_hi = str(mat.get("inquiry_hook_hi", "")).strip()
     iks = html.escape(str(mat.get("iks_note", "")))
 
     return f"""
 <style>
-  html, body {{ max-width: 100%; overflow-x: hidden; }}
+  :root {{
+    --bg: #070d18;
+    --panel: #0d1626;
+    --panel2: #122038;
+    --line: rgba(148,163,184,.18);
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --teal: #2ee6c5;
+    --gold: #fbbf24;
+    --blue: #38bdf8;
+    --ok: #22c55e;
+    --bad: #f87171;
+    --hi-bg: rgba(251,191,36,.10);
+    --hi-bd: rgba(251,191,36,.35);
+    --hi-ink: #fde9b8;
+  }}
+  html, body {{
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--ink);
+  }}
   #aasha-k12-study-platform, #aasha-k12-study-platform * {{ box-sizing: border-box; }}
-  #aasha-k12-study-platform button,
-  #aasha-k12-study-platform input[type="range"] {{
+  #aasha-k12-study-platform {{
+    position: relative;
+    background:
+      radial-gradient(900px 420px at 10% -10%, rgba(46,230,197,.10), transparent 60%),
+      radial-gradient(800px 420px at 95% 0%, rgba(251,191,36,.08), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    padding: 14px 16px 86px;
+    border-top: 2px solid var(--teal);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.62;
+    max-width: 1120px;
+    margin: 0 auto;
+    min-height: 100dvh;
+  }}
+  /* Touch target baseline (44x44px) for primary buttons & range sliders */
+  #aasha-k12-study-platform .aasha-btn,
+  #aasha-k12-study-platform input[type="range"],
+  #aasha-k12-study-platform .aasha-mission-node,
+  #aasha-k12-study-platform .aasha-opt-btn {{
     min-height: 44px;
     min-width: 44px;
     cursor: pointer;
   }}
-  #aasha-k12-study-platform .aasha-btn {{
+  /* Sticky top HUD */
+  .aasha-hud {{
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(7,13,24,.90);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
     padding: 10px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }}
+  .aasha-hud-row {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }}
+  .aasha-tag {{
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(46,230,197,.12);
+    color: var(--teal);
+    border: 1px solid rgba(46,230,197,.35);
+    margin-bottom: 4px;
+  }}
+  .aasha-hud h2 {{
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: #fff;
+  }}
+  .aasha-hud small {{ color: var(--muted); font-size: 11.5px; }}
+  .aasha-hud-actions {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
+  .aasha-score-pill {{
+    font-weight: 800;
+    font-size: 12.5px;
+    color: #34d399;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-radius: 999px;
+    border: 1px solid rgba(52,211,153,.35);
+    white-space: nowrap;
+  }}
+  .aasha-prog-track {{
+    height: 6px;
+    background: rgba(148,163,184,.16);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 9px;
+  }}
+  .aasha-prog-fill {{
+    height: 100%;
+    width: 20%;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+    transition: width .35s cubic-bezier(.32,.72,0,1);
+  }}
+  /* Buttons */
+  .aasha-btn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 14px;
     border-radius: 10px;
-    border: 1px solid #334155;
-    background: #1e293b;
-    color: #f8fafc;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--ink);
     font-weight: 700;
-    font-size: 13px;
-    margin: 4px 4px 4px 0;
+    font-size: 12.5px;
+    transition: transform .12s, border-color .15s, background .15s;
   }}
-  #aasha-k12-study-platform .aasha-btn.primary {{
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
-    border-color: #60a5fa;
+  .aasha-btn:hover {{ border-color: rgba(46,230,197,.5); background: #182b4a; }}
+  .aasha-btn:active {{ transform: scale(.97); }}
+  .aasha-btn.primary {{
+    background: linear-gradient(135deg, #0d9488, #2563eb);
+    border-color: rgba(46,230,197,.55);
+    color: #fff;
   }}
-  #aasha-k12-study-platform .aasha-screen {{
+  .aasha-btn.gold {{
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border-color: rgba(251,191,36,.55);
+    color: #fff;
+  }}
+  /* Nav pills */
+  #aasha-screen-nav {{
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+    scrollbar-width: thin;
+  }}
+  #aasha-screen-nav .aasha-btn {{ flex: 0 0 auto; padding: 8px 12px; font-size: 12px; }}
+  /* Screens with smooth slide animation */
+  .aasha-screen {{
     display: none;
-    background: #111a2c;
-    border: 1px solid #1e293b;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.32);
+    animation: aashaFadeIn .26s ease;
+  }}
+  .aasha-screen.active {{ display: block; }}
+  @keyframes aashaFadeIn {{
+    from {{ opacity: 0; transform: translateY(8px); }}
+    to {{ opacity: 1; transform: translateY(0); }}
+  }}
+  /* Split-screen layout matching reference Learning decks */
+  .aasha-split {{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }}
+  @media (min-width: 840px) {{
+    .aasha-split {{ grid-template-columns: 1.08fr .92fr; }}
+  }}
+  .aasha-stage-card {{
+    background: #060b14;
+    border: 1px solid rgba(46,230,197,.28);
+    border-radius: 14px;
+    padding: 12px;
+    position: sticky;
+    top: 112px;
+  }}
+  /* Mission cards */
+  .aasha-hook {{
+    background: linear-gradient(135deg, rgba(251,191,36,.10), rgba(13,22,38,.9));
+    border: 1px solid rgba(251,191,36,.35);
+    border-left: 4px solid var(--gold);
     border-radius: 12px;
-    padding: 14px;
-    margin-top: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
   }}
-  #aasha-k12-study-platform .aasha-screen.active {{
-    display: block;
+  .aasha-hook-label {{
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 4px;
   }}
-  #aasha-k12-study-platform .aasha-mission-node {{
+  .aasha-mission-grid {{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }}
+  @media (min-width: 680px) {{
+    .aasha-mission-grid {{ grid-template-columns: 1fr 1fr; }}
+  }}
+  .aasha-mission-node {{
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     width: 100%;
     text-align: left;
-    padding: 12px 14px;
-    margin-bottom: 8px;
-    border-radius: 10px;
-    border: 1.5px solid #334155;
-    background: #0f172a;
-    color: #f8fafc;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--ink);
     font-weight: 700;
+    font-size: 13.5px;
+    transition: transform .12s, border-color .15s;
   }}
-  #aasha-k12-study-platform .aasha-mission-node.next {{
-    border-color: #2ee6c5;
-    box-shadow: 0 0 0 2px rgba(46,230,197,0.22);
+  .aasha-mission-node:hover {{ transform: translateY(-1px); border-color: var(--teal); }}
+  .aasha-mission-node.next {{ border-color: var(--teal); box-shadow: 0 0 0 2px rgba(46,230,197,.18); }}
+  .aasha-mission-node.done {{ border-color: var(--ok); background: rgba(20,83,45,.38); }}
+  .aasha-mission-sub {{ display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); margin-top: 2px; }}
+  /* Concept & example cards */
+  .aasha-concept-card, .aasha-example-card {{
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    list-style: none;
   }}
-  #aasha-k12-study-platform .aasha-mission-node.done {{
-    border-color: #22c55e;
-    background: #052e16;
+  .aasha-step-head {{ display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }}
+  .aasha-step-num {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(46,230,197,.16);
+    color: var(--teal);
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
   }}
-  #aasha-k12-study-platform .w {{
-    border-bottom: 1.5px dotted #38bdf8;
+  .aasha-concept-card h4 {{ margin: 0; font-size: 14.5px; color: #fff; }}
+  .aasha-card-subhi {{ margin-top: 4px; font-size: 12px; color: var(--muted); }}
+  .aasha-sol {{
+    margin-top: 7px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(46,230,197,.08);
+    border-left: 3px solid var(--teal);
+    font-size: 13px;
+  }}
+  .aasha-chip {{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 6px 11px;
+    margin: 3px 4px 3px 0;
+    font-size: 12px;
     cursor: pointer;
-    padding: 0 2px;
+  }}
+  .aasha-chip:hover {{ border-color: var(--gold); }}
+  /* === GOLD-STANDARD MULTI-LAYER LLE (from reference prototypes) === */
+  .lle-hint-strip {{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(15,23,42,.7);
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    padding: 7px 11px;
+    margin-bottom: 12px;
+  }}
+  .tapable, #aasha-k12-study-platform .w {{
+    cursor: pointer;
+    border-bottom: 1.5px dotted rgba(251,191,36,.65);
+    padding: 0 1px;
+    border-radius: 2px;
+    transition: background .12s;
+  }}
+  .tapable:hover, #aasha-k12-study-platform .w:hover {{
+    background: rgba(251,191,36,.18);
   }}
   #aasha-k12-study-platform .connective {{
-    color: #60a5fa;
+    cursor: pointer;
+    color: var(--blue);
     font-weight: 700;
-    border-bottom: 2px dotted #60a5fa;
+    border-bottom: 1.5px dotted rgba(56,189,248,.75);
+    padding: 0 1px;
+    border-radius: 2px;
+  }}
+  #aasha-k12-study-platform .connective:hover {{
+    background: rgba(56,189,248,.16);
+  }}
+  /* Inline circular sentence-level Hindi reveal button (exact reference UX) */
+  .hiBtn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 21px;
+    padding: 0;
+    margin-left: 6px;
+    vertical-align: 1px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+    border-radius: 50%;
+    border: 1px solid rgba(251,191,36,.55);
+    background: rgba(251,191,36,.10);
+    color: var(--gold);
+    cursor: pointer;
+    opacity: .92;
+    transition: transform .12s, background .15s, color .15s;
+  }}
+  .hiBtn:hover {{ opacity: 1; background: rgba(251,191,36,.24); transform: scale(1.06); }}
+  .hiBtn.on {{ background: var(--gold); color: #1a1200; border-color: var(--gold); opacity: 1; }}
+  .hiBox {{
+    display: block;
+    margin-top: 6px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--hi-bg);
+    border: 1px solid var(--hi-bd);
+    border-left: 3px solid var(--gold);
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--hi-ink);
+  }}
+  .hiBox[hidden] {{ display: none; }}
+  /* Fixed bottom slide-up Word + Phonics + Simple Hindi drawer (#wp) */
+  #wp, #aasha-word-panel {{
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 150%);
+    transition: transform .26s cubic-bezier(.32,.72,0,1);
+    background: #101a2e;
+    color: #fff;
+    border: 1px solid rgba(251,191,36,.45);
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    padding: 13px 16px 16px;
+    width: min(620px, 100vw);
+    z-index: 120;
+    box-shadow: 0 -10px 36px rgba(0,0,0,.55);
+  }}
+  #wp.up, #aasha-word-panel.up {{ transform: translate(-50%, 0); }}
+  #wp .r1 {{ display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }}
+  #wpWord {{ font-weight: 800; font-size: 18px; font-family: ui-monospace, SFMono-Regular, monospace; color: var(--gold); }}
+  #wpHindi {{ color: #fde9b8; font-size: 17px; font-weight: 700; }}
+  #wpPron {{ color: var(--muted); font-size: 12.5px; flex: 1 1 100%; margin-top: 2px; }}
+  #wp .spk {{
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: #fff;
+    font-size: 16px;
     cursor: pointer;
   }}
-  #aasha-k12-study-platform .aasha-badge {{
-    display: inline-block;
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 6px;
-    padding: 4px 8px;
-    margin: 2px;
-    font-size: 12px;
+  #wp .spk:hover {{ border-color: var(--teal); }}
+  #wp #wpClose {{ margin-left: 0; }}
+  /* Quiz options & Perseus numeric */
+  .aasha-q-card {{
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 12px;
   }}
-  #aasha-k12-study-platform .aasha-concept-card {{
-    background: #0f172a;
-    border: 1px solid #1e293b;
+  .aasha-q-prompt {{ font-size: 14.5px; font-weight: 600; color: #fff; margin: 0 0 8px; }}
+  .aasha-opt-btn {{
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-top: 7px;
+    padding: 10px 13px;
     border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
+    background: #0b1424;
+    color: var(--ink);
+    border: 1px solid rgba(148,163,184,.28);
+    font-size: 13.5px;
+    transition: border-color .14s, background .14s;
   }}
+  .aasha-opt-btn:hover {{ border-color: var(--blue); background: #13223b; }}
+  .aasha-opt-btn.ok {{ border-color: var(--ok); background: rgba(34,197,94,.16); }}
+  .aasha-opt-btn.no {{ border-color: var(--bad); background: rgba(248,113,113,.15); }}
+  /* Misconception-gated .teach feedback modal */
+  .teach {{
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    display: none;
+    place-items: center;
+    background: rgba(3,7,13,.84);
+    backdrop-filter: blur(7px);
+    padding: 16px;
+  }}
+  .teach.on {{ display: grid; }}
+  .teach-card {{
+    width: min(520px, 100%);
+    background: #101a2e;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }}
+  .teach-badge {{
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }}
+  .teach-badge.ok {{ background: rgba(34,197,94,.18); color: #86efac; border: 1px solid rgba(34,197,94,.4); }}
+  .teach-badge.no {{ background: rgba(248,113,113,.18); color: #fca5a5; border: 1px solid rgba(248,113,113,.4); }}
+  /* Bottom dots navigation bar */
+  .aasha-bottom-bar {{
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(13,22,38,.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+  }}
+  .aasha-dots {{ display: flex; gap: 6px; padding: 0 4px; }}
+  .aasha-dot {{
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(148,163,184,.32);
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: width .2s, background .2s;
+  }}
+  .aasha-dot.on {{ width: 22px; border-radius: 99px; background: var(--teal); }}
   .aasha-frac {{ display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:0.85em; margin:0 2px; }}
   .aasha-frac .num {{ border-bottom:1.5px solid currentColor; padding:0 4px; }}
   .aasha-frac .den {{ padding:0 4px; }}
-  #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {{
-    max-width: 100%;
-    display: block;
+  #aasha-chapter-sim-canvas, #aasha-finger-scratchpad {{ max-width: 100%; display: block; }}
+  .aasha-kpi-grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
   }}
+  .aasha-kpi {{
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }}
+  .aasha-kpi strong {{ display: block; font-size: 22px; color: var(--teal); }}
+  .aasha-kpi span {{ font-size: 11.5px; color: var(--muted); }}
 </style>
-<section id="aasha-k12-study-platform" data-chapter-id="{chapter_id}" style="background:#0b1220;color:#f1f5f9;padding:16px;border-top:2px solid #2ee6c5;font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-    <div>
-      <h2 style="margin:0;font-size:18px;color:#2ee6c5;">{title}</h2>
-      <small style="color:#94a3b8;">{chapter_ref} • Class {grade} ({nep_stage}) • {tier} ({engine}) • Quality: {quality}</small>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-      <span id="aasha-score-readout" style="font-weight:800;color:#34d399;padding:6px 10px;background:#0f172a;border-radius:999px;border:1px solid #334155;">Score: 0 | XP: 0</span>
-      <button id="aasha-lang-toggle" class="aasha-btn" type="button" style="background:#334155;color:#fff;">EN / हिन्दी</button>
-      <button id="aasha-audio-toggle" class="aasha-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
-    </div>
-  </div>
 
-  <div style="height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin-bottom:10px;">
-    <div id="aasha-quest-progress" style="height:100%;width:20%;background:linear-gradient(90deg,#2ee6c5,#3b82f6);transition:width .35s;"></div>
-  </div>
+<section id="aasha-k12-study-platform" data-chapter-id="{chapter_id}">
+  <header class="aasha-hud">
+    <div class="aasha-hud-row">
+      <div>
+        <span class="aasha-tag">AASHA LEARN · {subject_label} · Class {grade}</span>
+        <h2>{topic_esc}</h2>
+        <small>{chapter_ref} • {nep_stage} • {tier} ({engine}) • Quality: {quality}</small>
+      </div>
+      <div class="aasha-hud-actions">
+        <span id="aasha-score-readout" class="aasha-score-pill">Score: 0 | XP: 0</span>
+        <button id="aasha-hi-all-btn" class="aasha-btn gold" type="button" title="Toggle all inline Hindi translations">अ All</button>
+        <button id="aasha-lang-toggle" class="aasha-btn" type="button">EN / हिन्दी</button>
+        <button id="aasha-audio-toggle" class="aasha-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
+      </div>
+    </div>
+    <div class="aasha-prog-track"><div id="aasha-quest-progress" class="aasha-prog-fill"></div></div>
+  </header>
 
-  <nav id="aasha-screen-nav" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+  <nav id="aasha-screen-nav" aria-label="Quest screens">
     <button class="aasha-btn primary" type="button" data-screen="map">1. Mission Map</button>
     <button class="aasha-btn" type="button" data-screen="concepts">2. Concepts (LLE)</button>
     <button class="aasha-btn" type="button" data-screen="lab">3. Interactive Lab</button>
@@ -217,83 +682,134 @@ def _render_ncert_study_drawer_html(design_spec: Dict[str, Any], quality: str) -
     <button class="aasha-btn" type="button" data-screen="summary">5. Quest Summary</button>
   </nav>
 
+  <div class="lle-hint-strip">
+    <span><strong style="color:var(--gold);border-bottom:1.5px dotted var(--gold);">Tap any underlined word</strong> for simple Hindi + <strong>उच्चारण</strong> phonics + 🔊 audio</span>
+    <span>·</span>
+    <span>Click <span class="hiBtn" style="margin:0 2px;pointer-events:none;">अ</span> beside any sentence to reveal simple Hindi</span>
+  </div>
+
   <div id="screen-map" class="aasha-screen active">
-    <div style="background:#132036;padding:12px;border-radius:10px;margin-bottom:12px;border-left:4px solid #fbbf24;">
-      <strong>NEP 2020 Inquiry Hook:</strong> <span class="lle-rich">{hook_en}</span><br/>
-      <span style="color:#fde68a;">{hook_hi}</span>
+    <div class="aasha-hook">
+      <div class="aasha-hook-label">NEP 2020 Inquiry Hook</div>
+      <div class="lle-line"><span class="lle-rich">{hook_en}</span>{_hi_toggle_block(hook_hi)}</div>
     </div>
-    <div id="aasha-mission-map">
+    <div id="aasha-mission-map" class="aasha-mission-grid">
       <button type="button" class="aasha-mission-node next" data-goto="concepts">
-        <span>Mission 1: Guided Concepts &amp; 8-Layer LLE Phonics</span><span>Start →</span>
+        <span>Mission 1 · Concepts &amp; LLE<span class="aasha-mission-sub">Word phonics + sentence-level अ Hindi reveal</span></span><span>→</span>
       </button>
       <button type="button" class="aasha-mission-node" data-goto="lab">
-        <span>Mission 2: Live Chapter Simulation &amp; Scratchpad</span><span>Open Lab →</span>
+        <span>Mission 2 · Interactive Sim Lab<span class="aasha-mission-sub">Live visual simulation &amp; finger scratchpad</span></span><span>→</span>
       </button>
       <button type="button" class="aasha-mission-node" data-goto="quiz">
-        <span>Mission 3: Competency Mastery Quiz (H1→H4 Hints)</span><span>Challenge →</span>
+        <span>Mission 3 · Mastery Arena<span class="aasha-mission-sub">Misconception-gated feedback + H1→H4 hints</span></span><span>→</span>
       </button>
       <button type="button" class="aasha-mission-node" data-goto="summary">
-        <span>Mission 4: TEAS Evidence Log &amp; Quest Summary</span><span>Review →</span>
+        <span>Mission 4 · Quest Summary<span class="aasha-mission-sub">TEAS evidence telemetry &amp; mastery log</span></span><span>→</span>
       </button>
     </div>
   </div>
 
   <div id="screen-concepts" class="aasha-screen">
-    <h3 style="margin-top:0;font-size:15px;color:#38bdf8;">Learning Outcomes &amp; Tap-to-Translate Concepts (टैप करें: हिंदी + उच्चारण)</h3>
-    <ul style="padding-left:18px;font-size:13px;">{los_html}</ul>
-    {concepts_html}
-    <div style="margin-top:8px;overflow-x:auto;">{svg_diagram}</div>
-    <p style="font-size:12.5px;color:#cbd5e1;"><strong>IKS Heritage:</strong> {iks}</p>
-    <div style="margin-bottom:10px;">{glossary_html}</div>
-    <button type="button" class="aasha-btn primary" data-goto="lab">Continue to Interactive Lab →</button>
+    <div class="aasha-split">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:16px;color:var(--blue);">Learning Outcomes &amp; Core Concepts</h3>
+        <ul style="padding-left:18px;font-size:13.5px;margin:0 0 12px;">{los_html}</ul>
+        {concepts_html}
+        <p class="lle-line" style="font-size:13px;color:#cbd5e1;margin-top:10px;"><strong>IKS Heritage:</strong> <span class="lle-rich">{iks}</span>{_hi_toggle_block("भारतीय ज्ञान परंपरा से जुड़ी इस अवधारणा को अपने दैनिक जीवन में देखें।")}</p>
+      </div>
+      <div class="aasha-stage-card">
+        <div class="aasha-tag" style="margin-bottom:8px;">Visual Anchor &amp; Key Terms</div>
+        <div style="overflow-x:auto;margin-bottom:10px;">{svg_diagram}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Tap any key word chip for phonics &amp; audio:</div>
+        <div>{glossary_html}</div>
+        <button type="button" class="aasha-btn primary" data-goto="lab" style="width:100%;margin-top:12px;">Continue to Interactive Lab →</button>
+      </div>
+    </div>
   </div>
 
   <div id="screen-lab" class="aasha-screen">
-    <h3 style="margin-top:0;font-size:15px;color:#38bdf8;">NCERT Worked Examples &amp; Live Simulation Lab</h3>
-    <ol style="padding-left:18px;font-size:13px;">{examples_html}</ol>
-    <canvas id="aasha-chapter-sim-canvas" width="480" height="190" style="width:100%;height:190px;background:#020617;border:1px solid #2ee6c5;border-radius:8px;margin-bottom:8px;"></canvas>
-    <div style="margin:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-      <label for="aasha-sim-param" style="font-size:12.5px;">Sim Parameter: <strong id="aasha-sim-param-val">50</strong></label>
-      <input id="aasha-sim-param" type="range" min="10" max="100" value="50" style="flex:1;min-width:120px;" />
-      <button id="aasha-action-btn" class="aasha-btn" type="button">Step Sim</button>
-      <button id="aasha-transition-btn" class="aasha-btn" type="button">Next Scene (Cleanup GPU)</button>
-    </div>
-    <canvas id="aasha-finger-scratchpad" width="480" height="140" style="width:100%;height:140px;background:#020617;border:1px solid #334155;border-radius:8px;touch-action:none;"></canvas>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-      <button id="aasha-scratchpad-clear" class="aasha-btn" type="button">Clear Scratchpad</button>
-      <button type="button" class="aasha-btn primary" data-goto="quiz">Enter Mastery Arena →</button>
+    <div class="aasha-split">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:16px;color:var(--blue);">NCERT Worked Examples</h3>
+        <ol style="padding:0;margin:0;">{examples_html}</ol>
+      </div>
+      <div class="aasha-stage-card">
+        <div class="aasha-tag" style="margin-bottom:8px;">Live Interactive Simulation</div>
+        <canvas id="aasha-chapter-sim-canvas" width="480" height="200" style="width:100%;height:200px;background:#020617;border:1px solid var(--teal);border-radius:10px;margin-bottom:10px;"></canvas>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;">
+          <label for="aasha-sim-param" style="font-size:12.5px;">Value: <strong id="aasha-sim-param-val" style="color:var(--gold);">50</strong></label>
+          <input id="aasha-sim-param" type="range" min="10" max="100" value="50" style="flex:1;min-width:120px;accent-color:var(--teal);" />
+          <button id="aasha-action-btn" class="aasha-btn" type="button">Step</button>
+          <button id="aasha-transition-btn" class="aasha-btn" type="button">Reset Scene</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Finger Scratchpad (Draw your rough work):</div>
+        <canvas id="aasha-finger-scratchpad" width="480" height="140" style="width:100%;height:140px;background:#020617;border:1px solid var(--line);border-radius:10px;touch-action:none;"></canvas>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+          <button id="aasha-scratchpad-clear" class="aasha-btn" type="button">Clear Pad</button>
+          <button type="button" class="aasha-btn primary" data-goto="quiz" style="flex:1;">Enter Mastery Arena →</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <div id="screen-quiz" class="aasha-screen">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-      <h3 style="margin:0;font-size:15px;color:#fbbf24;">Competency Mastery Arena</h3>
-      <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
+    <div class="aasha-hud-row" style="margin-bottom:10px;">
+      <div>
+        <h3 style="margin:0;font-size:16px;color:var(--gold);">Competency Mastery Arena</h3>
+        <small style="color:var(--muted);">Tap underlined words or click <span class="hiBtn" style="width:17px;height:17px;font-size:9px;margin:0 2px;pointer-events:none;">अ</span> for sentence-level Hindi</small>
+      </div>
+      <button id="aasha-hint-btn" class="aasha-btn gold" type="button">Hint (H1→H4)</button>
     </div>
-    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
-      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget (Check Formula/Value):</label>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 1210" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;" />
+    <div class="aasha-q-card" style="margin-bottom:12px;">
+      <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:5px;color:var(--muted);">Perseus Numeric Widget (Check a number or fraction):</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 3/4 or 1210" style="flex:1;min-width:160px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#060b14;color:#fff;font-size:14px;" />
         <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
       </div>
     </div>
-    <div id="aasha-qa-container" style="margin-top:6px;"></div>
-    <div id="aasha-qa-feedback" style="margin-top:6px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
-    <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:8px;">Finish Quest →</button>
+    <div id="aasha-qa-container"></div>
+    <div id="aasha-qa-feedback" style="margin-top:8px;font-size:13.5px;color:var(--gold);min-height:24px;"></div>
+    <button type="button" class="aasha-btn primary" data-goto="summary" style="margin-top:10px;">Finish Quest →</button>
   </div>
 
   <div id="screen-summary" class="aasha-screen">
-    <h3 style="margin-top:0;font-size:16px;color:#34d399;">Quest Summary &amp; TEAS Evidence Telemetry</h3>
+    <h3 style="margin:0 0 6px;font-size:18px;color:#34d399;">Quest Summary &amp; TEAS Evidence Telemetry</h3>
+    <div class="aasha-kpi-grid">
+      <div class="aasha-kpi"><strong id="kpi-score">0</strong><span>Score</span></div>
+      <div class="aasha-kpi"><strong id="kpi-xp">0</strong><span>XP Earned</span></div>
+      <div class="aasha-kpi"><strong id="kpi-streak">0</strong><span>Streak</span></div>
+      <div class="aasha-kpi"><strong id="kpi-teas">0</strong><span>TEAS Events</span></div>
+    </div>
     <p id="aasha-summary-stats" style="font-size:13.5px;color:#cbd5e1;">Complete missions to record offline TEAS evidence events.</p>
     <button type="button" class="aasha-btn primary" data-goto="map">Back to Mission Map</button>
   </div>
 
-  <div id="aasha-word-panel" hidden style="margin-top:10px;background:#0f172a;border:2px solid #38bdf8;border-radius:12px;padding:12px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <strong id="aasha-wp-word" style="color:#2ee6c5;font-size:15px;">Word</strong>
-      <button id="aasha-wp-close" class="aasha-btn" type="button">Close</button>
+  <div class="aasha-bottom-bar">
+    <button id="aasha-prev-btn" class="aasha-btn" type="button" style="min-height:36px;padding:6px 12px;">← Back</button>
+    <div class="aasha-dots" id="aasha-dots"></div>
+    <button id="aasha-next-btn" class="aasha-btn primary" type="button" style="min-height:36px;padding:6px 12px;">Next →</button>
+  </div>
+
+  <!-- Misconception-gated .teach feedback modal -->
+  <div id="aasha-teach-modal" class="teach" role="dialog" aria-modal="true" aria-labelledby="teach-badge">
+    <div class="teach-card">
+      <span id="teach-badge" class="teach-badge ok">✓ Correct</span>
+      <div id="teach-body" class="lle-line" style="font-size:14.5px;line-height:1.65;color:#f1f5f9;margin-bottom:14px;"></div>
+      <button id="teach-continue" class="aasha-btn primary" type="button" style="width:100%;">Continue →</button>
     </div>
-    <div id="aasha-wp-meaning" style="margin-top:4px;font-size:13.5px;color:#fde68a;"></div>
+  </div>
+
+  <!-- Slide-up Word -> Simple Hindi -> Devanagari Phonics -> TTS drawer -->
+  <div id="wp" class="aasha-wp-wrap" data-alias="aasha-word-panel">
+    <div id="aasha-word-panel" style="display:contents;">
+      <div class="r1">
+        <span id="wpWord">word</span>
+        <span id="wpHindi">अर्थ</span>
+        <button class="spk" id="wpSpeak" type="button" aria-label="Speak English word">🔊</button>
+        <button class="spk" id="wpClose" type="button" aria-label="Close word drawer">✕</button>
+        <span id="wpPron">उच्चारण · वर्ड</span>
+      </div>
+    </div>
   </div>
 </section>
 """
@@ -327,7 +843,8 @@ def assemble_learn_arena_html(
     tier = html.escape(str(design_spec["tier"]))
     engine = html.escape(str(design_spec["engine"]))
     qa_json = json.dumps(design_spec.get("bilingual_qa", []), ensure_ascii=False)
-    lle_json = json.dumps(DEFAULT_LLE_PHONICS, ensure_ascii=False)
+    lle_dict = _build_lle_dictionary(design_spec)
+    lle_json = json.dumps(lle_dict, ensure_ascii=False, separators=(",", ":"))
     tln_meta = json.dumps(
         {
             "chapter_id": chapter_id,
@@ -375,7 +892,7 @@ def assemble_learn_arena_html(
     }}
   }}
   window.__AASHA_QA_HARNESS__ = {{
-    getState() {{ return Object.assign({{}}, QA_STATE, {{ qaCount: QA_BANK.length, teasCount: window.__TEAS_LOG.length, chapterId: {json.dumps(chapter_id)}, tier: "{tier}", engine: "{engine}" }}); }},
+    getState() {{ return Object.assign({{}}, QA_STATE, {{ qaCount: QA_BANK.length, lleWordCount: Object.keys(LLE_DICT).length, teasCount: window.__TEAS_LOG.length, chapterId: {json.dumps(chapter_id)}, tier: "{tier}", engine: "{engine}" }}); }},
     toggleLanguage() {{
       QA_STATE.lang = QA_STATE.lang === "en" ? "hi" : "en";
       emitTeas("lle_lang_toggle", {{ lang: QA_STATE.lang }});
@@ -446,6 +963,7 @@ if (typeof document !== "undefined") {{
   const chapterId = {json.dumps(chapter_id)};
   const lleDict = {lle_json};
   let audioCtx = null;
+  let teachTimer = null;
 
   function playSfx(kind) {{
     const st = window.__AASHA_QA_HARNESS__.getState();
@@ -458,45 +976,185 @@ if (typeof document !== "undefined") {{
       const gain = audioCtx.createGain();
       osc.type = kind === "ok" ? "triangle" : kind === "no" ? "sawtooth" : "sine";
       osc.frequency.value = kind === "ok" ? 660 : kind === "no" ? 190 : 440;
-      gain.gain.value = 0.06;
+      gain.gain.value = 0.055;
       osc.connect(gain); gain.connect(audioCtx.destination);
       osc.start(); osc.stop(audioCtx.currentTime + 0.12);
     }} catch (e) {{}}
   }}
 
-  function annotateLleText(el) {{
+  /* === MULTI-LAYER LLE ENGINE (Word -> Phonics -> Simple Hindi + Sentence अ Toggle) === */
+  function escHtml(s) {{
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }}
+  function wrapWords(el) {{
     if (!el || el.dataset.lleDone) return;
     el.dataset.lleDone = "1";
-    const words = el.textContent.split(/(\\s+)/);
-    el.innerHTML = words.map(tok => {{
-      const clean = tok.toLowerCase().replace(/[^a-z]/g, "");
-      const hit = lleDict[clean];
-      if (!hit) return tok.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-      const cls = hit[2] === "connective" ? "connective" : "w";
-      return `<span class="${{cls}}" data-word="${{clean}}">${{tok.replace(/&/g, "&amp;").replace(/</g, "&lt;")}}</span>`;
+    const tokens = el.textContent.split(/([A-Za-z][A-Za-z'\\-]*)/g);
+    el.innerHTML = tokens.map(tok => {{
+      if (!/^[A-Za-z]/.test(tok)) return escHtml(tok);
+      const k = tok.toLowerCase().replace(/[^a-z]/g, "");
+      const hit = lleDict[k];
+      if (!hit || k.length < 2) return escHtml(tok);
+      const cls = hit[2] === "connective" ? "tapable connective" : "tapable w";
+      return `<span class="${{cls}}" data-w="${{k}}" data-word="${{k}}">${{escHtml(tok)}}</span>`;
     }}).join("");
   }}
-  document.querySelectorAll(".lle-rich").forEach(annotateLleText);
-
-  const wp = document.getElementById("aasha-word-panel");
-  const wpWord = document.getElementById("aasha-wp-word");
-  const wpMeaning = document.getElementById("aasha-wp-meaning");
-  const wpClose = document.getElementById("aasha-wp-close");
-  if (wpClose && wp) wpClose.addEventListener("click", () => {{ wp.hidden = true; }});
-  document.getElementById("aasha-k12-study-platform").addEventListener("click", (e) => {{
-    const target = e.target && e.target.closest ? e.target.closest("[data-word]") : null;
-    if (!target) return;
-    const entry = window.__AASHA_QA_HARNESS__.lookupWord(target.dataset.word);
-    if (entry && wp && wpWord && wpMeaning) {{
-      wpWord.textContent = target.dataset.word + " (" + entry[2] + ")";
-      wpMeaning.textContent = "हिन्दी: " + entry[0] + " • उच्चारण: " + entry[1];
-      wp.hidden = false;
+  function addHiToggle(el, hiText) {{
+    if (!el || !hiText) return;
+    if (el.querySelector && el.querySelector(".hiBtn")) return;
+    const b = document.createElement("button");
+    b.className = "hiBtn";
+    b.type = "button";
+    b.textContent = "अ";
+    b.title = "सरल हिन्दी देखें";
+    b.setAttribute("aria-expanded", "false");
+    const bx = document.createElement("div");
+    bx.className = "hiBox";
+    bx.hidden = true;
+    bx.lang = "hi";
+    bx.textContent = hiText;
+    b.addEventListener("click", (ev) => {{
+      ev.preventDefault();
+      ev.stopPropagation();
+      const willOpen = bx.hidden;
+      bx.hidden = !willOpen;
+      b.classList.toggle("on", willOpen);
+      b.setAttribute("aria-expanded", String(willOpen));
       playSfx("tap");
-    }}
+    }});
+    el.appendChild(b);
+    el.appendChild(bx);
+  }}
+  document.querySelectorAll(".lle-rich").forEach(wrapWords);
+  // Bind static server-rendered .hiBtn toggles
+  document.querySelectorAll(".hiBtn").forEach(b => {{
+    if (b.dataset.bound) return;
+    b.dataset.bound = "1";
+    b.addEventListener("click", (ev) => {{
+      ev.preventDefault();
+      ev.stopPropagation();
+      const bx = b.nextElementSibling;
+      if (!bx || !bx.classList.contains("hiBox")) return;
+      const willOpen = bx.hidden;
+      bx.hidden = !willOpen;
+      b.classList.toggle("on", willOpen);
+      b.setAttribute("aria-expanded", String(willOpen));
+      playSfx("tap");
+    }});
   }});
 
+  // Word drawer (#wp)
+  const wp = document.getElementById("wp");
+  const wpWord = document.getElementById("wpWord");
+  const wpHindi = document.getElementById("wpHindi");
+  const wpPron = document.getElementById("wpPron");
+  const wpSpeak = document.getElementById("wpSpeak");
+  const wpClose = document.getElementById("wpClose");
+  function speakWord(w) {{
+    try {{
+      if ("speechSynthesis" in window) {{
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(w);
+        u.rate = 0.85;
+        u.lang = "en-IN";
+        speechSynthesis.speak(u);
+      }}
+    }} catch (e) {{}}
+  }}
+  function showWord(w) {{
+    const entry = window.__AASHA_QA_HARNESS__.lookupWord(w);
+    if (!entry || !wp) return;
+    wpWord.textContent = w;
+    wpHindi.textContent = entry[0];
+    wpPron.textContent = entry[1] && entry[1] !== entry[0] ? ("उच्चारण · " + entry[1]) : "";
+    wp.classList.add("up");
+    speakWord(w);
+    playSfx("tap");
+  }}
+  function closeWord() {{ if (wp) wp.classList.remove("up"); }}
+  if (wpClose) wpClose.addEventListener("click", (e) => {{ e.stopPropagation(); closeWord(); }});
+  if (wpSpeak) wpSpeak.addEventListener("click", (e) => {{ e.stopPropagation(); if (wpWord.textContent) speakWord(wpWord.textContent); }});
+  document.addEventListener("click", (e) => {{
+    const t = e.target && e.target.closest ? e.target.closest(".tapable, [data-word]") : null;
+    if (t && !e.target.closest(".hiBtn")) {{
+      e.preventDefault();
+      e.stopPropagation();
+      showWord(t.dataset.w || t.dataset.word);
+      return;
+    }}
+    if (wp && wp.classList.contains("up") && !wp.contains(e.target)) closeWord();
+  }}, true);
+
+  // Toggle all sentence-level Hindi boxes at once
+  let allHiOpen = false;
+  const hiAllBtn = document.getElementById("aasha-hi-all-btn");
+  if (hiAllBtn) hiAllBtn.addEventListener("click", () => {{
+    allHiOpen = !allHiOpen;
+    document.querySelectorAll(".hiBox").forEach(bx => {{ bx.hidden = !allHiOpen; }});
+    document.querySelectorAll(".hiBtn").forEach(b => {{
+      b.classList.toggle("on", allHiOpen);
+      b.setAttribute("aria-expanded", String(allHiOpen));
+    }});
+    hiAllBtn.textContent = allHiOpen ? "अ Hide" : "अ All";
+    playSfx("tap");
+  }});
+
+  // Misconception-gated .teach modal
+  const teachModal = document.getElementById("aasha-teach-modal");
+  const teachBadge = document.getElementById("teach-badge");
+  const teachBody = document.getElementById("teach-body");
+  const teachBtn = document.getElementById("teach-continue");
+  function openTeach(ok, textEn, textHi) {{
+    if (!teachModal || !teachBadge || !teachBody || !teachBtn) return;
+    if (teachTimer) {{ clearInterval(teachTimer); teachTimer = null; }}
+    teachBadge.className = "teach-badge " + (ok ? "ok" : "no");
+    teachBadge.textContent = ok ? "✓ Correct! +25 XP" : "✕ Let's understand why";
+    teachBody.innerHTML = "";
+    const span = document.createElement("span");
+    span.className = "lle-rich";
+    span.textContent = textEn || (ok ? "Great reasoning! You applied the chapter concept accurately." : "Review the key concept and try the next question.");
+    wrapWords(span);
+    teachBody.appendChild(span);
+    if (textHi) addHiToggle(teachBody, textHi);
+    teachModal.classList.add("on");
+    let wait = ok ? 2 : 4;
+    teachBtn.disabled = false;
+    teachBtn.textContent = "Continue (" + wait + "s) →";
+    teachTimer = setInterval(() => {{
+      wait -= 1;
+      if (wait <= 0) {{
+        clearInterval(teachTimer);
+        teachTimer = null;
+        teachBtn.textContent = "Continue →";
+      }} else {{
+        teachBtn.textContent = "Continue (" + wait + "s) →";
+      }}
+    }}, 1000);
+  }}
+  if (teachBtn && teachModal) teachBtn.addEventListener("click", () => {{
+    if (teachTimer) {{ clearInterval(teachTimer); teachTimer = null; }}
+    teachModal.classList.remove("on");
+    playSfx("tap");
+  }});
+
+  // Screen navigation + bottom dots
   const screenOrder = ["map", "concepts", "lab", "quiz", "summary"];
+  let currentIdx = 0;
+  const dotsWrap = document.getElementById("aasha-dots");
+  if (dotsWrap) {{
+    screenOrder.forEach((s, i) => {{
+      const d = document.createElement("button");
+      d.type = "button";
+      d.className = "aasha-dot" + (i === 0 ? " on" : "");
+      d.setAttribute("aria-label", "Go to " + s);
+      d.addEventListener("click", () => showScreen(s));
+      dotsWrap.appendChild(d);
+    }});
+  }}
   function showScreen(name) {{
+    const idx = screenOrder.indexOf(name);
+    if (idx < 0) return;
+    currentIdx = idx;
     screenOrder.forEach(s => {{
       const el = document.getElementById("screen-" + s);
       if (el) el.classList.toggle("active", s === name);
@@ -507,19 +1165,32 @@ if (typeof document !== "undefined") {{
     document.querySelectorAll("#aasha-mission-map .aasha-mission-node").forEach(n => {{
       if (n.dataset.goto === name) n.classList.add("done");
     }});
-    const pct = Math.round(((screenOrder.indexOf(name) + 1) / screenOrder.length) * 100);
+    document.querySelectorAll(".aasha-dot").forEach((d, i) => d.classList.toggle("on", i === idx));
+    const pct = Math.round(((idx + 1) / screenOrder.length) * 100);
     const bar = document.getElementById("aasha-quest-progress");
     if (bar) bar.style.width = pct + "%";
+    const st = window.__AASHA_QA_HARNESS__.getState();
+    const kScore = document.getElementById("kpi-score");
+    const kXp = document.getElementById("kpi-xp");
+    const kStreak = document.getElementById("kpi-streak");
+    const kTeas = document.getElementById("kpi-teas");
+    if (kScore) kScore.textContent = st.score;
+    if (kXp) kXp.textContent = st.xp;
+    if (kStreak) kStreak.textContent = st.streak;
+    if (kTeas) kTeas.textContent = st.teasCount;
     const sumEl = document.getElementById("aasha-summary-stats");
     if (sumEl && name === "summary") {{
-      const st = window.__AASHA_QA_HARNESS__.getState();
-      sumEl.textContent = "Score: " + st.score + " | XP: " + st.xp + " | Streak: " + st.streak + " | TEAS Events Logged: " + st.teasCount;
+      sumEl.textContent = "Score: " + st.score + " | XP: " + st.xp + " | Streak: " + st.streak + " | TEAS Events Logged: " + st.teasCount + " | LLE Dictionary: " + st.lleWordCount + " words";
     }}
     playSfx("tap");
   }}
   document.querySelectorAll("[data-screen], [data-goto]").forEach(btn => {{
     btn.addEventListener("click", () => showScreen(btn.dataset.screen || btn.dataset.goto));
   }});
+  const prevBtn = document.getElementById("aasha-prev-btn");
+  const nextBtn = document.getElementById("aasha-next-btn");
+  if (prevBtn) prevBtn.addEventListener("click", () => showScreen(screenOrder[Math.max(0, currentIdx - 1)]));
+  if (nextBtn) nextBtn.addEventListener("click", () => showScreen(screenOrder[Math.min(screenOrder.length - 1, currentIdx + 1)]));
 
   function drawChapterSim(paramVal, ticks) {{
     if (!chapterCtx || !chapterSimCanvas) return;
@@ -681,34 +1352,48 @@ if (typeof document !== "undefined") {{
     qaContainer.innerHTML = "";
     qaBank.forEach((q, qi) => {{
       const wrap = document.createElement("div");
-      wrap.style.marginBottom = "10px";
+      wrap.className = "aasha-q-card";
       const prompt = document.createElement("p");
-      prompt.className = "lle-rich";
-      prompt.style.margin = "0 0 6px 0";
-      prompt.style.fontSize = "13.5px";
-      prompt.textContent = lang === "hi" ? q.hi : q.en;
-      if (lang === "en") annotateLleText(prompt);
+      prompt.className = "aasha-q-prompt";
+      const qSpan = document.createElement("span");
+      qSpan.className = "lle-rich";
+      qSpan.textContent = (qi + 1) + ". " + (lang === "hi" ? q.hi : q.en);
+      if (lang === "en") wrapWords(qSpan);
+      prompt.appendChild(qSpan);
+      if (lang === "en" && q.hi) addHiToggle(prompt, q.hi);
       wrap.appendChild(prompt);
+
       const opts = lang === "hi" ? (q.options_hi || []) : (q.options_en || []);
+      const optsHi = q.options_hi || [];
       opts.forEach((optText, oi) => {{
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.style.cssText = "display:block;width:100%;min-height:44px;min-width:44px;text-align:left;margin-top:6px;padding:10px 12px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;cursor:pointer;font-size:13px;";
-        btn.textContent = optText;
-        btn.addEventListener("click", () => {{
+        btn.className = "aasha-opt-btn";
+        const oSpan = document.createElement("span");
+        oSpan.className = "lle-rich";
+        oSpan.textContent = optText;
+        if (lang === "en") wrapWords(oSpan);
+        btn.appendChild(oSpan);
+        if (lang === "en" && optsHi[oi] && optsHi[oi] !== optText) addHiToggle(btn, optsHi[oi]);
+        btn.addEventListener("click", (ev) => {{
+          if (ev.target && ev.target.closest && ev.target.closest(".tapable, .hiBtn, .hiBox")) return;
           const updated = window.__AASHA_QA_HARNESS__.answerQuestion(qi, oi);
           if (scoreEl) scoreEl.textContent = "Score: " + updated.score + " | XP: " + updated.xp;
+          const ok = oi === Number(q.correct_index);
+          btn.classList.add(ok ? "ok" : "no");
+          const mEn = (q.m_en || [])[oi] || (q.hints_en || [])[0] || q.hint_en || "";
+          const mHi = (q.m_hi || [])[oi] || (q.hints_hi || [])[0] || q.hint_hi || "";
           if (qaFeedback) {{
-            if (oi === q.correct_index) {{
-              qaFeedback.textContent = lang === "hi" ? "सही उत्तर! +25 XP" : "Correct! +25 XP";
-              playSfx("ok");
-            }} else {{
-              const mList = lang === "hi" ? (q.m_hi || []) : (q.m_en || []);
-              const hList = lang === "hi" ? (q.hints_hi || []) : (q.hints_en || []);
-              qaFeedback.textContent = mList[oi] || hList[0] || (lang === "hi" ? q.hint_hi : q.hint_en) || "";
-              playSfx("no");
-            }}
+            qaFeedback.textContent = ok
+              ? (lang === "hi" ? "सही उत्तर! +25 XP" : "Correct! +25 XP")
+              : (lang === "hi" ? mHi : mEn);
           }}
+          playSfx(ok ? "ok" : "no");
+          openTeach(
+            ok,
+            ok ? "Spot on! You matched the correct textbook concept." : mEn,
+            ok ? "शाबाश! आपने सही अवधारणा पहचानी।" : mHi
+          );
         }});
         wrap.appendChild(btn);
       }});
@@ -754,15 +1439,12 @@ if (typeof document !== "undefined") {{
 
     if BASE_ARENA_TEMPLATE.exists():
         base_html = BASE_ARENA_TEMPLATE.read_text(encoding="utf-8", errors="ignore")
-        # Ensure zero external URLs in base template
         base_html = base_html.replace("https://files.pixijs.download/transcoders/ktx/libktx.js", "offline-blob://aasha-ktx-js")
         base_html = base_html.replace("https://files.pixijs.download/transcoders/ktx/libktx.wasm", "offline-blob://aasha-ktx-wasm")
         base_html = base_html.replace("https://files.pixijs.download/transcoders/basis/basis_transcoder.js", "offline-blob://aasha-basis-js")
         base_html = base_html.replace("https://files.pixijs.download/transcoders/basis/basis_transcoder.wasm", "offline-blob://aasha-basis-wasm")
         base_html = re.sub(r"https?://(?:www\.opensource\.org|www\.pixijs\.com)[^\s\"'`<>)]*", "offline-license://mit", base_html)
-        # Allow vertical scrolling to read full NCERT study quest below the Arena stage
         base_html = base_html.replace("overflow:hidden}", "overflow-y:auto}")
-        # Replace leaked Class 8 Ch 11 template header and title
         base_html = base_html.replace(
             "Maths · Class 8 · Ch 11",
             f"{html.escape(subject_label)} · Class {grade} · {html.escape(chapter_id)}",
@@ -789,4 +1471,5 @@ if (typeof document !== "undefined") {{
         "bytes": out.stat().st_size,
         "quality": quality,
         "asset_count": packer.build_manifest()["asset_count"],
+        "lle_word_count": len(lle_dict),
     }
