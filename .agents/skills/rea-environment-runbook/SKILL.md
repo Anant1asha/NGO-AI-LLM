@@ -86,3 +86,7 @@ Tools like `gdb`, `tshark`, `sigrok-cli`, `pwntools`, `wakaru`, `inspect_evm_int
      ]
    }
    ```
+
+## Unity IL2CPP APK Extraction (Windows Python 3.15 Workaround)
+- When `classes.dex` is a thin Unity wrapper or `REA_JADX_MCP_JAR` is unset, extract `global-metadata.dat` and `ScriptingAssemblies.json` and inspect via `inspect_il2cpp_metadata`.
+- To unpack `assets/bin/Data/data.unity3d` (`TextAsset`, `Sprite`, `AnimationClip`, `ParticleSystem`) without Python 3.15 wheel/MSVC build errors, use: `uv run --python 3.12 --with UnityPy python -c ...`.

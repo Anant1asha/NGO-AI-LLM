@@ -49,3 +49,7 @@ This rule governs all interactions involving custom skills, prompt compilers, an
    - Legacy workflow files (`.agents/workflows/*.md`) are deprecated; all reusable agent capabilities must reside exclusively in `.agents/skills/<name>/SKILL.md`.
    - Rule parity must be validated via `npm run lint:superbrain` prior to staging changes.
 
+
+7. **Windows PowerShell UTF-8 No-BOM Invariant**:
+   - When writing `.json`, `.mjs`, or config files from Windows PowerShell 5.1, NEVER use `Set-Content -Encoding UTF8` (which emits a UTF-8 BOM `\uFEFF` that breaks Node.js `JSON.parse()`).
+   - Always use `[System.IO.File]::WriteAllText(, , (New-Object System.Text.UTF8Encoding(False)))`.
