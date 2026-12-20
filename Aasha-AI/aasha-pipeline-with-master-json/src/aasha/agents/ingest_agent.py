@@ -30,23 +30,56 @@ class IngestAgent(BaseAgent):
 
 
     def _extract_pdf_fallback(self, pdf_path: Path) -> dict[str, Any]:
-        """Fallback PDF text extraction using pypdf or raw PDF text-stream parsing."""
-        pages_text: list[str] = []
+        """Deterministic PDF extraction using pypdf, pdfplumber tables, and pypdfium2+pytesseract OCR fallback."""
+        import hashlib
+
+        source_sha256 = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+        pages_meta: list[dict[str, Any]] = []
         try:
             import pypdf
             reader = pypdf.PdfReader(str(pdf_path))
-            for p in reader.pages:
-                pages_text.append(p.extract_text() or "")
+            for i, pg in enumerate(reader.pages):
+                txt = (pg.extract_text() or "").strip()
+                method = "pypdf"
+                if len(txt) < 20:
+                    try:
+                        import pypdfium2 as pdfium
+                        import pytesseract
+                        pdf_doc = pdfium.PdfDocument(str(pdf_path))
+                        bmp = pdf_doc[i].render(scale=2.0)
+                        pil_img = bmp.to_pil()
+                        ocr_txt = (pytesseract.image_to_string(pil_img) or "").strip()
+                        if ocr_txt:
+                            txt = ocr_txt
+                            method = "ocr_pytesseract"
+                        pdf_doc.close()
+                    except Exception:
+                        pass
+                pages_meta.append({"text": txt, "extraction_method": method, "tables": []})
         except Exception:
             raw = pdf_path.read_bytes().decode("latin-1", errors="ignore")
-            # Extract literal strings inside (...) in PDF content streams
             chunks = re.findall(r"\(([^()]{3,})\)", raw)
             cleaned = [re.sub(r"\\(.)", r"\1", c).strip() for c in chunks]
-            pages_text = ["\n".join(c for c in cleaned if any(ch.isalpha() for ch in c))]
+            pages_meta = [{"text": "\n".join(c for c in cleaned if any(ch.isalpha() for ch in c)), "extraction_method": "raw_stream", "tables": []}]
+
+        # Optional deterministic table extraction via pdfplumber
+        try:
+            import pdfplumber
+            with pdfplumber.open(str(pdf_path)) as plumb:
+                for i, p_obj in enumerate(plumb.pages):
+                    if i < len(pages_meta):
+                        tbls = p_obj.extract_tables() or []
+                        if tbls:
+                            pages_meta[i]["tables"] = tbls
+        except Exception:
+            pass
+
         pages = []
         headings = []
         exercises = []
-        for idx, text in enumerate(pages_text, 1):
+        source_exercise_count = 0
+        for idx, meta in enumerate(pages_meta, 1):
+            text = meta["text"]
             lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
             blocks = []
             for ln in lines:
@@ -54,13 +87,23 @@ class IngestAgent(BaseAgent):
                 if btype == "heading":
                     headings.append({"text": ln, "page": idx, "level": 1})
                 blocks.append({"x0": 0.0, "y0": 0.0, "x1": 600.0, "y1": 20.0, "text": ln, "type": btype})
-            ex_matches = re.findall(r"^(Q\d+|Exercise\s+\d+|\d+\.)", text, re.MULTILINE)
+            ex_matches = re.findall(r"^(?:Q\.?\s*\d+|Exercise\s+\d+(?:\.\d+)?|\d+\.)\s+.+", text, re.MULTILINE)
             if ex_matches:
-                exercises.append({"page": idx, "heading": f"Exercises p.{idx}", "questions": ex_matches[:20]})
-            pages.append({"page_num": idx, "text": text, "blocks": blocks, "images": []})
+                source_exercise_count += len(ex_matches)
+                exercises.append({"page": idx, "heading": f"Exercises p.{idx}", "questions": ex_matches[:50]})
+            pages.append({
+                "page_num": idx,
+                "text": text,
+                "extraction_method": meta["extraction_method"],
+                "tables": meta["tables"],
+                "blocks": blocks,
+                "images": [],
+            })
         return {
             "source_file": pdf_path.name,
+            "source_sha256": source_sha256,
             "page_count": len(pages),
+            "source_exercise_count": source_exercise_count,
             "pages": pages,
             "headings": headings,
             "exercises": exercises,

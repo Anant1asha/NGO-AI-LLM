@@ -199,6 +199,38 @@ class AssessmentAgent(BaseAgent):
 
         return leaks
 
+    def validate_assessment_contracts(self, spec: dict) -> list[str]:
+        """Validate that every assessment has >=2 options, exactly 1 correct (c=True), and non-empty distractor misconceptions."""
+        errors: list[str] = []
+
+        def check_contract(opts: Any, context: str) -> None:
+            if not isinstance(opts, list) or len(opts) < 2:
+                errors.append(f"{context}: insufficient options (<2)")
+                return
+            correct = [o for o in opts if isinstance(o, dict) and o.get("c") is True]
+            if len(correct) != 1:
+                errors.append(f"{context}: expected exactly 1 correct option (c=True), found {len(correct)}")
+            for idx, o in enumerate(opts):
+                if isinstance(o, dict) and o.get("c") is not True:
+                    m_txt = str(o.get("m") or "").strip()
+                    if len(m_txt) < 8:
+                        errors.append(f"{context}: distractor[{idx}] missing misconception explanation (m)")
+
+        for n_idx, node in enumerate(spec.get("NODES", [])):
+            for s_idx, step in enumerate(node.get("steps", [])):
+                ctx = f"Node[{n_idx}].steps[{s_idx}]"
+                if step.get("q") and step["q"].get("opts") is not None:
+                    check_contract(step["q"]["opts"], ctx)
+
+        for we_key, we in spec.get("WE", {}).items():
+            for wi, ws in enumerate(we.get("steps", [])):
+                if ws.get("check") and ws["check"].get("opts") is not None:
+                    check_contract(ws["check"]["opts"], f"WE.{we_key}.steps[{wi}]")
+            if we.get("check") and we["check"].get("opts") is not None:
+                check_contract(we["check"]["opts"], f"WE.{we_key}.check")
+
+        return errors
+
     def run(self, work_dir: Path, context: dict[str, Any]) -> dict[str, Any]:
         spec = self._read_json(work_dir, "chapter_spec.json")
         content_map = self._read_json(work_dir, "content_map.json")
@@ -260,8 +292,12 @@ the correct answer. Options must be age-appropriate for Grade {grade}.
         output_path = self._write_json(work_dir, "chapter_spec.json", spec)
         self.log(f"Total assessments generated: {total_generated}")
 
+        contract_errors = self.validate_assessment_contracts(spec)
+        if contract_errors:
+            self.log(f"WARNING: Found {len(contract_errors)} assessment contract error(s)")
         return {
             "output_file": str(output_path),
             "assessment_count": total_generated,
             "leak_count": len(leaks),
+            "contract_errors": contract_errors,
         }
