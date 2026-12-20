@@ -128,6 +128,111 @@ def reconcile_3plane_loop_state(
     return summary
 
 
+WORKLOAD_ALLOCATION_MATRIX = {
+    "embedding_bench": "kaggle",
+    "ocr_extract": "kaggle",
+    "pdf_batch": "kaggle",
+    "full_codebase_ci": "kaggle",
+    "model_eval": "kaggle",
+    "sqlite_delta": "local",
+    "dispatch_verify": "colab",
+    "git_bundle_sync": "colab",
+    "human_approval": "local",
+}
+
+DEFAULT_KERNEL_SLUG = "pavanshrivastav/aasha-aios-v6-gpu-factory"
+
+
+def select_worker_plane(workload_type: str) -> str:
+    return WORKLOAD_ALLOCATION_MATRIX.get(str(workload_type or "").strip().lower(), "local")
+
+
+def enqueue_cloud_job(
+    workspace: Path,
+    job_spec: dict,
+    target: str | None = None,
+) -> dict:
+    """Atomically enqueue a generic cloud engineering job into kaggle_queue/ or colab_queue/."""
+    if not isinstance(job_spec, dict):
+        raise ValueError("job_spec must be a dict")
+    job_id = str(job_spec.get("job_id") or "").strip()
+    if not job_id:
+        raise ValueError("job_spec.job_id is required")
+    workload_type = str(job_spec.get("workload_type") or "chapter_compile").strip().lower()
+    plane = (target or select_worker_plane(workload_type)).strip().lower()
+    if plane not in ("kaggle", "colab"):
+        plane = "kaggle"
+
+    dirs = ensure_mirror_dirs(workspace)
+    q_dir = dirs["kaggle_queue"] if plane == "kaggle" else dirs["colab_queue"]
+    record = {
+        **job_spec,
+        "job_id": job_id,
+        "workload_type": workload_type,
+        "target_plane": plane,
+        "status": "QUEUED",
+        "created_utc": job_spec.get("created_utc") or datetime.now(timezone.utc).isoformat(),
+    }
+    safe_id = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in job_id)
+    job_path = q_dir / f"job_{safe_id}.json"
+    tmp_path = job_path.with_suffix(".tmp")
+    tmp_path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_path.replace(job_path)
+    return {"plane": plane, "job_id": job_id, "job_path": str(job_path), "workload_type": workload_type}
+
+
+def configure_kaggle_credentials(kaggle_dir: Path | None = None) -> dict:
+    """Configure Kaggle CLI auth from KAGGLE_USERNAME+KAGGLE_KEY or KAGGLE_API_TOKEN."""
+    kdir = kaggle_dir or (Path.home() / ".kaggle")
+    username = os.environ.get("KAGGLE_USERNAME", "").strip()
+    key = os.environ.get("KAGGLE_KEY", "").strip()
+    token = os.environ.get("KAGGLE_API_TOKEN", "").strip()
+    if username and key:
+        kdir.mkdir(parents=True, exist_ok=True)
+        kfile = kdir / "kaggle.json"
+        kfile.write_text(json.dumps({"username": username, "key": key}), encoding="utf-8")
+        kfile.chmod(0o600)
+        return {"configured": True, "mode": "kaggle_json", "path": str(kfile)}
+    if token:
+        kdir.mkdir(parents=True, exist_ok=True)
+        tfile = kdir / "access_token"
+        tfile.write_text(token, encoding="utf-8")
+        tfile.chmod(0o600)
+        return {"configured": True, "mode": "access_token", "path": str(tfile)}
+    if (kdir / "kaggle.json").exists():
+        return {"configured": True, "mode": "existing_kaggle_json", "path": str(kdir / "kaggle.json")}
+    return {"configured": False, "mode": "missing", "path": ""}
+
+
+def audit_cloud_integration(workspace: Path | None = None) -> dict:
+    """Emit factual, zero-mock readiness audit for Kaggle + Colab + Local coordination planes."""
+    ws = Path(workspace) if workspace else Path(__file__).resolve().parents[1]
+    gpu_probe = shutil.which("nvidia-smi") is not None
+    kernel_meta = ws / "automation" / "kaggle" / "kernel-metadata.json"
+    colab_nb = ws / "automation" / "colab" / "colab_v6_unified_automation.ipynb"
+    kaggle_nb = ws / "automation" / "kaggle" / "kaggle_v6_unified_automation.ipynb"
+    secrets = {
+        k: bool(os.environ.get(k, "").strip())
+        for k in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN", "N8N_API_KEY", "N8N_WEBHOOK_URL", "TELEGRAM_BOT_TOKEN", "GH_PAT")
+    }
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "workspace": str(ws),
+        "gpu_present": gpu_probe,
+        "kaggle_cli": shutil.which("kaggle") is not None,
+        "kaggle_json_exists": (Path.home() / ".kaggle" / "kaggle.json").exists(),
+        "secrets_present": secrets,
+        "colab_queue_exists": (ws / "colab_queue").exists(),
+        "kaggle_queue_exists": (ws / "kaggle_queue").exists(),
+        "colab_notebook_exists": colab_nb.exists(),
+        "kaggle_notebook_exists": kaggle_nb.exists(),
+        "kaggle_kernel_metadata_exists": kernel_meta.exists(),
+        "pending_colab_jobs": len(list((ws / "colab_queue").glob("job_*.json"))) if (ws / "colab_queue").exists() else 0,
+        "pending_kaggle_jobs": len(list((ws / "kaggle_queue").glob("job_*.json"))) if (ws / "kaggle_queue").exists() else 0,
+        "workload_allocation_matrix": WORKLOAD_ALLOCATION_MATRIX,
+    }
+
+
 def dispatch_from_colab(
     ds_slug: str = "pavanshrivastav/aasha-kolibri-parts-bin",
     kernel_slug: str = "pavanshrivastav/aasha-gpu-worker",
@@ -268,7 +373,7 @@ def import_logical_deltas_jsonl(db_path: Path, jsonl_path: Path) -> dict:
                 if not line:
                     continue
                 rec = json.loads(line)
-                delta_id = str(rec.get("delta_id") or "").strip()
+                delta_id = str(rec.get("delta_id") or rec.get("event_id") or "").strip()
                 entity_type = str(rec.get("entity_type") or "").strip()
                 entity_id = str(rec.get("entity_id") or "").strip()
                 payload = rec.get("payload")
@@ -330,6 +435,8 @@ def import_logical_deltas_jsonl(db_path: Path, jsonl_path: Path) -> dict:
                             now_iso,
                         ),
                     )
+                elif entity_type in ("kpack_compile", "benchmark_run", "ci_verify"):
+                    pass
                 else:
                     rejected += 1
                     continue
@@ -348,5 +455,34 @@ def import_logical_deltas_jsonl(db_path: Path, jsonl_path: Path) -> dict:
     return {"applied": applied, "skipped": skipped, "rejected": rejected}
 
 
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="AASHA AIOS v6 Generic Colab/Kaggle Dispatcher & Audit")
+    parser.add_argument("--workspace", default=str(Path(__file__).resolve().parents[1]))
+    parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--reconcile", action="store_true")
+    parser.add_argument("--enqueue", help="Path to JSON job spec to enqueue")
+    parser.add_argument("--target", choices=["kaggle", "colab"], default=None)
+    parser.add_argument("--import-deltas", help="Path to logical-delta JSONL file")
+    parser.add_argument("--db", help="Target SQLite DB path for --import-deltas")
+    args = parser.parse_args(argv)
+    ws = Path(args.workspace)
+    if args.audit:
+        print(json.dumps(audit_cloud_integration(ws), indent=2))
+        return 0
+    if args.enqueue:
+        spec = json.loads(Path(args.enqueue).read_text(encoding="utf-8"))
+        print(json.dumps(enqueue_cloud_job(ws, spec, target=args.target), indent=2))
+        return 0
+    if args.reconcile:
+        print(json.dumps(reconcile_3plane_loop_state(ws, kernel_slug=DEFAULT_KERNEL_SLUG), indent=2))
+        return 0
+    if args.import_deltas and args.db:
+        print(json.dumps(import_logical_deltas_jsonl(Path(args.db), Path(args.import_deltas)), indent=2))
+        return 0
+    dispatch_from_colab(kernel_slug=DEFAULT_KERNEL_SLUG)
+    return 0
+
+
 if __name__ == "__main__":
-    dispatch_from_colab()
+    raise SystemExit(main())
