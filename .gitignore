@@ -24,3 +24,11 @@ Aasha-AI/server/aasha_local.db
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Runtime operational databases, mirrors, cache tarballs, and scratch build outputs
+aasha_operational.db
+aasha_operational_mirror.json
+aasha_codebase_cache_pack.tar.gz
+output/
+Aasha-AI/aasha-pipeline-with-master-json/output/g77_studio_jobs/
+vendor_cache/hachi/
