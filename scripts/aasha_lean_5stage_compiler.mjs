@@ -98,6 +98,7 @@ export function stage1IngestAndPolicyLock({
   let sourceSha256 = "";
   let sourcePageCount = 1;
   let sourceExerciseCount = 0;
+  let sourceTableCount = 0;
 
   if (!rawText && sourcePath && fs.existsSync(sourcePath)) {
     const absSource = path.resolve(sourcePath);
@@ -113,6 +114,7 @@ print(json.dumps({
     "text": chr(10).join(str(pg.get("text") or "") for pg in (res.get("pages") or []) if isinstance(pg, dict)).strip(),
     "page_count": int(res.get("page_count") or 1),
     "source_exercise_count": int(res.get("source_exercise_count") or 0),
+    "table_count": int(res.get("table_count") or 0),
 }))
 `;
       const extracted = JSON.parse(
@@ -121,6 +123,7 @@ print(json.dumps({
       rawText = extracted.text || `${board} Class ${grade} ${subject}: ${title}`;
       sourcePageCount = Number(extracted.page_count || 1);
       sourceExerciseCount = Number(extracted.source_exercise_count || 0);
+      sourceTableCount = Number(extracted.table_count || 0);
     } else {
       rawText = fs.readFileSync(absSource, "utf-8");
     }
@@ -151,6 +154,7 @@ print(json.dumps({
     source_sha256: sourceSha256,
     source_page_count: sourcePageCount,
     source_exercise_count: sourceExerciseCount,
+    source_table_count: sourceTableCount,
     insulated_text: insulated,
     math_tokens: mathTokens,
     policy: {

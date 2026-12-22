@@ -62,7 +62,7 @@ class IngestAgent(BaseAgent):
             cleaned = [re.sub(r"\\(.)", r"\1", c).strip() for c in chunks]
             pages_meta = [{"text": "\n".join(c for c in cleaned if any(ch.isalpha() for ch in c)), "extraction_method": "raw_stream", "tables": []}]
 
-        # Optional deterministic table extraction via pdfplumber
+        # Deterministic table extraction: pdfplumber first, PyMuPDF find_tables fallback
         try:
             import pdfplumber
             with pdfplumber.open(str(pdf_path)) as plumb:
@@ -73,6 +73,20 @@ class IngestAgent(BaseAgent):
                             pages_meta[i]["tables"] = tbls
         except Exception:
             pass
+
+        if any(not m["tables"] for m in pages_meta):
+            try:
+                import pymupdf
+                doc = pymupdf.open(str(pdf_path))
+                for i, pg in enumerate(doc):
+                    if i < len(pages_meta) and not pages_meta[i]["tables"]:
+                        found = pg.find_tables()
+                        extracted = [t.extract() for t in (found.tables or [])]
+                        if extracted:
+                            pages_meta[i]["tables"] = extracted
+                doc.close()
+            except Exception:
+                pass
 
         pages = []
         headings = []
@@ -87,7 +101,7 @@ class IngestAgent(BaseAgent):
                 if btype == "heading":
                     headings.append({"text": ln, "page": idx, "level": 1})
                 blocks.append({"x0": 0.0, "y0": 0.0, "x1": 600.0, "y1": 20.0, "text": ln, "type": btype})
-            ex_matches = re.findall(r"^(?:Q\.?\s*\d+|Exercise\s+\d+(?:\.\d+)?|\d+\.)\s+.+", text, re.MULTILINE)
+            ex_matches = re.findall(r"^\s*(?:Q\.?\s*\d+|(?:Exercise|Question|प्रश्न)\s+\d+(?:\.\d+)?|\d+\.)\s*[:\-–—.]?\s+.+", text, re.MULTILINE | re.IGNORECASE)
             if ex_matches:
                 source_exercise_count += len(ex_matches)
                 exercises.append({"page": idx, "heading": f"Exercises p.{idx}", "questions": ex_matches[:50]})
@@ -99,11 +113,13 @@ class IngestAgent(BaseAgent):
                 "blocks": blocks,
                 "images": [],
             })
+        table_count = sum(len(pg["tables"]) for pg in pages)
         return {
             "source_file": pdf_path.name,
             "source_sha256": source_sha256,
             "page_count": len(pages),
             "source_exercise_count": source_exercise_count,
+            "table_count": table_count,
             "pages": pages,
             "headings": headings,
             "exercises": exercises,
@@ -118,7 +134,7 @@ class IngestAgent(BaseAgent):
         self.log(f"Opening PDF: {pdf_path.name}")
 
         try:
-            import fitz  # PyMuPDF
+            import pymupdf as fitz  # PyMuPDF (modern API)
         except ImportError:
             self.log("PyMuPDF (fitz) unavailable; using fallback PDF extractor")
             raw_extract = self._extract_pdf_fallback(pdf_path)
@@ -130,21 +146,10 @@ class IngestAgent(BaseAgent):
                 "figure_count": 0,
             }
 
+        import hashlib
+        source_sha256 = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
         doc = fitz.open(str(pdf_path))
         page_count = len(doc)
-
-        # Check if scanned (no extractable text)
-        total_text = ""
-        for page in doc:
-            total_text += page.get_text()
-        if len(total_text.strip()) < 50:
-            self.log("WARNING: PDF appears to be scanned (minimal text). Marking as failed.")
-            doc.close()
-            return {
-                "output_file": "",
-                "error": "PDF appears to be scanned (no extractable text). OCR is not supported in MVP.",
-                "page_count": page_count,
-            }
 
         pages = []
         headings = []
@@ -162,8 +167,29 @@ class IngestAgent(BaseAgent):
                             all_sizes.append(span["size"])
         median_size = sorted(all_sizes)[len(all_sizes) // 2] if all_sizes else 12.0
 
+        source_exercise_count = 0
         for page_num, page in enumerate(doc, 1):
             text = page.get_text("text")
+            extraction_method = "pymupdf"
+            if len(text.strip()) < 20:
+                try:
+                    import io
+                    import pytesseract
+                    from PIL import Image
+                    pix_ocr = page.get_pixmap(dpi=200)
+                    img_ocr = Image.open(io.BytesIO(pix_ocr.tobytes("png")))
+                    ocr_txt = pytesseract.image_to_string(img_ocr) or ""
+                    if ocr_txt.strip():
+                        text = ocr_txt
+                        extraction_method = "ocr_pytesseract"
+                except Exception as e:
+                    logger.warning(f"OCR fallback failed on page {page_num}: {e}")
+            page_tables = []
+            try:
+                found = page.find_tables()
+                page_tables = [t.extract() for t in (found.tables or [])]
+            except Exception:
+                pass
             blocks_raw = page.get_text("dict")["blocks"]
 
             # Sort blocks by position (column then vertical)
@@ -232,6 +258,7 @@ class IngestAgent(BaseAgent):
             ex_pattern = re.compile(r"^(Q\d+|Exercise\s+\d+|\d+\.)", re.MULTILINE)
             ex_matches = ex_pattern.findall(text)
             if ex_matches:
+                source_exercise_count += len(ex_matches)
                 # Find exercise heading
                 ex_heading_match = re.search(r"(Exercise\s+[\d.]+)", text)
                 if ex_heading_match:
@@ -244,15 +271,21 @@ class IngestAgent(BaseAgent):
             pages.append({
                 "page_num": page_num,
                 "text": text,
+                "extraction_method": extraction_method,
+                "tables": page_tables,
                 "blocks": page_blocks,
                 "images": page_images,
             })
 
         doc.close()
 
+        table_count = sum(len(pg["tables"]) for pg in pages)
         raw_extract = {
             "source_file": pdf_path.name,
+            "source_sha256": source_sha256,
             "page_count": page_count,
+            "source_exercise_count": source_exercise_count,
+            "table_count": table_count,
             "pages": pages,
             "headings": headings,
             "exercises": exercises,
