@@ -5,6 +5,25 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 
+async function fetchWithRetry(url, init = {}, attempts = 3) {
+  let lastErr;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      const headers = { ...(init.headers || {}), Connection: "close" };
+      return await fetch(url, { ...init, headers });
+    } catch (err) {
+      lastErr = err;
+      const code = err?.cause?.code || err?.code || "";
+      if (i < attempts && (code === "ECONNRESET" || code === "EPIPE" || /fetch failed/i.test(String(err?.message || "")))) {
+        await new Promise((r) => setTimeout(r, 150 * i));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 const require = createRequire(import.meta.url);
 const Database = require("../Aasha-AI/server/node_modules/better-sqlite3");
 
@@ -150,9 +169,9 @@ try {
     assert.equal(kpackGate.ok, true, `${ch.chapterId}: verify-gate.mjs --kpack must pass`);
 
     // 3. Governance gate MUST block unapproved promotion (HTTP 409)
-    const blockedRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
+    const blockedRes = await fetchWithRetry(`${baseUrl}/api/verified-modules/promote`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Connection: "close" },
       body: JSON.stringify({ filename: kpackFilename }),
     });
     assert.equal(blockedRes.status, 409, `${ch.chapterId}: unapproved promote must return 409`);
@@ -170,9 +189,9 @@ try {
       db.close();
     }
 
-    const promoteRes = await fetch(`${baseUrl}/api/verified-modules/promote`, {
+    const promoteRes = await fetchWithRetry(`${baseUrl}/api/verified-modules/promote`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Connection: "close" },
       body: JSON.stringify({ filename: kpackFilename }),
     });
     assert.equal(promoteRes.status, 200);
@@ -181,7 +200,7 @@ try {
     assert.equal(promoteJson.governance_state, "DEPLOYED");
 
     // 5. Student Discovery & Bilingual .kpack Serve
-    const serveRes = await fetch(`${baseUrl}${promoteJson.launch_url}`);
+    const serveRes = await fetchWithRetry(`${baseUrl}${promoteJson.launch_url}`);
     assert.equal(serveRes.status, 200);
     const servedKpack = await serveRes.json();
     assert.equal(servedKpack.release_status, "APPROVED");

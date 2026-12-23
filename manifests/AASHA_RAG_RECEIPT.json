@@ -1,0 +1,49 @@
+{
+  "schema_version": "aasha.rag_receipt.v1",
+  "updated_at_utc": "2026-12-23T20:13:05.523087+00:00",
+  "rag_db_local_path": ".local/aasha_grounded_rag.db",
+  "rag_db_bytes": 1437696,
+  "upserted_this_run": 2558,
+  "total_chunks": 2558,
+  "source_counts": {
+    "compiled_chapters_unique": 3,
+    "lle_vocabulary": 1301,
+    "wm_compounding_lexicon_resolved": 1154,
+    "oss_libraries": 19,
+    "k12_curriculum_index": 28,
+    "manifests": 53
+  },
+  "smoke_query": "NCERT fraction",
+  "smoke_hits": [
+    {
+      "chunk_id": "manifest:AASHA_INTEGRATION_CANDIDATES.json",
+      "source_type": "manifest",
+      "title": "AASHA_INTEGRATION_CANDIDATES",
+      "snippet": "...DAILY-002\",\n      \"title\": \"Question-to-Experience [Fraction] Adapter (Find 3/4 of 20)\",\n      \"textbook..."
+    },
+    {
+      "chunk_id": "manifest:PHASE_G26_SOLAR_DRIP_AND_TACTILE_SCIENCE_ATLAS_MANIFEST.json",
+      "source_type": "manifest",
+      "title": "PHASE_G26_SOLAR_DRIP_AND_TACTILE_SCIENCE_ATLAS_MANIFEST",
+      "snippet": "...4.675,\n      \"wetted_canopy_[fraction]\": 0.6,\n      \"net_drip_liters_day\": 3366.0,\n      \"gross..."
+    },
+    {
+      "chunk_id": "manifest:PHASE_G28_SWARM_CLARITY_AIOS_ORCHESTRATOR_MANIFEST.json",
+      "source_type": "manifest",
+      "title": "PHASE_G28_SWARM_CLARITY_AIOS_ORCHESTRATOR_MANIFEST",
+      "snippet": "...stage\": {\n    \"stage\": \"DESIGN_LEARNING\",\n    \"chapter_id\": \"[NCERT]-CLASS6-MATH-CH07-FRACTIONS\",\n    \"source_pdf_sha256..."
+    },
+    {
+      "chunk_id": "manifest:PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST.json",
+      "source_type": "manifest",
+      "title": "PHASE_G29_MULTI_CHAPTER_V5_AND_CENTRE_SERVER_SYNC_MANIFEST",
+      "snippet": "...46,\n    \"chapters\": [\n      {\n        \"chapter_id\": \"[NCERT]-CLASS6-MATH-CH07-FRACTIONS\",\n        \"title\": \"[NCERT] Class 6 Math..."
+    },
+    {
+      "chunk_id": "manifest:PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST.json",
+      "source_type": "manifest",
+      "title": "PHASE_G9_EXAM_SIMULATOR_AND_APPRENTICESHIP_MANIFEST",
+      "snippet": "...0.842,\n    \"simulations\": [\n      {\n        \"anon_student_id\": \"ANON-STD-UP-101\",\n        \"board_code\": \"CBSE-[NCERT]..."
+    }
+  ]
+}
