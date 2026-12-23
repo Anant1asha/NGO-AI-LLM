@@ -1,6 +1,6 @@
 # AASHA AIOS v6 — Plain-English Master Status
 
-**Baseline Commit:** `4462de2` (branch `aios/v2-bootstrap`, repo `Anant1asha/NGO-AI-LLM`)  
+**Baseline Commit:** `ad7123b` (branch `aios/v2-bootstrap`, repo `Anant1asha/NGO-AI-LLM`)  
 **Last Verified:** 2026-12-22  
 **Overall Certification:** **CONDITIONAL** (Local & E2E gates **PASS**; live cloud GPU runs on Colab & Kaggle ready and awaiting Secrets)
 
