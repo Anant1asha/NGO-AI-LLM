@@ -730,10 +730,15 @@ def _enrich_with_llm_if_online(
     AASHA_9ROUTER_URL or GEMINI_API_KEY when configured and reachable.
     Returns None cleanly when offline, unconfigured, or invalid JSON.
     """
-    router_url = os.environ.get("AASHA_9ROUTER_URL", "").strip()
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    local_llm_url = os.environ.get("AASHA_LOCAL_LLM_URL", "").strip()
+    router_url = os.environ.get("AASHA_9ROUTER_URL", "").strip() or local_llm_url
+    allow_cloud = os.environ.get("ALLOW_CLOUD_API_FALLBACK", "true").strip().lower() not in ("0", "false", "no")
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip() if allow_cloud else ""
     if not router_url and not gemini_key:
         return None
+    is_local_llm = bool(local_llm_url and router_url == local_llm_url)
+    default_model = os.environ.get("AASHA_LOCAL_LLM_MODEL", "qwen2.5:3b-instruct") if is_local_llm else os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash")
+    req_timeout = float(os.environ.get("AASHA_LOCAL_LLM_TIMEOUT", "60.0" if is_local_llm else "5.0"))
 
     prompt = (
         f"You are an NCERT/NEP 2020 bilingual curriculum designer for {board} Class {grade} {subject} ({topic}).\n"
@@ -755,10 +760,10 @@ def _enrich_with_llm_if_online(
         if router_url:
             endpoint = router_url.rstrip("/")
             if not endpoint.endswith("/chat/completions"):
-                endpoint = f"{endpoint}/v1/chat/completions"
+                endpoint = f"{endpoint}/chat/completions" if endpoint.endswith("/v1") else f"{endpoint}/v1/chat/completions"
             payload = json.dumps(
                 {
-                    "model": os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash"),
+                    "model": default_model,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.2,
                     "response_format": {"type": "json_object"},
@@ -768,7 +773,7 @@ def _enrich_with_llm_if_online(
             if gemini_key:
                 headers["Authorization"] = f"Bearer {gemini_key}"
             req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
+            with urllib.request.urlopen(req, timeout=req_timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 raw_reply = body["choices"][0]["message"]["content"]
         else:

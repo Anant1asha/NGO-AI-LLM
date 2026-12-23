@@ -21,31 +21,31 @@ const checks = [
   [
     "Windows Mirror & Kaggle Dispatch",
     "python3",
-    ["-m", "unittest", "tests/test_reconcile_windows_mirror.py"],
+    ["-m", "unittest", "discover", "-s", "tests", "-p", "test_reconcile_windows_mirror.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Full-System Telegram & n8n Loop Notifier",
     "python3",
-    ["-m", "unittest", "tests/test_telegram_loop_notifier.py"],
+    ["-m", "unittest", "discover", "-s", "tests", "-p", "test_telegram_loop_notifier.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Kolibri Colab Harvester & n8n HITL",
     "python3",
-    ["-m", "unittest", "tests/test_kolibri_colab_harvester.py"],
+    ["-m", "unittest", "discover", "-s", "tests", "-p", "test_kolibri_colab_harvester.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Gurukul Dataset Ingestor",
     "python3",
-    ["-m", "unittest", "tests/test_gurukul_dataset_ingestor.py"],
+    ["-m", "unittest", "discover", "-s", "tests", "-p", "test_gurukul_dataset_ingestor.py"],
     { PYTHONPATH: "." },
   ],
   [
     "Teacher CoPilot Python Unit Tests",
     "python3",
-    ["-m", "unittest", "tests/test_phase_g4_knowledge_graph_and_teacher_copilot.py"],
+    ["-m", "unittest", "discover", "-s", "tests", "-p", "test_phase_g4_knowledge_graph_and_teacher_copilot.py"],
     { PYTHONPATH: "src" },
   ],
   [
