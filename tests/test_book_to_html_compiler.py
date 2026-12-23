@@ -219,5 +219,40 @@ class TestBookToHtmlCompiler(unittest.TestCase):
                 self.assertIn("quest_complete", html_doc)
                 self.assertIn("reportCompletion", html_doc)
 
+    def test_incomplete_llm_qa_items_fall_back_to_deterministic(self) -> None:
+        book_text = (
+            "Chapter 1: Force and Pressure\n"
+            "Force is a push or pull acting on an object.\n"
+            "Exercise 1: Define force.\n"
+            "Exercise 2: Give two examples of pressure.\n"
+        )
+        incomplete_llm = {
+            "summary_en": "Force changes motion.",
+            "summary_hi": "बल गति बदलता है।",
+            "study_sections": [{"title_en": "Force", "title_hi": "बल", "body_en": "Push or pull.", "body_hi": "धक्का या खिंचाव।"}],
+            "qa_items": [{"id": "Q-BAD-1", "en": "Incomplete?", "options_en": ["OnlyOne"], "correct_index": 0}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch(
+                "aasha.orchestrator.book_to_html_compiler._enrich_with_llm_if_online",
+                return_value=incomplete_llm,
+            ):
+                res = compile_book_to_html_modules(
+                    book_text=book_text,
+                    title="Force and Pressure",
+                    subject="science",
+                    grade=8,
+                    board="NCERT",
+                    chapter_id="CH_FALLBACK_01",
+                    output_dir=Path(tmp) / "out_fallback",
+                    repo_root=REPO_ROOT,
+                )
+            self.assertTrue(res["ok"], f"Expected ok=True after fallback, got {res}")
+            self.assertTrue(res["llm_enriched"])
+            self.assertTrue(res["assessment_contract_passed"])
+            self.assertEqual(res["qa_sources"], ["deterministic_fallback"])
+            self.assertGreaterEqual(len(res["llm_qa_fallback_errors"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

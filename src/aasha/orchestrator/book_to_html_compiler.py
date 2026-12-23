@@ -1360,11 +1360,21 @@ def _compile_single_chapter(
     llm_enriched = llm_data is not None
 
     source_exercise_count = _count_source_exercises(chapter_text)
-    bilingual_qa = (
-        list(llm_data["qa_items"])
-        if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]
-        else _build_bilingual_qa_from_text(chapter_text, chapter_id, title, subject, grade)
-    )
+    det_qa = _build_bilingual_qa_from_text(chapter_text, chapter_id, title, subject, grade)
+    qa_source = "deterministic"
+    llm_qa_fallback_errors: List[str] = []
+    bilingual_qa = det_qa
+
+    if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]:
+        llm_qa = [q for q in llm_data["qa_items"] if isinstance(q, dict)]
+        llm_contract = validate_bilingual_qa_contracts(llm_qa, source_exercise_count=source_exercise_count)
+        if llm_contract["passed"]:
+            bilingual_qa = llm_qa
+            qa_source = "llm"
+        else:
+            llm_qa_fallback_errors = list(llm_contract.get("errors") or [])
+            qa_source = "deterministic_fallback"
+
     contract_report = validate_bilingual_qa_contracts(bilingual_qa, source_exercise_count=source_exercise_count)
     custom_material = llm_data if llm_data else None
 
@@ -1476,6 +1486,8 @@ def _compile_single_chapter(
         "qa_report": qa_report,
         "avr_widget": {k: v for k, v in avr_widget.items() if k != "markup"} if avr_widget else None,
         "llm_enriched": llm_enriched,
+        "qa_source": qa_source,
+        "llm_qa_fallback_errors": llm_qa_fallback_errors,
     }
 
 
@@ -1603,6 +1615,8 @@ def compile_book_to_html_modules(
         "figures_count": len(figures),
         "avr_widget": first.get("avr_widget"),
         "llm_enriched": any(c.get("llm_enriched") for c in compiled_chapters),
+        "qa_sources": [c.get("qa_source", "deterministic") for c in compiled_chapters],
+        "llm_qa_fallback_errors": [e for c in compiled_chapters for e in (c.get("llm_qa_fallback_errors") or [])],
         "under_20mib": all_under_20mib,
         "zero_external_urls": all_zero_ext,
         "verify_gate_passed": all_verify_ok,
