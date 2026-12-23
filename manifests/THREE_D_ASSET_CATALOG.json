@@ -1,0 +1,138 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-23T20:00:49.175944+00:00",
+  "policy": "Must verify per-asset CC0/CC-BY/MIT license and keep total offline chapter HTML <= 20 MiB.",
+  "seed_sources": [
+    {
+      "full_name": "KhronosGroup/glTF-Sample-Assets",
+      "category": "3d_assets",
+      "purpose": "Official glTF 2.0 sample 3D assets & PBR references",
+      "repo_url": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+      "inspected_at_utc": "2026-12-23T20:01:06.625001+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "An assortment of assets that demonstrate features and capabilities of the glTF format",
+      "default_branch": "main",
+      "commit_sha": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "latest_release": null,
+      "license_spdx": "NOASSERTION",
+      "language": "TypeScript",
+      "stars": 1223,
+      "forks": 137,
+      "open_issues": 80,
+      "archived": false,
+      "pushed_at": "2026-12-19T21:05:57Z",
+      "top_level_paths": [
+        ".editorconfig",
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        ".pre-commit-config.yaml",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "LICENSES",
+        "Models",
+        "README.md",
+        "REUSE.toml",
+        "ReviewProcess.md",
+        "util"
+      ],
+      "manifests_found": [],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": false,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "WebGL/Modern Browser",
+      "evaluation": {
+        "total_score": 73,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 13,
+          "interactivity_experience": 10,
+          "animation_3d": 14,
+          "cross_grade_reuse": 12,
+          "offline_compatibility": 9,
+          "aasha_integration": 7,
+          "device_performance": 3,
+          "docs_and_tests": 1,
+          "maintenance_quality": 4
+        },
+        "gates": {
+          "license_gate": "MANUAL_CHECK",
+          "license_spdx": "NOASSERTION",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "PENDING_REVIEW"
+      },
+      "aasha_integration_proposal": "Official glTF 2.0 sample 3D assets & PBR references",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    },
+    {
+      "full_name": "Papyszoo/CC0-Public-Domain-Models",
+      "category": "3d_assets",
+      "purpose": "Public-domain CC0 3D models for offline packaging",
+      "repo_url": "https://github.com/Papyszoo/CC0-Public-Domain-Models",
+      "inspected_at_utc": "2026-12-23T20:01:08.285452+00:00",
+      "verification_status": "PARTIAL_METADATA",
+      "executed_untrusted_code": false,
+      "description": "CC0 Public Domain Models",
+      "default_branch": "main",
+      "commit_sha": null,
+      "latest_release": null,
+      "license_spdx": "CC0-1.0",
+      "language": "JavaScript",
+      "stars": 4,
+      "forks": 3,
+      "open_issues": 0,
+      "archived": false,
+      "pushed_at": "2026-08-28T00:06:32Z",
+      "top_level_paths": [
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "docs",
+        "packs",
+        "scripts",
+        "store-preview.png",
+        "tests"
+      ],
+      "manifests_found": [],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": true,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "WebGL/Modern Browser",
+      "evaluation": {
+        "total_score": 71,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 13,
+          "interactivity_experience": 10,
+          "animation_3d": 14,
+          "cross_grade_reuse": 12,
+          "offline_compatibility": 9,
+          "aasha_integration": 7,
+          "device_performance": 3,
+          "docs_and_tests": 1,
+          "maintenance_quality": 2
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "CC0-1.0",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "UNRESOLVED"
+        },
+        "classification": "ADAPT"
+      },
+      "aasha_integration_proposal": "Public-domain CC0 3D models for offline packaging",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    }
+  ]
+}

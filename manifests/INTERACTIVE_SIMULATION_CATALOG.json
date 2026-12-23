@@ -1,0 +1,313 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-23T20:00:49.175944+00:00",
+  "governance": "DISCOVERY_AND_EVALUATION_ONLY_NOT_PRODUCTION_APPROVED",
+  "pedagogical_rule": "Do not force every topic into a 3D game; select the best format per concept.",
+  "seed_repositories": [
+    {
+      "full_name": "mrdoob/three.js",
+      "category": "interactive_sim",
+      "purpose": "WebGL/WebGPU 3D rendering engine for selective 3D labs",
+      "repo_url": "https://github.com/mrdoob/three.js",
+      "inspected_at_utc": "2026-12-23T20:00:55.182234+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "JavaScript 3D Library.",
+      "default_branch": "dev",
+      "commit_sha": "c305cdfbbf8796345508cdd065f4a0600bca180a",
+      "latest_release": "r188",
+      "license_spdx": "MIT",
+      "language": "JavaScript",
+      "stars": 122243,
+      "forks": 37462,
+      "open_issues": 410,
+      "archived": false,
+      "pushed_at": "2026-12-23T17:18:53Z",
+      "top_level_paths": [
+        ".editorconfig",
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        "AGENTS.md",
+        "LICENSE",
+        "README.md",
+        "SECURITY.md",
+        "build",
+        "devtools",
+        "docs",
+        "editor",
+        "eslint.config.js",
+        "examples",
+        "files",
+        "icon.png",
+        "llms.txt",
+        "manual",
+        "package-lock.json",
+        "package.json",
+        "src",
+        "test",
+        "tsl",
+        "utils"
+      ],
+      "manifests_found": [
+        "package.json"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": true,
+        "has_examples_dir": true
+      },
+      "offline_suitability": "MEDIUM_TO_HIGH",
+      "browser_requirements": "WebGL/Modern Browser",
+      "evaluation": {
+        "total_score": 89,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 18,
+          "interactivity_experience": 14,
+          "animation_3d": 14,
+          "cross_grade_reuse": 13,
+          "offline_compatibility": 9,
+          "aasha_integration": 8,
+          "device_performance": 4,
+          "docs_and_tests": 4,
+          "maintenance_quality": 5
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "MIT",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "KEEP"
+      },
+      "aasha_integration_proposal": "WebGL/WebGPU 3D rendering engine for selective 3D labs",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    },
+    {
+      "full_name": "pmndrs/react-three-fiber",
+      "category": "interactive_sim",
+      "purpose": "Declarative React renderer for Three.js",
+      "repo_url": "https://github.com/pmndrs/react-three-fiber",
+      "inspected_at_utc": "2026-12-23T20:00:56.348776+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "🇨🇭 A React renderer for Three.js",
+      "default_branch": "master",
+      "commit_sha": "d23a8b4b6415ba8df3516a37d379c076c5343e28",
+      "latest_release": "v9.8.2",
+      "license_spdx": "MIT",
+      "language": "TypeScript",
+      "stars": 34610,
+      "forks": 2230,
+      "open_issues": 28,
+      "archived": false,
+      "pushed_at": "2026-12-08T15:33:10Z",
+      "top_level_paths": [
+        ".changeset",
+        ".eslintignore",
+        ".eslintrc.json",
+        ".github",
+        ".gitignore",
+        ".husky",
+        ".prettierignore",
+        ".prettierrc",
+        "CONTRIBUTING.md",
+        "LICENSE",
+        "babel.config.js",
+        "docs",
+        "example",
+        "jest.config.js",
+        "package.json",
+        "packages",
+        "readme.md",
+        "tsconfig.json",
+        "vite.config.ts",
+        "yarn.lock"
+      ],
+      "manifests_found": [
+        "package.json"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": false,
+        "has_examples_dir": true
+      },
+      "offline_suitability": "MEDIUM_TO_HIGH",
+      "browser_requirements": "WebGL/Modern Browser",
+      "evaluation": {
+        "total_score": 89,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 18,
+          "interactivity_experience": 14,
+          "animation_3d": 14,
+          "cross_grade_reuse": 13,
+          "offline_compatibility": 9,
+          "aasha_integration": 8,
+          "device_performance": 4,
+          "docs_and_tests": 4,
+          "maintenance_quality": 5
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "MIT",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "KEEP"
+      },
+      "aasha_integration_proposal": "Declarative React renderer for Three.js",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    },
+    {
+      "full_name": "dimforge/rapier",
+      "category": "physics",
+      "purpose": "Rust/WASM deterministic 2D/3D physics engine",
+      "repo_url": "https://github.com/dimforge/rapier",
+      "inspected_at_utc": "2026-12-23T20:01:02.110502+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "2D and 3D physics engines focused on performance.",
+      "default_branch": "master",
+      "commit_sha": "475caa3ff4646fd9a796b67d14116256f4962bc7",
+      "latest_release": null,
+      "license_spdx": "Apache-2.0",
+      "language": "Rust",
+      "stars": 6462,
+      "forks": 497,
+      "open_issues": 135,
+      "archived": false,
+      "pushed_at": "2026-11-01T21:48:29Z",
+      "top_level_paths": [
+        ".cargo",
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        ".run",
+        ".typos.toml",
+        "ARCHITECTURE.md",
+        "CHANGELOG.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "Cargo.toml",
+        "LICENSE",
+        "README.md",
+        "assets",
+        "bindings",
+        "crates",
+        "examples2d",
+        "examples3d-f64",
+        "examples3d",
+        "publish.sh",
+        "run-ci-checks.sh",
+        "rustfmt.toml",
+        "src",
+        "src_testbed",
+        "website"
+      ],
+      "manifests_found": [
+        "Cargo.toml"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": false,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "WASM/Browser",
+      "evaluation": {
+        "total_score": 82,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 16,
+          "interactivity_experience": 13,
+          "animation_3d": 11,
+          "cross_grade_reuse": 12,
+          "offline_compatibility": 9,
+          "aasha_integration": 7,
+          "device_performance": 5,
+          "docs_and_tests": 4,
+          "maintenance_quality": 5
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "Apache-2.0",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "KEEP"
+      },
+      "aasha_integration_proposal": "Rust/WASM deterministic 2D/3D physics engine",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    }
+  ],
+  "seed_organizations": [
+    {
+      "org": "phetsims",
+      "org_url": "https://github.com/phetsims",
+      "category": "interactive_sim",
+      "purpose": "PhET Interactive Simulations (verified math/science sim patterns)",
+      "inspected_at_utc": "2026-12-23T20:01:10.262348+00:00",
+      "sample_repos": [
+        {
+          "full_name": "phetsims/babel",
+          "html_url": "https://github.com/phetsims/babel",
+          "license_spdx": "MIT",
+          "stars": 7,
+          "pushed_at": "2026-12-22T15:06:13Z",
+          "description": "This repo contains the translated strings for PhET's simulations."
+        },
+        {
+          "full_name": "phetsims/sherpa",
+          "html_url": "https://github.com/phetsims/sherpa",
+          "license_spdx": "NOASSERTION",
+          "stars": 12,
+          "pushed_at": "2026-12-15T10:06:16Z",
+          "description": "Third-party libraries and dependencies for PhET Simulations"
+        },
+        {
+          "full_name": "phetsims/binder",
+          "html_url": "https://github.com/phetsims/binder",
+          "license_spdx": "MIT",
+          "stars": 0,
+          "pushed_at": "2026-12-14T10:29:09Z",
+          "description": "Generates and publishes documentation for PhET simulation components."
+        },
+        {
+          "full_name": "phetsims/skiffle",
+          "html_url": "https://github.com/phetsims/skiffle",
+          "license_spdx": "GPL-3.0",
+          "stars": 2,
+          "pushed_at": "2026-12-04T10:19:06Z",
+          "description": "A sound board where all sounds used in PhET sims can be tried out."
+        },
+        {
+          "full_name": "phetsims/qa",
+          "html_url": "https://github.com/phetsims/qa",
+          "license_spdx": "NOASSERTION",
+          "stars": 13,
+          "pushed_at": "2026-11-19T19:38:26Z",
+          "description": "Quality Assurance Task Tracking"
+        }
+      ],
+      "verification_status": "VERIFIED_LIVE_ORG_SAMPLE"
+    }
+  ],
+  "supported_formats": [
+    "illustrated_explanation",
+    "animated_explanation",
+    "interactive_2d_simulation",
+    "interactive_3d_simulation",
+    "drag_and_drop_activity",
+    "physics_experiment",
+    "mathematical_manipulation",
+    "construction_sandbox",
+    "puzzle",
+    "game_challenge",
+    "real_world_exploration"
+  ]
+}
