@@ -1,0 +1,82 @@
+{
+  "compiled_count": 5,
+  "records": [
+    {
+      "chapter_id": "BEJM109",
+      "arena_html": "NCERT_G08_SCIENCE_BEJM109_Arena.html",
+      "arena_bytes": 2788947,
+      "kpack_file": "BEJM109.kpack",
+      "kpack_bytes": 23543,
+      "llm_enriched": false,
+      "qa_sources": [
+        "deterministic"
+      ],
+      "llm_qa_fallback_error_count": 0,
+      "source_exercises": 0,
+      "contract_exercises": 6,
+      "release_status": "PENDING_REVIEW"
+    },
+    {
+      "chapter_id": "CEEV101",
+      "arena_html": "NCERT_G08_SCIENCE_CEEV101_CH01_Arena.html",
+      "arena_bytes": 2528354,
+      "kpack_file": "CEEV101.kpack",
+      "kpack_bytes": 28888,
+      "llm_enriched": true,
+      "qa_sources": [
+        "deterministic",
+        "deterministic",
+        "deterministic_fallback"
+      ],
+      "llm_qa_fallback_error_count": 1,
+      "source_exercises": 4,
+      "contract_exercises": 15,
+      "release_status": "PENDING_REVIEW"
+    },
+    {
+      "chapter_id": "CEMM101",
+      "arena_html": "NCERT_G08_SCIENCE_CEMM101_Arena.html",
+      "arena_bytes": 2917326,
+      "kpack_file": "CEMM101.kpack",
+      "kpack_bytes": 27134,
+      "llm_enriched": false,
+      "qa_sources": [
+        "deterministic"
+      ],
+      "llm_qa_fallback_error_count": 0,
+      "source_exercises": 8,
+      "contract_exercises": 8,
+      "release_status": "PENDING_REVIEW"
+    },
+    {
+      "chapter_id": "EEMM101",
+      "arena_html": "NCERT_G08_SCIENCE_EEMM101_Arena.html",
+      "arena_bytes": 3963730,
+      "kpack_file": "EEMM101.kpack",
+      "kpack_bytes": 54822,
+      "llm_enriched": true,
+      "qa_sources": [
+        "deterministic_fallback"
+      ],
+      "llm_qa_fallback_error_count": 3,
+      "source_exercises": 23,
+      "contract_exercises": 23,
+      "release_status": "PENDING_REVIEW"
+    },
+    {
+      "chapter_id": "FEGP101",
+      "arena_html": "NCERT_G08_SCIENCE_FEGP101_Arena.html",
+      "arena_bytes": 2594208,
+      "kpack_file": "FEGP101.kpack",
+      "kpack_bytes": 87607,
+      "llm_enriched": false,
+      "qa_sources": [
+        "deterministic"
+      ],
+      "llm_qa_fallback_error_count": 0,
+      "source_exercises": 26,
+      "contract_exercises": 26,
+      "release_status": "PENDING_REVIEW"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "compiler_version": "6.0.0",
+  "stages": [
+    "INGEST_AND_POLICY_LOCK",
+    "PEDAGOGICAL_AND_LLE_SYNTHESIS",
+    "MULTI_INTERACTIVE_HARVEST",
+    "SELF_HEALING_QA_GATES",
+    "STRICT_ADMIN_RELEASE_AND_DELTA_SYNC"
+  ],
+  "chapter_id": "cemm101_ch1",
+  "release_status": "PENDING_REVIEW",
+  "kpack_file": "cemm101_ch1.kpack",
+  "kpack_sha256": "bcd0bae30dfdb1e973c2c3dece020e7d2a49e33c34b3838caa68608825e0f9a9",
+  "bundle_bytes": 49152,
+  "max_bundle_bytes": 15728640,
+  "ast_self_heal_attempts": 0,
+  "verify_gate": {
+    "ok": true,
+    "mode": "kpack",
+    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\HITL_REVIEW_QUEUE\\cemm101_ch1.kpack",
+    "sizeBytes": 49152,
+    "maxBytes": 15728640,
+    "checks": {
+      "sizeOk": true,
+      "zeroExternalUrls": true,
+      "externalMatches": []
+    }
+  },
+  "generated_at": "2026-12-17T20:10:22.057Z"
+}

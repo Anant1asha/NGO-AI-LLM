@@ -1,0 +1,63 @@
+{
+  "platform": "kaggle",
+  "commit": "ad7123b",
+  "ran_at_utc": "2026-12-23T07:10:32.949923+00:00",
+  "allow_cloud_api_fallback": false,
+  "gpu_before": "Tesla T4, 580.178.04, 15360 MiB, 0 MiB\nTesla T4, 580.178.04, 15360 MiB, 0 MiB",
+  "pdf_ingest": {
+    "pdf_count": 5,
+    "total_pages": 74,
+    "total_tables": 10,
+    "elapsed_sec": 58.193,
+    "pages_per_sec": 1.27,
+    "files": [
+      {
+        "file": "bejm109.pdf",
+        "pages": 15,
+        "tables": 4,
+        "source_exercises": 0,
+        "sec": 22.465
+      },
+      {
+        "file": "ceev101.pdf",
+        "pages": 18,
+        "tables": 2,
+        "source_exercises": 4,
+        "sec": 13.007
+      },
+      {
+        "file": "cemm101.pdf",
+        "pages": 8,
+        "tables": 0,
+        "source_exercises": 8,
+        "sec": 6.302
+      },
+      {
+        "file": "eemm101.pdf",
+        "pages": 16,
+        "tables": 4,
+        "source_exercises": 23,
+        "sec": 9.286
+      },
+      {
+        "file": "fegp101.pdf",
+        "pages": 17,
+        "tables": 0,
+        "source_exercises": 47,
+        "sec": 7.132
+      }
+    ]
+  },
+  "embeddings": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "device": "cuda",
+    "chunks": 128,
+    "dim": 384,
+    "elapsed_sec": 1.813,
+    "chunks_per_sec": 70.6
+  },
+  "ollama_gpu": {
+    "error": "Command 'curl -fsSL https://ollama.com/install.sh | sh' returned non-zero exit status 1."
+  },
+  "gpu_after": "Tesla T4, 580.178.04, 15360 MiB, 237 MiB\nTesla T4, 580.178.04, 15360 MiB, 3 MiB"
+}

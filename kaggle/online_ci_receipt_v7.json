@@ -1,0 +1,23 @@
+{
+  "platform": "kaggle",
+  "commit": "23d538d",
+  "ran_at_utc": "2026-12-23T17:38:27.281364+00:00",
+  "suites": {
+    "python_unit": {
+      "returncode": 0,
+      "passed": true,
+      "tail": "[test_ingest_table_extraction.py] rc=0\ntest_extracts_bordered_table_and_exercise_count (test_ingest_table_extraction.TestIngestTableExtraction.test_extracts_bordered_table_and_exercise_count) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.009s\n\nOK\n\n[test_pdf_ingest_to_html5_vertical_slice.py] rc=0\ntest_text_and_scanned_pdf_ingestion_with_provenance_and_exercise_count (test_pdf_ingest_to_html5_vertical_slice.TestPdfIngestToHtml5VerticalSlice.test_text_and_scanned_pdf_ingestion_with_provenance_and_exercise_count) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 2.128s\n\nOK\n\n[test_fetch_board_pdfs.py] rc=0\ntest_ncert_fallback_validates_pdf_header_and_rejects_html (test_fetch_board_pdfs.TestFetchBoardPdfs.test_ncert_fallback_validates_pdf_header_and_rejects_html) ... ok\ntest_safe_extract_pdf_zip_flattens_nested_dirs_and_blocks_zipslip (test_fetch_board_pdfs.TestFetchBoardPdfs.test_safe_extract_pdf_zip_flattens_nested_dirs_and_blocks_zipslip) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.005s\n\nOK\n\n[test_colab_v6_unified_notebook.py] rc=0\ntest_notebook_structure_syntax_and_security_invariants (test_colab_v6_unified_notebook.TestColabV6UnifiedNotebook.test_notebook_structure_syntax_and_security_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nOK\n\n[test_kaggle_v6_unified_notebook.py] rc=0\ntest_kaggle_metadata_and_notebook_invariants (test_kaggle_v6_unified_notebook.TestKaggleV6UnifiedNotebook.test_kaggle_metadata_and_notebook_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nOK\n"
+    },
+    "teacher_student_impact_e2e": {
+      "returncode": 1,
+      "passed": false,
+      "tail": "node:internal/deps/undici/undici:15456\n      Error.captureStackTrace(err);\n            ^\n\nTypeError: fetch failed\n    at node:internal/deps/undici/undici:15456:13\n    at async file:///tmp/aasha_v6/repo/tests/test_teacher_student_impact_e2e_real_pdfs.mjs:153:24 {\n  [cause]: Error: read ECONNRESET\n      at TCP.onStreamRead (node:internal/stream_base_commons:216:20) {\n    errno: -104,\n    code: 'ECONNRESET',\n    syscall: 'read'\n  }\n}\n\nNode.js v22.23.4\n"
+    },
+    "npm_run_verify": {
+      "returncode": 0,
+      "passed": true,
+      "tail": "d 1 approved bundle(s) into /tmp/tmp18vhzdk2/dist/verified_offline_modules\n\n=== [VERIFY] Full-System Telegram & n8n Loop Notifier ===\n\n=== [VERIFY] Kolibri Colab Harvester & n8n HITL ===\n\n=== [VERIFY] Gurukul Dataset Ingestor ===\n\n=== [VERIFY] Teacher CoPilot Python Unit Tests ===\n\n=== [VERIFY] Teacher CoPilot 28-Point QA ===\n{\n  \"passed\": true,\n  \"checks_total\": 28,\n  \"checks_passed\": 28,\n  \"failures\": [],\n  \"categories\": {\n    \"syntax\": {\n      \"passed\": 1,\n      \"failed\": 0\n    },\n    \"render_all_steps\": {\n      \"passed\": 1,\n      \"failed\": 0\n    },\n    \"flow_simulation\": {\n      \"passed\": 1,\n      \"failed\": 0\n    },\n    \"critical_rules\": {\n      \"passed\": 28,\n      \"failed\": 0\n    },\n    \"dead_code\": {\n      \"passed\": 1,\n      \"failed\": 0\n    }\n  }\n}\n\n\u2705 All 23 AASHA Learning Ecosystem verification suites PASSED.\n....\n----------------------------------------------------------------------\nRan 4 tests in 0.078s\n\nOK\n....\n----------------------------------------------------------------------\nRan 4 tests in 0.007s\n\nOK\n/tmp/aasha_v6/repo/scripts/kolibri_colab_harvester.py:496: SyntaxWarning: invalid escape sequence '\\s'\n  size_bytes = out_html_path.stat().st_size\n......\n----------------------------------------------------------------------\nRan 6 tests in 0.697s\n\nOK\n.\n----------------------------------------------------------------------\nRan 1 test in 0.063s\n\nOK\n....................\n----------------------------------------------------------------------\nRan 20 tests in 1.764s\n\nOK\n"
+    }
+  },
+  "all_passed": false
+}

@@ -1,0 +1,29 @@
+{
+  "en": {
+    "dir": "ltr",
+    "correct": "Correct!",
+    "try_again": "Check your steps and try again.",
+    "check": "Check",
+    "next": "Next",
+    "score": "Score",
+    "streak": "Streak"
+  },
+  "hi": {
+    "dir": "ltr",
+    "correct": "सही उत्तर!",
+    "try_again": "अपने चरण जांचें और पुनः प्रयास करें।",
+    "check": "जांचें",
+    "next": "अगला",
+    "score": "अंक",
+    "streak": "लगातार सही"
+  },
+  "ar": {
+    "dir": "rtl",
+    "correct": "إجابة صحيحة!",
+    "try_again": "تحقق من خطواتك وحاول مرة أخرى.",
+    "check": "تحقق",
+    "next": "التالي",
+    "score": "النتيجة",
+    "streak": "التتابع"
+  }
+}

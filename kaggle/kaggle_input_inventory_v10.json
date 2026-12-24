@@ -1,0 +1,126 @@
+{
+  "datasets": [
+    "datasets/pavanshrivastav",
+    "math-simulation-learning-dataset/math_simulation_dataset.csv",
+    "tctm-stock-performance/TCTM_stock_data.csv"
+  ],
+  "models": [
+    "andy2709/kimi-k3-int3-t4",
+    "google/gemma-4",
+    "qwen-lm/qwen-3"
+  ],
+  "pdf_files": [
+    {
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/pdfs/bejm109.pdf",
+      "bytes": 21215150
+    },
+    {
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/pdfs/ceev101.pdf",
+      "bytes": 5856496
+    },
+    {
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/pdfs/cemm101.pdf",
+      "bytes": 4195750
+    },
+    {
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/pdfs/eemm101.pdf",
+      "bytes": 1967931
+    },
+    {
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/pdfs/fegp101.pdf",
+      "bytes": 665543
+    }
+  ],
+  "csv_files": [
+    {
+      "path": "datasets/pavanshrivastav/safe-learning/gurukul_2_v1/gurukul_dataset.csv",
+      "bytes": 13204124
+    },
+    {
+      "path": "math-simulation-learning-dataset/math_simulation_dataset.csv",
+      "bytes": 237461
+    },
+    {
+      "path": "tctm-stock-performance/TCTM_stock_data.csv",
+      "bytes": 262921
+    }
+  ],
+  "lora_adapters": [
+    {
+      "path": "datasets/pavanshrivastav/safe-learning/ncert-tutor/ncert-tutor-release/adapter_config.json",
+      "bytes": 728
+    },
+    {
+      "path": "datasets/pavanshrivastav/safe-learning/ncert-tutor/ncert-tutor-release/adapter_model.safetensors",
+      "bytes": 36981072
+    }
+  ],
+  "gguf_models": [
+    {
+      "path": "models/google/gemma-4/gguf/gemma-4-e4b-it-qat-q4_0-gguf/2/gemma-4-E4B-it-mmproj.gguf",
+      "bytes": 991551904
+    },
+    {
+      "path": "models/google/gemma-4/gguf/gemma-4-e4b-it-qat-q4_0-gguf/2/gemma-4-E4B_q4_0-it.gguf",
+      "bytes": 5154939136
+    },
+    {
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q4_K_M.gguf",
+      "bytes": 19762149024
+    },
+    {
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q5_0.gguf",
+      "bytes": 22635493024
+    },
+    {
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q5_K_M.gguf",
+      "bytes": 23214831232
+    },
+    {
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q6_K.gguf",
+      "bytes": 26883306112
+    },
+    {
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q8_0.gguf",
+      "bytes": 34817718912
+    }
+  ],
+  "safetensors_or_bin": [
+    {
+      "path": "datasets/pavanshrivastav/safe-learning/ncert-tutor/ncert-tutor-release/training_args.bin",
+      "bytes": 5176
+    },
+    {
+      "path": "models/andy2709/kimi-k3-int3-t4/pytorch/int3-t4-p7/2/model-00092-of-00094.safetensors",
+      "bytes": 12520495512
+    },
+    {
+      "path": "models/andy2709/kimi-k3-int3-t4/pytorch/int3-t4-p7/2/model-00093-of-00094.safetensors",
+      "bytes": 12520495512
+    }
+  ],
+  "bundles": [
+    {
+      "path": "aasha-v6-assets/aasha_aios_v2_bootstrap_v6_lean.bundle",
+      "bytes": 126051429
+    },
+    {
+      "path": "anant-asha-plan/aasha_aios_v2_bootstrap_pc_full.bundle",
+      "bytes": 146285983
+    },
+    {
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/aasha_aios_v2_bootstrap_v6_lean.bundle",
+      "bytes": 12126169
+    }
+  ],
+  "summary": {
+    "datasets": 3,
+    "models": 3,
+    "pdf_files": 5,
+    "csv_files": 3,
+    "lora_adapters": 2,
+    "gguf_models": 7,
+    "safetensors_or_bin": 3,
+    "bundles": 3
+  }
+}

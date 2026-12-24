@@ -1,0 +1,11 @@
+{
+  "schema_version": "aasha.kaggle_rag_receipt.v1",
+  "updated_at_utc": "2026-12-23T23:44:33.445937+00:00",
+  "rag_db_bytes": 2080768,
+  "total_chunks": 2005,
+  "source_counts": {
+    "gurukul_dataset.csv": 1000,
+    "math_simulation_dataset.csv": 1000,
+    "compiled_pdfs": 5
+  }
+}

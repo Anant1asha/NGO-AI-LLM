@@ -1,0 +1,23 @@
+{
+  "platform": "kaggle",
+  "commit": "83c91d0",
+  "ran_at_utc": "2026-12-23T09:01:50.259983+00:00",
+  "suites": {
+    "python_unit": {
+      "returncode": 0,
+      "passed": true,
+      "tail": "[test_ingest_table_extraction.py] rc=0\ntest_extracts_bordered_table_and_exercise_count (test_ingest_table_extraction.TestIngestTableExtraction.test_extracts_bordered_table_and_exercise_count) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.955s\n\nOK\n\n[test_pdf_ingest_to_html5_vertical_slice.py] rc=0\ntest_text_and_scanned_pdf_ingestion_with_provenance_and_exercise_count (test_pdf_ingest_to_html5_vertical_slice.TestPdfIngestToHtml5VerticalSlice.test_text_and_scanned_pdf_ingestion_with_provenance_and_exercise_count) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.910s\n\nOK\n\n[test_fetch_board_pdfs.py] rc=0\ntest_ncert_fallback_validates_pdf_header_and_rejects_html (test_fetch_board_pdfs.TestFetchBoardPdfs.test_ncert_fallback_validates_pdf_header_and_rejects_html) ... ok\ntest_safe_extract_pdf_zip_flattens_nested_dirs_and_blocks_zipslip (test_fetch_board_pdfs.TestFetchBoardPdfs.test_safe_extract_pdf_zip_flattens_nested_dirs_and_blocks_zipslip) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.004s\n\nOK\n\n[test_colab_v6_unified_notebook.py] rc=0\ntest_notebook_structure_syntax_and_security_invariants (test_colab_v6_unified_notebook.TestColabV6UnifiedNotebook.test_notebook_structure_syntax_and_security_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nOK\n\n[test_kaggle_v6_unified_notebook.py] rc=0\ntest_kaggle_metadata_and_notebook_invariants (test_kaggle_v6_unified_notebook.TestKaggleV6UnifiedNotebook.test_kaggle_metadata_and_notebook_invariants) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nOK\n"
+    },
+    "teacher_student_impact_e2e": {
+      "returncode": 0,
+      "passed": true,
+      "tail": "{\n  \"ok\": true,\n  \"proof\": \"TEACHER_TO_STUDENT_TO_IMPACT_REAL_PDFS\",\n  \"chapters\": [\n    {\n      \"chapterId\": \"NCERT-G06-MATH-CH01-PROOF\",\n      \"pdf\": \"fegp101.pdf\",\n      \"pages\": 17,\n      \"exercises\": 47,\n      \"questions\": 47,\n      \"htmlChapters\": 1,\n      \"htmlFigures\": 8,\n      \"arenaBytes\": 2600518,\n      \"kpackBytes\": 91450,\n      \"teasMasteryM\": 100,\n      \"coinsAwarded\": 100,\n      \"idempotentReplayCoins\": 0,\n      \"studentBalance\": 100\n    },\n    {\n      \"chapterId\": \"NCERT-G03-EVS-CH01-PROOF\",\n      \"pdf\": \"ceev101.pdf\",\n      \"pages\": 18,\n      \"exercises\": 4,\n      \"questions\": 4,\n      \"htmlChapters\": 3,\n      \"htmlFigures\": 8,\n      \"arenaBytes\": 2528640,\n      \"kpackBytes\": 30012,\n      \"teasMasteryM\": 100,\n      \"coinsAwarded\": 100,\n      \"idempotentReplayCoins\": 0,\n      \"studentBalance\": 200\n    }\n  ]\n}\n\u2705 Teacher-to-Student-to-Impact E2E Proof (Class 6 Maths fegp101.pdf + Class 3 EVS ceev101.pdf) PASSED\n"
+    },
+    "npm_run_verify": {
+      "returncode": 1,
+      "passed": false,
+      "tail": " Gate ===\n\u2705 Anti-Reward-Hacking & Game-Anything Rule Parity Gate PASSED (65 assets verified, 100 test files clean).\n\n=== [VERIFY] Anti-Reward-Hacking Cryptographic Receipt ===\n{\n  \"passed\": true,\n  \"timestamp_utc\": \"2026-12-23T09:02:49.061Z\",\n  \"manifest_merkle_root\": \"e073fce1f0b080119e66464043d8b7cad67622671977d0fba37f6de10ca7246f\",\n  \"total_assets\": 65,\n  \"total_precache_bytes\": 28837295,\n  \"tests_scanned\": 100,\n  \"errors\": []\n}\n\n=== [VERIFY] Windows Mirror & Kaggle Dispatch ===\nE\n======================================================================\nERROR: test_reconcile_windows_mirror (unittest.loader._FailedTest.test_reconcile_windows_mirror)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_reconcile_windows_mirror\nTraceback (most recent call last):\n  File \"/usr/lib/python3.13/unittest/loader.py\", line 141, in loadTestsFromName\n    module = __import__(module_name)\nModuleNotFoundError: No module named 'tests.test_reconcile_windows_mirror'\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n\u274c Verification failed at: Windows Mirror & Kaggle Dispatch\n"
+    }
+  },
+  "all_passed": false
+}

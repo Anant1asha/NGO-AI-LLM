@@ -1,0 +1,30 @@
+{
+  "compiler_version": "6.0.0",
+  "stages": [
+    "INGEST_AND_POLICY_LOCK",
+    "PEDAGOGICAL_AND_LLE_SYNTHESIS",
+    "MULTI_INTERACTIVE_HARVEST",
+    "SELF_HEALING_QA_GATES",
+    "STRICT_ADMIN_RELEASE_AND_DELTA_SYNC"
+  ],
+  "chapter_id": "mds_grade8_rational_numbers",
+  "release_status": "PENDING_REVIEW",
+  "kpack_file": "mds_grade8_rational_numbers.kpack",
+  "kpack_sha256": "08c0e50c9cac60fe342ec0e305f81645896e2949facbe313d7619c20e86968e0",
+  "bundle_bytes": 36864,
+  "max_bundle_bytes": 15728640,
+  "ast_self_heal_attempts": 0,
+  "verify_gate": {
+    "ok": true,
+    "mode": "kpack",
+    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\HITL_REVIEW_QUEUE\\mds_grade8_rational_numbers.kpack",
+    "sizeBytes": 36864,
+    "maxBytes": 15728640,
+    "checks": {
+      "sizeOk": true,
+      "zeroExternalUrls": true,
+      "externalMatches": []
+    }
+  },
+  "generated_at": "2026-12-16T00:13:10.897Z"
+}

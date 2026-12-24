@@ -1,0 +1,2136 @@
+{
+  "grades": [
+    {
+      "grade": "0",
+      "modes": [
+        {
+          "mode_name": "Counting",
+          "submodes": [
+            {
+              "BtnName": "txt_Counting",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_TenFrame",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_NumberBlock",
+              "Box_Prefab": "3",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_FillBlanks",
+              "Box_Prefab": "4",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_Ascending",
+              "Box_Prefab": "7",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_Descending",
+              "Box_Prefab": "8",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_Compare",
+              "Box_Prefab": "9",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_SkipCounting",
+              "Box_Prefab": "10",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "9",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_Addition",
+              "Box_Prefab": "11",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_Subtraction",
+              "Box_Prefab": "12",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_BeforeAfterBetween",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "1",
+      "modes": [
+        {
+          "mode_name": "Addition",
+          "submodes": [
+            {
+              "BtnName": "txt_LineAddition",
+              "Box_Prefab": "17",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_Sequential",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_PlaceValueBlocksAddition",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "7",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "TenFrameAdditionTitle",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_NumberBonds",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_1DigitAdd",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_2Add1Digit",
+              "Box_Prefab": "10",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_DoubleMode",
+              "Box_Prefab": "18",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "9",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_FindMissingDigit",
+              "Box_Prefab": "21",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Subtraction",
+          "submodes": [
+            {
+              "BtnName": "txt_LineSubtraction",
+              "Box_Prefab": "17",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_Sequential",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_1DigitSub",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_2Sub1Digit",
+              "Box_Prefab": "10",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            }
+          ]
+        },
+        {
+          "mode_name": "TimeClock",
+          "submodes": [
+            {
+              "BtnName": "txt_Clock",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_AnalogClock",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Graph",
+          "submodes": [
+            {
+              "BtnName": "txt_Graph1Mode",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Counting",
+          "submodes": [
+            {
+              "BtnName": "txt_TallyMarks",
+              "Box_Prefab": "14",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "FunMath",
+          "submodes": [
+            {
+              "BtnName": "txt_ClearTheNumber",
+              "Box_Prefab": "6",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "2",
+      "modes": [
+        {
+          "mode_name": "Counting",
+          "submodes": [
+            {
+              "BtnName": "txt_NumberSequence",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            }
+          ]
+        },
+        {
+          "mode_name": "Addition",
+          "submodes": [
+            {
+              "BtnName": "txt_1DigitAdd",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_2Add1Digit",
+              "Box_Prefab": "10",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_2DigitAdd",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_DoubleMode",
+              "Box_Prefab": "18",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "9",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_3NumberAddition",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "2",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_WordProblem",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_EXPAddition",
+              "Box_Prefab": "22",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Subtraction",
+          "submodes": [
+            {
+              "BtnName": "txt_2Sub1Digit",
+              "Box_Prefab": "10",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_2DigitSub",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "12",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "2",
+              "Pos": "480"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_WordProblemSubtraction",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "FunMath",
+          "submodes": [
+            {
+              "BtnName": "txt_ShapeFun",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_BalloonPop",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_FindSign",
+              "Box_Prefab": "8",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_MakeNumbers",
+              "Box_Prefab": "9",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_ShapeSequence",
+              "Box_Prefab": "10",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "9",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "Bingo",
+              "Box_Prefab": "11",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Graph",
+          "submodes": [
+            {
+              "BtnName": "txt_PieChartMode",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_LineGraphMode",
+              "Box_Prefab": "2",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "3",
+      "modes": [
+        {
+          "mode_name": "Addition",
+          "submodes": [
+            {
+              "BtnName": "txt_2DigitAdd",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_3Add2Digit",
+              "Box_Prefab": "11",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_3DigitAdd",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "3",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_3NumberAddition",
+              "Box_Prefab": "7",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "3",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "3",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "123",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_MultipleMissingNumbers",
+              "Box_Prefab": "20",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Subtraction",
+          "submodes": [
+            {
+              "BtnName": "txt_2DigitSub",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_3Sub2Digit",
+              "Box_Prefab": "11",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_3DigitSub",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "3",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "3",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "123",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Multiplication",
+          "submodes": [
+            {
+              "BtnName": "txt_LineMultiplication",
+              "Box_Prefab": "17",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "1380"
+            },
+            {
+              "BtnName": "txt_Sequential",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "1380"
+            },
+            {
+              "BtnName": "txt_1DigitMulMain",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "1380"
+            },
+            {
+              "BtnName": "txt_Chart",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "0",
+              "Pos": "1380"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "1530"
+            }
+          ]
+        },
+        {
+          "mode_name": "Division",
+          "submodes": [
+            {
+              "BtnName": "txt_LineDivision",
+              "Box_Prefab": "17",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2130"
+            },
+            {
+              "BtnName": "txt_Sequential",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2130"
+            },
+            {
+              "BtnName": "txt_1DigitDiv",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2130"
+            },
+            {
+              "BtnName": "txt_2DigitDiv",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2130"
+            }
+          ]
+        },
+        {
+          "mode_name": "Fraction",
+          "submodes": [
+            {
+              "BtnName": "txtBasicModeFr",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2290"
+            },
+            {
+              "BtnName": "txtLearningFr",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2290"
+            },
+            {
+              "BtnName": "txt_Compare",
+              "Box_Prefab": "4",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2290"
+            },
+            {
+              "BtnName": "txt_FracToDecMode",
+              "Box_Prefab": "8",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "9",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2290"
+            }
+          ]
+        },
+        {
+          "mode_name": "FunMath",
+          "submodes": [
+            {
+              "BtnName": "txt_ShapeFun",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_BoxPuzzle",
+              "Box_Prefab": "7",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "7",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_AdditupMode",
+              "Box_Prefab": "12",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "10",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "BODMAS",
+          "submodes": [
+            {
+              "BtnName": "txt_Compare",
+              "Box_Prefab": "21",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "4",
+      "modes": [
+        {
+          "mode_name": "Addition",
+          "submodes": [
+            {
+              "BtnName": "txt_4Add4Digit",
+              "Box_Prefab": "12",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_5Add5Digit",
+              "Box_Prefab": "14",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_6Add6Digit",
+              "Box_Prefab": "15",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "456",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_3NumberAddition",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "456",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "456",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Subtraction",
+          "submodes": [
+            {
+              "BtnName": "txt_4Add4Digit",
+              "Box_Prefab": "12",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_5Add5Digit",
+              "Box_Prefab": "14",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_6Add6Digit",
+              "Box_Prefab": "15",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            }
+          ]
+        },
+        {
+          "mode_name": "Multiplication",
+          "submodes": [
+            {
+              "BtnName": "txt_2DigitMulMain",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_3DigitMulMain",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_Chart",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "23",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "23",
+              "Pos": "1230"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Division",
+          "submodes": [
+            {
+              "BtnName": "txt_2DigitDiv",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "1",
+              "MultiSelectValue": "",
+              "Pos": "1710"
+            },
+            {
+              "BtnName": "txt_3DigitDiv",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1710"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "23",
+              "Pos": "1710"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Fraction",
+          "submodes": [
+            {
+              "BtnName": "txt_Addition",
+              "Box_Prefab": "2",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2010"
+            },
+            {
+              "BtnName": "txt_Subtraction",
+              "Box_Prefab": "3",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2010"
+            },
+            {
+              "BtnName": "txt_SimplifyFraction",
+              "Box_Prefab": "9",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2010"
+            },
+            {
+              "BtnName": "txt_OrderingFraction",
+              "Box_Prefab": "10",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "2010"
+            }
+          ]
+        },
+        {
+          "mode_name": "BODMAS",
+          "submodes": [
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "0"
+            }
+          ]
+        },
+        {
+          "mode_name": "FunMath",
+          "submodes": [
+            {
+              "BtnName": "txt_BalloonPop",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "1234",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_MakeNumber",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "1234",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_ShapeBoxPuzzle",
+              "Box_Prefab": "14",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_ShapeAddAndSub",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "1",
+              "Pos": "210"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "5",
+      "modes": [
+        {
+          "mode_name": "Addition",
+          "submodes": [
+            {
+              "BtnName": "txt_6Add6Digit",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "123456",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_3NumberAddition",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "123456",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "23456",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_negative",
+              "Box_Prefab": "9",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "10",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Subtraction",
+          "submodes": [
+            {
+              "BtnName": "txt_6Add6Digit",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "123456",
+              "Pos": "660"
+            },
+            {
+              "BtnName": "txt_negative",
+              "Box_Prefab": "9",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "10",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "660"
+            }
+          ]
+        },
+        {
+          "mode_name": "Multiplication",
+          "submodes": [
+            {
+              "BtnName": "txt_2Mul2Digit",
+              "Box_Prefab": "10",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_3Into2",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_3DigitMulNew",
+              "Box_Prefab": "9",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_4DigitMul",
+              "Box_Prefab": "12",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "920"
+            },
+            {
+              "BtnName": "txt_Chart",
+              "Box_Prefab": "15",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "2",
+              "Pos": "1230"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "16",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "456",
+              "Pos": "1230"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "456",
+              "Pos": "1230"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_MulSquarePuzzle",
+              "Box_Prefab": "11",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_negative",
+              "Box_Prefab": "14",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "10",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Division",
+          "submodes": [
+            {
+              "BtnName": "txt_3Into2DIv",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1440"
+            },
+            {
+              "BtnName": "txt_4DigitDiv",
+              "Box_Prefab": "12",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "1",
+              "Pos": "1440"
+            },
+            {
+              "BtnName": "txt_EasyMath",
+              "Box_Prefab": "13",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "456",
+              "Pos": "1440"
+            },
+            {
+              "BtnName": "txt_BalanceEquation",
+              "Box_Prefab": "19",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Exponentiation",
+          "submodes": [
+            {
+              "BtnName": "txt_Learnign",
+              "Name": "Sequential",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "2",
+              "Pos": "1800"
+            },
+            {
+              "BtnName": "txt_Multiplication",
+              "Name": "",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "1800"
+            },
+            {
+              "BtnName": "txt_Division",
+              "Name": "",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "1800"
+            },
+            {
+              "BtnName": "txt_Decimal",
+              "Name": "",
+              "Box_Prefab": "8",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "1800"
+            },
+            {
+              "BtnName": "txt_negative",
+              "Name": "Sequential",
+              "Box_Prefab": "9",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "2",
+              "Pos": "1800"
+            }
+          ]
+        },
+        {
+          "mode_name": "Decimal",
+          "submodes": [
+            {
+              "BtnName": "txt_Addition",
+              "Name": "",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2250"
+            },
+            {
+              "BtnName": "txt_Subtraction",
+              "Name": "",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2250"
+            },
+            {
+              "BtnName": "txt_Multiplication",
+              "Name": "",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "1",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2250"
+            },
+            {
+              "BtnName": "txt_DecToFracMode",
+              "Name": "",
+              "Box_Prefab": "3",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2250"
+            },
+            {
+              "BtnName": "txt_Ascending",
+              "Name": "",
+              "Box_Prefab": "7",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2250"
+            },
+            {
+              "BtnName": "txt_Descending",
+              "Name": "",
+              "Box_Prefab": "8",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "2250"
+            },
+            {
+              "BtnName": "txt_Compare",
+              "Name": "",
+              "Box_Prefab": "9",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "2250"
+            }
+          ]
+        },
+        {
+          "mode_name": "Fraction",
+          "submodes": [
+            {
+              "BtnName": "txt_Addition",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "2520"
+            },
+            {
+              "BtnName": "txt_Subtraction",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "2520"
+            },
+            {
+              "BtnName": "txt_FindMissingNumber",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "2520"
+            }
+          ]
+        },
+        {
+          "mode_name": "FunMath",
+          "submodes": [
+            {
+              "BtnName": "txt_CrossMath",
+              "Box_Prefab": "4",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_GuessTheDigit",
+              "Box_Prefab": "16",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "0",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Factor",
+          "submodes": [
+            {
+              "BtnName": "txt_FactorTree",
+              "Box_Prefab": "0",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "6",
+      "modes": [
+        {
+          "mode_name": "Multiplication",
+          "submodes": [
+            {
+              "BtnName": "txt_3DigitMulNew",
+              "Box_Prefab": "9",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_4DigitMul",
+              "Box_Prefab": "12",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "123",
+              "Pos": "0"
+            }
+          ]
+        },
+        {
+          "mode_name": "Division",
+          "submodes": [
+            {
+              "BtnName": "txt_3Into2DIv",
+              "Box_Prefab": "7",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "210"
+            },
+            {
+              "BtnName": "txt_4DigitDiv",
+              "Box_Prefab": "12",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "12",
+              "Pos": "210"
+            }
+          ]
+        },
+        {
+          "mode_name": "Fraction",
+          "submodes": [
+            {
+              "BtnName": "txt_Addition",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "810"
+            },
+            {
+              "BtnName": "txt_Subtraction",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "810"
+            }
+          ]
+        },
+        {
+          "mode_name": "Squareroot",
+          "submodes": [
+            {
+              "BtnName": "txt_Learnign",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1170"
+            },
+            {
+              "BtnName": "txt_CubeRoot",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1170"
+            }
+          ]
+        },
+        {
+          "mode_name": "Algebra",
+          "submodes": [
+            {
+              "BtnName": "txt_Addition",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1410"
+            },
+            {
+              "BtnName": "txt_Subtraction",
+              "Box_Prefab": "1",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1410"
+            },
+            {
+              "BtnName": "txt_Multiplication",
+              "Box_Prefab": "2",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1410"
+            },
+            {
+              "BtnName": "txt_Division",
+              "Box_Prefab": "3",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1410"
+            },
+            {
+              "BtnName": "txt_SimplifyExpressions",
+              "Box_Prefab": "7",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1410"
+            }
+          ]
+        },
+        {
+          "mode_name": "Percentage",
+          "submodes": [
+            {
+              "BtnName": "txt_FindPart",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1170"
+            },
+            {
+              "BtnName": "txt_HundredGrid",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "1170"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "7",
+      "modes": [
+        {
+          "mode_name": "Algebra",
+          "submodes": [
+            {
+              "BtnName": "txt_Medium",
+              "Box_Prefab": "9",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "9",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_Hard",
+              "Box_Prefab": "12",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            }
+          ]
+        },
+        {
+          "mode_name": "BODMAS",
+          "submodes": [
+            {
+              "BtnName": "txt_MixOperation",
+              "Box_Prefab": "0",
+              "isEditIconShow": "1",
+              "Box_ColorIndex": "0",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            }
+          ]
+        },
+        {
+          "mode_name": "Geometry",
+          "submodes": [
+            {
+              "BtnName": "txt_Pythagorean",
+              "Box_Prefab": "2",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "7",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "grade": "8",
+      "modes": [
+        {
+          "mode_name": "Algebra",
+          "submodes": [
+            {
+              "BtnName": "txt_SystemsOfEquations",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "7",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_FunctionNotation",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "8",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_AlgebraExpressions",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "6",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_EvaluatePolynomialExpressions",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_MultiplyMonomials",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "2",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_MultiplyMonomialBinomial",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "10",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_MultiplyMonomialPolynomial",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "11",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_MultiplyBinomialBinomial",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "3",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            },
+            {
+              "BtnName": "txt_MultiplyBinomialTrinomial",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "1",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            }
+          ]
+        },
+        {
+          "mode_name": "Factor",
+          "submodes": [
+            {
+              "BtnName": "txt_FactorTrinomials",
+              "Box_Prefab": "1",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "4",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            }
+          ]
+        },
+        {
+          "mode_name": "Geometry",
+          "submodes": [
+            {
+              "BtnName": "txt_CoordinateTransformations",
+              "Box_Prefab": "20",
+              "isEditIconShow": "0",
+              "Box_ColorIndex": "5",
+              "isShowBottomText": "0",
+              "CarryBorrowReminderValue": "2",
+              "MultiSelectValue": "",
+              "Pos": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

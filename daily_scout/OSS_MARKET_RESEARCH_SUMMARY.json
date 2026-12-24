@@ -1,0 +1,199 @@
+{
+  "schema_version": "2.0.0",
+  "spec": "AASHA_BOOK_FIRST_PDF_TO_INTERACTIVE_LEARNING_DAILY_SCOUT",
+  "ran_at_utc": "2026-12-23T20:00:49.175944+00:00",
+  "seed_repos_inspected": 14,
+  "seed_repos_verified_live": 14,
+  "seed_orgs_inspected": 1,
+  "topics_count": 8,
+  "scanned_total": 24,
+  "added_new": 6,
+  "skipped_existing": 12,
+  "skipped_license": 6,
+  "total_local_db_libraries": 19,
+  "catalog_jsonl": "manifests/OSS_MARKET_RESEARCH_CATALOG.jsonl",
+  "specialized_catalogs_written": [
+    "manifests/INTERACTIVE_SIMULATION_CATALOG.json",
+    "manifests/GAME_MECHANICS_CATALOG.json",
+    "manifests/THREE_D_ASSET_CATALOG.json",
+    "manifests/QUESTION_ADAPTER_CATALOG.json",
+    "manifests/BOOK_TO_EXPERIENCE_MAPPING.json",
+    "manifests/LEARNING_ASSESSMENT_ENGINE_CATALOG.json",
+    "manifests/RUNNABLE_REFERENCE_CATALOG.json",
+    "manifests/AASHA_INTEGRATION_CANDIDATES.json"
+  ],
+  "local_sqlite_db": ".local/aasha_oss_catalog.db",
+  "errors": [],
+  "seed_scores": [
+    {
+      "full_name": "docling-project/docling",
+      "category": "pdf_ocr",
+      "license": "MIT",
+      "commit_sha": "1e2a394",
+      "score_100": 70,
+      "classification": "ADAPT",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "docling-project/docling-pdf",
+      "category": "pdf_ocr",
+      "license": "MIT",
+      "commit_sha": "97224a3",
+      "score_100": 69,
+      "classification": "ADAPT",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "PaddlePaddle/PaddleOCR",
+      "category": "pdf_ocr",
+      "license": "Apache-2.0",
+      "commit_sha": "UNRESOLVED",
+      "score_100": 70,
+      "classification": "ADAPT",
+      "status": "PARTIAL_METADATA"
+    },
+    {
+      "full_name": "datalab-to/marker",
+      "category": "pdf_ocr",
+      "license": "Apache-2.0",
+      "commit_sha": "7695e4c",
+      "score_100": 70,
+      "classification": "ADAPT",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "mrdoob/three.js",
+      "category": "interactive_sim",
+      "license": "MIT",
+      "commit_sha": "c305cdf",
+      "score_100": 89,
+      "classification": "KEEP",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "pmndrs/react-three-fiber",
+      "category": "interactive_sim",
+      "license": "MIT",
+      "commit_sha": "d23a8b4",
+      "score_100": 89,
+      "classification": "KEEP",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "phaserjs/phaser",
+      "category": "game_mechanics",
+      "license": "MIT",
+      "commit_sha": "f23171b",
+      "score_100": 83,
+      "classification": "KEEP",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "phaserjs/examples",
+      "category": "game_mechanics",
+      "license": "NOASSERTION",
+      "commit_sha": "2053b03",
+      "score_100": 82,
+      "classification": "PENDING_REVIEW",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "godotengine/godot",
+      "category": "game_mechanics",
+      "license": "MIT",
+      "commit_sha": "1d0a6fe",
+      "score_100": 83,
+      "classification": "KEEP",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "dimforge/rapier",
+      "category": "physics",
+      "license": "Apache-2.0",
+      "commit_sha": "475caa3",
+      "score_100": 82,
+      "classification": "KEEP",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "open-spaced-repetition/fsrs4anki",
+      "category": "learning_retention",
+      "license": "MIT",
+      "commit_sha": "ff7c85c",
+      "score_100": 75,
+      "classification": "ADAPT",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "open-spaced-repetition/free-spaced-repetition-scheduler",
+      "category": "learning_retention",
+      "license": "MIT",
+      "commit_sha": "93ed713",
+      "score_100": 75,
+      "classification": "ADAPT",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "KhronosGroup/glTF-Sample-Assets",
+      "category": "3d_assets",
+      "license": "NOASSERTION",
+      "commit_sha": "6927e3f",
+      "score_100": 73,
+      "classification": "PENDING_REVIEW",
+      "status": "VERIFIED_LIVE_METADATA"
+    },
+    {
+      "full_name": "Papyszoo/CC0-Public-Domain-Models",
+      "category": "3d_assets",
+      "license": "CC0-1.0",
+      "commit_sha": "UNRESOLVED",
+      "score_100": 71,
+      "classification": "ADAPT",
+      "status": "PARTIAL_METADATA"
+    }
+  ],
+  "top_added": [
+    {
+      "category": "game_mechanics",
+      "full_name": "pixijs/pixijs",
+      "stars": 49279,
+      "license": "MIT",
+      "classification": "KEEP"
+    },
+    {
+      "category": "pdf_ocr_tables",
+      "full_name": "datalab-to/marker",
+      "stars": 41327,
+      "license": "Apache-2.0",
+      "classification": "KEEP"
+    },
+    {
+      "category": "pdf_ocr_tables",
+      "full_name": "opendataloader-project/opendataloader-pdf",
+      "stars": 30764,
+      "license": "Apache-2.0",
+      "classification": "KEEP"
+    },
+    {
+      "category": "pdf_ocr_tables",
+      "full_name": "oomol-lab/pdf-craft",
+      "stars": 6949,
+      "license": "MIT",
+      "classification": "KEEP"
+    },
+    {
+      "category": "game_mechanics",
+      "full_name": "melonjs/melonJS",
+      "stars": 6572,
+      "license": "MIT",
+      "classification": "KEEP"
+    },
+    {
+      "category": "game_mechanics",
+      "full_name": "KilledByAPixel/LittleJS",
+      "stars": 4450,
+      "license": "MIT",
+      "classification": "KEEP"
+    }
+  ]
+}

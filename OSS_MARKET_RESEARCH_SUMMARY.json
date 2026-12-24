@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "ran_at_utc": "2026-12-23T19:37:17.109236+00:00",
+  "topics_count": 7,
+  "scanned_total": 15,
+  "added_new": 13,
+  "skipped_existing": 0,
+  "skipped_license": 2,
+  "total_local_db_libraries": 13,
+  "catalog_jsonl": "manifests/OSS_MARKET_RESEARCH_CATALOG.jsonl",
+  "local_sqlite_db": ".local/aasha_oss_catalog.db",
+  "errors": [
+    {
+      "category": "pdf_ocr_tables",
+      "error": "IncompleteRead(133729 bytes read)"
+    }
+  ],
+  "top_added": [
+    {
+      "category": "offline_pwa_crdt",
+      "full_name": "pubkey/rxdb",
+      "stars": 23469,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "math_visualization",
+      "full_name": "livebook-dev/livebook",
+      "stars": 6087,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "local_gpu_llm_gguf",
+      "full_name": "Michael-A-Kuykendall/shimmy",
+      "stars": 6058,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "offline_pwa_crdt",
+      "full_name": "colanode/colanode",
+      "stars": 5266,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "spaced_repetition_fsrs",
+      "full_name": "open-spaced-repetition/fsrs4anki",
+      "stars": 4172,
+      "license": "MIT"
+    },
+    {
+      "category": "math_visualization",
+      "full_name": "stevenpetryk/mafs",
+      "stars": 3464,
+      "license": "MIT"
+    },
+    {
+      "category": "local_gpu_llm_gguf",
+      "full_name": "StartLuxLabs/StartLux-Decision",
+      "stars": 1821,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "local_gpu_llm_gguf",
+      "full_name": "Helldez/BigMoeOnEdge",
+      "stars": 1713,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "local_gpu_llm_gguf",
+      "full_name": "synchopate/llama-modchip",
+      "stars": 1499,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "local_gpu_llm_gguf",
+      "full_name": "tetherto/qvac",
+      "stars": 1018,
+      "license": "Apache-2.0"
+    },
+    {
+      "category": "spaced_repetition_fsrs",
+      "full_name": "open-spaced-repetition/free-spaced-repetition-scheduler",
+      "stars": 758,
+      "license": "MIT"
+    },
+    {
+      "category": "interactive_sim",
+      "full_name": "jrouwe/JoltPhysics.js",
+      "stars": 613,
+      "license": "MIT"
+    }
+  ]
+}

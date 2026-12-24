@@ -1,0 +1,55 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-23T20:00:49.175944+00:00",
+  "promotion_rule": "PENDING_REVIEW — requires teacher validation + automated verification before production.",
+  "daily_experiments": [
+    {
+      "experiment_id": "EXP-DAILY-001",
+      "title": "Table & Hindi OCR Recovery Benchmark on bejm109.pdf",
+      "textbook_concept": "Structured table & exercise extraction for mixed-layout chapters",
+      "target_grade_subject": "Classes 1–10 / All Subjects (Pilot: bejm109.pdf)",
+      "learning_objective": "Ensure 0 silently skipped tables or original textbook exercises",
+      "relevant_original_question": "Manual audit of all 15 pages of bejm109.pdf (currently source_exercises=0)",
+      "repository_reference": "https://github.com/docling-project/docling",
+      "proposed_interaction": "Side-by-side teacher OCR/table provenance review UI",
+      "assessment_contract": "SOURCE_EXERCISE_COUNT == CONTRACT_EXERCISE_COUNT; unresolved items flagged explicitly",
+      "expected_student_outcome": "100% of original book questions visible and traceable to source page",
+      "offline_feasibility": "Build-time on Kaggle T4 GPU; output HTML5 remains offline <= 20 MiB",
+      "hardware_requirements": "Kaggle 1x Tesla T4 GPU",
+      "prototype_complexity": "MEDIUM",
+      "test_plan": "Compare PyMuPDF vs Docling table/exercise recall on bejm109.pdf & fegp101.pdf"
+    },
+    {
+      "experiment_id": "EXP-DAILY-002",
+      "title": "Question-to-Experience Fraction Adapter (Find 3/4 of 20)",
+      "textbook_concept": "Fractions of a whole quantity (why, how, what-for logic)",
+      "target_grade_subject": "Class 6 Mathematics (NCERT)",
+      "learning_objective": "Connect visual grouping to numerator/denominator multiplication rule",
+      "relevant_original_question": "Find 3/4 of 20 (multi-template parity check)",
+      "repository_reference": "https://github.com/phaserjs/examples",
+      "proposed_interaction": "Switch seamlessly between Fraction Bar, Number Line, and Voxel Grouping views",
+      "assessment_contract": "Deterministic validator: answer === 15 across all 3 templates; misconception tags active",
+      "expected_student_outcome": "Students explain WHY dividing by 4 and multiplying by 3 yields 15",
+      "offline_feasibility": "HIGH (zero CDN, vanilla SVG/Canvas <= 150 KB delta)",
+      "hardware_requirements": "Low-end Android phone / WebView",
+      "prototype_complexity": "LOW_TO_MEDIUM",
+      "test_plan": "Automated DOM parity test verifying all 3 templates enforce identical TEAS score"
+    },
+    {
+      "experiment_id": "EXP-DAILY-003",
+      "title": "FSRS Delayed-Retention Revision Queue Wired to TEAS",
+      "textbook_concept": "Spaced repetition across mastered/borderline TLN atomic nodes",
+      "target_grade_subject": "Classes 3–10 / Cross-Subject",
+      "learning_objective": "Verify durable retention 3/7/14 days after initial chapter completion",
+      "relevant_original_question": "Re-surface missed original questions from fegp101.pdf & ceev101.pdf",
+      "repository_reference": "https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler",
+      "proposed_interaction": "Offline daily revision quest card triggered from local SQLite/IndexedDB queue",
+      "assessment_contract": "Delayed retention tracked separately from engagement; TEAS M = 0.6*H + 0.4*R",
+      "expected_student_outcome": "Higher 7-day transfer accuracy with fewer hints used",
+      "offline_feasibility": "HIGH (pure math scheduler, ~20 KB JS, local storage only)",
+      "hardware_requirements": "Any offline Android device",
+      "prototype_complexity": "LOW",
+      "test_plan": "Unit test deterministic review interval math + idempotent delta sync"
+    }
+  ]
+}

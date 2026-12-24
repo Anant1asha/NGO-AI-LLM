@@ -1,0 +1,68 @@
+{
+  "platform": "kaggle",
+  "commit": "83c91d0",
+  "ran_at_utc": "2026-12-23T08:55:26.292548+00:00",
+  "allow_cloud_api_fallback": false,
+  "gpu_before": "Tesla T4, 580.178.04, 15360 MiB, 0 MiB\nTesla T4, 580.178.04, 15360 MiB, 0 MiB",
+  "pdf_ingest": {
+    "pdf_count": 5,
+    "total_pages": 74,
+    "total_tables": 10,
+    "elapsed_sec": 57.985,
+    "pages_per_sec": 1.28,
+    "files": [
+      {
+        "file": "bejm109.pdf",
+        "pages": 15,
+        "tables": 4,
+        "source_exercises": 0,
+        "sec": 22.259
+      },
+      {
+        "file": "ceev101.pdf",
+        "pages": 18,
+        "tables": 2,
+        "source_exercises": 4,
+        "sec": 12.958
+      },
+      {
+        "file": "cemm101.pdf",
+        "pages": 8,
+        "tables": 0,
+        "source_exercises": 8,
+        "sec": 6.382
+      },
+      {
+        "file": "eemm101.pdf",
+        "pages": 16,
+        "tables": 4,
+        "source_exercises": 23,
+        "sec": 9.372
+      },
+      {
+        "file": "fegp101.pdf",
+        "pages": 17,
+        "tables": 0,
+        "source_exercises": 47,
+        "sec": 7.012
+      }
+    ]
+  },
+  "embeddings": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "device": "cuda",
+    "chunks": 128,
+    "dim": 384,
+    "elapsed_sec": 1.478,
+    "chunks_per_sec": 86.6
+  },
+  "ollama_gpu": {
+    "model": "qwen2.5:3b-instruct",
+    "eval_count": 33,
+    "elapsed_sec": 19.614,
+    "tokens_per_sec": 1.69,
+    "sample_len": 79,
+    "sample_preview": "```json\n{\n  \"question\": \"What is the sum of 25 and 37?\",\n  \"answer\": \"62\"\n}\n```"
+  },
+  "gpu_after": "Tesla T4, 580.178.04, 15360 MiB, 237 MiB\nTesla T4, 580.178.04, 15360 MiB, 3331 MiB"
+}

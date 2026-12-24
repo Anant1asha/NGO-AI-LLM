@@ -1,0 +1,421 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-23T20:00:49.175944+00:00",
+  "governance": "ORIGINAL_MECHANICS_ONLY_NO_COPYRIGHTED_ASSETS_OR_CHARACTERS",
+  "seed_engines": [
+    {
+      "full_name": "phaserjs/phaser",
+      "category": "game_mechanics",
+      "purpose": "2D HTML5 game framework for chapter worlds & mini-games",
+      "repo_url": "https://github.com/phaserjs/phaser",
+      "inspected_at_utc": "2026-12-23T20:00:57.537161+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "Phaser is a fun, free and fast game framework for making HTML5 games for desktop and mobile web browsers.",
+      "default_branch": "master",
+      "commit_sha": "f23171b8caf432b53c2600fe4bfdb40a608ea08e",
+      "latest_release": "v4.3.0",
+      "license_spdx": "MIT",
+      "language": "JavaScript",
+      "stars": 41142,
+      "forks": 7243,
+      "open_issues": 32,
+      "archived": false,
+      "pushed_at": "2026-12-10T16:40:27Z",
+      "top_level_paths": [
+        ".editorconfig",
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        ".npmignore",
+        ".nvmrc",
+        ".travis.yml",
+        "CHANGELOG.md",
+        "CITATION.cff",
+        "LICENSE.md",
+        "README.md",
+        "changelog",
+        "config",
+        "dist",
+        "docs",
+        "eslint.config.mjs",
+        "package-lock.json",
+        "package.json",
+        "scripts",
+        "skills",
+        "src",
+        "tests",
+        "types",
+        "vitest.config.js"
+      ],
+      "manifests_found": [
+        "package.json"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": true,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "Python/Node Build-Time",
+      "evaluation": {
+        "total_score": 83,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 14,
+          "interactivity_experience": 14,
+          "animation_3d": 12,
+          "cross_grade_reuse": 13,
+          "offline_compatibility": 9,
+          "aasha_integration": 8,
+          "device_performance": 4,
+          "docs_and_tests": 4,
+          "maintenance_quality": 5
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "MIT",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "KEEP"
+      },
+      "aasha_integration_proposal": "2D HTML5 game framework for chapter worlds & mini-games",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    },
+    {
+      "full_name": "phaserjs/examples",
+      "category": "game_mechanics",
+      "purpose": "Official runnable Phaser 2D mechanic examples",
+      "repo_url": "https://github.com/phaserjs/examples",
+      "inspected_at_utc": "2026-12-23T20:00:59.047185+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "Phaser 3 Examples",
+      "default_branch": "master",
+      "commit_sha": "2053b039d78d13e71168b3be589287e5631adfe7",
+      "latest_release": null,
+      "license_spdx": "NOASSERTION",
+      "language": "JavaScript",
+      "stars": 1673,
+      "forks": 769,
+      "open_issues": 124,
+      "archived": false,
+      "pushed_at": "2026-12-11T01:39:16Z",
+      "top_level_paths": [
+        ".agents",
+        ".editorconfig",
+        ".gitignore",
+        ".vscode",
+        "README.md",
+        "build.js",
+        "build324.js",
+        "build355.js",
+        "build386.js",
+        "package-lock.json",
+        "package.json",
+        "preload.js",
+        "public",
+        "scan-for-error.js",
+        "screenshots-log.txt",
+        "sdf-comparison",
+        "search",
+        "showcase-4.3",
+        "tools",
+        "yarn.lock"
+      ],
+      "manifests_found": [
+        "package.json"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": false,
+        "has_tests_dir": false,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "Python/Node Build-Time",
+      "evaluation": {
+        "total_score": 82,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 14,
+          "interactivity_experience": 14,
+          "animation_3d": 12,
+          "cross_grade_reuse": 13,
+          "offline_compatibility": 9,
+          "aasha_integration": 8,
+          "device_performance": 4,
+          "docs_and_tests": 4,
+          "maintenance_quality": 4
+        },
+        "gates": {
+          "license_gate": "MANUAL_CHECK",
+          "license_spdx": "NOASSERTION",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "PENDING_REVIEW"
+      },
+      "aasha_integration_proposal": "Official runnable Phaser 2D mechanic examples",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    },
+    {
+      "full_name": "godotengine/godot",
+      "category": "game_mechanics",
+      "purpose": "Cross-platform 2D/3D engine reference for mechanics",
+      "repo_url": "https://github.com/godotengine/godot",
+      "inspected_at_utc": "2026-12-23T20:01:00.379123+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "Godot Engine – Multi-platform 2D and 3D game engine",
+      "default_branch": "master",
+      "commit_sha": "1d0a6fe97e8e19781f4915dafa6f745f795ce73e",
+      "latest_release": "4.8-stable",
+      "license_spdx": "MIT",
+      "language": "C++",
+      "stars": 122703,
+      "forks": 28113,
+      "open_issues": 19291,
+      "archived": false,
+      "pushed_at": "2026-12-22T18:00:48Z",
+      "top_level_paths": [
+        ".clang-format",
+        ".clang-tidy",
+        ".clangd",
+        ".editorconfig",
+        ".git-blame-ignore-revs",
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        ".mailmap",
+        ".pre-commit-config.yaml",
+        "AUTHORS.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "COPYRIGHT.txt",
+        "DONORS.md",
+        "LICENSE.txt",
+        "README.md",
+        "SConstruct",
+        "core",
+        "doc",
+        "drivers",
+        "editor",
+        "gles3_builders.py",
+        "glsl_builders.py",
+        "main",
+        "methods.py",
+        "misc",
+        "modules",
+        "platform",
+        "platform_methods.py"
+      ],
+      "manifests_found": [
+        "pyproject.toml"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": true,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "Python/Node Build-Time",
+      "evaluation": {
+        "total_score": 83,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 14,
+          "interactivity_experience": 14,
+          "animation_3d": 12,
+          "cross_grade_reuse": 13,
+          "offline_compatibility": 9,
+          "aasha_integration": 8,
+          "device_performance": 4,
+          "docs_and_tests": 4,
+          "maintenance_quality": 5
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "MIT",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "KEEP"
+      },
+      "aasha_integration_proposal": "Cross-platform 2D/3D engine reference for mechanics",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    },
+    {
+      "full_name": "dimforge/rapier",
+      "category": "physics",
+      "purpose": "Rust/WASM deterministic 2D/3D physics engine",
+      "repo_url": "https://github.com/dimforge/rapier",
+      "inspected_at_utc": "2026-12-23T20:01:02.110502+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
+      "executed_untrusted_code": false,
+      "description": "2D and 3D physics engines focused on performance.",
+      "default_branch": "master",
+      "commit_sha": "475caa3ff4646fd9a796b67d14116256f4962bc7",
+      "latest_release": null,
+      "license_spdx": "Apache-2.0",
+      "language": "Rust",
+      "stars": 6462,
+      "forks": 497,
+      "open_issues": 135,
+      "archived": false,
+      "pushed_at": "2026-11-01T21:48:29Z",
+      "top_level_paths": [
+        ".cargo",
+        ".gitattributes",
+        ".github",
+        ".gitignore",
+        ".run",
+        ".typos.toml",
+        "ARCHITECTURE.md",
+        "CHANGELOG.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "Cargo.toml",
+        "LICENSE",
+        "README.md",
+        "assets",
+        "bindings",
+        "crates",
+        "examples2d",
+        "examples3d-f64",
+        "examples3d",
+        "publish.sh",
+        "run-ci-checks.sh",
+        "rustfmt.toml",
+        "src",
+        "src_testbed",
+        "website"
+      ],
+      "manifests_found": [
+        "Cargo.toml"
+      ],
+      "checks": {
+        "has_readme": true,
+        "has_license_file": true,
+        "has_tests_dir": false,
+        "has_examples_dir": false
+      },
+      "offline_suitability": "HIGH",
+      "browser_requirements": "WASM/Browser",
+      "evaluation": {
+        "total_score": 82,
+        "max_score": 100,
+        "breakdown": {
+          "educational_usefulness": 16,
+          "interactivity_experience": 13,
+          "animation_3d": 11,
+          "cross_grade_reuse": 12,
+          "offline_compatibility": 9,
+          "aasha_integration": 7,
+          "device_performance": 5,
+          "docs_and_tests": 4,
+          "maintenance_quality": 5
+        },
+        "gates": {
+          "license_gate": "PASS",
+          "license_spdx": "Apache-2.0",
+          "security_gate": "PENDING_AUDIT_NO_EXEC",
+          "provenance_gate": "PASS"
+        },
+        "classification": "KEEP"
+      },
+      "aasha_integration_proposal": "Rust/WASM deterministic 2D/3D physics engine",
+      "known_limitations": "Rate-limited or missing release metadata; verify offline bundle size <= 20 MiB and zero external CDN before any prototype."
+    }
+  ],
+  "reusable_mechanics": [
+    {
+      "id": "MECH-VOXEL-GROUP",
+      "name": "Voxel construction & grouping",
+      "best_for": [
+        "fractions",
+        "volume",
+        "area",
+        "place_value"
+      ],
+      "engine_class": "2D Canvas / Three.js"
+    },
+    {
+      "id": "MECH-PLATFORM-QUEST",
+      "name": "Platform adventure & checkpoints",
+      "best_for": [
+        "number_line",
+        "integers",
+        "sequential_history"
+      ],
+      "engine_class": "Phaser 2D / Vanilla Canvas"
+    },
+    {
+      "id": "MECH-RUNNER-RECALL",
+      "name": "Endless runner recall gates",
+      "best_for": [
+        "mental_math",
+        "vocabulary",
+        "tables"
+      ],
+      "engine_class": "Vanilla Canvas"
+    },
+    {
+      "id": "MECH-BOSS-BATTLE",
+      "name": "Turn-based concept boss battle",
+      "best_for": [
+        "chapter_mastery",
+        "multi_step_word_problems",
+        "misconception_remediation"
+      ],
+      "engine_class": "HTML5 State Machine"
+    },
+    {
+      "id": "MECH-PUZZLE-ENV",
+      "name": "Logic puzzle environment",
+      "best_for": [
+        "geometry",
+        "symmetry",
+        "patterns",
+        "circuits"
+      ],
+      "engine_class": "SVG / 2D Canvas"
+    },
+    {
+      "id": "MECH-RESOURCE-SIM",
+      "name": "Resource-management simulation",
+      "best_for": [
+        "economics",
+        "water_cycle",
+        "agriculture",
+        "eco_seva"
+      ],
+      "engine_class": "HTML5 Deterministic Sim"
+    },
+    {
+      "id": "MECH-ENG-SANDBOX",
+      "name": "Engineering sandbox",
+      "best_for": [
+        "force_motion",
+        "simple_machines",
+        "energy",
+        "plumbing_vocational"
+      ],
+      "engine_class": "Rapier2D/Matter.js"
+    },
+    {
+      "id": "MECH-EXPLORE-ATLAS",
+      "name": "Exploration & discovery quest",
+      "best_for": [
+        "evs",
+        "geography",
+        "biology",
+        "social_science"
+      ],
+      "engine_class": "SVG Map / Layered Canvas"
+    }
+  ]
+}
