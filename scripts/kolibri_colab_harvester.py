@@ -452,7 +452,7 @@ function render() {{
     qLabel.textContent = 'Q' + (idx + 1) + ': ';
     qWrap.appendChild(qLabel);
 
-    renderOfflineMath(qText).split(/\s+/).filter(Boolean).forEach((word) => {{
+    renderOfflineMath(qText).split(/\\s+/).filter(Boolean).forEach((word) => {{
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'word-chip';

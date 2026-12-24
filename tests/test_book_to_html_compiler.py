@@ -254,5 +254,49 @@ class TestBookToHtmlCompiler(unittest.TestCase):
             self.assertGreaterEqual(len(res["llm_qa_fallback_errors"]), 1)
 
 
+    def test_local_llm_sends_max_tokens_and_longer_timeout(self) -> None:
+        import io
+        import json as _json
+        import os as _os
+        from aasha.orchestrator.book_to_html_compiler import _enrich_with_llm_if_online
+
+        captured = {}
+
+        class _FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        def _fake_urlopen(req, timeout=None):
+            captured["timeout"] = timeout
+            captured["body"] = _json.loads(req.data.decode("utf-8"))
+            reply = _json.dumps({
+                "choices": [{
+                    "message": {
+                        "content": _json.dumps({
+                            "summary_en": "Short summary.",
+                            "study_sections": [{"title_en": "T", "title_hi": "ट", "body_en": "B", "body_hi": "ब"}],
+                            "qa_items": [],
+                        })
+                    }
+                }]
+            }).encode("utf-8")
+            return _FakeResp(reply)
+
+        env_patch = {
+            "AASHA_LOCAL_LLM_URL": "http://127.0.0.1:11434/v1",
+            "AASHA_9ROUTER_URL": "",
+            "ALLOW_CLOUD_API_FALLBACK": "false",
+        }
+        with patch.dict(_os.environ, env_patch, clear=False), patch(
+            "urllib.request.urlopen", side_effect=_fake_urlopen
+        ):
+            out = _enrich_with_llm_if_online("Force is a push.", "Force", "science", 8, "NCERT", "CH_T1")
+        self.assertIsNotNone(out)
+        self.assertEqual(captured["timeout"], 180.0)
+        self.assertEqual(captured["body"]["max_tokens"], 768)
+
+
 if __name__ == "__main__":
     unittest.main()

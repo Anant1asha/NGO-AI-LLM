@@ -738,7 +738,8 @@ def _enrich_with_llm_if_online(
         return None
     is_local_llm = bool(local_llm_url and router_url == local_llm_url)
     default_model = os.environ.get("AASHA_LOCAL_LLM_MODEL", "qwen2.5:3b-instruct") if is_local_llm else os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash")
-    req_timeout = float(os.environ.get("AASHA_LOCAL_LLM_TIMEOUT", "60.0" if is_local_llm else "5.0"))
+    req_timeout = float(os.environ.get("AASHA_LOCAL_LLM_TIMEOUT", "180.0" if is_local_llm else "5.0"))
+    local_max_tokens = int(os.environ.get("AASHA_LOCAL_LLM_MAX_TOKENS", "768"))
 
     prompt = (
         f"You are an NCERT/NEP 2020 bilingual curriculum designer for {board} Class {grade} {subject} ({topic}).\n"
@@ -761,14 +762,15 @@ def _enrich_with_llm_if_online(
             endpoint = router_url.rstrip("/")
             if not endpoint.endswith("/chat/completions"):
                 endpoint = f"{endpoint}/chat/completions" if endpoint.endswith("/v1") else f"{endpoint}/v1/chat/completions"
-            payload = json.dumps(
-                {
-                    "model": default_model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.2,
-                    "response_format": {"type": "json_object"},
-                }
-            ).encode("utf-8")
+            req_body = {
+                "model": default_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.2,
+                "response_format": {"type": "json_object"},
+            }
+            if is_local_llm and local_max_tokens > 0:
+                req_body["max_tokens"] = local_max_tokens
+            payload = json.dumps(req_body).encode("utf-8")
             headers = {"Content-Type": "application/json"}
             if gemini_key:
                 headers["Authorization"] = f"Bearer {gemini_key}"
@@ -796,7 +798,8 @@ def _enrich_with_llm_if_online(
             with urllib.request.urlopen(req, timeout=5.0) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 raw_reply = body["candidates"][0]["content"]["parts"][0]["text"]
-    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError):
+    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
+        print(f"[book_to_html_compiler] LLM enrich skipped for {chapter_id} ({type(exc).__name__}): {exc}", file=sys.stderr)
         return None
 
     try:
