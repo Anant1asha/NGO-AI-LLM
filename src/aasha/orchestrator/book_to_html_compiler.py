@@ -802,17 +802,46 @@ def _enrich_with_llm_if_online(
         print(f"[book_to_html_compiler] LLM enrich skipped for {chapter_id} ({type(exc).__name__}): {exc}", file=sys.stderr)
         return None
 
+    cleaned = (raw_reply or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
     try:
-        cleaned = raw_reply.strip()
-        if cleaned.startswith("```"):
-            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
         parsed = json.loads(cleaned)
-    except Exception:
-        return None
+    except Exception as first_exc:
+        start_idx = cleaned.find("{")
+        end_idx = cleaned.rfind("}")
+        if start_idx != -1 and end_idx > start_idx:
+            try:
+                parsed = json.loads(cleaned[start_idx : end_idx + 1])
+            except Exception as second_exc:
+                preview = cleaned[:180].replace("\n", " ")
+                print(
+                    f"[book_to_html_compiler] LLM JSON parse failed for {chapter_id} "
+                    f"(len={len(cleaned)}, err={type(second_exc).__name__}: {second_exc}, preview={preview!r})",
+                    file=sys.stderr,
+                )
+                return None
+        else:
+            preview = cleaned[:180].replace("\n", " ")
+            print(
+                f"[book_to_html_compiler] LLM non-JSON reply for {chapter_id} "
+                f"(len={len(cleaned)}, err={type(first_exc).__name__}: {first_exc}, preview={preview!r})",
+                file=sys.stderr,
+            )
+            return None
 
     if not isinstance(parsed, dict):
+        print(
+            f"[book_to_html_compiler] LLM JSON not dict for {chapter_id} (type={type(parsed).__name__})",
+            file=sys.stderr,
+        )
         return None
     if not isinstance(parsed.get("study_sections"), list) and not isinstance(parsed.get("qa_items"), list):
+        print(
+            f"[book_to_html_compiler] LLM JSON missing study_sections/qa_items for {chapter_id} "
+            f"(keys={sorted(parsed.keys())})",
+            file=sys.stderr,
+        )
         return None
 
     # Sanitize any accidental external URLs from LLM output

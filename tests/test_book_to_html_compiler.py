@@ -298,5 +298,50 @@ class TestBookToHtmlCompiler(unittest.TestCase):
         self.assertEqual(captured["body"]["max_tokens"], 768)
 
 
+    def test_local_llm_extracts_prose_wrapped_json_and_logs_invalid(self) -> None:
+        import contextlib
+        import io
+        import json as _json
+        import os as _os
+        from aasha.orchestrator.book_to_html_compiler import _enrich_with_llm_if_online
+
+        class _FakeResp(io.BytesIO):
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        wrapped = (
+            "Here is the lesson JSON:\n"
+            + _json.dumps({
+                "summary_en": "Wrapped ok.",
+                "study_sections": [{"title_en": "T", "title_hi": "ट", "body_en": "B", "body_hi": "ब"}],
+                "qa_items": [],
+            })
+            + "\nHope that helps!"
+        )
+        env_patch = {
+            "AASHA_LOCAL_LLM_URL": "http://127.0.0.1:11434/v1",
+            "AASHA_9ROUTER_URL": "",
+            "ALLOW_CLOUD_API_FALLBACK": "false",
+        }
+        with patch.dict(_os.environ, env_patch, clear=False), patch(
+            "urllib.request.urlopen",
+            return_value=_FakeResp(_json.dumps({"choices": [{"message": {"content": wrapped}}]}).encode("utf-8")),
+        ):
+            out = _enrich_with_llm_if_online("Text", "Topic", "science", 8, "NCERT", "CH_WRAP")
+        self.assertIsNotNone(out)
+        self.assertEqual(out["summary_en"], "Wrapped ok.")
+
+        stderr_buf = io.StringIO()
+        with patch.dict(_os.environ, env_patch, clear=False), patch(
+            "urllib.request.urlopen",
+            return_value=_FakeResp(_json.dumps({"choices": [{"message": {"content": "not json {broken}"}}]}).encode("utf-8")),
+        ), contextlib.redirect_stderr(stderr_buf):
+            bad_out = _enrich_with_llm_if_online("Text", "Topic", "science", 8, "NCERT", "CH_BAD")
+        self.assertIsNone(bad_out)
+        self.assertIn("LLM JSON parse failed for CH_BAD", stderr_buf.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
