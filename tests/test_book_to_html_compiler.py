@@ -254,6 +254,54 @@ class TestBookToHtmlCompiler(unittest.TestCase):
             self.assertGreaterEqual(len(res["llm_qa_fallback_errors"]), 1)
 
 
+    def test_compact_valid_llm_qa_merges_with_deterministic_exercises(self) -> None:
+        book_text = (
+            "Chapter 1: Friction\n"
+            "Friction opposes relative motion between two surfaces in contact.\n"
+            "Exercise 1: What is friction?\n"
+            "Exercise 2: Why do shoes have grooves?\n"
+            "Exercise 3: Give one example of sliding friction.\n"
+            "Exercise 4: How does oil reduce friction?\n"
+        )
+        compact_llm = {
+            "summary_en": "Friction opposes relative motion between contacting surfaces.",
+            "summary_hi": "घर्षण संपर्क में रहने वाली सतहों के बीच सापेक्ष गति का विरोध करता है।",
+            "study_sections": [{"title_en": "Friction", "title_hi": "घर्षण", "body_en": "Opposes motion.", "body_hi": "गति का विरोध करता है।"}],
+            "qa_items": [{
+                "id": "Q-LLM-COMPACT-1",
+                "en": "What does friction do to moving objects?",
+                "hi": "घर्षण गतिमान वस्तुओं के साथ क्या करता है?",
+                "options_en": ["Opposes motion", "Removes gravity", "Creates light"],
+                "options_hi": ["गति का विरोध करता है", "गुरुत्व हटाता है", "प्रकाश बनाता है"],
+                "correct_index": 0,
+                "hints_en": ["Think about brakes.", "Surfaces rub.", "Force direction.", "Motion slows."],
+                "hints_hi": ["ब्रेक के बारे में सोचें।", "सतहें रगड़ती हैं।", "बल की दिशा।", "गति धीमी होती है।"],
+                "m_en": ["", "Gravity acts vertically.", "Light requires energy source."],
+                "m_hi": ["", "गुरुत्व नीचे लगता है।", "प्रकाश को ऊर्जा स्रोत चाहिए।"],
+            }],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch(
+                "aasha.orchestrator.book_to_html_compiler._enrich_with_llm_if_online",
+                return_value=compact_llm,
+            ):
+                res = compile_book_to_html_modules(
+                    book_text=book_text,
+                    title="Friction",
+                    subject="science",
+                    grade=8,
+                    board="NCERT",
+                    chapter_id="CH_MERGE_01",
+                    output_dir=Path(tmp) / "out_merge",
+                    repo_root=REPO_ROOT,
+                )
+            self.assertTrue(res["ok"], f"Expected ok=True after merge, got {res}")
+            self.assertTrue(res["llm_enriched"])
+            self.assertTrue(res["assessment_contract_passed"])
+            self.assertEqual(res["qa_sources"], ["llm_plus_deterministic"])
+            self.assertGreaterEqual(res["contract_exercise_count"], res["source_exercise_count"])
+            self.assertEqual(res["llm_qa_fallback_errors"], [])
+
     def test_local_llm_sends_max_tokens_and_longer_timeout(self) -> None:
         import io
         import json as _json

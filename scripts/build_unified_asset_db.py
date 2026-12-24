@@ -255,6 +255,31 @@ def _collect_oss_catalogs(repo_root: Path) -> Tuple[List[Dict[str, Any]], Dict[s
     return rows, counts
 
 
+AVR_CURRICULUM_KEYWORDS: Dict[str, str] = {
+    "AVR-P301": "number line integer negative counting addition subtraction linear algebra arithmetic equation",
+    "AVR-P302": "fraction ratio decimal percent proportion denominator numerator half quarter",
+    "AVR-P303": "shape geometry triangle triangles similarity bpt circle polygon area perimeter angle symmetry mensuration",
+    "AVR-P304": "history timeline dynasty century independence war civics social constitution",
+    "AVR-P305": "evaporation condensation water cycle photosynthesis digestion respiration process branch reaction conservation",
+    "AVR-P306": "anatomy cell organ plant flower solar system map geography diagram structure hotspot",
+    "AVR-P307": "layer earth crust mantle atmosphere soil heat conduction convection radiation thermometer ecosystem",
+    "AVR-P308": "network graph node connector food web circuit flow relationship",
+    "AVR-P309": "coordinate geometry graph grid axis point cartesian plot",
+    "AVR-P310": "distance ruler measurement length scale metric centimeter meter",
+    "AVR-P311": "particle temperature heat thermal kinetic energy matter gas liquid solid",
+    "AVR-P312": "particle diffusion concentration osmosis gas liquid matter",
+    "AVR-P313": "atom proton neutron electron element chemistry atomic number nucleus",
+    "AVR-P314": "switch circuit electricity current voltage resistance ohm battery bulb",
+    "AVR-P315": "logic gate boolean and or not computer science binary",
+    "AVR-P316": "system flow feedback loop cycle economics ecosystem",
+    "AVR-P317": "spring force friction elasticity hooke mechanics tension motion mass",
+    "AVR-P318": "population growth exponential biology ecology carrying capacity",
+    "AVR-P319": "projectile motion gravity velocity trajectory angle kinematics physics force",
+    "AVR-P320": "bar chart data statistics frequency graph probability mean median mode",
+    "AVR-P321": "cause effect reasoning civics science economics history",
+}
+
+
 def _collect_avr_widgets(repo_root: Path) -> Tuple[List[Dict[str, Any]], int]:
     rows: List[Dict[str, Any]] = []
     vendor_dir = repo_root / "vendor_cache"
@@ -271,13 +296,14 @@ def _collect_avr_widgets(repo_root: Path) -> Tuple[List[Dict[str, Any]], int]:
         h_match = re.search(r"<h[1-3][^>]*>(.*?)</h[1-3]>", raw, re.IGNORECASE | re.DOTALL)
         heading = re.sub(r"<[^>]+>", "", h_match.group(1)).strip() if h_match else title
         rel = str(html_path.relative_to(repo_root))
+        extra_kw = AVR_CURRICULUM_KEYWORDS.get(widget_id, "")
         rows.append({
             "asset_id": f"avr:{widget_id}",
             "asset_type": "offline_widget",
             "category": "interactive_sim",
             "title": f"{widget_id}: {heading or title}",
             "description": f"Offline standalone interactive HTML5 widget ({slug}).",
-            "keywords": f"{widget_id.lower()} {slug} interactive widget simulation html5 offline",
+            "keywords": f"{widget_id.lower()} {slug} {extra_kw} interactive widget simulation html5 offline".strip(),
             "source_ref": rel,
             "local_path": rel,
             "license_spdx": "AASHA-INTERNAL",

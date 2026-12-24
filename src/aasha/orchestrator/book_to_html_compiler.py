@@ -69,15 +69,67 @@ AVR_WIDGET_RULES: List[Tuple[str, str, Tuple[str, ...]]] = [
         "Layer Reveal",
         ("layer", "earth", "crust", "mantle", "atmosphere", "soil", "heat", "conduction", "convection", "radiation", "thermometer", "ecosystem"),
     ),
+    (
+        "AVR-P310",
+        "Distance Ruler",
+        ("distance", "ruler", "measurement", "length", "centimeter", "meter"),
+    ),
+    (
+        "AVR-P311",
+        "Particle Temperature",
+        ("temperature", "thermal", "kinetic", "particle", "solid", "liquid", "gas"),
+    ),
+    (
+        "AVR-P312",
+        "Particle Diffusion",
+        ("diffusion", "osmosis", "concentration"),
+    ),
+    (
+        "AVR-P313",
+        "Atom Builder",
+        ("atom", "proton", "neutron", "electron", "nucleus", "element"),
+    ),
+    (
+        "AVR-P314",
+        "Switch Circuit",
+        ("circuit", "switch", "electricity", "current", "voltage", "resistance", "ohm", "bulb", "battery"),
+    ),
+    (
+        "AVR-P315",
+        "Logic Gate",
+        ("logic gate", "boolean", "binary"),
+    ),
+    (
+        "AVR-P317",
+        "Parameterized Spring",
+        ("friction", "force", "spring", "elasticity", "hooke", "tension", "mechanics"),
+    ),
+    (
+        "AVR-P319",
+        "Projectile Explorer",
+        ("projectile", "trajectory", "gravity", "velocity", "kinematics"),
+    ),
+    (
+        "AVR-P320",
+        "Bar Data Manipulator",
+        ("bar chart", "statistics", "frequency", "probability", "mean", "median", "mode"),
+    ),
 ]
 
 
 def _sanitize_external_urls(text: str) -> str:
-    return re.sub(
+    cleaned = re.sub(
         r"https?://(?!www\.w3\.org/)[^\s\"'`<>)]+",
         "offline://aasha-resource",
         text,
     )
+    cleaned = re.sub(
+        r"""((?:src|href)\s*=\s*["'])//(?!www\.w3\.org/)[^"']+""",
+        r"\1offline://aasha-resource",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    return cleaned
 
 
 def _safe_json_for_script(val: Any) -> str:
@@ -648,7 +700,7 @@ def _count_source_exercises(text: str) -> int:
     if not text:
         return 0
     matches = re.findall(
-        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?|\d+\.)\s+.+",
+        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+",
         text,
     )
     return len(matches)
@@ -682,6 +734,11 @@ def validate_bilingual_qa_contracts(
         if isinstance(c_idx, bool) or not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
             errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
             continue
+
+        hint_txt = str(q.get("hint_en") or q.get("hint") or "").strip().lower()
+        correct_txt = str(opts_en[c_idx]).strip().lower()
+        if hint_txt and len(correct_txt) >= 3 and re.search(rf"\b{re.escape(correct_txt)}\b", hint_txt):
+            errors.append(f"{qid}: HINT_SPOILER_LEAK: hint reveals correct answer verbatim")
 
         opts_contract = []
         for o_i, opt in enumerate(opts_en):
@@ -890,7 +947,7 @@ def _match_avr_widget(
     matched_title = None
     best_score = 0
     for avr_id, avr_title, keywords in AVR_WIDGET_RULES:
-        score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", haystack))
+        score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}(?:s|es|ed|ing)?\b", haystack))
         if score > best_score:
             best_score = score
             matched_id = avr_id
@@ -898,7 +955,7 @@ def _match_avr_widget(
 
     if not matched_id:
         subj = subject.lower().strip()
-        if subj in ("math", "mathematics"):
+        if subj in ("math", "maths", "mathematics"):
             matched_id, matched_title = "AVR-P301", "Number Line Marker"
         elif subj in ("history", "civics", "social", "social science"):
             matched_id, matched_title = "AVR-P304", "Timeline Scrubber"
@@ -1209,14 +1266,14 @@ def _enhance_learn_html_with_lle(
   }});
 
   function wrapWords(el){{
-    if (!el || el.dataset.lleWrapped === "1") return;
+    if (!el || el.dataset.lleWrapped === "1" || el.closest(".gopt,.opt,button")) return;
     el.dataset.lleWrapped = "1";
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const nodes = [];
     let n;
     while ((n = walker.nextNode())) {{
       const parent = n.parentElement;
-      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName)) continue;
+      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName) || parent.closest(".gopt,.opt,button")) continue;
       if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
     }}
     nodes.forEach((tn) => {{
@@ -1246,7 +1303,7 @@ def _enhance_learn_html_with_lle(
   function attachHiToggles(){{
     const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
     blocks.forEach((el, idx) => {{
-      if (el.closest("#wp,#aashaTeachModal") || el.querySelector(".hiBtn")) return;
+      if (el.closest("#wp,#aashaTeachModal,.gopt,.opt,button") || el.querySelector(".hiBtn")) return;
       const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
       if (!hiText) return;
       const b = document.createElement("button");
@@ -1425,8 +1482,20 @@ def _compile_single_chapter(
             bilingual_qa = llm_qa
             qa_source = "llm"
         else:
-            llm_qa_fallback_errors = list(llm_contract.get("errors") or [])
-            qa_source = "deterministic_fallback"
+            per_item_contract = validate_bilingual_qa_contracts(llm_qa, source_exercise_count=0)
+            if per_item_contract["passed"] and len(llm_qa) < source_exercise_count and det_qa:
+                needed = max(0, max(source_exercise_count, len(det_qa)) - len(llm_qa))
+                merged_qa = list(llm_qa) + list(det_qa[:needed])
+                merged_contract = validate_bilingual_qa_contracts(merged_qa, source_exercise_count=source_exercise_count)
+                if merged_contract["passed"]:
+                    bilingual_qa = merged_qa
+                    qa_source = "llm_plus_deterministic"
+                else:
+                    llm_qa_fallback_errors = list(merged_contract.get("errors") or [])
+                    qa_source = "deterministic_fallback"
+            else:
+                llm_qa_fallback_errors = list(llm_contract.get("errors") or [])
+                qa_source = "deterministic_fallback"
 
     contract_report = validate_bilingual_qa_contracts(bilingual_qa, source_exercise_count=source_exercise_count)
     custom_material = llm_data if llm_data else None
