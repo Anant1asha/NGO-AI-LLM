@@ -295,7 +295,8 @@ class TestBookToHtmlCompiler(unittest.TestCase):
             out = _enrich_with_llm_if_online("Force is a push.", "Force", "science", 8, "NCERT", "CH_T1")
         self.assertIsNotNone(out)
         self.assertEqual(captured["timeout"], 180.0)
-        self.assertEqual(captured["body"]["max_tokens"], 768)
+        self.assertEqual(captured["body"]["max_tokens"], 1536)
+        self.assertIn("Keep output compact for local inference", captured["body"]["messages"][0]["content"])
 
 
     def test_local_llm_extracts_prose_wrapped_json_and_logs_invalid(self) -> None:

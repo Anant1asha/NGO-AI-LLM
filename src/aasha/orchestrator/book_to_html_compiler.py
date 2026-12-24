@@ -739,7 +739,7 @@ def _enrich_with_llm_if_online(
     is_local_llm = bool(local_llm_url and router_url == local_llm_url)
     default_model = os.environ.get("AASHA_LOCAL_LLM_MODEL", "qwen2.5:3b-instruct") if is_local_llm else os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash")
     req_timeout = float(os.environ.get("AASHA_LOCAL_LLM_TIMEOUT", "180.0" if is_local_llm else "5.0"))
-    local_max_tokens = int(os.environ.get("AASHA_LOCAL_LLM_MAX_TOKENS", "768"))
+    local_max_tokens = int(os.environ.get("AASHA_LOCAL_LLM_MAX_TOKENS", "1536"))
 
     prompt = (
         f"You are an NCERT/NEP 2020 bilingual curriculum designer for {board} Class {grade} {subject} ({topic}).\n"
@@ -752,8 +752,9 @@ def _enrich_with_llm_if_online(
         '  "qa_items": [{"en": str, "hi": str, "options_en": [str,str,str], "options_hi": [str,str,str], '
         '"correct_index": 0, "hints_en": [str,str,str,str], "hints_hi": [str,str,str,str], '
         '"m_en": ["", str, str], "m_hi": ["", str, str]}]\n'
-        "Rules: 0 external URLs; misconceptions (m_en/m_hi) must never reveal the numeric answer.\n"
-        f"Source excerpt:\n{text[:3000]}"
+        "Rules: 0 external URLs; misconceptions (m_en/m_hi) must never reveal the numeric answer. "
+        + ("Keep output compact for local inference: 1-sentence summary_en/summary_hi, exactly 1 study_sections item, 1 key_terms item, 1 worked_examples item, 1 qa_items item.\n" if is_local_llm else "\n")
+        + f"Source excerpt:\n{text[:3000]}"
     )
 
     raw_reply = ""
