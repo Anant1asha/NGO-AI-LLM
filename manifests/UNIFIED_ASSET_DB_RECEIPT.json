@@ -1,0 +1,30 @@
+{
+  "schema_version": "aasha.unified_asset_db.v1",
+  "build_id": "build_20261224T195656",
+  "built_at_utc": "2026-12-24T19:56:56.095101+00:00",
+  "db_bytes": 114688,
+  "total_unique_assets": 82,
+  "by_asset_type": {
+    "curriculum_chapter": 3,
+    "game_mechanic": 8,
+    "integration_experiment": 3,
+    "offline_widget": 21,
+    "oss_repo": 31,
+    "pilot_book": 5,
+    "sim_format": 11
+  },
+  "source_counts": {
+    "catalog:INTERACTIVE_SIMULATION_CATALOG.json": 15,
+    "catalog:GAME_MECHANICS_CATALOG.json": 12,
+    "catalog:THREE_D_ASSET_CATALOG.json": 2,
+    "catalog:QUESTION_ADAPTER_CATALOG.json": 0,
+    "catalog:BOOK_TO_EXPERIENCE_MAPPING.json": 5,
+    "catalog:LEARNING_ASSESSMENT_ENGINE_CATALOG.json": 2,
+    "catalog:RUNNABLE_REFERENCE_CATALOG.json": 14,
+    "catalog:AASHA_INTEGRATION_CANDIDATES.json": 3,
+    "avr_offline_widgets": 21,
+    "local_oss_catalog_db": 19,
+    "curriculum_chapters": 3
+  },
+  "live_db_synced_to_drive": false
+}

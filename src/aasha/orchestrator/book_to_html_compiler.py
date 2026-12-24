@@ -854,6 +854,26 @@ def _enrich_with_llm_if_online(
     return validated
 
 
+def _query_unified_assets(
+    topic: str,
+    subject: str,
+    text: str,
+    repo_root: Path,
+    limit: int = 5,
+) -> List[Dict[str, Any]]:
+    """Query the local unified SQLite FTS5 Asset & Curriculum DB (REUSE-first)."""
+    db_path = repo_root / ".local" / "aasha_unified_assets.db"
+    if not db_path.exists():
+        return []
+    from aasha.orchestrator.unified_asset_registry import query_matching_assets
+    return query_matching_assets(
+        f"{topic} {subject} {text[:400]}",
+        asset_types=["offline_widget", "game_mechanic", "oss_repo"],
+        limit=limit,
+        db_path=db_path,
+    )
+
+
 def _match_avr_widget(
     topic: str,
     subject: str,
@@ -1518,6 +1538,7 @@ def _compile_single_chapter(
         "verify_gate_report": gate_report,
         "qa_report": qa_report,
         "avr_widget": {k: v for k, v in avr_widget.items() if k != "markup"} if avr_widget else None,
+        "matched_unified_assets": _query_unified_assets(title, subject, chapter_text, root),
         "llm_enriched": llm_enriched,
         "qa_source": qa_source,
         "llm_qa_fallback_errors": llm_qa_fallback_errors,

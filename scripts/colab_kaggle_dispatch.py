@@ -104,7 +104,7 @@ def reconcile_3plane_loop_state(
     dirs = ensure_mirror_dirs(workspace)
     ws = workspace or get_colab_workspace()
     state_path = ws / "PC_ANTIGRAVITY_STATE.json"
-    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+    state = json.loads(state_path.read_text(encoding="utf-8-sig")) if state_path.exists() else {}
 
     pending_colab = len(list(dirs["colab_queue"].glob("job_*.json")))
     pending_kaggle = len(list(dirs["kaggle_queue"].glob("job_*.json")))
@@ -368,7 +368,7 @@ def import_logical_deltas_jsonl(db_path: Path, jsonl_path: Path) -> dict:
         )
 
         with conn:
-            for raw_line in jsonl_path.read_text(encoding="utf-8").splitlines():
+            for raw_line in jsonl_path.read_text(encoding="utf-8-sig").splitlines():
                 line = raw_line.strip()
                 if not line:
                     continue
@@ -471,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(audit_cloud_integration(ws), indent=2))
         return 0
     if args.enqueue:
-        spec = json.loads(Path(args.enqueue).read_text(encoding="utf-8"))
+        spec = json.loads(Path(args.enqueue).read_text(encoding="utf-8-sig"))
         print(json.dumps(enqueue_cloud_job(ws, spec, target=args.target), indent=2))
         return 0
     if args.reconcile:
