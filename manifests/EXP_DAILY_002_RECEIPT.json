@@ -1,0 +1,20 @@
+{
+  "schema_version": "aasha.exp_daily_002.v1",
+  "experiment_id": "EXP-DAILY-002",
+  "artifact": "experiments/exp_daily_002_fraction_adapter.html",
+  "bytes": 11222,
+  "under_150kb_delta_cap": true,
+  "external_urls": 0,
+  "views": [
+    "Fraction Bar",
+    "Number Line",
+    "Voxel Grouping"
+  ],
+  "validator_checks": {
+    "correct_15": true,
+    "misconception_7": true,
+    "misconception_6": true,
+    "partial_5": true
+  },
+  "all_passed": true
+}

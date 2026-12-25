@@ -280,6 +280,99 @@ AVR_CURRICULUM_KEYWORDS: Dict[str, str] = {
 }
 
 
+def _collect_resource_library_targets(repo_root: Path) -> Tuple[List[Dict[str, Any]], int]:
+    """Ingest curated OSS simulation, game, 3D asset, and eval dataset targets."""
+    fpath = repo_root / "manifests" / "RESOURCE_LIBRARY_TARGETS.json"
+    if not fpath.exists():
+        return [], 0
+    data = json.loads(fpath.read_text(encoding="utf-8"))
+    items = data.get("resources")
+    if not isinstance(items, list):
+        return [], 0
+
+    rows: List[Dict[str, Any]] = []
+    priority_score = {1: 90.0, 2: 80.0, 3: 70.0}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        rid = str(item.get("resource_id") or "").strip()
+        if not rid:
+            continue
+        name = str(item.get("name") or rid).strip()
+        rtype = str(item.get("resource_type") or "resource_target").strip()
+        subject = str(item.get("subject") or "general").strip()
+        repo_url = str(item.get("source_repository") or "").strip()
+        repo_tail = repo_url.rstrip("/").split("/")[-1] if repo_url else ""
+        concepts = " ".join(str(c) for c in (item.get("concepts") or []))
+        license_spdx = str(item.get("license") or "").strip()
+        license_class = str(item.get("license_class") or "").strip()
+        decision = str(item.get("verification_status") or "PENDING").strip()
+        offline_capable = bool(item.get("offline_capable", False))
+        prio = int(item.get("priority") or 3)
+        score = priority_score.get(prio, 65.0)
+        if decision.startswith("BLOCKED"):
+            score = min(score, 40.0)
+        elif decision.startswith("DEFERRED"):
+            score = min(score, 55.0)
+
+        tln = item.get("tln_mapping") or []
+        assess = item.get("assessment_mapping") or []
+        desc = (
+            f"{rtype} | Subject={subject} | Classes={item.get('class_range')} | "
+            f"Interaction={item.get('interaction_type')} | License={license_spdx} "
+            f"({license_class}) | Status={decision}"
+        )
+        keywords = " ".join(
+            [
+                rid.lower(),
+                name.lower(),
+                repo_tail.lower(),
+                subject.lower(),
+                rtype.replace("_", " ").lower(),
+                concepts.lower(),
+                str(item.get("interaction_type") or "").replace("_", " ").lower(),
+                str(item.get("runtime") or "").replace("_", " ").lower(),
+                license_spdx.lower(),
+                license_class.lower(),
+                " ".join(str(x).lower() for x in assess),
+            ]
+        ).strip()
+
+        rows.append({
+            "asset_id": f"target:{rid}",
+            "asset_type": rtype,
+            "category": subject.lower().replace(" & ", "_").replace(" ", "_"),
+            "title": f"{rid}: {name}",
+            "description": desc,
+            "keywords": keywords,
+            "source_ref": "manifests/RESOURCE_LIBRARY_TARGETS.json#resources",
+            "repo_url": repo_url,
+            "license_spdx": license_spdx,
+            "decision": decision,
+            "score": score,
+            "offline_suitability": "HIGH" if offline_capable else "LOW",
+            "latest_release": str(item.get("source_version") or ""),
+            "metadata": {
+                "resource_id": rid,
+                "resource_type": rtype,
+                "priority": prio,
+                "license_spdx": license_spdx,
+                "license_class": license_class,
+                "license_verified": bool(item.get("license_verified", False)),
+                "source_attribution_required": bool(item.get("source_attribution_required", True)),
+                "class_range": item.get("class_range") or [],
+                "interaction_type": item.get("interaction_type") or "",
+                "runtime": item.get("runtime") or "",
+                "offline_capable": offline_capable,
+                "tln_mapping": tln,
+                "assessment_mapping": assess,
+                "artifact_size_bytes": item.get("artifact_size_bytes"),
+                "verification_status": decision,
+            },
+        })
+    return rows, len(rows)
+
+
 def _collect_avr_widgets(repo_root: Path) -> Tuple[List[Dict[str, Any]], int]:
     rows: List[Dict[str, Any]] = []
     vendor_dir = repo_root / "vendor_cache"
@@ -494,6 +587,10 @@ def build_unified_asset_db(
     avr_rows, avr_n = _collect_avr_widgets(repo_root)
     all_rows.extend(avr_rows)
     counts["avr_offline_widgets"] = avr_n
+
+    res_rows, res_n = _collect_resource_library_targets(repo_root)
+    all_rows.extend(res_rows)
+    counts["resource_library_targets"] = res_n
 
     oss_rows, oss_n = _collect_local_oss_db(repo_root)
     all_rows.extend(oss_rows)
