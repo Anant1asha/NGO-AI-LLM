@@ -1,17 +1,23 @@
 {
   "schema_version": "aasha.unified_asset_db.v1",
-  "build_id": "build_20261224T232730",
-  "built_at_utc": "2026-12-24T23:27:30.032863+00:00",
-  "db_bytes": 122880,
-  "total_unique_assets": 82,
+  "build_id": "build_20261225T012720",
+  "built_at_utc": "2026-12-25T01:27:20.815210+00:00",
+  "db_bytes": 155648,
+  "total_unique_assets": 102,
   "by_asset_type": {
+    "3d_asset_source": 3,
     "curriculum_chapter": 3,
+    "design_reference_only": 2,
+    "eval_dataset": 2,
     "game_mechanic": 8,
+    "game_mechanic_target": 2,
     "integration_experiment": 3,
     "offline_widget": 21,
+    "oss_reference_library": 3,
     "oss_repo": 31,
     "pilot_book": 5,
-    "sim_format": 11
+    "sim_format": 11,
+    "simulation_target": 8
   },
   "source_counts": {
     "catalog:INTERACTIVE_SIMULATION_CATALOG.json": 15,
@@ -23,6 +29,7 @@
     "catalog:RUNNABLE_REFERENCE_CATALOG.json": 14,
     "catalog:AASHA_INTEGRATION_CANDIDATES.json": 3,
     "avr_offline_widgets": 21,
+    "resource_library_targets": 20,
     "local_oss_catalog_db": 19,
     "curriculum_chapters": 3
   },
