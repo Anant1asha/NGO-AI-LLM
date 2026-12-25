@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-25T00:58:20.252218+00:00",
+  "contract": "All experiences mapped to a question must preserve the exact same mathematical/factual correctness contract.",
+  "adapter_input_schema": [
+    "textbook_question",
+    "source_concept",
+    "grade",
+    "subject",
+    "difficulty",
+    "language",
+    "expected_answer",
+    "misconception",
+    "learning_objective"
+  ],
+  "canonical_example": {
+    "source_question": "Find 3/4 of 20.",
+    "expected_answer": 15,
+    "tln_concept": "FRACTION_OF_A_WHOLE_QUANTITY",
+    "misconception_watch": [
+      "divides_by_numerator_instead_of_denominator",
+      "adds_3_and_4_instead_of_multiplying"
+    ],
+    "compatible_experience_templates": [
+      {
+        "template_id": "EXP-FRAC-BAR",
+        "name": "Fraction bar",
+        "modality": "mathematical_manipulation"
+      },
+      {
+        "template_id": "EXP-NUM-LINE",
+        "name": "Interactive number line",
+        "modality": "interactive_2d_simulation"
+      },
+      {
+        "template_id": "EXP-VOXEL-GROUP",
+        "name": "Voxel block grouping",
+        "modality": "construction_sandbox"
+      },
+      {
+        "template_id": "EXP-OBJ-COLLECT",
+        "name": "Object collection challenge",
+        "modality": "drag_and_drop_activity"
+      },
+      {
+        "template_id": "EXP-FRAC-BOSS",
+        "name": "Fraction boss battle",
+        "modality": "game_challenge"
+      }
+    ],
+    "correctness_invariant": "answer === 15 (deterministic evaluator)"
+  }
+}
