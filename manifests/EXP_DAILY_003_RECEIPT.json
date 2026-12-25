@@ -1,0 +1,25 @@
+{
+  "schema_version": "aasha.exp_daily_003.v1",
+  "experiment_id": "EXP-DAILY-003",
+  "ran_at_utc": "2026-12-25T01:15:50.048142+00:00",
+  "unit_tests_passed": true,
+  "interval_progression_days": [
+    3,
+    7,
+    14
+  ],
+  "teas_example_M_at_H08_R05": 0.68,
+  "sample_logical_delta": {
+    "schema_version": "2.0.0",
+    "event_type": "fsrs_review_scheduled",
+    "source_job_id": "fsrs_local",
+    "idempotency_key": "8b6eacc2e836646514000ab85d5f57a8de905712faff6a57cad7fe91fd245818",
+    "chapter_id": "FEGP101",
+    "question_id": "Q1",
+    "card_id": "FEGP101-Q1",
+    "interval_days": 3,
+    "next_due_utc": "2026-12-28T00:00:00+00:00",
+    "stability_days": 3.0,
+    "difficulty": 4.85
+  }
+}

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXP-DAILY-002 · Fraction Adapter (3/4 of 20)</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--ink:#f8fafc;--muted:#cbd5e1;--gold:#fbbf24;--ok:#22c55e;--bad:#f87171;--accent:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  h1{font-size:1.2rem;margin:0}
+  .pill{font-size:.75rem;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.16);color:var(--accent);border:1px solid rgba(56,189,248,.35)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--ink);font-weight:700;cursor:pointer;font-size:.92rem}
+  button.active,button.hi-on{background:var(--gold);color:#111827;border-color:var(--gold)}
+  .stage{min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  input[type=number]{min-height:44px;width:110px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--ink);font-size:1rem;font-weight:700}
+  .hiBox{margin-top:8px;padding:8px 10px;border-left:3px solid var(--gold);border-radius:8px;background:rgba(251,191,36,.1);color:#fde9b8;font-size:.92rem}
+  .hiBox[hidden]{display:none}
+  .fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600;font-size:.92rem}
+  .fb.ok{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.4)}
+  .fb.no{background:rgba(248,113,113,.16);color:#fca5a5;border:1px solid rgba(248,113,113,.4)}
+  .fb.hint{background:rgba(251,191,36,.12);color:#fde68a;border:1px solid rgba(251,191,36,.35)}
+  .bar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:520px}
+  .bar-cell{min-height:70px;border-radius:10px;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;cursor:pointer;background:#111827}
+  .bar-cell.sel{background:rgba(56,189,248,.22);border-color:var(--accent)}
+  .dots{display:grid;grid-template-columns:repeat(5,26px);gap:6px;margin-top:6px}
+  .dot{width:26px;height:26px;border-radius:6px;background:#334155;border:1px solid #475569;cursor:pointer}
+  .dot.sel{background:var(--gold);border-color:#fde68a}
+  .meta{font-size:.8rem;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Class 6 Maths · Find 3/4 of 20</h1>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="pill">EXP-DAILY-002 · Offline</span>
+      <button id="hiBtn" type="button" aria-expanded="false">अ हिंदी</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p id="promptEn" style="margin:0;font-size:1.05rem;font-weight:700">
+      Original Question: Find 3/4 of 20.
+    </p>
+    <div id="hiBox" class="hiBox" hidden lang="hi">
+      मूल प्रश्न: 20 का 3/4 ज्ञात कीजिए। (20 को 4 बराबर समूहों में बाँटें और 3 समूह चुनें।)
+    </div>
+
+    <div class="tabs" style="margin-top:12px" role="tablist" aria-label="Experience views">
+      <button type="button" class="tabBtn active" data-view="bar" role="tab" aria-selected="true">Fraction Bar</button>
+      <button type="button" class="tabBtn" data-view="line" role="tab" aria-selected="false">Number Line</button>
+      <button type="button" class="tabBtn" data-view="voxel" role="tab" aria-selected="false">Voxel Grouping</button>
+    </div>
+
+    <div id="stage" class="stage"></div>
+
+    <div class="row">
+      <label for="ansInput" style="font-weight:700">Your answer:</label>
+      <input id="ansInput" type="number" inputmode="numeric" placeholder="?" aria-label="Numeric answer">
+      <button id="checkBtn" type="button" style="background:var(--accent);color:#0f172a;border-color:var(--accent)">Check</button>
+      <button id="hintBtn" type="button">Hint</button>
+    </div>
+    <div id="fb" aria-live="polite"></div>
+    <div class="meta">Invariant: identical deterministic validator (<code>answer === 15</code>) across all 3 templates · TEAS evidence-only bus active.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const EXPECTED_ANSWER = 15;
+  let currentView = "bar";
+  let selectedGroups = [0, 1, 2];
+  let lineJump = 3;
+  let voxelCount = 15;
+
+  window.__AASHA_EVENTS__ = window.__AASHA_EVENTS__ || [];
+  function emit(type, payload){
+    window.__AASHA_EVENTS__.push({
+      type,
+      payload,
+      view: currentView,
+      sequence_number: window.__AASHA_EVENTS__.length + 1
+    });
+  }
+
+  function validateAnswer(rawVal){
+    const n = Number(rawVal);
+    if (!Number.isFinite(n)) {
+      return { ok: false, code: "EMPTY", msg: "Enter a whole number before checking." };
+    }
+    if (n === EXPECTED_ANSWER) {
+      return { ok: true, code: "CORRECT", msg: "Correct! 20 ÷ 4 = 5 in each equal group, and 3 groups give 3 × 5 = 15." };
+    }
+    if (n === 7) {
+      return { ok: false, code: "MISCONCEPTION_ADD_NUM_DEN", msg: "Check your operation: 3 + 4 = 7 adds the fraction parts instead of finding 3 of 4 equal parts of 20." };
+    }
+    if (n === 6 || n === 26 || Math.abs(n - 20 * 4 / 3) < 1) {
+      return { ok: false, code: "MISCONCEPTION_DIV_BY_NUMERATOR", msg: "You appear to have flipped numerator and denominator. Divide 20 by 4 (denominator), then multiply by 3 (numerator)." };
+    }
+    if (n === 5) {
+      return { ok: false, code: "PARTIAL_ONE_QUARTER", msg: "5 is 1/4 of 20 (one group). You need 3 such groups!" };
+    }
+    return { ok: false, code: "INCORRECT", msg: "Not quite. Split 20 into 4 equal groups first, then count 3 of them." };
+  }
+
+  window.__AASHA_FRACTION_ADAPTER__ = {
+    expectedAnswer: EXPECTED_ANSWER,
+    validateAnswer,
+    getView: () => currentView
+  };
+
+  function render(){
+    const stage = document.getElementById("stage");
+    stage.innerHTML = "";
+    if (currentView === "bar") {
+      const grid = document.createElement("div");
+      grid.className = "bar-grid";
+      for (let i = 0; i < 4; i++) {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        const isSel = selectedGroups.includes(i);
+        cell.className = "bar-cell" + (isSel ? " sel" : "");
+        cell.innerHTML = `<span>1/4</span><span style="font-size:1.15rem;color:#fbbf24">5</span>`;
+        cell.onclick = () => {
+          selectedGroups = isSel ? selectedGroups.filter(x => x !== i) : selectedGroups.concat(i);
+          emit("fraction_bar_toggle", { group: i, selectedCount: selectedGroups.length });
+          render();
+        };
+        grid.appendChild(cell);
+      }
+      const cap = document.createElement("div");
+      cap.className = "meta";
+      cap.textContent = `Selected ${selectedGroups.length}/4 groups (${selectedGroups.length * 5} items). Tap bars to compare!`;
+      stage.append(grid, cap);
+    } else if (currentView === "line") {
+      const ticks = [0, 5, 10, 15, 20];
+      const svg = `<svg viewBox="0 0 520 110" width="100%" style="max-width:520px" xmlns="http://www.w3.org/2000/svg">
+        <line x1="40" y1="60" x2="480" y2="60" stroke="#64748b" stroke-width="4"/>
+        ${ticks.map((v, i) => {
+          const x = 40 + i * 110;
+          const active = i <= lineJump;
+          return `<circle cx="${x}" cy="60" r="${i===lineJump?10:6}" fill="${active?'#38bdf8':'#475569'}"/>
+                  <text x="${x}" y="90" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">${v}</text>
+                  <text x="${x}" y="38" text-anchor="middle" fill="#fbbf24" font-size="12">${i}/4</text>`;
+        }).join("")}
+      </svg>`;
+      const wrap = document.createElement("div");
+      wrap.style.width = "100%";
+      wrap.style.textAlign = "center";
+      wrap.innerHTML = svg;
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = "0"; slider.max = "4"; slider.value = String(lineJump);
+      slider.style.width = "min(360px,90%)";
+      slider.style.marginTop = "8px";
+      slider.oninput = () => {
+        lineJump = Number(slider.value);
+        emit("number_line_step", { quarters: lineJump, value: lineJump * 5 });
+        render();
+      };
+      const cap = document.createElement("div");
+      cap.className = "meta";
+      cap.textContent = `Jump: ${lineJump}/4 of 20 = ${lineJump * 5}`;
+      stage.append(wrap, slider, cap);
+    } else {
+      const dots = document.createElement("div");
+      dots.className = "dots";
+      for (let i = 1; i <= 20; i++) {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "dot" + (i <= voxelCount ? " sel" : "");
+        d.setAttribute("aria-label", `Block ${i}`);
+        d.onclick = () => {
+          voxelCount = i;
+          emit("voxel_select", { count: voxelCount });
+          render();
+        };
+        dots.appendChild(d);
+      }
+      const cap = document.createElement("div");
+      cap.className = "meta";
+      cap.textContent = `20 unit blocks in 4 equal rows of 5 · Highlighted: ${voxelCount}`;
+      stage.append(dots, cap);
+    }
+  }
+
+  document.querySelectorAll(".tabBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentView = btn.dataset.view;
+      document.querySelectorAll(".tabBtn").forEach(b => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      emit("switch_view", { view: currentView });
+      render();
+    });
+  });
+
+  document.getElementById("hiBtn").addEventListener("click", (ev) => {
+    const bx = document.getElementById("hiBox");
+    const show = bx.hidden;
+    bx.hidden = !show;
+    ev.currentTarget.classList.toggle("hi-on", show);
+    ev.currentTarget.setAttribute("aria-expanded", String(show));
+  });
+
+  document.getElementById("hintBtn").addEventListener("click", () => {
+    const fb = document.getElementById("fb");
+    fb.className = "fb hint";
+    fb.textContent = "Hint: Split 20 into 4 equal groups first. How many items are in 1 group? Then take 3 such groups.";
+    emit("hint_used", {});
+  });
+
+  document.getElementById("checkBtn").addEventListener("click", () => {
+    const val = document.getElementById("ansInput").value;
+    const res = validateAnswer(val);
+    const fb = document.getElementById("fb");
+    fb.className = "fb " + (res.ok ? "ok" : "no");
+    fb.textContent = res.msg;
+    emit("answer_checked", { ok: res.ok, code: res.code, input: val });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

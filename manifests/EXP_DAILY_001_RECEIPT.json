@@ -1,0 +1,33 @@
+{
+  "schema_version": "aasha.exp_daily_001.v1",
+  "experiment_id": "EXP-DAILY-001",
+  "ran_at_utc": "2026-12-25T01:15:09.678380+00:00",
+  "note": "bejm109.pdf & fegp101.pdf live in Kaggle mounted datasets; run this exact script there for full textbook benchmark.",
+  "results": [
+    {
+      "pdf": "Game-Anything-Guide.pdf",
+      "bytes": 295591,
+      "sha256_16": "48eb08dbfa06a1da",
+      "max_pages": 4,
+      "pymupdf": {
+        "engine": "pymupdf",
+        "elapsed_s": 2.243,
+        "pages_processed": 2,
+        "char_count": 2815,
+        "table_count": 0,
+        "exercise_count": 4,
+        "devanagari_chars": 0
+      },
+      "docling": {
+        "engine": "docling",
+        "status": "ok",
+        "elapsed_s": 21.957,
+        "pages_processed": 2,
+        "char_count": 2728,
+        "table_count": 0,
+        "exercise_count": 4,
+        "devanagari_chars": 0
+      }
+    }
+  ]
+}
