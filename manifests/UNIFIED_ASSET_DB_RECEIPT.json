@@ -1,0 +1,16 @@
+{
+  "schema_version": "aasha.unified_asset_db.v1",
+  "build_id": "build_20261225T004501",
+  "built_at_utc": "2026-12-25T00:45:01.795318+00:00",
+  "db_bytes": 61440,
+  "total_unique_assets": 21,
+  "by_asset_type": {
+    "offline_widget": 21
+  },
+  "source_counts": {
+    "avr_offline_widgets": 22,
+    "local_oss_catalog_db": 0,
+    "curriculum_chapters_error": 1
+  },
+  "live_db_synced_to_drive": false
+}

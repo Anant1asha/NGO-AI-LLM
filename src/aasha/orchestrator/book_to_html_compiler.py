@@ -70,15 +70,67 @@ AVR_WIDGET_RULES: List[Tuple[str, str, Tuple[str, ...]]] = [
         "Layer Reveal",
         ("layer", "earth", "crust", "mantle", "atmosphere", "soil", "heat", "conduction", "convection", "radiation", "thermometer", "ecosystem"),
     ),
+    (
+        "AVR-P310",
+        "Distance Ruler",
+        ("distance", "ruler", "measurement", "length", "centimeter", "meter"),
+    ),
+    (
+        "AVR-P311",
+        "Particle Temperature",
+        ("temperature", "thermal", "kinetic", "particle", "solid", "liquid", "gas"),
+    ),
+    (
+        "AVR-P312",
+        "Particle Diffusion",
+        ("diffusion", "osmosis", "concentration"),
+    ),
+    (
+        "AVR-P313",
+        "Atom Builder",
+        ("atom", "proton", "neutron", "electron", "nucleus", "element"),
+    ),
+    (
+        "AVR-P314",
+        "Switch Circuit",
+        ("circuit", "switch", "electricity", "current", "voltage", "resistance", "ohm", "bulb", "battery"),
+    ),
+    (
+        "AVR-P315",
+        "Logic Gate",
+        ("logic gate", "boolean", "binary"),
+    ),
+    (
+        "AVR-P317",
+        "Parameterized Spring",
+        ("friction", "force", "spring", "elasticity", "hooke", "tension", "mechanics"),
+    ),
+    (
+        "AVR-P319",
+        "Projectile Explorer",
+        ("projectile", "trajectory", "gravity", "velocity", "kinematics"),
+    ),
+    (
+        "AVR-P320",
+        "Bar Data Manipulator",
+        ("bar chart", "statistics", "frequency", "probability", "mean", "median", "mode"),
+    ),
 ]
 
 
 def _sanitize_external_urls(text: str) -> str:
-    return re.sub(
+    cleaned = re.sub(
         r"https?://(?!www\.w3\.org/)[^\s\"'`<>)]+",
         "offline://aasha-resource",
         text,
     )
+    cleaned = re.sub(
+        r"""((?:src|href)\s*=\s*["'])//(?!www\.w3\.org/)[^"']+""",
+        r"\1offline://aasha-resource",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    return cleaned
 
 
 def _safe_json_for_script(val: Any) -> str:
@@ -700,6 +752,26 @@ def _enrich_with_llm_if_online(
     return validated
 
 
+def _query_unified_assets(
+    topic: str,
+    subject: str,
+    text: str,
+    repo_root: Path,
+    limit: int = 5,
+) -> List[Dict[str, Any]]:
+    """Query the local unified SQLite FTS5 Asset & Curriculum DB (REUSE-first)."""
+    db_path = repo_root / ".local" / "aasha_unified_assets.db"
+    if not db_path.exists():
+        return []
+    from aasha.orchestrator.unified_asset_registry import query_matching_assets
+    return query_matching_assets(
+        f"{topic} {subject} {text[:400]}",
+        asset_types=["offline_widget", "game_mechanic", "oss_repo"],
+        limit=limit,
+        db_path=db_path,
+    )
+
+
 def _match_avr_widget(
     topic: str,
     subject: str,
@@ -716,7 +788,7 @@ def _match_avr_widget(
     matched_title = None
     best_score = 0
     for avr_id, avr_title, keywords in AVR_WIDGET_RULES:
-        score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", haystack))
+        score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}(?:s|es|ed|ing)?\b", haystack))
         if score > best_score:
             best_score = score
             matched_id = avr_id
@@ -724,7 +796,7 @@ def _match_avr_widget(
 
     if not matched_id:
         subj = subject.lower().strip()
-        if subj in ("math", "mathematics"):
+        if subj in ("math", "maths", "mathematics"):
             matched_id, matched_title = "AVR-P301", "Number Line Marker"
         elif subj in ("history", "civics", "social", "social science"):
             matched_id, matched_title = "AVR-P304", "Timeline Scrubber"
@@ -1128,6 +1200,7 @@ def _compile_single_chapter(
         "verify_gate_report": gate_report,
         "qa_report": qa_report,
         "avr_widget": {k: v for k, v in avr_widget.items() if k != "markup"} if avr_widget else None,
+        "matched_unified_assets": _query_unified_assets(title, subject, chapter_text, root),
         "llm_enriched": llm_enriched,
     }
 

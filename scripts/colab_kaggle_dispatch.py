@@ -99,7 +99,7 @@ def reconcile_3plane_loop_state(
     dirs = ensure_mirror_dirs(workspace)
     ws = workspace or get_colab_workspace()
     state_path = ws / "PC_ANTIGRAVITY_STATE.json"
-    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+    state = json.loads(state_path.read_text(encoding="utf-8-sig")) if state_path.exists() else {}
 
     pending_colab = len(list(dirs["colab_queue"].glob("job_*.json")))
     pending_kaggle = len(list(dirs["kaggle_queue"].glob("job_*.json")))
