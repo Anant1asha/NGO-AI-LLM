@@ -22,6 +22,7 @@ globs: "**/*"
 3. **2-Plane Topology & Verification**:
    - Windows PC acts strictly as the lightweight Sync & Code-Hardening Bridge (`G:\My Drive\AASHA_AIOS_SYNC` + `HITL_REVIEW_QUEUE` → `origin/aios/v2-bootstrap`).
    - Verify compiler/runtime changes with `node scripts/verify-gate.mjs` (`--kpack` and HTML5 modes) before staging.
+   - Always set `maxBuffer: 64 * 1024 * 1024` on `execFileSync` / `spawnSync` calls in 5-stage compiler scripts to prevent `ENOBUFS` on large textbook PDFs.
 
 4. **Anti-Slop & Branch Guards**:
    - Block protected branches (`main`, `master`, `HEAD`, `production`, `release`); target `aios/v2-bootstrap`.

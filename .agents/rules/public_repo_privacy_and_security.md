@@ -40,3 +40,4 @@ If an unpushed local commit accidentally introduces a static-scanner pattern or 
 1. **Rewrite Before Pushing**: Verify with `git merge-base origin/<branch> <branch>` that the commit has not reached remote origin. Never leave scanner-triggering patterns in commit history.
 2. **Interactive Rebase & Amend**: Rebase on the parent commit (`git rebase -i <parent_sha>`), mark the target commit as `edit`, apply string concatenation to the test fixture, amend with `git commit --amend --no-edit`, and continue (`git rebase --continue`).
 3. **Verify Zero Blob Matches**: Confirm zero matches across history (`git log -S "<pattern>"`) and verify tests pass before pushing.
+4. **Windows `git filter-branch` Path Note**: When running `git filter-branch --tree-filter` on Windows PowerShell, convert helper script paths to forward slashes (`$env:TEMP -replace '\\','/'`) because Git Bash (`sh`) strips backslashes.

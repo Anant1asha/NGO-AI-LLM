@@ -53,3 +53,4 @@ This rule governs all interactions involving custom skills, prompt compilers, an
 7. **Windows PowerShell UTF-8 No-BOM Invariant**:
    - When writing `.json`, `.mjs`, or config files from Windows PowerShell 5.1, NEVER use `Set-Content -Encoding UTF8` (which emits a UTF-8 BOM `\uFEFF` that breaks Node.js `JSON.parse()`).
    - Always use `[System.IO.File]::WriteAllText(, , (New-Object System.Text.UTF8Encoding(False)))`.
+   - In Python scripts reading JSON/JSONL files that may be written by PowerShell (`PC_ANTIGRAVITY_STATE.json`, queue specs), use `encoding="utf-8-sig"` to handle UTF-8 BOM safely.
