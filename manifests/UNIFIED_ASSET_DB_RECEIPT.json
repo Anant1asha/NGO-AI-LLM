@@ -1,7 +1,7 @@
 {
   "schema_version": "aasha.unified_asset_db.v1",
-  "build_id": "build_20261225T020053",
-  "built_at_utc": "2026-12-25T02:00:53.693683+00:00",
+  "build_id": "build_20261225T020444",
+  "built_at_utc": "2026-12-25T02:04:44.939967+00:00",
   "db_bytes": 135168,
   "total_unique_assets": 83,
   "by_asset_type": {
