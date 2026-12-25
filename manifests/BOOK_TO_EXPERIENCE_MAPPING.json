@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-25T00:58:20.252218+00:00",
+  "coverage_rule": "Coverage is measured by traceable source-to-TLN-to-assessment mapping, never by generated lesson count.",
+  "certified_pilot_books": [
+    {
+      "file": "cemm101.pdf",
+      "pages": 8,
+      "status": "PILOT_VERIFIED_HTML5_AND_KPACK",
+      "source_exercises_observed": 8,
+      "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"
+    },
+    {
+      "file": "ceev101.pdf",
+      "pages": 18,
+      "status": "PILOT_VERIFIED_MULTICHAPTER_AND_E2E",
+      "source_exercises_observed": 4,
+      "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"
+    },
+    {
+      "file": "eemm101.pdf",
+      "pages": 16,
+      "status": "PILOT_VERIFIED_HTML5_AND_KPACK",
+      "source_exercises_observed": 23,
+      "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"
+    },
+    {
+      "file": "fegp101.pdf",
+      "pages": 17,
+      "status": "PILOT_VERIFIED_HTML5_KPACK_AND_E2E",
+      "source_exercises_observed": 47,
+      "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"
+    },
+    {
+      "file": "bejm109.pdf",
+      "pages": 15,
+      "status": "PILOT_VERIFIED_TABLE_EXTRACTION",
+      "source_exercises_observed": 0,
+      "tables_observed": 4,
+      "unresolved_ocr_or_diagrams": "EXERCISE_COUNT_NEEDS_MANUAL_CHECK"
+    }
+  ]
+}
