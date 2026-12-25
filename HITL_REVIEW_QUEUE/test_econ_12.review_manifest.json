@@ -1,0 +1,30 @@
+{
+  "compiler_version": "6.0.0",
+  "stages": [
+    "INGEST_AND_POLICY_LOCK",
+    "PEDAGOGICAL_AND_LLE_SYNTHESIS",
+    "MULTI_INTERACTIVE_HARVEST",
+    "SELF_HEALING_QA_GATES",
+    "STRICT_ADMIN_RELEASE_AND_DELTA_SYNC"
+  ],
+  "chapter_id": "test_econ_12",
+  "release_status": "PENDING_REVIEW",
+  "kpack_file": "test_econ_12.kpack",
+  "kpack_sha256": "c3c46b57fc0c2cc3c12e91fc86d78634a852733fe1eb8ce2673f2ebe01d5f99e",
+  "bundle_bytes": 106496,
+  "max_bundle_bytes": 15728640,
+  "ast_self_heal_attempts": 0,
+  "verify_gate": {
+    "ok": true,
+    "mode": "kpack",
+    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\HITL_REVIEW_QUEUE\\test_econ_12.kpack",
+    "sizeBytes": 106496,
+    "maxBytes": 15728640,
+    "checks": {
+      "sizeOk": true,
+      "zeroExternalUrls": true,
+      "externalMatches": []
+    }
+  },
+  "generated_at": "2026-12-25T00:35:15.411Z"
+}
