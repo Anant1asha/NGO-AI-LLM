@@ -74,7 +74,7 @@ def _contains_answer_leak(hint_text: str, expected_answer: Any, forbidden_tokens
     for cand in candidates:
         c_low = cand.lower()
         if re.fullmatch(r"-?\d+(?:\.\d+)?", c_low):
-            if re.search(rf"(?<![\w.]){re.escape(c_low)}(?![\w.])", low_hint):
+            if re.search(rf"(?<![\w])(?<!\d\.){re.escape(c_low)}(?!\d)(?!\.\d)", low_hint):
                 return cand
         elif len(c_low) >= 3 and c_low in low_hint:
             return cand

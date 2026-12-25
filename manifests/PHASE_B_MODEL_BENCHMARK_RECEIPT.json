@@ -1,0 +1,53 @@
+{
+  "schema_version": "aasha.phase_b_benchmark.v1",
+  "mode": "contract",
+  "status": "READY_FOR_GPU_RUN",
+  "generated_at_utc": "2026-12-25T03:12:19.261829+00:00",
+  "eval_path": "data/eval/aasha_multimodal_eval_v1.jsonl",
+  "eval_sha256_16": "b0ca56b1adbb0b6b",
+  "eval_case_count": 31,
+  "by_modality": {
+    "interaction": 4,
+    "language_listening": 3,
+    "simulation": 6,
+    "understanding": 8,
+    "visualization": 10
+  },
+  "by_check_type": {
+    "anti_spoiler": 1,
+    "asset_db_match": 6,
+    "bilingual_qa_contract": 5,
+    "compiler_lle_inject_audit": 1,
+    "exercise_count": 6,
+    "html_prototype_offline_audit": 6,
+    "lle_html_guard_audit": 1,
+    "lle_wm_lookup": 1,
+    "url_sanitize": 4
+  },
+  "candidates": [
+    {
+      "model_id": "google/gemma-4-E4B-it",
+      "role": "primary_multimodal_en_hi",
+      "quant": "4bit-nf4",
+      "status": "AWAITING_GPU_RUN",
+      "passed": null,
+      "total": 31
+    },
+    {
+      "model_id": "ncert-tutor-lora",
+      "role": "curriculum_tuned_adapter",
+      "quant": "4bit-nf4",
+      "status": "AWAITING_GPU_RUN",
+      "passed": null,
+      "total": 31
+    },
+    {
+      "model_id": "Qwen/Qwen2.5-3B-Instruct",
+      "role": "fast_structured_json_baseline",
+      "quant": "4bit-nf4",
+      "status": "AWAITING_GPU_RUN",
+      "passed": null,
+      "total": 31
+    }
+  ]
+}
