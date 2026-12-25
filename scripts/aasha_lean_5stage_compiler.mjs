@@ -56,6 +56,7 @@ print(json.dumps({
 `;
   const out = execFileSync("python3", ["-c", pyCode, policyXlsxPath, String(chapterId || "")], {
     encoding: "utf-8",
+    maxBuffer: 64 * 1024 * 1024,
   }).trim();
   return out ? JSON.parse(out) : {};
 }
@@ -118,7 +119,10 @@ print(json.dumps({
 }))
 `;
       const extracted = JSON.parse(
-        execFileSync("python3", ["-c", pyExtract, absSource, REPO_ROOT], { encoding: "utf-8" }).trim()
+        execFileSync("python3", ["-c", pyExtract, absSource, REPO_ROOT], {
+          encoding: "utf-8",
+          maxBuffer: 64 * 1024 * 1024,
+        }).trim()
       );
       rawText = extracted.text || `${board} Class ${grade} ${subject}: ${title}`;
       sourcePageCount = Number(extracted.page_count || 1);
