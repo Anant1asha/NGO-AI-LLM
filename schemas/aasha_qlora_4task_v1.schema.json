@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://annantaasha.org/schemas/aasha_qlora_4task_v1.schema.json",
+  "title": "AASHA AIOS v6 — 4-Task QLoRA Training Example (v1)",
+  "description": "Strict NCERT/CBSE-grounded JSONL training example contract for Phase B QLoRA fine-tuning across 4 tasks: tln_extraction, non_leaking_hint, lle_bilingual_adaptation, and widget_routing. Eval-only datasets (e.g. Nalanda Image QA, SCI-CQA) and blocked non-commercial targets (e.g. PhET) are forbidden.",
+  "type": "object",
+  "required": [
+    "example_id",
+    "schema_version",
+    "task",
+    "provenance",
+    "review_status",
+    "eval_only",
+    "instruction",
+    "input",
+    "target"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "example_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_-]{6,64}$",
+      "description": "Unique stable identifier for deduplication and train/val split locking."
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "aasha.qlora.4task.v1"
+    },
+    "task": {
+      "type": "string",
+      "enum": [
+        "tln_extraction",
+        "non_leaking_hint",
+        "lle_bilingual_adaptation",
+        "widget_routing"
+      ]
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "val", "holdout"],
+      "default": "train"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": ["PENDING_REVIEW", "TEACHER_APPROVED", "SUPER_ADMIN_CERTIFIED"],
+      "description": "All newly built examples default to PENDING_REVIEW."
+    },
+    "eval_only": {
+      "type": "boolean",
+      "const": false,
+      "description": "Must be false in training JSONL; prevents eval benchmark contamination."
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["board", "grade", "subject", "source_pdf", "source_page", "source_type"],
+      "properties": {
+        "board": {
+          "type": "string",
+          "enum": ["NCERT", "CBSE", "STATE_BOARD"]
+        },
+        "grade": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2
+        },
+        "chapter_id": {
+          "type": "string"
+        },
+        "source_pdf": {
+          "type": "string",
+          "minLength": 4
+        },
+        "source_page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_section": {
+          "type": "string"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": ["textbook_canonical", "teacher_authored_verified"]
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "instruction": {
+      "type": "string",
+      "minLength": 10
+    },
+    "input": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "target": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "created_at_utc": { "type": "string" },
+        "generator": { "type": "string" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "task": { "const": "tln_extraction" } } },
+      "then": {
+        "properties": {
+          "input": { "required": ["raw_excerpt", "source_exercise_count"] },
+          "target": {
+            "required": ["tln_nodes", "prerequisites", "contract_exercise_count"],
+            "properties": {
+              "tln_nodes": { "type": "array", "minItems": 1 },
+              "prerequisites": { "type": "array" },
+              "contract_exercise_count": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "task": { "const": "non_leaking_hint" } } },
+      "then": {
+        "properties": {
+          "input": { "required": ["question", "expected_answer", "hint_level"] },
+          "target": {
+            "required": ["hint_text", "misconception_addressed"],
+            "properties": {
+              "hint_text": { "type": "string", "minLength": 8 },
+              "misconception_addressed": { "type": "string", "minLength": 3 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "task": { "const": "lle_bilingual_adaptation" } } },
+      "then": {
+        "properties": {
+          "input": { "required": ["english_text", "key_terms"] },
+          "target": {
+            "required": ["english_simple", "hindi_devanagari", "glossary"],
+            "properties": {
+              "english_simple": { "type": "string", "minLength": 5 },
+              "hindi_devanagari": { "type": "string", "minLength": 3 },
+              "glossary": { "type": "array", "minItems": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "task": { "const": "widget_routing" } } },
+      "then": {
+        "properties": {
+          "input": { "required": ["concept", "question_or_objective"] },
+          "target": {
+            "required": ["widget_id", "modality", "rationale"],
+            "properties": {
+              "widget_id": { "type": "string", "minLength": 4 },
+              "modality": { "type": "string", "minLength": 3 },
+              "rationale": { "type": "string", "minLength": 10 }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
