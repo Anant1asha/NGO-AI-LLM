@@ -133,6 +133,103 @@ def _sanitize_external_urls(text: str) -> str:
     return cleaned
 
 
+def _count_source_exercises(text: str) -> int:
+    if not text:
+        return 0
+    matches = re.findall(
+        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+",
+        text,
+    )
+    return len(matches)
+
+
+def validate_bilingual_qa_contracts(
+    qa_items: List[Dict[str, Any]],
+    source_exercise_count: int = 0,
+) -> Dict[str, Any]:
+    errors: List[str] = []
+    if not qa_items:
+        errors.append("EMPTY_ASSESSMENT_CONTRACT: qa_items is empty")
+        return {"passed": False, "errors": errors}
+
+    if source_exercise_count > 0 and len(qa_items) < source_exercise_count:
+        errors.append(
+            f"SOURCE_EXERCISE_COUNT_MISMATCH: contract={len(qa_items)} < source={source_exercise_count}"
+        )
+
+    for idx, q in enumerate(qa_items):
+        qid = str(q.get("id") or f"Q{idx + 1}")
+        opts_en = q.get("options_en") or []
+        if len(opts_en) < 2:
+            errors.append(f"{qid}: insufficient options ({len(opts_en)})")
+            continue
+        c_idx = q.get("correct_index")
+        if not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
+            errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
+            continue
+        hint_txt = str(q.get("hint_en") or q.get("hint") or "").strip().lower()
+        correct_txt = str(opts_en[c_idx]).strip().lower()
+        if hint_txt and len(correct_txt) >= 3 and re.search(rf"\b{re.escape(correct_txt)}\b", hint_txt):
+            errors.append(f"{qid}: HINT_SPOILER_LEAK: hint reveals correct answer verbatim")
+
+    return {"passed": len(errors) == 0, "errors": errors}
+
+
+def _enhance_learn_html_with_lle(
+    html: str,
+    spec: Dict[str, Any],
+    chapter_id: str,
+    title: str,
+) -> str:
+    hi_lines: List[str] = []
+    for c in (spec.get("ncert_material") or {}).get("concepts") or []:
+        if c.get("body_hi"):
+            hi_lines.append(str(c["body_hi"]))
+    for q in spec.get("bilingual_qa") or []:
+        if q.get("hi"):
+            hi_lines.append(str(q["hi"]))
+    hi_json = json.dumps(hi_lines or [title], ensure_ascii=False)
+    lle_block = f"""
+<div id="wp" style="display:none"></div>
+<button id="aashaHiAllBtn" type="button">HI</button>
+<script>
+(function(){{
+  const HI_LINES = {hi_json};
+  function wrapWords(el){{
+    if (!el || el.dataset.lleWrapped === "1" || el.closest(".gopt,.opt,button")) return;
+    el.dataset.lleWrapped = "1";
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {{
+      const parent = n.parentElement;
+      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName) || parent.closest(".gopt,.opt,button")) continue;
+      if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
+    }}
+  }}
+  function attachHiToggles(){{
+    const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
+    blocks.forEach((el, idx) => {{
+      if (el.closest("#wp,#aashaTeachModal,.gopt,.opt,button") || el.querySelector(".hiBtn")) return;
+      const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
+      if (!hiText) return;
+      const b = document.createElement("button");
+      b.className = "hiBtn";
+      b.textContent = "HI";
+      el.appendChild(b);
+    }});
+  }}
+  if (typeof window.speechSynthesis !== "undefined") {{ /* offline TTS hook */ }}
+  wrapWords(document.body);
+  attachHiToggles();
+}})();
+</script>
+"""
+    if "</body>" in html:
+        return html.replace("</body>", lle_block + "</body>", 1)
+    return html + lle_block
+
+
 def _safe_json_for_script(val: Any) -> str:
     return json.dumps(val, ensure_ascii=False).replace("</", "<\\/")
 
@@ -259,6 +356,103 @@ def _extract_pdf_pages(input_path: Path, max_pages: int | None = None) -> List[s
     cleaned = [_sanitize_external_urls(p.strip()) for p in pages_text if p and p.strip()]
     if cleaned:
         return cleaned
+
+
+def _count_source_exercises(text: str) -> int:
+    if not text:
+        return 0
+    matches = re.findall(
+        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+",
+        text,
+    )
+    return len(matches)
+
+
+def validate_bilingual_qa_contracts(
+    qa_items: List[Dict[str, Any]],
+    source_exercise_count: int = 0,
+) -> Dict[str, Any]:
+    errors: List[str] = []
+    if not qa_items:
+        errors.append("EMPTY_ASSESSMENT_CONTRACT: qa_items is empty")
+        return {"passed": False, "errors": errors}
+
+    if source_exercise_count > 0 and len(qa_items) < source_exercise_count:
+        errors.append(
+            f"SOURCE_EXERCISE_COUNT_MISMATCH: contract={len(qa_items)} < source={source_exercise_count}"
+        )
+
+    for idx, q in enumerate(qa_items):
+        qid = str(q.get("id") or f"Q{idx + 1}")
+        opts_en = q.get("options_en") or []
+        if len(opts_en) < 2:
+            errors.append(f"{qid}: insufficient options ({len(opts_en)})")
+            continue
+        c_idx = q.get("correct_index")
+        if not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
+            errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
+            continue
+        hint_txt = str(q.get("hint_en") or q.get("hint") or "").strip().lower()
+        correct_txt = str(opts_en[c_idx]).strip().lower()
+        if hint_txt and len(correct_txt) >= 3 and re.search(rf"\b{re.escape(correct_txt)}\b", hint_txt):
+            errors.append(f"{qid}: HINT_SPOILER_LEAK: hint reveals correct answer verbatim")
+
+    return {"passed": len(errors) == 0, "errors": errors}
+
+
+def _enhance_learn_html_with_lle(
+    html: str,
+    spec: Dict[str, Any],
+    chapter_id: str,
+    title: str,
+) -> str:
+    hi_lines: List[str] = []
+    for c in (spec.get("ncert_material") or {}).get("concepts") or []:
+        if c.get("body_hi"):
+            hi_lines.append(str(c["body_hi"]))
+    for q in spec.get("bilingual_qa") or []:
+        if q.get("hi"):
+            hi_lines.append(str(q["hi"]))
+    hi_json = json.dumps(hi_lines or [title], ensure_ascii=False)
+    lle_block = f"""
+<div id="wp" style="display:none"></div>
+<button id="aashaHiAllBtn" type="button">HI</button>
+<script>
+(function(){{
+  const HI_LINES = {hi_json};
+  function wrapWords(el){{
+    if (!el || el.dataset.lleWrapped === "1" || el.closest(".gopt,.opt,button")) return;
+    el.dataset.lleWrapped = "1";
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {{
+      const parent = n.parentElement;
+      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName) || parent.closest(".gopt,.opt,button")) continue;
+      if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
+    }}
+  }}
+  function attachHiToggles(){{
+    const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
+    blocks.forEach((el, idx) => {{
+      if (el.closest("#wp,#aashaTeachModal,.gopt,.opt,button") || el.querySelector(".hiBtn")) return;
+      const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
+      if (!hiText) return;
+      const b = document.createElement("button");
+      b.className = "hiBtn";
+      b.textContent = "HI";
+      el.appendChild(b);
+    }});
+  }}
+  if (typeof window.speechSynthesis !== "undefined") {{ /* offline TTS hook */ }}
+  wrapWords(document.body);
+  attachHiToggles();
+}})();
+</script>
+"""
+    if "</body>" in html:
+        return html.replace("</body>", lle_block + "</body>", 1)
+    return html + lle_block
 
     # Only a structurally readable PDF may fall back to raw byte salvage; a corrupt
     # stream must fail closed instead of compiling scraped binary noise.
