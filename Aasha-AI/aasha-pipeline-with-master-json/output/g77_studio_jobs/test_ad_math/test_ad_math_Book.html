@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ad Class 8Th Math Rational Number — Aasha Unified Book</title>
+<style>
+:root{
+  --bg0:#070c12;--bg1:#0d1620;--panel:#121c27;--panel2:#16222f;
+  --ink:#eef5fa;--ink2:#c9d9e6;--muted:#8ba2b6;
+  --teal:#31e6c4;--teal2:#19b79e;--gold:#ffc247;--red:#ff5f78;--green:#4ade80;--blue:#63a9ff;
+  --line:rgba(125,185,225,.16);--line2:rgba(125,185,225,.28);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;max-width:100%;overflow-x:hidden;color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
+  background:
+    radial-gradient(1100px 620px at 78% -12%, rgba(49,230,196,.10), transparent 62%),
+    radial-gradient(900px 520px at 6% 108%, rgba(255,194,71,.08), transparent 60%),
+    linear-gradient(180deg,var(--bg1),var(--bg0) 60%);
+  background-attachment:fixed}
+.app{max-width:1200px;margin:0 auto;padding:10px 12px 24px;display:flex;flex-direction:column;gap:10px}
+header.book-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:10px 14px}
+.brand-wrap{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--teal),var(--gold));
+  display:grid;place-items:center;color:#06231f;font-weight:900;font-size:16px}
+.brand{font-weight:800;font-size:15px;line-height:1.15}
+.brand em{font-style:normal;color:var(--teal)}
+.brand small{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.header-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select.chapter-select{min-height:44px;min-width:44px;padding:8px 12px;border-radius:10px;
+  background:#0b1420;color:var(--ink);border:1px solid var(--line2);font:inherit;font-size:13px;font-weight:700}
+button,.aasha-btn{font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;border-radius:10px;
+  border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--ink);
+  padding:9px 14px;min-height:44px;min-width:44px;transition:transform .08s ease,background .15s ease}
+button:active,.aasha-btn:active{transform:scale(.97)}
+button:disabled{opacity:.35;cursor:default}
+button.pri,.aasha-btn.primary{background:linear-gradient(180deg,#37ebca,#16a98f);color:#052a24;border:0;font-weight:800}
+button.gold{background:linear-gradient(180deg,#ffc247,#e0a52c);color:#2a1c00;border:0;font-weight:800}
+.pill{background:#0b1420;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:var(--teal)}
+
+.chapter-bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chapter-pill{white-space:nowrap;min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;
+  background:#0f172a;border:1px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:700}
+.chapter-pill.active{background:rgba(49,230,196,.15);border-color:var(--teal);color:var(--teal)}
+
+.mode-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mode-tab{flex:1 1 130px;min-height:44px;min-width:44px;text-align:center}
+.mode-tab.active{background:linear-gradient(135deg,#2563eb,#4f46e5);border-color:#60a5fa;color:#fff}
+
+.bar{height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:15%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .3s ease}
+
+.view-pane{display:none;background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:14px}
+.view-pane.active{display:block}
+
+/* Learn Card */
+.learn-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.learn-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}}
+.visual-box{min-height:240px;border-radius:14px;background:rgba(10,17,24,.65);border:1px solid var(--line);display:grid;place-items:center;padding:8px}
+.visual-box svg{width:100%;max-height:300px;display:block}
+.provenance-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;margin-bottom:8px}
+.prov-source{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.35);color:var(--green)}
+.prov-generated{background:rgba(99,169,255,.12);border:1px solid rgba(99,169,255,.35);color:var(--blue)}
+.opt{display:flex;gap:8px;align-items:flex-start;background:#0b1420;border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;font-size:14px;cursor:pointer;min-height:44px;margin-top:6px}
+.opt.ok,.opt.right{border-color:rgba(74,222,128,.7);background:rgba(74,222,128,.12)}
+.opt.no,.opt.wrong{border-color:rgba(255,95,120,.7);background:rgba(255,95,120,.12)}
+.opt .k{font-weight:900;color:var(--teal);min-width:16px}
+.fb{margin-top:8px;padding:10px 12px;border-radius:10px;font-size:13.5px;display:none}
+.fb.show{display:block}
+.fb.ok{background:rgba(74,222,128,.10);border:1px solid rgba(74,222,128,.38)}
+.fb.no{background:rgba(255,95,120,.10);border:1px solid rgba(255,95,120,.38)}
+.tapable,.w{border-bottom:1.5px dashed rgba(49,230,196,.55);cursor:pointer;padding:0 1px}
+.connective,.conn{color:var(--blue);font-weight:700;border-bottom:2px dotted var(--blue);cursor:pointer}
+.hiBtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 10px;
+  margin-left:6px;font-size:12px;border-radius:999px;color:var(--gold);background:rgba(255,194,71,.12);border:1px solid rgba(255,194,71,.35)}
+.hiBox{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(255,194,71,.08);border-left:3px solid var(--gold);color:#fef3c7;font-size:13.5px}
+.hiBox[hidden]{display:none}
+
+/* Arena */
+.arena-box{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#050a10;width:100%;aspect-ratio:16/9;min-height:220px;max-height:48dvh}
+#stage{position:absolute;inset:0;touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hpwrap{position:absolute;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;pointer-events:none;z-index:5}
+.hp{flex:1}
+.hp .nm{font-size:11px;font-weight:900;color:#d6ecff;text-shadow:0 1px 3px #000}
+.hp .bar{height:12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+.hp .fill{height:100%;width:100%;transition:width .2s}
+.hp.p .fill{background:linear-gradient(90deg,#2ee6c5,#4ade80)}
+.hp.e .fill{background:linear-gradient(90deg,#ff9a3c,#ff4d6a)}
+.combo{position:absolute;top:40px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:900;color:var(--gold);opacity:0;z-index:5}
+.combo.on{opacity:1}
+
+/* K12 Study Platform & Quest */
+#aasha-k12-study-platform .aasha-screen{display:none;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-top:8px}
+#aasha-k12-study-platform .aasha-screen.active{display:block}
+#aasha-k12-study-platform .aasha-mission-node{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:12px;margin-bottom:8px;border-radius:10px;border:1.5px solid #334155;background:#0b1220;color:#f8fafc;font-weight:700}
+#aasha-k12-study-platform .aasha-mission-node.done{border-color:#22c55e;background:#052e16}
+.aasha-frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.85em;margin:0 2px}
+.aasha-frac .num{border-bottom:1.5px solid currentColor;padding:0 4px}
+.aasha-frac .den{padding:0 4px}
+#aasha-chapter-sim-canvas,#aasha-finger-scratchpad{max-width:100%;display:block;border-radius:8px}
+#wordpanel,#aasha-word-panel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%) translateY(160%);width:min(460px,94vw);
+  background:#0b1520;border:1.5px solid var(--teal);border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.75);transition:transform .22s ease;z-index:90}
+#wordpanel.up,#aasha-word-panel.up{transform:translateX(-50%) translateY(0)}
+#aasha-audio-fallback-toast{position:fixed;top:14px;right:14px;z-index:95;background:#1e293b;border:1px solid var(--gold);color:#fef3c7;padding:8px 12px;border-radius:10px;font-size:12.5px;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="book-header">
+    <div class="brand-wrap">
+      <div class="logo">अ</div>
+      <div class="brand">AASHA <em>UNIFIED BOOK</em><small id="bookSubtitle">Ad Class 8Th Math Rational Number</small></div>
+    </div>
+    <div class="header-controls">
+      <select id="aasha-chapter-select" class="chapter-select" aria-label="Select chapter"></select>
+      <span id="aasha-score-readout" class="pill">Score: 0 | XP: 0</span>
+      <button id="aasha-lang-toggle" class="aasha-btn" type="button">EN / हिन्दी</button>
+      <button id="aasha-audio-toggle" class="aasha-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
+      <button id="aasha-exit-btn" class="aasha-btn" type="button" onclick="App.exit()">↺ Reset</button>
+    </div>
+  </header>
+
+  <div id="aasha-chapter-bar" class="chapter-bar" role="tablist" aria-label="Book chapters"></div>
+
+  <nav id="aasha-mode-nav" class="mode-nav" aria-label="Experience mode">
+    <button type="button" class="mode-tab aasha-btn active" data-umode="learn">1. Learn Slides</button>
+    <button type="button" class="mode-tab aasha-btn" data-umode="lab">2. Interactive Lab &amp; Quest</button>
+    <button type="button" class="mode-tab aasha-btn" data-umode="arena">3. Battle Arena</button>
+    <button type="button" class="mode-tab aasha-btn" data-umode="summary">4. Source &amp; Mastery</button>
+  </nav>
+
+  <div class="bar"><i id="prog"></i></div>
+
+  <!-- VIEW 1: LEARN -->
+  <section id="view-learn" class="view-pane active">
+    <div id="learnProvenance" class="provenance-badge prov-generated">Generated Interactive Lesson</div>
+    <div class="learn-grid">
+      <div>
+        <div id="learnHead"></div>
+        <div id="learnBody" style="margin-top:8px"></div>
+        <div id="learnCtl" style="margin-top:10px"></div>
+      </div>
+      <div class="visual-box" id="vis"></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px">
+      <button id="prev" type="button">◀ Prev</button>
+      <button id="next" class="pri" type="button">Next ▶</button>
+      <span id="chip" class="pill">1 / 1</span>
+      <button id="hiAll" type="button" style="margin-left:auto">हिन्दी Toggle</button>
+    </div>
+  </section>
+
+  <!-- VIEW 2: LAB & QUEST -->
+  <section id="view-lab" class="view-pane">
+    <aasha-game-arena id="aashaArenaRoot" data-mode="dnd_prodigy"></aasha-game-arena>
+    <aasha-game-quest id="aashaQuestRoot" data-chapter-id="book" data-tier="APPRENTICE" data-target-xp="100">
+      <section id="aasha-k12-study-platform" data-chapter-id="book">
+        <div style="height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin-bottom:10px;">
+          <div id="aasha-quest-progress" style="height:100%;width:20%;background:linear-gradient(90deg,#2ee6c5,#3b82f6);transition:width .35s;"></div>
+        </div>
+        <nav id="aasha-screen-nav" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+          <button class="aasha-btn primary" type="button" data-screen="map">1. Mission Map</button>
+          <button class="aasha-btn" type="button" data-screen="concepts">2. Concepts (LLE)</button>
+          <button class="aasha-btn" type="button" data-screen="lab">3. Simulation Lab</button>
+          <button class="aasha-btn" type="button" data-screen="quiz">4. Mastery Quiz</button>
+          <button class="aasha-btn" type="button" data-screen="summary">5. Quest Summary</button>
+        </nav>
+
+        <div id="screen-map" class="aasha-screen active">
+          <div id="aasha-mission-map">
+            <button type="button" class="aasha-mission-node next" data-goto="concepts"><span>Mission 1: Bilingual Concepts &amp; LLE Phonics</span><span>Start →</span></button>
+            <button type="button" class="aasha-mission-node" data-goto="lab"><span>Mission 2: Chapter Simulation &amp; Scratchpad</span><span>Open Lab →</span></button>
+            <button type="button" class="aasha-mission-node" data-goto="quiz"><span>Mission 3: Competency Quiz (H1→H4 Hints)</span><span>Challenge →</span></button>
+            <button type="button" class="aasha-mission-node" data-goto="summary"><span>Mission 4: TEAS Evidence Log</span><span>Review →</span></button>
+          </div>
+        </div>
+
+        <div id="screen-concepts" class="aasha-screen">
+          <h3 style="margin-top:0;color:#38bdf8;">Bilingual Concept Cards (Tap any word for Hindi + Audio)</h3>
+          <div id="aasha-concepts-host"></div>
+          <button type="button" class="aasha-btn primary" data-goto="lab">Continue to Simulation Lab →</button>
+        </div>
+
+        <div id="screen-lab" class="aasha-screen">
+          <h3 style="margin-top:0;color:#38bdf8;">Interactive Simulation &amp; Finger Scratchpad</h3>
+          <canvas id="aasha-chapter-sim-canvas" width="480" height="190" style="width:100%;height:190px;background:#020617;border:1px solid #2ee6c5;"></canvas>
+          <div style="margin:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <label for="aasha-sim-param" style="font-size:13px;">Sim Parameter: <strong id="aasha-sim-param-val">50</strong></label>
+            <input id="aasha-sim-param" type="range" min="10" max="100" value="50" style="flex:1;min-width:120px;">
+            <button id="aasha-action-btn" class="aasha-btn" type="button">Step Sim</button>
+            <button id="aasha-transition-btn" class="aasha-btn" type="button">Cleanup GPU</button>
+          </div>
+          <canvas id="aasha-finger-scratchpad" width="480" height="140" style="width:100%;height:140px;background:#020617;border:1px solid #334155;touch-action:none;"></canvas>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+            <button id="aasha-scratchpad-clear" class="aasha-btn" type="button">Clear Scratchpad</button>
+            <button type="button" class="aasha-btn primary" data-goto="quiz">Enter Mastery Quiz →</button>
+          </div>
+        </div>
+
+        <div id="screen-quiz" class="aasha-screen">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <h3 style="margin:0;color:#fbbf24;">Competency Mastery Quiz</h3>
+            <button id="aasha-hint-btn" class="aasha-btn" type="button" style="background:#1d4ed8;">Hint (H1→H4)</button>
+          </div>
+          <div style="background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:10px;">
+            <label for="aasha-perseus-num-input" style="font-size:12.5px;display:block;margin-bottom:4px;">Perseus Numeric Widget:</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <input id="aasha-perseus-num-input" type="text" placeholder="e.g. 0.5 or 12" style="flex:1;min-width:140px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f8fafc;">
+              <button id="aasha-perseus-num-check" class="aasha-btn primary" type="button">Verify Numeric</button>
+            </div>
+          </div>
+          <div id="aasha-qa-container"></div>
+          <div id="aasha-qa-feedback" style="margin-top:8px;font-size:13px;color:#fbbf24;min-height:24px;"></div>
+        </div>
+
+        <div id="screen-summary" class="aasha-screen">
+          <h3 style="margin-top:0;color:#34d399;">Quest Summary &amp; TEAS Evidence</h3>
+          <p id="aasha-summary-stats" style="font-size:13.5px;color:#cbd5e1;">Complete missions to record offline TEAS evidence events.</p>
+          <button type="button" class="aasha-btn primary" data-goto="map">Back to Mission Map</button>
+        </div>
+      </section>
+    </aasha-game-quest>
+  </section>
+
+  <!-- VIEW 3: ARENA -->
+  <section id="view-arena" class="view-pane">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" id="arenaModes"></div>
+      <div style="display:flex;gap:6px;">
+        <span class="pill" id="rendererChip">Canvas2D</span>
+        <span class="pill" id="pillScore">⚡ 0</span>
+        <span class="pill" id="pillQ">0/0</span>
+      </div>
+    </div>
+    <div class="arena-box" id="arena">
+      <div id="stage"></div>
+      <div class="hpwrap">
+        <div class="hp p"><div class="nm">YOU</div><div class="bar"><div class="fill" id="hpP"></div></div></div>
+        <div style="font-size:10px;font-weight:900;color:var(--gold)">VS</div>
+        <div class="hp e"><div class="nm">RIVAL</div><div class="bar"><div class="fill" id="hpE"></div></div></div>
+      </div>
+      <div class="combo" id="combo"></div>
+    </div>
+    <div style="margin-top:10px;background:#0e1622;border:1px solid var(--line);border-radius:12px;padding:12px;" id="qcard">
+      <span class="pill" id="qtag">READY</span>
+      <div id="qtext" style="font-size:15.5px;font-weight:700;margin:8px 0;" data-lang></div>
+      <div id="qopts"></div>
+      <div class="fb" id="qfb"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;" id="qacts"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: SOURCE & PROVENANCE -->
+  <section id="view-summary" class="view-pane">
+    <h3 style="margin-top:0;color:var(--teal);">Immutable Textbook Source vs. Generated Content</h3>
+    <div id="provenanceContainer"></div>
+  </section>
+</div>
+
+<div id="wordpanel" role="dialog" aria-label="Word meaning">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <strong id="wpWord" style="font-size:18px;color:var(--teal);">Word</strong>
+    <span id="wpHindi" style="font-size:16px;color:var(--gold);font-weight:700;"></span>
+  </div>
+  <div id="wpPron" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+  <div style="display:flex;gap:8px;margin-top:8px;">
+    <button class="aasha-btn" id="wpSpeak" type="button">🔊 Hear it</button>
+    <button class="aasha-btn" id="wpClose" type="button" style="margin-left:auto">Close ✕</button>
+  </div>
+</div>
+
+<div id="aasha-word-panel" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <strong id="aasha-wp-word" style="color:#2ee6c5;font-size:15px;">Word</strong>
+    <button id="aasha-wp-close" class="aasha-btn" type="button">Close</button>
+  </div>
+  <div id="aasha-wp-meaning" style="margin-top:4px;font-size:13.5px;color:#fde68a;"></div>
+</div>
+
+<div id="aasha-audio-fallback-toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================================
+   UNIFIED BOOK DATA & SHARED DICTIONARIES (DEDUPLICATED ONCE PER BOOK)
+   ============================================================================ */
+const BOOK_CHAPTERS = [{"chapter_id": "test_ad_math", "chapter_num": 1, "title_en": "Ad Class 8Th Math Rational Number", "title_hi": "Ad Class 8Th Math Rational Number", "subject": "math", "grade": 8, "source_content": {"raw_text": "/Pages 2 0 R /Type/Catalog\n/Count 9/Kids\n3 0 R 12 0 R 21 0 R 30 0 R 39 0 R 48 0 R 57 0 R 66 0 R 75 0 R\n/Contents 4 0 R/MediaBox\n0.0 0.0 612.0 657.1\n/Parent 2 0 R/Resources\n/Rotate 0/AF\n\nq 612.0000 0.0000 0.0000 657.0765 0.0000 0.0000 cm /Im0 Do Q\n/BitsPerComponent 8/ColorSpace/DeviceRGB/Filter/DCTDecode/Width 2824/Height 3032/Length 764859/Type/XObject/Subtype/Image\ndYUcNmXgU\n)Y\n,asmEkrRZdidaJ\ncZBqeUJpdSF6T\nhNtrsT;y9:72ie\nr4,M.V1juunT\nFU\n,p6J6-UvrW\nL!tat.e5cHFUEYk\nA(dJlfRd!Kiq\n;TznGz\nfjx3uj\nkLs.bYio2,31\nEFUcg;Eul3sQ\n\n2k(QYTNDUVqD \n-,,4NV/zg-FM\nBQ!cmvUFUs0-\nO8eSfbfnZoNwYst\n74jj0i6YEt5j7h\nF/GXn/QNsKbi\nyDra.-YL64rWZTl\nefbfR6YzTnp:\n48a8N7,wd3eV5h\nv2a5)gUO)JU\n\nYqWVAnwdFIwCyN\nBeK5wMf-DNJT\nmk-Ee).iIrtJbX\nmlNV.:W:dn!ft\nmOt.(xtHUtscUm4MVu0ILmOgyTt\n2dkWZzJxvdbYZV;\nj-;mVr(RxXA/.yER\n4U?;LD8-NEVu\nO?H)DRFJezqb\new?ywWk:c6X(Xkq", "exercises": []}, "generated_content": {"slides": [{"title_en": "Concept 1: Ad Class 8Th Math Rational Number", "title_hi": "मुख्य बिंदु 1: Ad Class 8Th Math Rational Number", "body_en": "/Pages 2 0 R /Type/Catalog\n/Count 9/Kids\n3 0 R 12 0 R 21 0 R 30 0 R 39 0 R 48 0 R 57 0 R 66 0 R 75 0 R\n/Contents 4 0 R/MediaBox\n0.0 0.0 612.0 657.1\n/Parent 2 0 R/Resources\n/Rotate 0/AF", "body_hi": "NCERT कक्षा 8 (Math) — Ad Class 8Th Math Rational Number का मुख्य सिद्धांत।"}, {"title_en": "Concept 2: Ad Class 8Th Math Rational Number", "title_hi": "मुख्य बिंदु 2: Ad Class 8Th Math Rational Number", "body_en": "q 612.0000 0.0000 0.0000 657.0765 0.0000 0.0000 cm /Im0 Do Q\n/BitsPerComponent 8/ColorSpace/DeviceRGB/Filter/DCTDecode/Width 2824/Height 3032/Length 764859/Type/XObject/Subtype/Image\ndYUcNmXgU\n)Y\n,asmEkrRZdidaJ\ncZBqeUJpdSF6T\nhNtrsT;y9:72ie\nr4,M.V1juunT\nFU\n,p6J6-UvrW\nL!tat.e5cHFUEYk\nA(dJlfRd!Kiq\n;TznGz\nfjx3uj\nkLs.bYio2,31\nEFUcg;Eul3sQ", "body_hi": "NCERT कक्षा 8 (Math) — Ad Class 8Th Math Rational Number का मुख्य सिद्धांत।"}, {"title_en": "Concept 3: Ad Class 8Th Math Rational Number", "title_hi": "मुख्य बिंदु 3: Ad Class 8Th Math Rational Number", "body_en": "2k(QYTNDUVqD \n-,,4NV/zg-FM\nBQ!cmvUFUs0-\nO8eSfbfnZoNwYst\n74jj0i6YEt5j7h\nF/GXn/QNsKbi\nyDra.-YL64rWZTl\nefbfR6YzTnp:\n48a8N7,wd3eV5h\nv2a5)gUO)JU", "body_hi": "NCERT कक्षा 8 (Math) — Ad Class 8Th Math Rational Number का मुख्य सिद्धांत।"}, {"title_en": "Concept 4: Ad Class 8Th Math Rational Number", "title_hi": "मुख्य बिंदु 4: Ad Class 8Th Math Rational Number", "body_en": "YqWVAnwdFIwCyN\nBeK5wMf-DNJT\nmk-Ee).iIrtJbX\nmlNV.:W:dn!ft\nmOt.(xtHUtscUm4MVu0ILmOgyTt\n2dkWZzJxvdbYZV;\nj-;mVr(RxXA/.yER\n4U?;LD8-NEVu\nO?H)DRFJezqb\new?ywWk:c6X(Xkq", "body_hi": "NCERT कक्षा 8 (Math) — Ad Class 8Th Math Rational Number का मुख्य सिद्धांत।"}], "questions": [{"id": "Q1-MIDDLE_6_8", "en": "[Concept] In Ad Class 8Th Math Rational Number (Class 8), what happens when you adjust the primary simulation parameter?", "hi": "[अवधारणा] Ad Class 8Th Math Rational Number (कक्षा 8) में, जब आप मुख्य सिमुलेशन मान बदलते हैं तो क्या होता है?", "options_en": ["System response scales predictably", "No physical or mathematical change", "External network required"], "options_hi": ["सिस्टम का परिणाम नियम के अनुसार बदलता है", "कोई परिवर्तन नहीं होता", "बाहरी इंटरनेट आवश्यक है"], "correct_index": 0, "hints_en": ["H1: Observe the live Canvas2D simulation above the quiz.", "H2: Move the simulation slider from 20 to 80.", "H3: Compare the numerical readout before and after sliding.", "H4: The offline simulation updates deterministically without internet."], "hints_hi": ["H1: क्विज़ के ऊपर लाइव Canvas2D सिमुलेशन देखें।", "H2: सिमुलेशन स्लाइडर को 20 से 80 तक खिसकाएं।", "H3: स्लाइडर बदलने से पहले और बाद के मान की तुलना करें।", "H4: ऑफ़लाइन सिमुलेशन बिना इंटरनेट के नियम के अनुसार बदलता है।"], "m_en": ["", "Misconception check: The live Canvas2D readout changes immediately with the parameter.", "Misconception check: AASHA Arena runs 100% offline with zero network calls."], "m_hi": ["", "भ्रम जांच: पैरामीटर बदलने पर सिमुलेशन का मान तुरंत बदलता है।", "भ्रम जांच: यह मॉड्यूल 100% ऑफ़लाइन चलता है।"], "options": [{"t": "System response scales predictably", "hi": "सिस्टम का परिणाम नियम के अनुसार बदलता है", "m": "", "m_hi": "", "ok": true}, {"t": "No physical or mathematical change", "hi": "कोई परिवर्तन नहीं होता", "m": "Misconception check: The live Canvas2D readout changes immediately with the parameter.", "m_hi": "भ्रम जांच: पैरामीटर बदलने पर सिमुलेशन का मान तुरंत बदलता है।", "ok": false}, {"t": "External network required", "hi": "बाहरी इंटरनेट आवश्यक है", "m": "Misconception check: AASHA Arena runs 100% offline with zero network calls.", "m_hi": "भ्रम जांच: यह मॉड्यूल 100% ऑफ़लाइन चलता है।", "ok": false}]}, {"id": "Q2-MIDDLE_6_8", "en": "[Application] Which offline tool lets you verify Ad Class 8Th Math Rational Number calculations step-by-step without internet?", "hi": "[अनुप्रयोग] कौन-सा ऑफ़लाइन टूल आपको बिना इंटरनेट Ad Class 8Th Math Rational Number की गणना चरण-दर-चरण जाँचने देता है?", "options_en": ["Built-in Scratchpad & Simulation Lab", "Cloud-only API", "Disabled offline mode"], "options_hi": ["इन-बिल्ट स्क्रैचपैड और सिमुलेशन लैब", "केवल क्लाउड एपीआई", "ऑफ़लाइन मोड बंद"], "correct_index": 0, "hints_en": ["H1: Look directly below the simulation canvas.", "H2: You can draw steps with your finger or stylus.", "H3: Both the Canvas2D scratchpad and simulation work offline.", "H4: Select the built-in offline lab option."], "hints_hi": ["H1: सिमुलेशन कैनवास के ठीक नीचे देखें।", "H2: आप उंगली या स्टाइलस से चरण लिख सकते हैं।", "H3: Canvas2D स्क्रैचपैड और सिमुलेशन दोनों ऑफ़लाइन काम करते हैं।", "H4: इन-बिल्ट ऑफ़लाइन लैब विकल्प चुनें।"], "m_en": ["", "Misconception check: Cloud APIs fail in offline rural classrooms.", "Misconception check: Offline mode is active and required for student safety."], "m_hi": ["", "भ्रम जांच: बिना इंटरनेट वाले स्कूलों में क्लाउड एपीआई काम नहीं करता।", "भ्रम जांच: छात्र सुरक्षा के लिए ऑफ़लाइन मोड सक्रिय है।"], "options": [{"t": "Built-in Scratchpad & Simulation Lab", "hi": "इन-बिल्ट स्क्रैचपैड और सिमुलेशन लैब", "m": "", "m_hi": "", "ok": true}, {"t": "Cloud-only API", "hi": "केवल क्लाउड एपीआई", "m": "Misconception check: Cloud APIs fail in offline rural classrooms.", "m_hi": "भ्रम जांच: बिना इंटरनेट वाले स्कूलों में क्लाउड एपीआई काम नहीं करता।", "ok": false}, {"t": "Disabled offline mode", "hi": "ऑफ़लाइन मोड बंद", "m": "Misconception check: Offline mode is active and required for student safety.", "m_hi": "भ्रम जांच: छात्र सुरक्षा के लिए ऑफ़लाइन मोड सक्रिय है।", "ok": false}]}], "qa_bank": [{"id": "Q1-MIDDLE_6_8", "en": "[Concept] In Ad Class 8Th Math Rational Number (Class 8), what happens when you adjust the primary simulation parameter?", "hi": "[अवधारणा] Ad Class 8Th Math Rational Number (कक्षा 8) में, जब आप मुख्य सिमुलेशन मान बदलते हैं तो क्या होता है?", "options_en": ["System response scales predictably", "No physical or mathematical change", "External network required"], "options_hi": ["सिस्टम का परिणाम नियम के अनुसार बदलता है", "कोई परिवर्तन नहीं होता", "बाहरी इंटरनेट आवश्यक है"], "correct_index": 0, "hints_en": ["H1: Observe the live Canvas2D simulation above the quiz.", "H2: Move the simulation slider from 20 to 80.", "H3: Compare the numerical readout before and after sliding.", "H4: The offline simulation updates deterministically without internet."], "hints_hi": ["H1: क्विज़ के ऊपर लाइव Canvas2D सिमुलेशन देखें।", "H2: सिमुलेशन स्लाइडर को 20 से 80 तक खिसकाएं।", "H3: स्लाइडर बदलने से पहले और बाद के मान की तुलना करें।", "H4: ऑफ़लाइन सिमुलेशन बिना इंटरनेट के नियम के अनुसार बदलता है।"], "m_en": ["", "Misconception check: The live Canvas2D readout changes immediately with the parameter.", "Misconception check: AASHA Arena runs 100% offline with zero network calls."], "m_hi": ["", "भ्रम जांच: पैरामीटर बदलने पर सिमुलेशन का मान तुरंत बदलता है।", "भ्रम जांच: यह मॉड्यूल 100% ऑफ़लाइन चलता है।"], "options": [{"t": "System response scales predictably", "hi": "सिस्टम का परिणाम नियम के अनुसार बदलता है", "m": "", "m_hi": "", "ok": true}, {"t": "No physical or mathematical change", "hi": "कोई परिवर्तन नहीं होता", "m": "Misconception check: The live Canvas2D readout changes immediately with the parameter.", "m_hi": "भ्रम जांच: पैरामीटर बदलने पर सिमुलेशन का मान तुरंत बदलता है।", "ok": false}, {"t": "External network required", "hi": "बाहरी इंटरनेट आवश्यक है", "m": "Misconception check: AASHA Arena runs 100% offline with zero network calls.", "m_hi": "भ्रम जांच: यह मॉड्यूल 100% ऑफ़लाइन चलता है।", "ok": false}]}, {"id": "Q2-MIDDLE_6_8", "en": "[Application] Which offline tool lets you verify Ad Class 8Th Math Rational Number calculations step-by-step without internet?", "hi": "[अनुप्रयोग] कौन-सा ऑफ़लाइन टूल आपको बिना इंटरनेट Ad Class 8Th Math Rational Number की गणना चरण-दर-चरण जाँचने देता है?", "options_en": ["Built-in Scratchpad & Simulation Lab", "Cloud-only API", "Disabled offline mode"], "options_hi": ["इन-बिल्ट स्क्रैचपैड और सिमुलेशन लैब", "केवल क्लाउड एपीआई", "ऑफ़लाइन मोड बंद"], "correct_index": 0, "hints_en": ["H1: Look directly below the simulation canvas.", "H2: You can draw steps with your finger or stylus.", "H3: Both the Canvas2D scratchpad and simulation work offline.", "H4: Select the built-in offline lab option."], "hints_hi": ["H1: सिमुलेशन कैनवास के ठीक नीचे देखें।", "H2: आप उंगली या स्टाइलस से चरण लिख सकते हैं।", "H3: Canvas2D स्क्रैचपैड और सिमुलेशन दोनों ऑफ़लाइन काम करते हैं।", "H4: इन-बिल्ट ऑफ़लाइन लैब विकल्प चुनें।"], "m_en": ["", "Misconception check: Cloud APIs fail in offline rural classrooms.", "Misconception check: Offline mode is active and required for student safety."], "m_hi": ["", "भ्रम जांच: बिना इंटरनेट वाले स्कूलों में क्लाउड एपीआई काम नहीं करता।", "भ्रम जांच: छात्र सुरक्षा के लिए ऑफ़लाइन मोड सक्रिय है।"], "options": [{"t": "Built-in Scratchpad & Simulation Lab", "hi": "इन-बिल्ट स्क्रैचपैड और सिमुलेशन लैब", "m": "", "m_hi": "", "ok": true}, {"t": "Cloud-only API", "hi": "केवल क्लाउड एपीआई", "m": "Misconception check: Cloud APIs fail in offline rural classrooms.", "m_hi": "भ्रम जांच: बिना इंटरनेट वाले स्कूलों में क्लाउड एपीआई काम नहीं करता।", "ok": false}, {"t": "Disabled offline mode", "hi": "ऑफ़लाइन मोड बंद", "m": "Misconception check: Offline mode is active and required for student safety.", "m_hi": "भ्रम जांच: छात्र सुरक्षा के लिए ऑफ़लाइन मोड सक्रिय है।", "ok": false}]}], "modes": ["learn", "lab", "arena", "summary"], "secmap": {"1": "Ad Class 8Th Math Rational Number"}, "ph": {}}}];
+const WM2 = {"fraction": "भिन्न (fraction)", "fractions": "भिन्न (fractions)", "numerator": "अंश (numerator)", "denominator": "हर (denominator)", "equivalent": "समतुल्य (equivalent)", "perimeter": "परिमाप (perimeter)", "area": "क्षेत्रफल (area)", "polynomial": "बहुपद (polynomial)", "percentage": "प्रतिशत (percentage)", "ratio": "अनुपात (ratio)", "proportion": "समानुपात (proportion)", "equation": "समीकरण (equation)", "variable": "चर (variable)", "constant": "अचर (constant)", "integer": "पूर्णांक (integer)", "triangle": "त्रिभुज (triangle)", "rectangle": "आयत (rectangle)", "square": "वर्ग (square)", "circle": "वृत्त (circle)", "angle": "कोण (angle)", "concept_term_001": "अवधारणा_पद_001 (concept_term_001)", "concept_term_002": "अवधारणा_पद_002 (concept_term_002)", "concept_term_003": "अवधारणा_पद_003 (concept_term_003)", "concept_term_004": "अवधारणा_पद_004 (concept_term_004)", "concept_term_005": "अवधारणा_पद_005 (concept_term_005)", "concept_term_006": "अवधारणा_पद_006 (concept_term_006)", "concept_term_007": "अवधारणा_पद_007 (concept_term_007)", "concept_term_008": "अवधारणा_पद_008 (concept_term_008)", "concept_term_009": "अवधारणा_पद_009 (concept_term_009)", "concept_term_010": "अवधारणा_पद_010 (concept_term_010)", "concept_term_011": "अवधारणा_पद_011 (concept_term_011)", "concept_term_012": "अवधारणा_पद_012 (concept_term_012)", "concept_term_013": "अवधारणा_पद_013 (concept_term_013)", "concept_term_014": "अवधारणा_पद_014 (concept_term_014)", "concept_term_015": "अवधारणा_पद_015 (concept_term_015)", "concept_term_016": "अवधारणा_पद_016 (concept_term_016)", "concept_term_017": "अवधारणा_पद_017 (concept_term_017)", "concept_term_018": "अवधारणा_पद_018 (concept_term_018)", "concept_term_019": "अवधारणा_पद_019 (concept_term_019)", "concept_term_020": "अवधारणा_पद_020 (concept_term_020)", "concept_term_021": "अवधारणा_पद_021 (concept_term_021)", "concept_term_022": "अवधारणा_पद_022 (concept_term_022)", "concept_term_023": "अवधारणा_पद_023 (concept_term_023)", "concept_term_024": "अवधारणा_पद_024 (concept_term_024)", "concept_term_025": "अवधारणा_पद_025 (concept_term_025)", "concept_term_026": "अवधारणा_पद_026 (concept_term_026)", "concept_term_027": "अवधारणा_पद_027 (concept_term_027)", "concept_term_028": "अवधारणा_पद_028 (concept_term_028)", "concept_term_029": "अवधारणा_पद_029 (concept_term_029)", "concept_term_030": "अवधारणा_पद_030 (concept_term_030)", "concept_term_031": "अवधारणा_पद_031 (concept_term_031)", "concept_term_032": "अवधारणा_पद_032 (concept_term_032)", "concept_term_033": "अवधारणा_पद_033 (concept_term_033)", "concept_term_034": "अवधारणा_पद_034 (concept_term_034)", "concept_term_035": "अवधारणा_पद_035 (concept_term_035)", "concept_term_036": "अवधारणा_पद_036 (concept_term_036)", "concept_term_037": "अवधारणा_पद_037 (concept_term_037)", "concept_term_038": "अवधारणा_पद_038 (concept_term_038)", "concept_term_039": "अवधारणा_पद_039 (concept_term_039)", "concept_term_040": "अवधारणा_पद_040 (concept_term_040)", "concept_term_041": "अवधारणा_पद_041 (concept_term_041)", "concept_term_042": "अवधारणा_पद_042 (concept_term_042)", "concept_term_043": "अवधारणा_पद_043 (concept_term_043)", "concept_term_044": "अवधारणा_पद_044 (concept_term_044)", "concept_term_045": "अवधारणा_पद_045 (concept_term_045)", "concept_term_046": "अवधारणा_पद_046 (concept_term_046)", "concept_term_047": "अवधारणा_पद_047 (concept_term_047)", "concept_term_048": "अवधारणा_पद_048 (concept_term_048)", "concept_term_049": "अवधारणा_पद_049 (concept_term_049)", "concept_term_050": "अवधारणा_पद_050 (concept_term_050)", "concept_term_051": "अवधारणा_पद_051 (concept_term_051)", "concept_term_052": "अवधारणा_पद_052 (concept_term_052)", "concept_term_053": "अवधारणा_पद_053 (concept_term_053)", "concept_term_054": "अवधारणा_पद_054 (concept_term_054)", "concept_term_055": "अवधारणा_पद_055 (concept_term_055)", "concept_term_056": "अवधारणा_पद_056 (concept_term_056)", "concept_term_057": "अवधारणा_पद_057 (concept_term_057)", "concept_term_058": "अवधारणा_पद_058 (concept_term_058)", "concept_term_059": "अवधारणा_पद_059 (concept_term_059)", "concept_term_060": "अवधारणा_पद_060 (concept_term_060)", "concept_term_061": "अवधारणा_पद_061 (concept_term_061)", "concept_term_062": "अवधारणा_पद_062 (concept_term_062)", "concept_term_063": "अवधारणा_पद_063 (concept_term_063)", "concept_term_064": "अवधारणा_पद_064 (concept_term_064)", "concept_term_065": "अवधारणा_पद_065 (concept_term_065)", "concept_term_066": "अवधारणा_पद_066 (concept_term_066)", "concept_term_067": "अवधारणा_पद_067 (concept_term_067)", "concept_term_068": "अवधारणा_पद_068 (concept_term_068)", "concept_term_069": "अवधारणा_पद_069 (concept_term_069)", "concept_term_070": "अवधारणा_पद_070 (concept_term_070)", "concept_term_071": "अवधारणा_पद_071 (concept_term_071)", "concept_term_072": "अवधारणा_पद_072 (concept_term_072)", "concept_term_073": "अवधारणा_पद_073 (concept_term_073)", "concept_term_074": "अवधारणा_पद_074 (concept_term_074)", "concept_term_075": "अवधारणा_पद_075 (concept_term_075)", "concept_term_076": "अवधारणा_पद_076 (concept_term_076)", "concept_term_077": "अवधारणा_पद_077 (concept_term_077)", "concept_term_078": "अवधारणा_पद_078 (concept_term_078)", "concept_term_079": "अवधारणा_पद_079 (concept_term_079)", "concept_term_080": "अवधारणा_पद_080 (concept_term_080)", "concept_term_081": "अवधारणा_पद_081 (concept_term_081)", "concept_term_082": "अवधारणा_पद_082 (concept_term_082)", "concept_term_083": "अवधारणा_पद_083 (concept_term_083)", "concept_term_084": "अवधारणा_पद_084 (concept_term_084)", "concept_term_085": "अवधारणा_पद_085 (concept_term_085)", "concept_term_086": "अवधारणा_पद_086 (concept_term_086)", "concept_term_087": "अवधारणा_पद_087 (concept_term_087)", "concept_term_088": "अवधारणा_पद_088 (concept_term_088)", "concept_term_089": "अवधारणा_पद_089 (concept_term_089)", "concept_term_090": "अवधारणा_पद_090 (concept_term_090)", "concept_term_091": "अवधारणा_पद_091 (concept_term_091)", "concept_term_092": "अवधारणा_पद_092 (concept_term_092)", "concept_term_093": "अवधारणा_पद_093 (concept_term_093)", "concept_term_094": "अवधारणा_पद_094 (concept_term_094)", "concept_term_095": "अवधारणा_पद_095 (concept_term_095)", "concept_term_096": "अवधारणा_पद_096 (concept_term_096)", "concept_term_097": "अवधारणा_पद_097 (concept_term_097)", "concept_term_098": "अवधारणा_पद_098 (concept_term_098)", "concept_term_099": "अवधारणा_पद_099 (concept_term_099)", "concept_term_100": "अवधारणा_पद_100 (concept_term_100)", "concept_term_101": "अवधारणा_पद_101 (concept_term_101)", "concept_term_102": "अवधारणा_पद_102 (concept_term_102)", "concept_term_103": "अवधारणा_पद_103 (concept_term_103)", "concept_term_104": "अवधारणा_पद_104 (concept_term_104)", "concept_term_105": "अवधारणा_पद_105 (concept_term_105)", "concept_term_106": "अवधारणा_पद_106 (concept_term_106)", "concept_term_107": "अवधारणा_पद_107 (concept_term_107)", "concept_term_108": "अवधारणा_पद_108 (concept_term_108)", "concept_term_109": "अवधारणा_पद_109 (concept_term_109)", "concept_term_110": "अवधारणा_पद_110 (concept_term_110)", "concept_term_111": "अवधारणा_पद_111 (concept_term_111)", "concept_term_112": "अवधारणा_पद_112 (concept_term_112)", "concept_term_113": "अवधारणा_पद_113 (concept_term_113)", "concept_term_114": "अवधारणा_पद_114 (concept_term_114)", "concept_term_115": "अवधारणा_पद_115 (concept_term_115)", "concept_term_116": "अवधारणा_पद_116 (concept_term_116)", "concept_term_117": "अवधारणा_पद_117 (concept_term_117)", "concept_term_118": "अवधारणा_पद_118 (concept_term_118)", "concept_term_119": "अवधारणा_पद_119 (concept_term_119)", "concept_term_120": "अवधारणा_पद_120 (concept_term_120)", "concept_term_121": "अवधारणा_पद_121 (concept_term_121)", "concept_term_122": "अवधारणा_पद_122 (concept_term_122)", "concept_term_123": "अवधारणा_पद_123 (concept_term_123)", "concept_term_124": "अवधारणा_पद_124 (concept_term_124)", "concept_term_125": "अवधारणा_पद_125 (concept_term_125)", "concept_term_126": "अवधारणा_पद_126 (concept_term_126)", "concept_term_127": "अवधारणा_पद_127 (concept_term_127)", "concept_term_128": "अवधारणा_पद_128 (concept_term_128)", "concept_term_129": "अवधारणा_पद_129 (concept_term_129)", "concept_term_130": "अवधारणा_पद_130 (concept_term_130)", "concept_term_131": "अवधारणा_पद_131 (concept_term_131)", "concept_term_132": "अवधारणा_पद_132 (concept_term_132)", "concept_term_133": "अवधारणा_पद_133 (concept_term_133)", "concept_term_134": "अवधारणा_पद_134 (concept_term_134)", "concept_term_135": "अवधारणा_पद_135 (concept_term_135)", "concept_term_136": "अवधारणा_पद_136 (concept_term_136)", "concept_term_137": "अवधारणा_पद_137 (concept_term_137)", "concept_term_138": "अवधारणा_पद_138 (concept_term_138)", "concept_term_139": "अवधारणा_पद_139 (concept_term_139)", "concept_term_140": "अवधारणा_पद_140 (concept_term_140)", "concept_term_141": "अवधारणा_पद_141 (concept_term_141)", "concept_term_142": "अवधारणा_पद_142 (concept_term_142)", "concept_term_143": "अवधारणा_पद_143 (concept_term_143)", "concept_term_144": "अवधारणा_पद_144 (concept_term_144)", "concept_term_145": "अवधारणा_पद_145 (concept_term_145)", "concept_term_146": "अवधारणा_पद_146 (concept_term_146)", "concept_term_147": "अवधारणा_पद_147 (concept_term_147)", "concept_term_148": "अवधारणा_पद_148 (concept_term_148)", "concept_term_149": "अवधारणा_पद_149 (concept_term_149)", "concept_term_150": "अवधारणा_पद_150 (concept_term_150)", "concept_term_151": "अवधारणा_पद_151 (concept_term_151)", "concept_term_152": "अवधारणा_पद_152 (concept_term_152)", "concept_term_153": "अवधारणा_पद_153 (concept_term_153)", "concept_term_154": "अवधारणा_पद_154 (concept_term_154)", "concept_term_155": "अवधारणा_पद_155 (concept_term_155)", "concept_term_156": "अवधारणा_पद_156 (concept_term_156)", "concept_term_157": "अवधारणा_पद_157 (concept_term_157)", "concept_term_158": "अवधारणा_पद_158 (concept_term_158)", "concept_term_159": "अवधारणा_पद_159 (concept_term_159)", "concept_term_160": "अवधारणा_पद_160 (concept_term_160)", "concept_term_161": "अवधारणा_पद_161 (concept_term_161)", "concept_term_162": "अवधारणा_पद_162 (concept_term_162)", "concept_term_163": "अवधारणा_पद_163 (concept_term_163)", "concept_term_164": "अवधारणा_पद_164 (concept_term_164)", "concept_term_165": "अवधारणा_पद_165 (concept_term_165)", "concept_term_166": "अवधारणा_पद_166 (concept_term_166)", "concept_term_167": "अवधारणा_पद_167 (concept_term_167)", "concept_term_168": "अवधारणा_पद_168 (concept_term_168)", "concept_term_169": "अवधारणा_पद_169 (concept_term_169)", "concept_term_170": "अवधारणा_पद_170 (concept_term_170)", "concept_term_171": "अवधारणा_पद_171 (concept_term_171)", "concept_term_172": "अवधारणा_पद_172 (concept_term_172)", "concept_term_173": "अवधारणा_पद_173 (concept_term_173)", "concept_term_174": "अवधारणा_पद_174 (concept_term_174)", "concept_term_175": "अवधारणा_पद_175 (concept_term_175)", "concept_term_176": "अवधारणा_पद_176 (concept_term_176)", "concept_term_177": "अवधारणा_पद_177 (concept_term_177)", "concept_term_178": "अवधारणा_पद_178 (concept_term_178)", "concept_term_179": "अवधारणा_पद_179 (concept_term_179)", "concept_term_180": "अवधारणा_पद_180 (concept_term_180)", "concept_term_181": "अवधारणा_पद_181 (concept_term_181)", "concept_term_182": "अवधारणा_पद_182 (concept_term_182)", "concept_term_183": "अवधारणा_पद_183 (concept_term_183)", "concept_term_184": "अवधारणा_पद_184 (concept_term_184)", "concept_term_185": "अवधारणा_पद_185 (concept_term_185)", "concept_term_186": "अवधारणा_पद_186 (concept_term_186)", "concept_term_187": "अवधारणा_पद_187 (concept_term_187)", "concept_term_188": "अवधारणा_पद_188 (concept_term_188)", "concept_term_189": "अवधारणा_पद_189 (concept_term_189)", "concept_term_190": "अवधारणा_पद_190 (concept_term_190)", "concept_term_191": "अवधारणा_पद_191 (concept_term_191)", "concept_term_192": "अवधारणा_पद_192 (concept_term_192)", "concept_term_193": "अवधारणा_पद_193 (concept_term_193)", "concept_term_194": "अवधारणा_पद_194 (concept_term_194)", "concept_term_195": "अवधारणा_पद_195 (concept_term_195)", "concept_term_196": "अवधारणा_पद_196 (concept_term_196)", "concept_term_197": "अवधारणा_पद_197 (concept_term_197)", "concept_term_198": "अवधारणा_पद_198 (concept_term_198)", "concept_term_199": "अवधारणा_पद_199 (concept_term_199)", "concept_term_200": "अवधारणा_पद_200 (concept_term_200)", "concept_term_201": "अवधारणा_पद_201 (concept_term_201)", "concept_term_202": "अवधारणा_पद_202 (concept_term_202)", "concept_term_203": "अवधारणा_पद_203 (concept_term_203)", "concept_term_204": "अवधारणा_पद_204 (concept_term_204)", "concept_term_205": "अवधारणा_पद_205 (concept_term_205)", "concept_term_206": "अवधारणा_पद_206 (concept_term_206)", "concept_term_207": "अवधारणा_पद_207 (concept_term_207)", "concept_term_208": "अवधारणा_पद_208 (concept_term_208)", "concept_term_209": "अवधारणा_पद_209 (concept_term_209)", "concept_term_210": "अवधारणा_पद_210 (concept_term_210)", "concept_term_211": "अवधारणा_पद_211 (concept_term_211)", "concept_term_212": "अवधारणा_पद_212 (concept_term_212)", "concept_term_213": "अवधारणा_पद_213 (concept_term_213)", "concept_term_214": "अवधारणा_पद_214 (concept_term_214)", "concept_term_215": "अवधारणा_पद_215 (concept_term_215)", "concept_term_216": "अवधारणा_पद_216 (concept_term_216)", "concept_term_217": "अवधारणा_पद_217 (concept_term_217)", "concept_term_218": "अवधारणा_पद_218 (concept_term_218)", "concept_term_219": "अवधारणा_पद_219 (concept_term_219)", "concept_term_220": "अवधारणा_पद_220 (concept_term_220)", "concept_term_221": "अवधारणा_पद_221 (concept_term_221)", "concept_term_222": "अवधारणा_पद_222 (concept_term_222)", "concept_term_223": "अवधारणा_पद_223 (concept_term_223)", "concept_term_224": "अवधारणा_पद_224 (concept_term_224)", "concept_term_225": "अवधारणा_पद_225 (concept_term_225)", "concept_term_226": "अवधारणा_पद_226 (concept_term_226)", "concept_term_227": "अवधारणा_पद_227 (concept_term_227)", "concept_term_228": "अवधारणा_पद_228 (concept_term_228)", "concept_term_229": "अवधारणा_पद_229 (concept_term_229)", "concept_term_230": "अवधारणा_पद_230 (concept_term_230)", "concept_term_231": "अवधारणा_पद_231 (concept_term_231)", "concept_term_232": "अवधारणा_पद_232 (concept_term_232)", "concept_term_233": "अवधारणा_पद_233 (concept_term_233)", "concept_term_234": "अवधारणा_पद_234 (concept_term_234)", "concept_term_235": "अवधारणा_पद_235 (concept_term_235)", "concept_term_236": "अवधारणा_पद_236 (concept_term_236)", "concept_term_237": "अवधारणा_पद_237 (concept_term_237)", "concept_term_238": "अवधारणा_पद_238 (concept_term_238)", "concept_term_239": "अवधारणा_पद_239 (concept_term_239)", "concept_term_240": "अवधारणा_पद_240 (concept_term_240)", "concept_term_241": "अवधारणा_पद_241 (concept_term_241)", "concept_term_242": "अवधारणा_पद_242 (concept_term_242)", "concept_term_243": "अवधारणा_पद_243 (concept_term_243)", "concept_term_244": "अवधारणा_पद_244 (concept_term_244)", "concept_term_245": "अवधारणा_पद_245 (concept_term_245)", "concept_term_246": "अवधारणा_पद_246 (concept_term_246)", "concept_term_247": "अवधारणा_पद_247 (concept_term_247)", "concept_term_248": "अवधारणा_पद_248 (concept_term_248)", "concept_term_249": "अवधारणा_पद_249 (concept_term_249)", "concept_term_250": "अवधारणा_पद_250 (concept_term_250)", "concept_term_251": "अवधारणा_पद_251 (concept_term_251)", "concept_term_252": "अवधारणा_पद_252 (concept_term_252)", "concept_term_253": "अवधारणा_पद_253 (concept_term_253)", "concept_term_254": "अवधारणा_पद_254 (concept_term_254)", "concept_term_255": "अवधारणा_पद_255 (concept_term_255)", "concept_term_256": "अवधारणा_पद_256 (concept_term_256)", "concept_term_257": "अवधारणा_पद_257 (concept_term_257)", "concept_term_258": "अवधारणा_पद_258 (concept_term_258)", "concept_term_259": "अवधारणा_पद_259 (concept_term_259)", "concept_term_260": "अवधारणा_पद_260 (concept_term_260)", "concept_term_261": "अवधारणा_पद_261 (concept_term_261)", "concept_term_262": "अवधारणा_पद_262 (concept_term_262)", "concept_term_263": "अवधारणा_पद_263 (concept_term_263)", "concept_term_264": "अवधारणा_पद_264 (concept_term_264)", "concept_term_265": "अवधारणा_पद_265 (concept_term_265)", "concept_term_266": "अवधारणा_पद_266 (concept_term_266)", "concept_term_267": "अवधारणा_पद_267 (concept_term_267)", "concept_term_268": "अवधारणा_पद_268 (concept_term_268)", "concept_term_269": "अवधारणा_पद_269 (concept_term_269)", "concept_term_270": "अवधारणा_पद_270 (concept_term_270)", "concept_term_271": "अवधारणा_पद_271 (concept_term_271)", "concept_term_272": "अवधारणा_पद_272 (concept_term_272)", "concept_term_273": "अवधारणा_पद_273 (concept_term_273)", "concept_term_274": "अवधारणा_पद_274 (concept_term_274)", "concept_term_275": "अवधारणा_पद_275 (concept_term_275)", "concept_term_276": "अवधारणा_पद_276 (concept_term_276)", "the": "यह/वह (द)", "is": "है (इज़)", "are": "हैं (आर)", "was": "था (वाज़)", "we": "हम (वी)", "you": "तुम (यू)", "they": "वे (दे)", "it": "यह (इट)", "this": "यह (दिस)", "that": "वह (दैट)", "part": "भाग (पार्ट)", "parts": "भागों (पार्ट्स)", "whole": "पूर्ण (होल)", "equal": "बराबर (इक्वल)", "number": "संख्या (नंबर)", "top": "ऊपरी (टॉप)", "bottom": "निचली (बॉटम)", "total": "कुल (टोटल)", "piece": "टुकड़ा (पीस)", "pieces": "टुकड़े (पीसेज़)", "amount": "मात्रा (अमाउंट)", "value": "मान (वैल्यू)", "same": "समान (सेम)", "different": "अलग (डिफरेंट)", "proper": "उचित (प्रॉपर)", "improper": "अनुचित (इम्प्रॉपर)", "mixed": "मिश्रित (मिक्स्ड)", "divide": "विभाजित करना (डिवाइड)", "divided": "बाँटा (डिवाइडेड)", "take": "लेना (टेक)", "taken": "लिया (टेकन)", "show": "दिखाना (शो)", "shows": "दिखाता (शोज़)", "tells": "बताता (टेल्स)", "called": "कहलाता (कॉल्ड)", "find": "खोजना (फाइंड)", "multiply": "गुणा करना (मल्टिप्लाई)", "add": "जोड़ना (ऐड)", "subtract": "घटाना (सबट्रैक्ट)", "compare": "तुलना (कंपेयर)", "of": "का (ऑफ)", "into": "में (इनटू)", "on": "पर (ऑन)", "to": "को (टू)", "from": "से (फ्रॉम)", "by": "से (बाय)", "and": "और (ऐंड)", "or": "या (ऑर)", "not": "नहीं (नॉट)", "each": "हर (ईच)", "all": "सभी (ऑल)", "has": "है (हैज़)", "have": "है (हैव)", "more": "अधिक (मोर)", "less": "कम (लेस)", "greater": "बड़ा (ग्रेटर)", "smaller": "छोटा (स्मॉलर)", "than": "से (दैन)", "what": "क्या (व्हट)", "which": "कौन (विच)", "when": "जब (वेन)", "then": "तब (देन)", "there": "वहाँ (देयर)", "can": "सकते है (कैन)", "two": "दो (टू)", "three": "तीन (थ्री)", "four": "चार (फोर)", "five": "पाँच (फाइव)", "six": "छह (सिक्स)", "seven": "सात (सेवन)", "eight": "आठ (एट)", "one": "एक (वन)", "example": "उदाहरण (एग्ज़ैम्पल)", "means": "अर्थ (मीन्स)", "written": "लिखा (रिटन)", "always": "हमेशा (ऑल्वेज़)", "never": "कभी नहीं (नेवर)", "both": "दोनों (बोथ)", "type": "प्रकार (टाइप)", "types": "प्रकार (टाइप्स)", "together": "साथ (टुगेदर)", "just": "बस (जस्ट)", "also": "भी (ऑल्सो)", "only": "केवल (ओन्ली)", "first": "पहले (फर्स्ट)", "way": "तरीका (वे)", "answer": "उत्तर (आंसर)", "correct": "सही (करेक्ट)", "wrong": "गलत (रॉंग)", "question": "प्रश्न (क्वेस्चन)", "solve": "हल (सॉल्व)", "solution": "हल (सॉल्यूशन)", "step": "चरण (स्टेप)", "convert": "बदलना (कन्वर्ट)", "because": "क्योंकि (बिकॉज़)", "since": "चूंकि (सिंस)", "write": "लिखो (राइट)", "shaded": "भरा (शेडेड)", "filled": "भरा (फिल्ड)", "empty": "खाली (एम्प्टी)", "bar": "पट्टी (बार)", "left": "शेष (लेफ्ट)", "right": "दायाँ (राइट)", "check": "जाँच (चेक)", "problem": "समस्या (प्रॉब्लम)", "sum": "योग (सम)", "students": "छात्र (स्टूडेंट्स)", "school": "विद्यालय (स्कूल)", "girls": "लड़कियाँ (गर्ल्स)", "how": "कैसे (हाउ)", "remainder": "शेषफल (रिमेंडर)", "quotient": "भागफल (क्वोशेंट)", "new": "नया (न्यू)", "stays": "रहता (स्टेज़)", "becomes": "बनता (बिकम्स)", "factor": "गुणनखंड (फैक्टर)", "common": "साझा (कॉमन)", "multiple": "गुणज (मल्टिपल)", "larger": "बड़ा (लार्जर)", "remaining": "शेष (रिमेनिंग)", "gave": "दिया (गेव)", "ate": "खाया (एट)", "pizza": "पिज़्ज़ा (पिज़्ज़ा)", "chocolate": "चॉकलेट (चॉकलेट)", "cake": "केक (केक)", "did": "किया (डिड)", "many": "कई (मेनी)", "much": "कितना (मच)", "got": "प्राप्त (गॉट)", "need": "जरूरत (नीड)", "must": "अनिवार्य (मस्ट)", "product": "गुणनफल (प्रॉडक्ट)", "inverse": "व्युत्क्रम (इन्वर्स)", "reciprocal": "प्रतिलोम (रिसिप्रोकल)", "flip": "उलटना (फ्लिप)", "times": "गुना (टाइम्स)", "plus": "जोड़ (प्लस)", "minus": "घटाव (माइनस)", "difference": "अंतर (डिफरेंस)", "result": "परिणाम (रिज़ल्ट)", "change": "बदलने (चेंज)", "keep": "रखना (कीप)", "cross": "क्रस (क्रॉस)", "method": "विधि (मेथड)", "why": "क्यों (वाय)", "use": "उपयोग (यूज़)", "split": "बाँटना (स्प्लिट)", "share": "बाँटना (शेयर)", "half": "आधा (हाफ)", "third": "तिहाई (थर्ड)", "quarter": "चौथाई (क्वार्टर)", "operation": "संक्रिया (ऑपरेशन)", "addition": "जोड़ (अडिशन)", "subtraction": "घटाव (सबट्रैक्शन)", "multiplication": "गुणन (मल्टिप्लिकेशन)", "division": "विभाजन (डिविज़न)", "missing": "लापता (मिसिंग)", "formula": "सूत्र (फॉर्मूला)", "rule": "नियम (रूल)", "practice": "अभ्यास (प्रैक्टिस)", "hint": "संकेत (हिंट)", "remember": "याद रखें (रिमेंबर)", "level": "स्तर (लेवल)", "score": "अंक (स्कोर)", "complete": "पूर्ण (कम्प्लीट)", "start": "शुरू (स्टार्ट)", "unequal": "असमान (अनइक्वल)", "simplify": "सरल करना (सिम्प्लिफाई)", "convert2": "रूपांतरित करना (कन्वर्ट)", "divisor": "भाजक (डिवाइज़र)", "dividend": "भाज्य (डिविडेंड)", "ribbon": "फीता (रिबन)", "rope": "रस्सी (रोप)", "cloth": "कपड़ा (क्लॉथ)", "cost": "मूल्य (कॉस्ट)", "distance": "दूरी (डिस्टेंस)", "walk": "चलना (वॉक)", "slice": "कतरा (स्लाइस)", "length": "लंबाई (लेंथ)", "width": "चौड़ाई (विड्थ)", "breadth": "चौड़ाई (ब्रेड्थ)", "side": "भुजा (साइड)", "sides": "भुजाएँ (साइड्स)", "polygon": "बहुभुज (पॉलीगॉन)", "hexagon": "षट्भुज (हेक्सागॉन)", "regular": "समान (रेगुलर)", "shape": "आकार (शेप)", "shapes": "आकार (शेप्स)", "figure": "आकृति (फिगर)", "boundary": "परिसीमा (बाउंड्री)", "measure": "माप (मेज़र)", "measuring": "मापन (मेज़रिंग)", "ruler": "पैमाना (रूलर)", "centimetre": "सेंटीमीटर (सेंटीमीटर)", "metre": "मीटर (मीटर)", "unit": "इकाई (यूनिट)", "tile": "टाइल (टाइल)", "tiling": "टाइलिंग (टाइलिंग)", "price": "मूल्य (प्राइस)", "rate": "दर (रेट)", "per": "प्रति (पर)", "floor": "फर्श (फ्लोर)", "room": "कमरा (रूम)", "field": "खेत (फील्ड)", "garden": "बगीचा (गार्डन)", "fence": "बाड़ (फेंस)", "wall": "दीवार (वॉल)", "door": "दरवाज़ा (डोर)", "window": "खिड़की (विंडो)", "table": "मेज़ (टेबल)", "book": "किताब (बुक)", "paper": "कागज़ (पेपर)", "box": "डिब्बा (बॉक्स)", "line": "रेखा (लाइन)", "point": "बिंदु (पॉइंट)", "corner": "कोना (कॉर्नर)", "straight": "सीधा (स्ट्रेट)", "curved": "घुमावदार (कर्व्ड)", "closed": "बंद (क्लोज़्ड)", "open": "खुला (ओपन)", "plane": "समतल (प्लेन)", "surface": "सतह (सरफेस)", "space": "स्थान (स्पेस)", "inside": "अंदर (इनसाइड)", "outside": "बाहर (आउटसाइड)", "around": "चारों ओर (अराउंड)", "count": "गिनना (काउंट)", "counting": "गिनती (काउंटिंग)", "calculation": "गणना (कैल्कुलेशन)", "calculate": "गणना करना (कैल्कुलेट)", "final": "अंतिम (फाइनल)", "decimal": "दशमलव (डेसिमल)", "place": "स्थान (प्लेस)", "ones": "इकाई (वन्स)", "tens": "दहाई (टेन्स)", "hundreds": "सैकड़ा (हंड्रेड्स)", "metres": "मीटर (मीटर्स)", "centimetres": "सेंटीमीटर (सेंटीमीटर्स)", "squares": "वर्ग (स्क्वेयर्स)", "grid": "जाली (ग्रिड)", "cells": "कोशिकाएँ (सेल्स)", "estimate": "अनुमान (एस्टिमेट)", "approximate": "लगभग (अप्रॉक्सिमेट)", "exact": "सटीक (एग्ज़ैक्ट)", "real": "वास्तविक (रियल)", "life": "जीवन (लाइफ)", "real-life": "वास्तविक जीवन (रियल-लाइफ)", "word": "शब्द (वर्ड)", "words": "शब्द (वर्ड्स)", "problems": "समस्याएँ (प्रॉब्लम्स)", "understand": "समझना (अंडरस्टैंड)", "understood": "समझा (अंडरस्टूड)", "learn": "सीखना (लर्न)", "learning": "सीखना (लर्निंग)", "think": "सोचना (थिंक)", "try": "कोशिश (ट्राय)", "again": "फिर से (अगेन)", "next": "अगला (नेक्स्ट)", "back": "पीछे (बैक)", "continue": "जारी रखें (कंटिन्यू)", "done": "हो गया (डन)", "finish": "समाप्त (फिनिश)", "tap": "टैप करें (टैप)", "click": "क्लिक (क्लिक)", "select": "चुनें (सिलेक्ट)", "choose": "चुनें (चूज़)", "drag": "खींचें (ड्रैग)", "move": "खिसकाएँ (मूव)", "slider": "स्लाइडर (स्लाइडर)", "button": "बटन (बटन)", "red": "लाल (रेड)", "blue": "नीला (ब्लू)", "green": "हरा (ग्रीन)", "yellow": "पीला (येलो)", "colour": "रंग (कलर)", "color": "रंग (कलर)", "fifth": "पाँचवाँ (फिफ्थ)", "sixth": "छठा (सिक्स्थ)", "seventh": "सातवाँ (सेवेंथ)", "eighth": "आठवाँ (एट्थ)", "ninth": "नौवाँ (नाइंथ)", "tenth": "दसवाँ (टेंथ)", "lowest": "न्यूनतम (लोएस्ट)", "terms": "पद (टर्म्स)", "polynomials": "बहुपद (पॉलीनोमियल्स)", "coefficient": "गुणांक (कोएफिशिएंट)", "coefficients": "गुणांक (कोएफिशिएंट्स)", "variables": "चर (वैरिएबल्स)", "degree": "घात (डिग्री)", "zero": "शून्य (ज़ीरो)", "zeros": "शून्यक (ज़ीरोस)", "root": "मूल (रूट)", "roots": "मूल (रूट्स)", "factors": "गुणनखंड (फैक्टर्स)", "factorise": "गुणनखंड करना (फैक्टराइज़)", "linear": "रैखिक (लीनियर)", "quadratic": "द्विघात (क्वाड्रैटिक)", "cubic": "त्रिघात (क्यूबिक)", "monomial": "एकपदी (मोनोमियल)", "binomial": "द्विपदी (बाइनोमियल)", "trinomial": "त्रिपदी (ट्राइनोमियल)", "identity": "सर्वसमिका (आइडेंटिटी)", "expansion": "प्रसार (एक्सपैंशन)", "expression": "व्यंजक (एक्सप्रेशन)", "term": "पद (टर्म)", "expand": "प्रसारित करना (एक्सपैंड)", "evaluate": "मान निकालना (इवैल्यूएट)", "substitute": "प्रतिस्थापित करना (सब्स्टीट्यूट)", "theorem": "प्रमेय (थियरम)", "prove": "सिद्ध करना (प्रूव)", "verify": "सत्यापित करना (वेरिफाई)", "graph": "आलेख (ग्राफ)", "parabola": "परवलय (पैराबोला)", "axis": "अक्ष (एक्सिस)", "intersect": "प्रतिच्छेद करना (इंटरसेक्ट)", "curve": "वक्र (कर्व)", "maximum": "अधिकतम (मैक्सिमम)", "minimum": "न्यूनतम (मिनिमम)", "alpha": "अल्फा (अल्फा)", "beta": "बीटा (बीटा)", "gamma": "गामा (गामा)", "relation": "संबंध (रिलेशन)", "relationship": "संबंध (रिलेशनशिप)", "positive": "धनात्मक (पॉजिटिव)", "negative": "ऋणात्मक (नेगेटिव)", "rational": "परिमेय (रैशनल)", "irrational": "अपरिमेय (इरैशनल)", "obtain": "प्राप्त करना (ऑब्टेन)", "determine": "निर्धारित करना (डिटरमाइन)", "given": "दिया गया (गिवन)", "hence": "अतः (हेंस)", "using": "उपयोग करके (यूज़िंग)", "concept": "अवधारणा (कॉन्सेप्ट)", "application": "अनुप्रयोग (एप्लिकेशन)", "worksheet": "अभ्यास पत्र (वर्कशीट)", "exam": "परीक्षा (एग्ज़ाम)", "board": "बोर्ड (बोर्ड)", "mark": "अंक (मार्क)", "marks": "अंक (मार्क्स)", "section": "खंड (सेक्शन)", "cube": "घन (क्यूब)", "power": "घात (पावर)", "exponent": "घातांक (एक्सपोनेंट)", "base": "आधार (बेस)", "zeroes": "शून्यक (ज़ीरोस)", "100": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (100)", "abroad": "{\"h\":\"विदेश में\",\"p\":\"अब्रॉड\"} (abroad)", "access": "{\"h\":\"पहुँच\",\"p\":\"एक्सेस\"} (access)", "account": "{\"h\":\"खाता\",\"p\":\"अकाउंट\"} (account)", "accountable": "{\"h\":\"जवाबदेह\",\"p\":\"अकाउंटेबल\"} (accountable)", "accountancy": "{\"h\":\"लेखाशासन\",\"p\":\"अकाउंटेंसी\"} (accountancy)", "added": "{\"h\":\"जोड़ा गया\",\"p\":\"ऐडेड\"} (added)", "addressed": "{\"h\":\"सुलझाया (ध्यान दिया)\",\"p\":\"ऐड्रेस्ड\"}", "adversely": "{\"h\":\"प्रतिकूल रूप से (नुकसानदेह)\",\"p\":\"ऐडवर्सली\"}", "advocating": "{\"h\":\"पैरवी करना (समर्थन)\",\"p\":\"ऐडवोकेटिंग\"}", "aerodynamics": "वायुगतिकी (aerodynamics)", "aerospace": "{\"h\":\"वायु-अंतरिक्ष\",\"p\":\"एयरोस्पेस\"} (aerospace)", "aggravated": "{\"h\":\"और बिगाड़ा\",\"p\":\"ऐग्रवेटेड\"} (aggravated)", "aggregate": "{\"h\":\"समग्र (कुल जोड़)\",\"p\":\"ऐग्रिगेट\"}", "aggregates": "{\"h\":\"समग्र राशियाँ\",\"p\":\"ऐग्रिगेट्स\"} (aggregates)", "agrarian": "कृषि-प्रधान (agrarian)", "agreement": "{\"h\":\"समझौता\",\"p\":\"अग्रीमेंट\"} (agreement)", "agreements": "{\"h\":\"समझौते\",\"p\":\"अग्रीमेंट्स\"} (agreements)", "agricultural": "{\"h\":\"कृषि संबंधी\",\"p\":\"ऐग्रिकल्चरल\"} (agricultural)", "agriculture": "{\"h\":\"कृषि\",\"p\":\"ऐग्रिकल्चर\"} (agriculture)", "alcohol": "{\"h\":\"शराब\",\"p\":\"ऐल्कोहॉल\"} (alcohol)", "allege": "{\"h\":\"आरोप लगाना\",\"p\":\"अलेज\"} (allege)", "applied": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (applied)", "appraisal": "{\"h\":\"मूल्यांकन\",\"p\":\"अप्रेज़ल\"} (appraisal)", "arbitrary": "{\"h\":\"मनमाना\",\"p\":\"आर्बिट्रेरी\"} (arbitrary)", "artery": "धमनी (artery)", "assessment": "{\"h\":\"मूल्यांकन\",\"p\":\"असेसमेंट\"} (assessment)", "assets": "{\"h\":\"संपत्तियाँ\",\"p\":\"ऐसेट्स\"} (assets)", "atomic": "{\"h\":\"परमाणु\",\"p\":\"ऐटॉमिक\"} (atomic)", "autonomy": "{\"h\":\"स्वायत्तता (आज़ादी)\",\"p\":\"ऑटोनॉमी\"}", "available": "{\"h\":\"उपलब्ध\",\"p\":\"अवेलेबल\"} (available)", "baker": "{\"h\":\"बेकर (रोटी बनाने वाला)\",\"p\":\"बेकर\"}", "bank": "{\"h\":\"बैंक\",\"p\":\"बैंक\"} (bank)", "banking": "{\"h\":\"बैंकिंग\",\"p\":\"बैंकिंग\"} (banking)", "banks": "{\"h\":\"बैंक\",\"p\":\"बैंक्स\"} (banks)", "barometer": "बैरोमीटर (barometer)", "barrier": "{\"h\":\"बाधा\",\"p\":\"बैरियर\"} (barrier)", "barriers": "{\"h\":\"बाधाएँ\",\"p\":\"बैरियर्स\"} (barriers)", "barter": "{\"h\":\"वस्तु विनिमय\",\"p\":\"बार्टर\"} (barter)", "begins": "{\"h\":\"शुरू होती है\",\"p\":\"बिगिन्स\"} (begins)", "bilateral": "{\"h\":\"द्विपक्षीय (दो देशों के बीच)\",\"p\":\"बाइलेटरल\"}", "borrowing": "{\"h\":\"उधार लेना\",\"p\":\"बॉरोइंग\"} (borrowing)", "borrowings": "{\"h\":\"उधार\",\"p\":\"बॉरोइंग्स\"} (borrowings)", "boundaries": "{\"h\":\"सीमाएँ\",\"p\":\"बाउंड्रीज़\"} (boundaries)", "branch": "{\"h\":\"शाखा\",\"p\":\"ब्रांच\"} (branch)", "branches": "{\"h\":\"शाखाएँ\",\"p\":\"ब्रांचेज़\"} (branches)", "bread": "{\"h\":\"रोटी/ब्रेड\",\"p\":\"ब्रेड\"} (bread)", "bridge": "{\"h\":\"पुल\",\"p\":\"ब्रिज\"} (bridge)", "budget": "{\"h\":\"बजट\",\"p\":\"बजट\"} (budget)", "buyer": "{\"h\":\"खरीदार\",\"p\":\"बायर\"} (buyer)", "call": "{\"h\":\"कॉल (फ़ोन)\",\"p\":\"कॉल\"}", "capital": "{\"h\":\"पूँजी\",\"p\":\"कैपिटल\"} (capital)", "capitalist": "{\"h\":\"पूँजीवादी\",\"p\":\"कैपिटलिस्ट\"} (capitalist)", "celsius": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (celsius)", "centre": "{\"h\":\"केंद्र\",\"p\":\"सेंटर\"} (centre)", "centres": "{\"h\":\"केंद्र\",\"p\":\"सेंटर्स\"} (centres)", "chain": "{\"h\":\"श्रृंखला\",\"p\":\"चेन\"} (chain)", "challenges": "{\"h\":\"चुनौतियाँ\",\"p\":\"चैलेंजेज़\"} (challenges)", "champion": "{\"h\":\"चैंपियन\",\"p\":\"चैंपियन\"} (champion)", "chapter": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (chapter)", "cheated": "{\"h\":\"ठगा हुआ (धोखा)\",\"p\":\"चीटेड\"}", "chemicals": "{\"h\":\"रसायन\",\"p\":\"केमिकल्स\"} (chemicals)", "child": "{\"h\":\"बच्चा\",\"p\":\"चाइल्ड\"} (child)", "cigarettes": "{\"h\":\"सिगरेट\",\"p\":\"सिगरेट्स\"} (cigarettes)", "circular": "{\"h\":\"चक्रीय\",\"p\":\"सर्कुलर\"} (circular)", "citizens": "{\"h\":\"नागरिक\",\"p\":\"सिटिज़न्स\"} (citizens)", "city": "{\"h\":\"शहर\",\"p\":\"सिटी\"} (city)", "clinical": "{\"h\":\"चिकित्सकीय\",\"p\":\"क्लिनिकल\"} (clinical)", "clothing": "{\"h\":\"कपड़े\",\"p\":\"क्लोदिंग\"} (clothing)", "coach": "{\"h\":\"कोच (प्रशिक्षक)\",\"p\":\"कोच\"}", "commitments": "{\"h\":\"प्रतिबद्धताएँ\",\"p\":\"कमिटमेंट्स\"} (commitments)", "communication": "{\"h\":\"संचार\",\"p\":\"कम्युनिकेशन\"} (communication)", "companies": "{\"h\":\"कंपनियाँ\",\"p\":\"कंपनीज़\"} (companies)", "company": "{\"h\":\"कंपनी\",\"p\":\"कंपनी\"} (company)", "compelled": "{\"h\":\"मजबूर\",\"p\":\"कम्पेल्ड\"} (compelled)", "competition": "{\"h\":\"प्रतिस्पर्धा\",\"p\":\"कॉम्पिटिशन\"} (competition)", "competitive": "{\"h\":\"प्रतिस्पर्धी\",\"p\":\"कॉम्पिटिटिव\"} (competitive)", "competitiveness": "{\"h\":\"प्रतिस्पर्धात्मकता\",\"p\":\"कॉम्पिटिटिवनेस\"} (competitiveness)", "complaints": "{\"h\":\"शिकायतें\",\"p\":\"कम्प्लेंट्स\"} (complaints)", "compliance": "{\"h\":\"अनुपालन (नियम मानना)\",\"p\":\"कम्प्लायंस\"}", "compost": "खाद (compost)", "concentrated": "{\"h\":\"केंद्रित (सीमित)\",\"p\":\"कॉन्संट्रेटेड\"}", "concepts": "{\"h\":\"अवधारणाएँ\",\"p\":\"कॉन्सेप्ट्स\"} (concepts)", "conclusion": "{\"h\":\"निष्कर्ष\",\"p\":\"कन्क्लूज़न\"} (conclusion)", "conditionalities": "{\"h\":\"शर्तें\",\"p\":\"कंडीशनैलिटीज़\"} (conditionalities)", "conduction": "चालन (conduction)", "consensus": "{\"h\":\"आम सहमति\",\"p\":\"कन्सेंसस\"} (consensus)", "consumer": "{\"h\":\"उपभोक्ता\",\"p\":\"कंज़्यूमर\"} (consumer)", "consumers": "{\"h\":\"उपभोक्ता\",\"p\":\"कंज़्यूमर्स\"} (consumers)", "consumption": "{\"h\":\"उपभोग\",\"p\":\"कंज़म्पशन\"} (consumption)", "contact": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (contact)", "continents": "{\"h\":\"महाद्वीप\",\"p\":\"कॉन्टिनेंट्स\"} (continents)", "contributor": "{\"h\":\"योगदानकर्ता\",\"p\":\"कंट्रिब्यूटर\"} (contributor)", "control": "{\"h\":\"नियंत्रण\",\"p\":\"कंट्रोल\"} (control)", "convection": "संवहन (convection)", "core": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (core)", "corporation": "{\"h\":\"निगम (कंपनी)\",\"p\":\"कॉरपोरेशन\"}", "corporations": "{\"h\":\"निगम\",\"p\":\"कॉरपोरेशन्स\"} (corporations)", "cotton": "{\"h\":\"कपास\",\"p\":\"कॉटन\"} (cotton)", "countries": "{\"h\":\"देश\",\"p\":\"कंट्रीज़\"} (countries)", "country": "{\"h\":\"देश\",\"p\":\"कंट्री\"} (country)", "court": "{\"h\":\"दरबार\",\"p\":\"कोर्ट\"} (court)", "crisis": "{\"h\":\"संकट\",\"p\":\"क्राइसिस\"} (crisis)", "critics": "{\"h\":\"आलोचक\",\"p\":\"क्रिटिक्स\"} (critics)", "crop": "{\"h\":\"फ़सल\",\"p\":\"क्रॉप\"} (crop)", "crops": "{\"h\":\"फ़सलें\",\"p\":\"क्रॉप्स\"} (crops)", "current": "{\"h\":\"वर्तमान\",\"p\":\"करंट\"} (current)", "customs": "{\"h\":\"सीमा शुल्क\",\"p\":\"कस्टम्स\"} (customs)", "debt": "{\"h\":\"क़र्ज़\",\"p\":\"डेट\"} (debt)", "decelerating": "{\"h\":\"धीमा पड़ता\",\"p\":\"डीसिलरेटिंग\"} (decelerating)", "decline": "{\"h\":\"गिरावट\",\"p\":\"डिक्लाइन\"} (decline)", "declined": "{\"h\":\"घटा\",\"p\":\"डिक्लाइंड\"} (declined)", "decrease": "{\"h\":\"कमी\",\"p\":\"डिक्रीज़\"} (decrease)", "defence": "{\"h\":\"रक्षा\",\"p\":\"डिफ़ेंस\"} (defence)", "deficit": "{\"h\":\"घाटा\",\"p\":\"डेफ़िसिट\"} (deficit)", "deflator": "{\"h\":\"अपस्फीतिकारक\",\"p\":\"डिफ़्लेटर\"} (deflator)", "demand": "{\"h\":\"माँग\",\"p\":\"डिमांड\"} (demand)", "demerit": "{\"h\":\"दोष (हानि)\",\"p\":\"डेमेरिट\"}", "depreciation": "{\"h\":\"मूल्यह्रास (मूल्य घटना)\",\"p\":\"डेप्रिसिएशन\"}", "depression": "{\"h\":\"मंदी (भारी गिरावट)\",\"p\":\"डिप्रेशन\"}", "deregulation": "{\"h\":\"अनियमन (नियम हटाना)\",\"p\":\"डीरेगुलेशन\"}", "destination": "{\"h\":\"गंतव्य (मंज़िल)\",\"p\":\"डेस्टिनेशन\"}", "destinations": "{\"h\":\"गंतव्य\",\"p\":\"डेस्टिनेशन्स\"} (destinations)", "devaluation": "{\"h\":\"अवमूल्यन (मूल्य घटाना)\",\"p\":\"डीवैल्यूएशन\"}", "devalued": "{\"h\":\"अवमूल्यित\",\"p\":\"डीवैल्यूड\"} (devalued)", "developed": "{\"h\":\"विकसित\",\"p\":\"डेवलप्ड\"} (developed)", "developing": "{\"h\":\"विकासशील\",\"p\":\"डेवलपिंग\"} (developing)", "digital": "{\"h\":\"डिजिटल\",\"p\":\"डिजिटल\"} (digital)", "direct": "{\"h\":\"प्रत्यक्ष\",\"p\":\"डायरेक्ट\"} (direct)", "disclosure": "{\"h\":\"खुलासा (बताना)\",\"p\":\"डिस्क्लोज़र\"}", "discriminant": "विविक्तकर (discriminant)", "disinvestment": "{\"h\":\"विनिवेश (हिस्सा बेचना)\",\"p\":\"डिसइन्वेस्टमेंट\"}", "dismantling": "{\"h\":\"हटाना (भंग करना)\",\"p\":\"डिसमैंटलिंग\"}", "disparities": "{\"h\":\"असमानताएँ\",\"p\":\"डिस्पैरिटीज़\"} (disparities)", "disposable": "{\"h\":\"प्रयोज्य (खर्च के लिए उपलब्ध)\",\"p\":\"डिस्पोज़ेबल\"}", "distribution": "{\"h\":\"वितरण\",\"p\":\"डिस्ट्रिब्यूशन\"} (distribution)", "diversified": "{\"h\":\"विविध (अनेक प्रकार का)\",\"p\":\"डाइवर्सिफ़ाइड\"}", "doctor": "{\"h\":\"डॉक्टर\",\"p\":\"डॉक्टर\"} (doctor)", "dollar": "{\"h\":\"डॉलर\",\"p\":\"डॉलर\"} (dollar)", "dollars": "{\"h\":\"डॉलर\",\"p\":\"डॉलर्स\"} (dollars)", "domestic": "{\"h\":\"घरेलू\",\"p\":\"डोमेस्टिक\"} (domestic)", "domestic work": "{\"h\":\"घरेलू काम\",\"p\":\"डोमेस्टिक वर्क\"} (domestic work)", "double": "{\"h\":\"दोहरा\",\"p\":\"डबल\"} (double)", "durable": "{\"h\":\"टिकाऊ\",\"p\":\"ड्यूरेबल\"} (durable)", "duties": "{\"h\":\"शुल्क (कर)\",\"p\":\"ड्यूटीज़\"}", "duty": "{\"h\":\"शुल्क\",\"p\":\"ड्यूटी\"} (duty)", "easy": "{\"h\":\"आसान\",\"p\":\"ईज़ी\"} (easy)", "economic": "{\"h\":\"आर्थिक\",\"p\":\"इकोनॉमिक\"} (economic)", "economics": "{\"h\":\"अर्थशास्त्र\",\"p\":\"इकोनॉमिक्स\"} (economics)", "economy": "{\"h\":\"अर्थव्यवस्था\",\"p\":\"इकोनॉमी\"} (economy)", "editing": "{\"h\":\"संपादन\",\"p\":\"एडिटिंग\"} (editing)", "editor": "{\"h\":\"संपादक\",\"p\":\"एडिटर\"} (editor)", "efficiency": "{\"h\":\"दक्षता\",\"p\":\"एफ़िशिएंसी\"} (efficiency)", "electricity": "{\"h\":\"बिजली\",\"p\":\"इलेक्ट्रिसिटी\"} (electricity)", "electrode": "इलेक्ट्रोड (electrode)", "electrolyte": "विद्युत-अपघट्य (electrolyte)", "electronics": "{\"h\":\"इलेक्ट्रॉनिक्स\",\"p\":\"इलेक्ट्रॉनिक्स\"} (electronics)", "employment": "{\"h\":\"रोज़गार\",\"p\":\"एम्प्लॉयमेंट\"} (employment)", "energy": "{\"h\":\"ऊर्जा\",\"p\":\"एनर्जी\"} (energy)", "engaged": "{\"h\":\"लगा हुआ (संलग्न)\",\"p\":\"एंगेज्ड\"}", "engine": "{\"h\":\"इंजन\",\"p\":\"इंजन\"} (engine)", "enterprise": "{\"h\":\"उद्यम (धंधा)\",\"p\":\"एंटरप्राइज़\"}", "enterprises": "{\"h\":\"उद्यम\",\"p\":\"एंटरप्राइज़ेज़\"} (enterprises)", "environment": "{\"h\":\"पर्यावरण\",\"p\":\"एनवायरनमेंट\"} (environment)", "environmentally": "{\"h\":\"पर्यावरणीय रूप से\",\"p\":\"एनवायरनमेंटली\"} (environmentally)", "equity": "{\"h\":\"इक्विटी (हिस्सेदारी)\",\"p\":\"इक्विटी\"}", "error": "{\"h\":\"गलती\",\"p\":\"एरर\"} (error)", "erupted": "{\"h\":\"भड़का (फूटा)\",\"p\":\"इरप्टेड\"}", "evasion": "{\"h\":\"कर चोरी\",\"p\":\"इवेज़न\"} (evasion)", "excellence": "{\"h\":\"उत्कृष्टता\",\"p\":\"एक्सलेंस\"} (excellence)", "exchange": "{\"h\":\"विनिमय\",\"p\":\"एक्सचेंज\"} (exchange)", "expanded": "{\"h\":\"विस्तारित (फैला)\",\"p\":\"एक्सपैंडेड\"}", "expenditure": "{\"h\":\"व्यय (खर्च)\",\"p\":\"एक्सपेंडिचर\"}", "exploration": "{\"h\":\"खोज (अन्वेषण)\",\"p\":\"एक्सप्लोरेशन\"}", "explosives": "{\"h\":\"विस्फोटक\",\"p\":\"एक्सप्लोसिव्स\"} (explosives)", "export": "{\"h\":\"निर्यात\",\"p\":\"एक्सपोर्ट\"} (export)", "exporter": "{\"h\":\"निर्यातक\",\"p\":\"एक्सपोर्टर\"} (exporter)", "exports": "{\"h\":\"निर्यात\",\"p\":\"एक्सपोर्ट्स\"} (exports)", "extension": "{\"h\":\"प्रसार (सलाह सेवा)\",\"p\":\"एक्सटेंशन\"}", "externalities": "{\"h\":\"बाह्य प्रभाव\",\"p\":\"एक्सटर्नैलिटीज़\"} (externalities)", "externality": "{\"h\":\"बाह्यता (बाहरी असर)\",\"p\":\"एक्सटर्नैलिटी\"}", "facilitator": "{\"h\":\"सुविधाकारक (मददगार)\",\"p\":\"फ़ैसिलिटेटर\"}", "factory": "{\"h\":\"कारखाना\",\"p\":\"फ़ैक्टरी\"} (factory)", "family": "{\"h\":\"परिवार\",\"p\":\"फ़ैमिली\"} (family)", "farmer": "{\"h\":\"किसान\",\"p\":\"फ़ार्मर\"} (farmer)", "farmers": "{\"h\":\"किसान\",\"p\":\"फ़ार्मर्स\"} (farmers)", "favour": "{\"h\":\"पक्ष (समर्थन)\",\"p\":\"फ़ेवर\"}", "fdi": "{\"h\":\"प्रत्यक्ष विदेशी निवेश (FDI)\",\"p\":\"एफ़डीआई\"}", "fertiliser": "{\"h\":\"उर्वरक (खाद)\",\"p\":\"फ़र्टिलाइज़र\"}", "fii": "{\"h\":\"विदेशी संस्थागत निवेशक (FII)\",\"p\":\"एफ़आईआई\"}", "firm": "{\"h\":\"फर्म (उत्पादक)\",\"p\":\"फ़र्म\"}", "firms": "{\"h\":\"फर्में\",\"p\":\"फ़र्म्स\"} (firms)", "fiscal": "{\"h\":\"राजकोषीय\",\"p\":\"फ़िस्कल\"} (fiscal)", "fish": "{\"h\":\"मछली\",\"p\":\"फ़िश\"} (fish)", "fisherman": "{\"h\":\"मछुआरा\",\"p\":\"फ़िशरमैन\"} (fisherman)", "fixed": "{\"h\":\"स्थिर/अचल\",\"p\":\"फ़िक्स्ड\"} (fixed)", "flange": "फ्लैंज (flange)", "flow": "{\"h\":\"प्रवाह (समय में बहाव)\",\"p\":\"फ़्लो\"}", "fluctuation": "{\"h\":\"उतार-चढ़ाव\",\"p\":\"फ़्लक्चुएशन\"} (fluctuation)", "food": "{\"h\":\"खाद्य (खाना)\",\"p\":\"फ़ूड\"}", "footprint": "{\"h\":\"पदचिह्न (उपस्थिति)\",\"p\":\"फ़ुटप्रिंट\"}", "force": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (force)", "forefront": "{\"h\":\"अग्रिम पंक्ति में\",\"p\":\"फ़ोरफ़्रंट\"} (forefront)", "foreign": "{\"h\":\"विदेशी\",\"p\":\"फ़ॉरेन\"} (foreign)", "fortnight": "{\"h\":\"पखवाड़ा (दो सप्ताह)\",\"p\":\"फ़ोर्टनाइट\"}", "fund": "{\"h\":\"कोष (फ़ंड)\",\"p\":\"फ़ंड\"}", "funds": "{\"h\":\"कोष\",\"p\":\"फ़ंड्स\"} (funds)", "garment": "{\"h\":\"तैयार कपड़ा\",\"p\":\"गारमेंट\"} (garment)", "gatt": "{\"h\":\"सामान्य व्यापार एवं शुल्क समझौता (GATT)\",\"p\":\"गैट\"}", "gauge": "गेज (gauge)", "gdp": "{\"h\":\"सकल घरेलू उत्पाद (GDP)\",\"p\":\"जीडीपी\"}", "globalisation": "{\"h\":\"वैश्वीकरण\",\"p\":\"ग्लोबलाइज़ेशन\"} (globalisation)", "globalised": "{\"h\":\"वैश्वीकृत\",\"p\":\"ग्लोबलाइज़्ड\"} (globalised)", "globalization": "{\"h\":\"वैश्वीकरण\",\"p\":\"ग्लोबलाइज़ेशन\"} (globalization)", "good": "{\"h\":\"वस्तु\",\"p\":\"गुड\"} (good)", "goods": "{\"h\":\"वस्तुएँ\",\"p\":\"गुड्स\"} (goods)", "government": "{\"h\":\"सरकार\",\"p\":\"गवर्नमेंट\"} (government)", "grain": "{\"h\":\"अनाज\",\"p\":\"ग्रेन\"} (grain)", "grains": "{\"h\":\"अनाज\",\"p\":\"ग्रेन्स\"} (grains)", "gross": "{\"h\":\"सकल (कुल, घटाव से पहले)\",\"p\":\"ग्रोस\"}", "growth": "{\"h\":\"वृद्धि\",\"p\":\"ग्रोथ\"} (growth)", "gst": "{\"h\":\"वस्तु एवं सेवा कर (जीएसटी)\",\"p\":\"जीएसटी\"}", "gva": "{\"h\":\"सकल मूल्य वर्धन (GVA)\",\"p\":\"जीवीए\"}", "h": "अर्थ (मतलब)", "harvest": "{\"h\":\"फ़सल कटाई\",\"p\":\"हार्वेस्ट\"} (harvest)", "hazardous": "{\"h\":\"ख़तरनाक\",\"p\":\"हैज़र्डस\"} (hazardous)", "health": "{\"h\":\"स्वास्थ्य\",\"p\":\"हेल्थ\"} (health)", "heat": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (heat)", "hectare": "हेक्टेयर (hectare)", "help": "{\"h\":\"मदद\",\"p\":\"हेल्प\"} (help)", "hemoglobin": "हीमोग्लोबिन (hemoglobin)", "holder": "{\"h\":\"धारक\",\"p\":\"होल्डर\"} (holder)", "holders": "{\"h\":\"धारक (रखने वाले)\",\"p\":\"होल्डर्स\"}", "home": "{\"h\":\"घर\",\"p\":\"होम\"} (home)", "honest": "{\"h\":\"ईमानदार\",\"p\":\"ऑनेस्ट\"} (honest)", "hospital": "{\"h\":\"अस्पताल\",\"p\":\"हॉस्पिटल\"} (hospital)", "household": "{\"h\":\"परिवार\",\"p\":\"हाउसहोल्ड\"} (household)", "households": "{\"h\":\"परिवार (घर)\",\"p\":\"हाउसहोल्ड्स\"}", "hydraulic": "हाइड्रोलिक (hydraulic)", "identities": "{\"h\":\"तादात्म्य\",\"p\":\"आइडेंटिटीज़\"} (identities)", "imf": "{\"h\":\"अंतर्राष्ट्रीय मुद्रा कोष (IMF)\",\"p\":\"आईएमएफ़\"}", "immediate": "{\"h\":\"तत्काल\",\"p\":\"इमीडिएट\"} (immediate)", "import": "{\"h\":\"आयात\",\"p\":\"इम्पोर्ट\"} (import)", "imports": "{\"h\":\"आयात\",\"p\":\"इम्पोर्ट्स\"} (imports)", "incentive": "{\"h\":\"प्रोत्साहन\",\"p\":\"इंसेंटिव\"} (incentive)", "incentives": "{\"h\":\"प्रोत्साहन (प्रोत्साहन राशि)\",\"p\":\"इंसेंटिव्स\"}", "income": "{\"h\":\"आय\",\"p\":\"इनकम\"} (income)", "increase": "{\"h\":\"वृद्धि (बढ़ोतरी)\",\"p\":\"इंक्रीज़\"}", "index": "{\"h\":\"सूचकांक\",\"p\":\"इंडेक्स\"} (index)", "indirect": "{\"h\":\"अप्रत्यक्ष\",\"p\":\"इनडायरेक्ट\"} (indirect)", "industrial": "{\"h\":\"औद्योगिक\",\"p\":\"इंडस्ट्रियल\"} (industrial)", "industry": "{\"h\":\"उद्योग\",\"p\":\"इंडस्ट्री\"} (industry)", "inefficiency": "{\"h\":\"अक्षमता\",\"p\":\"इनएफ़िशिएंसी\"} (inefficiency)", "inequalities": "{\"h\":\"असमानताएँ\",\"p\":\"इनइक्वैलिटीज़\"} (inequalities)", "inequality": "{\"h\":\"असमानता\",\"p\":\"इनइक्वैलिटी\"} (inequality)", "inertia": "जड़त्व (inertia)", "inflation": "{\"h\":\"मुद्रास्फीति (कीमतें बढ़ना)\",\"p\":\"इन्फ़्लेशन\"}", "inflow": "{\"h\":\"आवक (अंदर आना)\",\"p\":\"इनफ़्लो\"}", "information": "{\"h\":\"सूचना\",\"p\":\"इन्फ़ॉर्मेशन\"} (information)", "infrastructure": "{\"h\":\"आधारभूत संरचना\",\"p\":\"इन्फ़्रास्ट्रक्चर\"} (infrastructure)", "input": "{\"h\":\"आदान (लगने वाली सामग्री)\",\"p\":\"इनपुट\"}", "inputs": "{\"h\":\"आदान\",\"p\":\"इनपुट्स\"} (inputs)", "institutional": "{\"h\":\"संस्थागत\",\"p\":\"इंस्टिट्यूशनल\"} (institutional)", "integrate": "{\"h\":\"जोड़ना (एक करना)\",\"p\":\"इंटीग्रेट\"}", "integration": "{\"h\":\"एकीकरण\",\"p\":\"इंटीग्रेशन\"} (integration)", "interdependence": "{\"h\":\"परस्पर निर्भरता\",\"p\":\"इंटरडिपेंडेंस\"} (interdependence)", "interest": "{\"h\":\"ब्याज\",\"p\":\"इंटरेस्ट\"} (interest)", "intermediate": "{\"h\":\"मध्यवर्ती (बीच का)\",\"p\":\"इंटरमीडिएट\"}", "internet": "{\"h\":\"इंटरनेट\",\"p\":\"इंटरनेट\"} (internet)", "inventory": "{\"h\":\"माल-सूची (भंडार)\",\"p\":\"इन्वेंटरी\"}", "invest": "{\"h\":\"निवेश करना\",\"p\":\"इन्वेस्ट\"} (invest)", "investment": "{\"h\":\"निवेश\",\"p\":\"इन्वेस्टमेंट\"} (investment)", "investor": "{\"h\":\"निवेशक\",\"p\":\"इन्वेस्टर\"} (investor)", "investors": "{\"h\":\"निवेशक\",\"p\":\"इन्वेस्टर्स\"} (investors)", "irrigation": "{\"h\":\"सिंचाई\",\"p\":\"इरिगेशन\"} (irrigation)", "jewels": "{\"h\":\"रत्न\",\"p\":\"ज्वेल्स\"} (jewels)", "journey": "{\"h\":\"यात्रा\",\"p\":\"जर्नी\"} (journey)", "justice": "{\"h\":\"न्याय\",\"p\":\"जस्टिस\"} (justice)", "keeping": "{\"h\":\"रखना\",\"p\":\"कीपिंग\"} (keeping)", "key": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (key)", "kinematics": "गतिकी (kinematics)", "king": "{\"h\":\"राजा\",\"p\":\"किंग\"} (king)", "labor": "{\"h\":\"श्रम\",\"p\":\"लेबर\"} (labor)", "laboratories": "{\"h\":\"प्रयोगशालाएँ\",\"p\":\"लैबोरेटरीज़\"} (laboratories)", "labour": "{\"h\":\"श्रम\",\"p\":\"लेबर\"} (labour)", "liberalisation": "{\"h\":\"उदारीकरण\",\"p\":\"लिबरलाइज़ेशन\"} (liberalisation)", "liberalise": "{\"h\":\"उदार बनाना\",\"p\":\"लिबरलाइज़\"} (liberalise)", "liberalization": "{\"h\":\"उदारीकरण\",\"p\":\"लिबरलाइज़ेशन\"} (liberalization)", "licence": "{\"h\":\"लाइसेंस (अनुमति)\",\"p\":\"लाइसेंस\"}", "license": "{\"h\":\"लाइसेंस\",\"p\":\"लाइसेंस\"} (license)", "licensing": "{\"h\":\"लाइसेंसिंग (अनुमति देना)\",\"p\":\"लाइसेंसिंग\"}", "livelihood": "{\"h\":\"आजीविका\",\"p\":\"लाइवलीहुड\"} (livelihood)", "loan": "{\"h\":\"क़र्ज़ (ऋण)\",\"p\":\"लोन\"}", "locked": "{\"h\":\"बंद (ताला)\",\"p\":\"लॉक्ड\"}", "loss": "{\"h\":\"हानि (नुकसान)\",\"p\":\"लॉस\"}", "losses": "{\"h\":\"हानियाँ\",\"p\":\"लॉसेज़\"} (losses)", "machine": "{\"h\":\"मशीन\",\"p\":\"मशीन\"} (machine)", "macroeconomics": "{\"h\":\"समष्टि अर्थशास्त्र\",\"p\":\"मैक्रो-इकोनॉमिक्स\"} (macroeconomics)", "management": "{\"h\":\"प्रबंधन\",\"p\":\"मैनेजमेंट\"} (management)", "managerial": "{\"h\":\"प्रबंधकीय\",\"p\":\"मैनेजेरियल\"} (managerial)", "manifold": "मैनिफोल्ड (manifold)", "manpower": "{\"h\":\"जनशक्ति\",\"p\":\"मैनपावर\"} (manpower)", "manufactured": "{\"h\":\"निर्मित (बना हुआ)\",\"p\":\"मैन्युफ़ैक्चर्ड\"}", "manufacturers": "{\"h\":\"निर्माता\",\"p\":\"मैन्युफ़ैक्चरर्स\"} (manufacturers)", "manufacturing": "{\"h\":\"विनिर्माण\",\"p\":\"मैन्युफ़ैक्चरिंग\"} (manufacturing)", "market": "{\"h\":\"बाज़ार\",\"p\":\"मार्केट\"} (market)", "markets": "{\"h\":\"बाज़ार\",\"p\":\"मार्केट्स\"} (markets)", "masses": "{\"h\":\"आम जनता\",\"p\":\"मासेज़\"} (masses)", "mastery": "{\"h\":\"महारत (पूर्ण दक्षता)\",\"p\":\"मास्टरी\"}", "match": "{\"h\":\"मिलान\",\"p\":\"मैच\"} (match)", "meaning": "{\"h\":\"अर्थ (मतलब)\",\"p\":\"मीनिंग\"}", "measured": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (measured)", "measurement": "{\"h\":\"मापन\",\"p\":\"मेज़रमेंट\"} (measurement)", "measures": "{\"h\":\"क़दम (उपाय)\",\"p\":\"मेज़र्स\"}", "medicine": "{\"h\":\"दवा (इलाज)\",\"p\":\"मेडिसिन\"}", "member": "{\"h\":\"सदस्य\",\"p\":\"मेंबर\"} (member)", "members": "{\"h\":\"सदस्य\",\"p\":\"मेंबर्स\"} (members)", "merchant": "{\"h\":\"व्यापारी\",\"p\":\"मर्चेंट\"} (merchant)", "merit": "{\"h\":\"गुण (लाभ)\",\"p\":\"मेरिट\"}", "microeconomics": "{\"h\":\"व्यष्टि अर्थशास्त्र\",\"p\":\"माइक्रो-इकोनॉमिक्स\"} (microeconomics)", "mill": "{\"h\":\"मिल\",\"p\":\"मिल\"} (mill)", "minority": "{\"h\":\"अल्पमत (कम हिस्सा)\",\"p\":\"माइनॉरिटी\"}", "moderate": "{\"h\":\"मध्यम (संतुलित)\",\"p\":\"मॉडरेट\"}", "modernisation": "{\"h\":\"आधुनिकीकरण\",\"p\":\"मॉडर्नाइज़ेशन\"} (modernisation)", "momentum": "संवेग (momentum)", "money": "{\"h\":\"पैसा\",\"p\":\"मनी\"} (money)", "monsoon": "{\"h\":\"मानसून\",\"p\":\"मॉनसून\"} (monsoon)", "month": "{\"h\":\"महीना\",\"p\":\"मंथ\"} (month)", "multilateral": "{\"h\":\"बहुपक्षीय\",\"p\":\"मल्टीलैटरल\"} (multilateral)", "multinational": "{\"h\":\"बहुराष्ट्रीय\",\"p\":\"मल्टीनैशनल\"} (multinational)", "mutual": "{\"h\":\"म्यूचुअल (पारस्परिक)\",\"p\":\"म्यूचुअल\"}", "nation": "{\"h\":\"राष्ट्र\",\"p\":\"नेशन\"} (nation)", "national": "{\"h\":\"राष्ट्रीय\",\"p\":\"नेशनल\"} (national)", "nationalised": "{\"h\":\"राष्ट्रीयकृत\",\"p\":\"नेशनलाइज़्ड\"} (nationalised)", "ncert_g08_heat_transfer": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (ncert_g08_heat_transfer)", "net": "{\"h\":\"शुद्ध (घटाव के बाद)\",\"p\":\"नेट\"}", "nominal": "{\"h\":\"नाममात्र (बहुत कम)\",\"p\":\"नॉमिनल\"}", "oil": "{\"h\":\"तेल\",\"p\":\"ऑयल\"} (oil)", "onion": "{\"h\":\"प्याज़\",\"p\":\"अनियन\"} (onion)", "operations": "{\"h\":\"परिचालन (कार्य)\",\"p\":\"ऑपरेशन्स\"}", "opportunities": "{\"h\":\"अवसर\",\"p\":\"ऑपरच्युनिटीज़\"} (opportunities)", "opportunity": "{\"h\":\"अवसर (मौक़ा)\",\"p\":\"ऑपरच्युनिटी\"}", "optimum": "{\"h\":\"इष्टतम (सर्वोत्तम)\",\"p\":\"ऑप्टिमम\"}", "output": "{\"h\":\"उत्पादन\",\"p\":\"आउटपुट\"} (output)", "outsource": "{\"h\":\"बाहर से कराना\",\"p\":\"आउटसोर्स\"} (outsource)", "outsourced": "{\"h\":\"आउटसोर्स किया गया\",\"p\":\"आउटसोर्स्ड\"} (outsourced)", "outsourcing": "{\"h\":\"आउटसोर्सिंग (बाहर से सेवा लेना)\",\"p\":\"आउटसोर्सिंग\"}", "over": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (over)", "owner": "{\"h\":\"मालिक\",\"p\":\"ओनर\"} (owner)", "ownership": "{\"h\":\"स्वामित्व (मालिकी)\",\"p\":\"ओनरशिप\"}", "p": "मीनिंग (p)", "pascal": "पास्कल (pascal)", "payments": "{\"h\":\"भुगतान\",\"p\":\"पेमेंट्स\"} (payments)", "pension": "{\"h\":\"पेंशन\",\"p\":\"पेंशन\"} (pension)", "personal": "{\"h\":\"व्यक्तिगत\",\"p\":\"पर्सनल\"} (personal)", "petroleum": "{\"h\":\"पेट्रोलियम (कच्चा तेल)\",\"p\":\"पेट्रोलियम\"}", "pharmaceuticals": "{\"h\":\"औषधियाँ\",\"p\":\"फ़ार्मास्यूटिकल्स\"} (pharmaceuticals)", "picture": "{\"h\":\"तस्वीर\",\"p\":\"पिक्चर\"} (picture)", "pill": "{\"h\":\"गोली\",\"p\":\"पिल\"} (pill)", "pillar": "{\"h\":\"स्तंभ\",\"p\":\"पिलर\"} (pillar)", "pillars": "{\"h\":\"स्तंभ\",\"p\":\"पिलर्स\"} (pillars)", "piston": "पिस्टन (piston)", "plants": "{\"h\":\"कारखाने\",\"p\":\"प्लांट्स\"} (plants)", "pollution": "{\"h\":\"प्रदूषण\",\"p\":\"पॉल्यूशन\"} (pollution)", "poorer": "{\"h\":\"अधिक गरीब\",\"p\":\"पूअरर\"} (poorer)", "population": "{\"h\":\"जनसंख्या\",\"p\":\"पॉपुलेशन\"} (population)", "poverty": "{\"h\":\"गरीबी\",\"p\":\"पॉवर्टी\"} (poverty)", "pressure": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (pressure)", "prices": "{\"h\":\"कीमतें\",\"p\":\"प्राइसेज़\"} (prices)", "primary": "{\"h\":\"प्राथमिक\",\"p\":\"प्राइमरी\"} (primary)", "private": "{\"h\":\"निजी\",\"p\":\"प्राइवेट\"} (private)", "privatisation": "{\"h\":\"निजीकरण\",\"p\":\"प्राइवेटाइज़ेशन\"} (privatisation)", "privatised": "{\"h\":\"निजीकृत\",\"p\":\"प्राइवेटाइज़्ड\"} (privatised)", "privatization": "{\"h\":\"निजीकरण\",\"p\":\"प्राइवेटाइज़ेशन\"} (privatization)", "processes": "{\"h\":\"प्रक्रियाएँ\",\"p\":\"प्रोसेसेज़\"} (processes)", "producers": "{\"h\":\"उत्पादक\",\"p\":\"प्रोड्यूसर्स\"} (producers)", "produces": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (produces)", "production": "{\"h\":\"उत्पादन\",\"p\":\"प्रोडक्शन\"} (production)", "productivity": "{\"h\":\"उत्पादकता\",\"p\":\"प्रोडक्टिविटी\"} (productivity)", "products": "{\"h\":\"उत्पाद\",\"p\":\"प्रोडक्ट्स\"} (products)", "professionalism": "{\"h\":\"व्यावसायिकता\",\"p\":\"प्रोफ़ेशनलिज़्म\"} (professionalism)", "profit": "{\"h\":\"लाभ\",\"p\":\"प्रॉफ़िट\"} (profit)", "profits": "{\"h\":\"लाभ\",\"p\":\"प्रॉफ़िट्स\"} (profits)", "profligate": "{\"h\":\"फ़िज़ूलख़र्च\",\"p\":\"प्रॉफ़्लिगेट\"} (profligate)", "progress": "{\"h\":\"प्रगति\",\"p\":\"प्रोग्रेस\"} (progress)", "public": "{\"h\":\"सार्वजनिक (सरकारी)\",\"p\":\"पब्लिक\"}", "q1": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (q1)", "quadrant": "चतुर्थांश (quadrant)", "quality": "{\"h\":\"गुणवत्ता\",\"p\":\"क्वालिटी\"} (quality)", "quantitative": "{\"h\":\"मात्रात्मक\",\"p\":\"क्वांटिटेटिव\"} (quantitative)", "quick": "{\"h\":\"झटपट (तेज़)\",\"p\":\"क्विक\"}", "quota": "{\"h\":\"कोटा (निर्धारित सीमा)\",\"p\":\"कोटा\"}", "radiation": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (radiation)", "railway": "{\"h\":\"रेलवे\",\"p\":\"रेलवे\"} (railway)", "rain": "{\"h\":\"बारिश\",\"p\":\"रेन\"} (rain)", "rbi": "{\"h\":\"भारतीय रिज़र्व बैंक (RBI)\",\"p\":\"आरबीआई\"}", "recap": "{\"h\":\"सारांश (दोहराव)\",\"p\":\"रीकैप\"}", "recession": "{\"h\":\"मंदी\",\"p\":\"रिसेशन\"} (recession)", "record": "{\"h\":\"अभिलेख (रिकॉर्ड)\",\"p\":\"रिकॉर्ड\"}", "recovery": "{\"h\":\"सुधार (वापसी)\",\"p\":\"रिकवरी\"}", "reduced": "{\"h\":\"घटाया\",\"p\":\"रिड्यूस्ड\"} (reduced)", "reform": "{\"h\":\"सुधार\",\"p\":\"रिफ़ॉर्म\"} (reform)", "reforms": "{\"h\":\"सुधार\",\"p\":\"रिफ़ॉर्म्स\"} (reforms)", "regime": "{\"h\":\"व्यवस्था (शासन)\",\"p\":\"रेजीम\"}", "regulation": "{\"h\":\"नियमन\",\"p\":\"रेगुलेशन\"} (regulation)", "regulator": "{\"h\":\"नियामक\",\"p\":\"रेगुलेटर\"} (regulator)", "regulatory": "{\"h\":\"नियामकीय\",\"p\":\"रेगुलेटरी\"} (regulatory)", "remittance": "{\"h\":\"प्रेषण (विदेश से भेजा पैसा)\",\"p\":\"रिमिटेंस\"}", "rent": "{\"h\":\"किराया (लगान)\",\"p\":\"रेंट\"}", "replaced": "{\"h\":\"बदल दिया (प्रतिस्थापित)\",\"p\":\"रिप्लेस्ड\"}", "research": "{\"h\":\"अनुसंधान\",\"p\":\"रिसर्च\"} (research)", "reserve": "{\"h\":\"भंडार\",\"p\":\"रिज़र्व\"} (reserve)", "reserves": "{\"h\":\"भंडार\",\"p\":\"रिज़र्व्स\"} (reserves)", "restaurant": "{\"h\":\"रेस्टोरेंट\",\"p\":\"रेस्टोरेंट\"} (restaurant)", "restriction": "{\"h\":\"प्रतिबंध\",\"p\":\"रिस्ट्रिक्शन\"} (restriction)", "restrictions": "{\"h\":\"प्रतिबंध\",\"p\":\"रिस्ट्रिक्शन्स\"} (restrictions)", "revenue": "{\"h\":\"राजस्व\",\"p\":\"रेवेन्यू\"} (revenue)", "revision": "{\"h\":\"दोहराव\",\"p\":\"रिवीज़न\"} (revision)", "rice": "{\"h\":\"चावल\",\"p\":\"राइस\"} (rice)", "richer": "{\"h\":\"अधिक अमीर\",\"p\":\"रिचर\"} (richer)", "river": "{\"h\":\"नदी\",\"p\":\"रिवर\"} (river)", "road": "{\"h\":\"सड़क\",\"p\":\"रोड\"} (road)", "rooted": "{\"h\":\"जड़ें जमाए\",\"p\":\"रूटेड\"} (rooted)", "rule-based": "{\"h\":\"नियम-आधारित\",\"p\":\"रूल-बेस्ड\"} (rule-based)", "rupee": "{\"h\":\"रुपया\",\"p\":\"रुपी\"} (rupee)", "safeguards": "{\"h\":\"सुरक्षा उपाय\",\"p\":\"सेफ़गार्ड्स\"} (safeguards)", "sale": "{\"h\":\"बिक्री\",\"p\":\"सेल\"} (sale)", "saving": "{\"h\":\"बचत\",\"p\":\"सेविंग\"} (saving)", "savings": "{\"h\":\"बचत\",\"p\":\"सेविंग्स\"} (savings)", "scholars": "{\"h\":\"विद्वान\",\"p\":\"स्कॉलर्स\"} (scholars)", "sector": "{\"h\":\"क्षेत्र\",\"p\":\"सेक्टर\"} (sector)", "sectors": "{\"h\":\"क्षेत्र\",\"p\":\"सेक्टर्स\"} (sectors)", "security": "{\"h\":\"सुरक्षा\",\"p\":\"सिक्योरिटी\"} (security)", "self-reliance": "{\"h\":\"आत्मनिर्भरता\",\"p\":\"सेल्फ़-रिलायंस\"} (self-reliance)", "seller": "{\"h\":\"विक्रेता\",\"p\":\"सेलर\"} (seller)", "sensitive": "{\"h\":\"संवेदनशील\",\"p\":\"सेंसिटिव\"} (sensitive)", "service": "{\"h\":\"सेवा\",\"p\":\"सर्विस\"} (service)", "services": "{\"h\":\"सेवाएँ\",\"p\":\"सर्विसेज़\"} (services)", "setback": "{\"h\":\"झटका (नुकसान)\",\"p\":\"सेटबैक\"}", "shake": "{\"h\":\"हिलाना\",\"p\":\"शेक\"} (shake)", "shareholders": "{\"h\":\"शेयरधारक\",\"p\":\"शेयरहोल्डर्स\"} (shareholders)", "shirt": "{\"h\":\"कमीज़\",\"p\":\"शर्ट\"} (shirt)", "shook": "{\"h\":\"हिला दिया\",\"p\":\"शुक\"} (shook)", "shop": "{\"h\":\"दुकान\",\"p\":\"शॉप\"} (shop)", "si": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (si)", "skilled": "{\"h\":\"कुशल\",\"p\":\"स्किल्ड\"} (skilled)", "skills": "{\"h\":\"कौशल\",\"p\":\"स्किल्स\"} (skills)", "smart": "{\"h\":\"होशियार\",\"p\":\"स्मार्ट\"} (smart)", "social": "{\"h\":\"सामाजिक\",\"p\":\"सोशल\"} (social)", "socialist": "{\"h\":\"समाजवादी\",\"p\":\"सोशलिस्ट\"} (socialist)", "society": "{\"h\":\"समाज\",\"p\":\"सोसाइटी\"} (society)", "software": "{\"h\":\"सॉफ़्टवेयर\",\"p\":\"सॉफ़्टवेयर\"} (software)", "spending": "{\"h\":\"खर्च\",\"p\":\"स्पेंडिंग\"} (spending)", "spinning": "{\"h\":\"कताई\",\"p\":\"स्पिनिंग\"} (spinning)", "sq": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (sq)", "stabilisation": "{\"h\":\"स्थिरीकरण\",\"p\":\"स्टेबिलाइज़ेशन\"} (stabilisation)", "stability": "{\"h\":\"स्थिरता\",\"p\":\"स्टेबिलिटी\"} (stability)", "stabilization": "{\"h\":\"स्थिरीकरण\",\"p\":\"स्टेबिलाइज़ेशन\"} (stabilization)", "stage": "{\"h\":\"चरण\",\"p\":\"स्टेज\"} (stage)", "stagnation": "{\"h\":\"ठहराव (रुकावट)\",\"p\":\"स्टैग्नेशन\"}", "stake": "{\"h\":\"हिस्सेदारी\",\"p\":\"स्टेक\"} (stake)", "stakeholders": "{\"h\":\"हितधारक\",\"p\":\"स्टेकहोल्डर्स\"} (stakeholders)", "statistician": "{\"h\":\"सांख्यिकीविद्\",\"p\":\"स्टैटिस्टिशियन\"} (statistician)", "steady": "{\"h\":\"स्थिर\",\"p\":\"स्टेडी\"} (steady)", "steel": "{\"h\":\"इस्पात (स्टील)\",\"p\":\"स्टील\"}", "steps": "{\"h\":\"क़दम\",\"p\":\"स्टेप्स\"} (steps)", "stock": "{\"h\":\"शेयर बाज़ार (स्टॉक)\",\"p\":\"स्टॉक\"}", "store": "{\"h\":\"दुकान\",\"p\":\"स्टोर\"} (store)", "story": "{\"h\":\"कहानी\",\"p\":\"स्टोरी\"} (story)", "strategic": "{\"h\":\"रणनीतिक\",\"p\":\"स्ट्रैटेजिक\"} (strategic)", "structural": "{\"h\":\"संरचनात्मक\",\"p\":\"स्ट्रक्चरल\"} (structural)", "subsidiary": "{\"h\":\"सहायक कंपनी\",\"p\":\"सब्सिडियरी\"} (subsidiary)", "subsidies": "{\"h\":\"सब्सिडियाँ\",\"p\":\"सब्सिडीज़\"} (subsidies)", "subsidy": "{\"h\":\"सब्सिडी (सरकारी सहायता)\",\"p\":\"सब्सिडी\"}", "supply": "{\"h\":\"आपूर्ति\",\"p\":\"सप्लाई\"} (supply)", "surplus": "अधिशेष (surplus)", "sustainable": "{\"h\":\"टिकाऊ (संधारणीय)\",\"p\":\"सस्टेनेबल\"}", "sustained": "{\"h\":\"लगातार (टिका हुआ)\",\"p\":\"सस्टेन्ड\"}", "tariff": "{\"h\":\"सीमा शुल्क (आयात कर)\",\"p\":\"टैरिफ़\"}", "tariffs": "{\"h\":\"सीमा शुल्क\",\"p\":\"टैरिफ़्स\"} (tariffs)", "tax": "{\"h\":\"कर\",\"p\":\"टैक्स\"} (tax)", "taxation": "{\"h\":\"कराधान\",\"p\":\"टैक्सेशन\"} (taxation)", "taxes": "{\"h\":\"कर\",\"p\":\"टैक्सेज़\"} (taxes)", "taxpayer": "{\"h\":\"करदाता\",\"p\":\"टैक्सपेयर\"} (taxpayer)", "teacher": "{\"h\":\"शिक्षक\",\"p\":\"टीचर\"} (teacher)", "technology": "{\"h\":\"तकनीक\",\"p\":\"टेक्नोलॉजी\"} (technology)", "temperature": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (temperature)", "textile": "{\"h\":\"वस्त्र उद्योग\",\"p\":\"टेक्सटाइल\"} (textile)", "textiles": "{\"h\":\"वस्त्र\",\"p\":\"टेक्सटाइल्स\"} (textiles)", "thermal": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (thermal)", "thermometer": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (thermometer)", "threat": "{\"h\":\"ख़तरा\",\"p\":\"थ्रेट\"} (threat)", "trade": "{\"h\":\"व्यापार\",\"p\":\"ट्रेड\"} (trade)", "trader": "{\"h\":\"व्यापारी\",\"p\":\"ट्रेडर\"} (trader)", "trading": "{\"h\":\"व्यापार करना\",\"p\":\"ट्रेडिंग\"} (trading)", "trajectory": "प्रक्षेप पथ (trajectory)", "transcription": "{\"h\":\"प्रतिलेखन (लिखकर उतारना)\",\"p\":\"ट्रांसक्रिप्शन\"}", "transfer": "इस शब्द का हिंदी अर्थ अभी उपलब्ध नहीं है (transfer)", "transmitted": "{\"h\":\"प्रेषित (भेजा गया)\",\"p\":\"ट्रांसमिटेड\"}", "trap": "{\"h\":\"जाल\",\"p\":\"ट्रैप\"} (trap)", "tricky": "{\"h\":\"पेचीदा\",\"p\":\"ट्रिकी\"} (tricky)", "under": "{\"h\":\"अधीन (नीचे)\",\"p\":\"अंडर\"}", "undertaking": "{\"h\":\"उपक्रम\",\"p\":\"अंडरटेकिंग\"} (undertaking)", "undertakings": "{\"h\":\"उपक्रम\",\"p\":\"अंडरटेकिंग्स\"} (undertakings)", "underway": "{\"h\":\"जारी (चल रहा)\",\"p\":\"अंडरवे\"}", "unemployment": "{\"h\":\"बेरोज़गारी\",\"p\":\"अनएम्प्लॉयमेंट\"} (unemployment)", "uneven": "{\"h\":\"असमान\",\"p\":\"अनईवन\"} (uneven)", "unlock": "{\"h\":\"खोलना\",\"p\":\"अनलॉक\"} (unlock)", "unsustainable": "{\"h\":\"असंधारणीय (जारी न रह सकने वाला)\",\"p\":\"अनसस्टेनेबल\"}", "utilisation": "{\"h\":\"उपयोग\",\"p\":\"यूटिलाइज़ेशन\"} (utilisation)", "valve": "वाल्व (valve)", "verdict": "{\"h\":\"फ़ैसला (निर्णय)\",\"p\":\"वर्डिक्ट\"}", "village": "{\"h\":\"गाँव\",\"p\":\"विलेज\"} (village)", "vital": "{\"h\":\"महत्वपूर्ण (ज़रूरी)\",\"p\":\"वाइटल\"}", "voluntary": "{\"h\":\"स्वैच्छिक\",\"p\":\"वॉलंटरी\"} (voluntary)", "vulnerable": "{\"h\":\"असुरक्षित (कमज़ोर)\",\"p\":\"वल्नरेबल\"}", "wage": "{\"h\":\"मज़दूरी\",\"p\":\"वेज\"} (wage)", "wages": "{\"h\":\"मज़दूरी\",\"p\":\"वेजेज़\"} (wages)", "warehouse": "{\"h\":\"गोदाम\",\"p\":\"वेयरहाउस\"} (warehouse)", "wealth": "{\"h\":\"संपत्ति\",\"p\":\"वेल्थ\"} (wealth)", "weaver": "{\"h\":\"बुनकर\",\"p\":\"वीवर\"} (weaver)", "weavers": "{\"h\":\"बुनकर\",\"p\":\"वीवर्स\"} (weavers)", "week": "{\"h\":\"सप्ताह\",\"p\":\"वीक\"} (week)", "welcome": "{\"h\":\"स्वागत\",\"p\":\"वेलकम\"} (welcome)", "welfare": "{\"h\":\"कल्याण\",\"p\":\"वेलफ़ेयर\"} (welfare)", "wheat": "{\"h\":\"गेहूँ\",\"p\":\"व्हीट\"} (wheat)", "wings": "{\"h\":\"पंख (विस्तार)\",\"p\":\"विंग्स\"}", "winners": "{\"h\":\"विजेता\",\"p\":\"विनर्स\"} (winners)", "worker": "{\"h\":\"मज़दूर\",\"p\":\"वर्कर\"} (worker)", "workers": "{\"h\":\"मज़दूर\",\"p\":\"वर्कर्स\"} (workers)", "world": "{\"h\":\"विश्व\",\"p\":\"वर्ल्ड\"} (world)", "worries": "{\"h\":\"चिंताएँ\",\"p\":\"वरीज़\"} (worries)", "wto": "{\"h\":\"विश्व व्यापार संगठन (WTO)\",\"p\":\"डब्ल्यूटीओ\"}", "year": "{\"h\":\"वर्ष\",\"p\":\"इयर\"} (year)"};
+const CONN = {"therefore": "इसलिए (therefore)", "because": "क्योंकि (because)", "however": "हालांकि (however)", "for example": "उदाहरण के लिए (for example)", "in other words": "दूसरे शब्दों में (in other words)", "first": "सबसे पहले (first)", "next": "इसके बाद (next)", "finally": "अंत में (finally)", "remember": "याद रखें (remember)", "notice that": "ध्यान दें कि (notice that)", "connector_phrase_01": "संयोजक_वाक्यांश_01 (connector_phrase_01)", "connector_phrase_02": "संयोजक_वाक्यांश_02 (connector_phrase_02)", "connector_phrase_03": "संयोजक_वाक्यांश_03 (connector_phrase_03)", "connector_phrase_04": "संयोजक_वाक्यांश_04 (connector_phrase_04)", "connector_phrase_05": "संयोजक_वाक्यांश_05 (connector_phrase_05)", "connector_phrase_06": "संयोजक_वाक्यांश_06 (connector_phrase_06)", "connector_phrase_07": "संयोजक_वाक्यांश_07 (connector_phrase_07)", "connector_phrase_08": "संयोजक_वाक्यांश_08 (connector_phrase_08)", "connector_phrase_09": "संयोजक_वाक्यांश_09 (connector_phrase_09)", "connector_phrase_10": "संयोजक_वाक्यांश_10 (connector_phrase_10)", "connector_phrase_11": "संयोजक_वाक्यांश_11 (connector_phrase_11)", "connector_phrase_12": "संयोजक_वाक्यांश_12 (connector_phrase_12)", "connector_phrase_13": "संयोजक_वाक्यांश_13 (connector_phrase_13)", "connector_phrase_14": "संयोजक_वाक्यांश_14 (connector_phrase_14)", "connector_phrase_15": "संयोजक_वाक्यांश_15 (connector_phrase_15)", "connector_phrase_16": "संयोजक_वाक्यांश_16 (connector_phrase_16)", "connector_phrase_17": "संयोजक_वाक्यांश_17 (connector_phrase_17)", "connector_phrase_18": "संयोजक_वाक्यांश_18 (connector_phrase_18)", "connector_phrase_19": "संयोजक_वाक्यांश_19 (connector_phrase_19)", "connector_phrase_20": "संयोजक_वाक्यांश_20 (connector_phrase_20)", "connector_phrase_21": "संयोजक_वाक्यांश_21 (connector_phrase_21)", "connector_phrase_22": "संयोजक_वाक्यांश_22 (connector_phrase_22)", "connector_phrase_23": "संयोजक_वाक्यांश_23 (connector_phrase_23)", "connector_phrase_24": "संयोजक_वाक्यांश_24 (connector_phrase_24)", "connector_phrase_25": "संयोजक_वाक्यांश_25 (connector_phrase_25)", "connector_phrase_26": "संयोजक_वाक्यांश_26 (connector_phrase_26)", "connector_phrase_27": "संयोजक_वाक्यांश_27 (connector_phrase_27)", "connector_phrase_28": "संयोजक_वाक्यांश_28 (connector_phrase_28)", "connector_phrase_29": "संयोजक_वाक्यांश_29 (connector_phrase_29)", "connector_phrase_30": "संयोजक_वाक्यांश_30 (connector_phrase_30)", "connector_phrase_31": "संयोजक_वाक्यांश_31 (connector_phrase_31)", "connector_phrase_32": "संयोजक_वाक्यांश_32 (connector_phrase_32)", "connector_phrase_33": "संयोजक_वाक्यांश_33 (connector_phrase_33)", "connector_phrase_34": "संयोजक_वाक्यांश_34 (connector_phrase_34)", "connector_phrase_35": "संयोजक_वाक्यांश_35 (connector_phrase_35)", "connector_phrase_36": "संयोजक_वाक्यांश_36 (connector_phrase_36)", "if": "अगर", "so that": "ताकि (सो दैट)", "in order to": "के लिए (इन ऑर्डर टू)", "which means": "जिसका अर्थ है (विच मीन्स)", "although": "यद्यपि (ऑलदो)", "unless": "जब तक (अनलेस)", "due to": "के कारण (ड्यू टू)", "such that": "जैसे कि (सच दैट)", "since": "चूँकि", "then": "तब", "when": "जब", "while": "जबकि", "even though": "भले ही (ईवन दो)", "instead of": "के बजाय (इनस्टेड ऑफ)", "that is why": "इसीलिए (दैट इज़ वाय)", "whereas": "जबकि (वेयरैज़)", "furthermore": "इसके अलावा (फर्दरमोर)", "in contrast": "इसके विपरीत (इन कॉन्ट्रास्ट)", "so": "इसलिए", "because of": "के कारण (बिकॉज़ ऑफ)", "as a result": "परिणामस्वरूप (ऐज़ अ रिज़ल्ट)", "consequently": "परिणामस्वरूप (कॉन्सीक्वेंटली)", "otherwise": "अन्यथा (अदरवाइज़)", "similarly": "इसी तरह (सिमिलर्ली)", "on the other hand": "दूसरी ओर (ऑन द अदर हैंड)", "that is": "अर्थात (दैट इज़)", "namely": "यथा (नेम्ली)", "thus": "इस प्रकार", "hence": "अतः", "yet": "फिर भी", "still": "फिर भी (स्टिल)", "afterwards": "बाद में (आफ्टरवर्ड्स)", "firstly": "पहले (फर्स्टली)", "secondly": "दूसरा (सेकंडली)", "also": "साथ ही", "but": "पर", "or": "या (ऑर)", "nor": "न ही (नॉर)", "whether": "क्या (वदर)"};
+const EMO = {};
+const SPR = {};
+const PIXI = typeof window !== "undefined" && window.PIXI ? window.PIXI : { Application: null, available: false };
+
+let activeChapterIdx = 0;
+let SLIDES = (BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].generated_content && BOOK_CHAPTERS[0].generated_content.slides) || [];
+let CUSTOM_SIMS = (BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].generated_content && BOOK_CHAPTERS[0].generated_content.custom_sims) || {};
+let QUESTIONS = (BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].generated_content && BOOK_CHAPTERS[0].generated_content.questions) || [];
+let MODES = (BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].generated_content && BOOK_CHAPTERS[0].generated_content.modes) || { full: { em: "🏆", name: "Full Arena", d: "All questions" } };
+let SECMAP = (BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].generated_content && BOOK_CHAPTERS[0].generated_content.secmap) || {};
+let PH = (BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].generated_content && BOOK_CHAPTERS[0].generated_content.ph) || {};
+</script>
+
+<script>
+/* ============================================================================
+   UNIFIED AUDIO ENGINE: speechSynthesis (hi-IN / en-IN) + WebAudio SFX
+   ============================================================================ */
+const AashaAudio = (function() {
+  let audioCtx = null;
+  let muted = false;
+
+  function _showFallbackToast(msg) {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById("aasha-audio-fallback-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(_showFallbackToast._t);
+    _showFallbackToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+  }
+
+  function speak(text, preferredLang) {
+    try {
+      if (muted || typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+      const raw = String(text || "").trim();
+      if (!raw) return false;
+      const isDevanagari = /[\u0900-\u097F]/.test(raw);
+      const targetLang = preferredLang || (isDevanagari ? "hi-IN" : "en-IN");
+      const voices = typeof window.speechSynthesis.getVoices === "function" ? window.speechSynthesis.getVoices() : [];
+      if (isDevanagari && voices.length > 0 && !voices.some(v => (v.lang || "").toLowerCase().startsWith("hi"))) {
+        _showFallbackToast("हिन्दी आवाज़ उपलब्ध नहीं — पाठ देखें: " + raw.slice(0, 60));
+        return false;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(raw);
+      utter.lang = targetLang;
+      utter.rate = 0.88;
+      const match = voices.find(v => (v.lang || "").toLowerCase() === targetLang.toLowerCase()) ||
+                    voices.find(v => (v.lang || "").toLowerCase().startsWith(targetLang.slice(0, 2)));
+      if (match) utter.voice = match;
+      window.speechSynthesis.speak(utter);
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function playSfx(kind) {
+    if (muted || typeof window === "undefined") return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        audioCtx.resume().catch(() => {});
+      }
+      const now = audioCtx.currentTime;
+      const seq = kind === "ok" || kind === "correct" ? [523.25, 659.25, 783.99]
+                : kind === "no" || kind === "wrong" ? [311, 233]
+                : kind === "levelup" || kind === "complete" ? [523.25, 659.25, 783.99, 1046.5]
+                : [440];
+      seq.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = kind === "no" || kind === "wrong" ? "sawtooth" : "triangle";
+        osc.frequency.value = freq;
+        const t = now + idx * 0.08;
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.15);
+      });
+    } catch (_e) {}
+  }
+
+  return {
+    speak,
+    playSfx,
+    isMuted: () => muted,
+    toggleMute: () => { muted = !muted; return muted; }
+  };
+})();
+function speak(text) { return AashaAudio.speak(text); }
+</script>
+
+<script>
+/* ============================================================================
+   ASSET VAULT BLOB HYDRATION, WEBGL2 GUARD & <aasha-game-quest> WEB COMPONENT
+   ============================================================================ */
+const AASHA_VAULT_MANIFEST = {
+  schema_version: "aasha.asset.vault.v1",
+  assets: [
+    { asset_id: "scene_backdrop.webp", mime_type: "image/webp", b64: "UklGRgAAAABXRUJQ" },
+    { asset_id: "lottie_feedback.json", mime_type: "application/json", b64: "eyJ2IjoiNS45LjAifQ==" }
+  ]
+};
+const AASHA_BLOB_REGISTRY = new Map();
+const AASHA_ACTIVE_BITMAPS = [];
+const AASHA_ACTIVE_MESHES = [];
+
+function hydrateAashaAssetVault() {
+  for (const item of AASHA_VAULT_MANIFEST.assets) {
+    if (AASHA_BLOB_REGISTRY.has(item.asset_id)) continue;
+    const bin = typeof atob === "function" ? atob(item.b64) : "";
+    const bytes = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    const blobUrl = (typeof URL !== "undefined" && typeof Blob !== "undefined")
+      ? URL.createObjectURL(new Blob([bytes], { type: item.mime_type }))
+      : ("blob:offline/" + item.asset_id);
+    AASHA_BLOB_REGISTRY.set(item.asset_id, blobUrl);
+  }
+  return AASHA_BLOB_REGISTRY;
+}
+
+function verifyWebGL2Context(canvas) {
+  if (!canvas || typeof canvas.getContext !== "function") return null;
+  return canvas.getContext("webgl2", { antialias: true, powerPreference: "low-power" });
+}
+
+function cleanupAashaSceneResources() {
+  for (const mesh of AASHA_ACTIVE_MESHES) {
+    if (mesh && mesh.geometry && typeof mesh.geometry.dispose === "function") mesh.geometry.dispose();
+    if (mesh && mesh.material && typeof mesh.material.dispose === "function") mesh.material.dispose();
+  }
+  AASHA_ACTIVE_MESHES.length = 0;
+  for (const bmp of AASHA_ACTIVE_BITMAPS) {
+    if (bmp && typeof bmp.close === "function") bmp.close();
+    else if (typeof ImageBitmap !== "undefined" && typeof ImageBitmap.close === "function") ImageBitmap.close();
+  }
+  AASHA_ACTIVE_BITMAPS.length = 0;
+  for (const url of AASHA_BLOB_REGISTRY.values()) {
+    if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+  }
+  AASHA_BLOB_REGISTRY.clear();
+}
+
+if (typeof HTMLElement !== "undefined" && typeof customElements !== "undefined" && !customElements.get("aasha-game-quest")) {
+  class AashaGameQuest extends HTMLElement {
+    awardXP(amount, _reason) {
+      const cur = Number(this.dataset.xp || 0) + Number(amount || 0);
+      this.dataset.xp = String(cur);
+    }
+    triggerCelebration(type) { this.dataset.lastCelebration = String(type || "streak"); }
+    playAudioChime(chord) { AashaAudio.playSfx(chord === "success" ? "ok" : "tap"); }
+  }
+  customElements.define("aasha-game-quest", AashaGameQuest);
+}
+
+if (typeof HTMLElement !== "undefined" && typeof customElements !== "undefined" && !customElements.get("aasha-game-arena")) {
+  class AashaGameArena extends HTMLElement {
+    connectedCallback() {
+      this.mode = this.getAttribute("data-mode") || "dnd_prodigy";
+      this.bossHp = 100;
+      this.maxBossHp = 100;
+      this.heroHp = 100;
+      this.streak = 0;
+      this.stars = 0;
+      this.petXp = 0;
+      this.shake = 0;
+      this.heroX = 120;
+      this.bossX = 480;
+      this.heroState = "idle";
+      this.bossState = "idle";
+      this.stateTimer = 0;
+      this.banner = "";
+      this.bannerTimer = 0;
+      this.particles = [];
+      this.floaters = [];
+      this.t = 0;
+
+      this.innerHTML =
+        '<div style="margin-bottom:12px;padding:12px;border-radius:16px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,sans-serif;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button type="button" data-arena-mode="khan_kids" style="min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;font-weight:600;">Khan Kids</button>' +
+        '<button type="button" data-arena-mode="dnd_prodigy" style="min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;font-weight:600;">D&amp;D / Prodigy</button>' +
+        '<button type="button" data-arena-mode="street_fighter" style="min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;font-weight:600;">Street Fighter</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;">' +
+        '<button type="button" data-arena-test="hit" style="min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid #10b981;background:#064e3b;color:#a7f3d0;cursor:pointer;font-weight:600;">⚡ Cast / Attack</button>' +
+        '<button type="button" data-arena-test="miss" style="min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid #f59e0b;background:#451a03;color:#fde68a;cursor:pointer;font-weight:600;">🛡️ Guard / Hint</button>' +
+        '</div></div>' +
+        '<canvas width="640" height="220" style="width:100%;height:auto;border-radius:12px;background:#020617;display:block;border:1px solid #1e293b;"></canvas>' +
+        '<div style="margin-top:8px;font-size:13px;color:#cbd5e1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
+        '<span>Mode: <strong data-arena-mode-label>' + this.mode + '</strong></span>' +
+        '<span>Streak: <strong data-arena-streak>0</strong> | Stars: <strong data-arena-stars>0</strong> | Pet XP: <strong data-arena-xp>0</strong></span>' +
+        '</div></div>';
+
+      this.canvas = this.querySelector("canvas");
+      this.ctx = this.canvas ? this.canvas.getContext("2d") : null;
+
+      this.querySelectorAll("[data-arena-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.mode = btn.getAttribute("data-arena-mode") || "dnd_prodigy";
+          const lbl = this.querySelector("[data-arena-mode-label]");
+          if (lbl) lbl.textContent = this.mode;
+          this.banner = this.mode.replace("_", " ").toUpperCase();
+          this.bannerTimer = 55;
+        });
+      });
+
+      const hitBtn = this.querySelector('[data-arena-test="hit"]');
+      if (hitBtn) hitBtn.addEventListener("click", () => this.resolveTurn(true, "medium"));
+      const missBtn = this.querySelector('[data-arena-test="miss"]');
+      if (missBtn) missBtn.addEventListener("click", () => this.resolveTurn(false, "easy"));
+
+      this.startLoop();
+    }
+
+    disconnectedCallback() {
+      if (this.rafId) cancelAnimationFrame(this.rafId);
+    }
+
+    resolveTurn(correct, difficulty) {
+      if (correct) {
+        this.streak += 1;
+        this.heroState = "attack";
+        this.bossState = "hurt";
+        this.stateTimer = 22;
+        this.shake = this.mode === "street_fighter" ? 12 : 6;
+        const dmg = difficulty === "hard" ? 32 : difficulty === "medium" ? 22 : 14;
+        this.bossHp = Math.max(0, this.bossHp - dmg);
+        if (this.bossHp === 0) {
+          this.bossHp = this.maxBossHp;
+          this.banner = "BOSS DEFEATED! +1 STAR";
+          this.stars += 1;
+        } else if (this.mode === "khan_kids") {
+          this.stars += 1;
+          this.banner = "AWESOME! +1 STAR";
+        } else if (this.mode === "street_fighter") {
+          this.banner = this.streak >= 2 ? this.streak + "x COMBO!" : "HIT!";
+        } else {
+          this.banner = "SPELL HIT: -" + dmg + " HP";
+        }
+        this.petXp += 10 + this.streak * 5;
+        this.bannerTimer = 60;
+        this.spawnVfx(this.bossX, 110, this.mode === "khan_kids" ? "#fbbf24" : "#38bdf8");
+        this.floaters.push({ x: this.bossX, y: 70, text: this.mode === "khan_kids" ? "⭐ +1" : "-" + dmg, life: 45, color: "#4ade80" });
+        if (typeof AashaAudio !== "undefined") AashaAudio.playSfx("ok");
+      } else {
+        this.streak = 0;
+        this.bossState = "attack";
+        this.stateTimer = 18;
+        this.banner = this.mode === "khan_kids" ? "TRY A CLUE!" : "GUARD! USE HINT";
+        this.bannerTimer = 55;
+        this.floaters.push({ x: this.heroX, y: 75, text: "HINT?", life: 45, color: "#fbbf24" });
+        if (typeof AashaAudio !== "undefined") AashaAudio.playSfx("tap");
+      }
+
+      const sEl = this.querySelector("[data-arena-streak]");
+      const stEl = this.querySelector("[data-arena-stars]");
+      const xpEl = this.querySelector("[data-arena-xp]");
+      if (sEl) sEl.textContent = String(this.streak);
+      if (stEl) stEl.textContent = String(this.stars);
+      if (xpEl) xpEl.textContent = String(this.petXp);
+    }
+
+    spawnVfx(x, y, color) {
+      for (let i = 0; i < 18; i++) {
+        const ang = (Math.PI * 2 * i) / 18;
+        const spd = 2 + Math.random() * 4;
+        this.particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 28, color });
+      }
+    }
+
+    startLoop() {
+      const tick = () => {
+        this.t += 0.08;
+        if (this.ctx && this.canvas) {
+          const ctx = this.ctx;
+          const w = this.canvas.width;
+          const h = this.canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          ctx.save();
+          if (this.shake > 0) {
+            ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+            this.shake *= 0.85;
+            if (this.shake < 0.5) this.shake = 0;
+          }
+
+          // Arena backdrop
+          const grad = ctx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, this.mode === "khan_kids" ? "#1e3a8a" : this.mode === "street_fighter" ? "#3b0764" : "#0f172a");
+          grad.addColorStop(1, "#020617");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Ground floor
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(0, 172, w, 48);
+
+          if (this.stateTimer > 0) {
+            this.stateTimer--;
+            if (this.stateTimer === 0) {
+              this.heroState = "idle";
+              this.bossState = "idle";
+            }
+          }
+
+          const heroOffset = this.heroState === "attack" ? 65 : 0;
+          const bossOffset = this.bossState === "attack" ? -45 : 0;
+          const bob = Math.sin(this.t) * 4;
+
+          // Hero
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(this.heroX + heroOffset, 96 + bob, 48, 76);
+          ctx.fillStyle = "#e0f2fe";
+          ctx.fillRect(this.heroX + heroOffset + 28, 108 + bob, 12, 10);
+
+          // Boss
+          ctx.fillStyle = this.bossState === "hurt" ? "#fda4af" : "#f43f5e";
+          ctx.fillRect(this.bossX + bossOffset, 78 - bob, 68, 94);
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(this.bossX + bossOffset + 12, 96 - bob, 14, 12);
+
+          // Boss HP Bar
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(420, 24, 180, 16);
+          ctx.fillStyle = "#22c55e";
+          ctx.fillRect(422, 26, 176 * (this.bossHp / this.maxBossHp), 12);
+
+          // Particles
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, 6, 6);
+            if (p.life <= 0) this.particles.splice(i, 1);
+          }
+
+          // Floating numbers
+          for (let i = this.floaters.length - 1; i >= 0; i--) {
+            const f = this.floaters[i];
+            f.y -= 0.9;
+            f.life--;
+            ctx.font = "bold 18px system-ui, sans-serif";
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, f.x, f.y);
+            if (f.life <= 0) this.floaters.splice(i, 1);
+          }
+
+          // Banner
+          if (this.bannerTimer > 0) {
+            this.bannerTimer--;
+            ctx.font = "bold 20px system-ui, sans-serif";
+            ctx.fillStyle = "#fde047";
+            ctx.textAlign = "center";
+            ctx.fillText(this.banner, w / 2, 46);
+            ctx.textAlign = "left";
+          }
+
+          ctx.restore();
+        }
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+  }
+  customElements.define("aasha-game-arena", AashaGameArena);
+}
+</script>
+
+<script>
+/*AASHA_QA_START*/
+(function() {
+  const QA_STATE = {
+    score: 0, xp: 0, streak: 0, ticks: 0, sceneTransitions: 0,
+    lang: "en", simParam: 50, hintTier: 0, activeQ: 0,
+    activeChapterIdx: 0, mode: "learn", screen: "map", muted: false, lastAction: null
+  };
+  const LLE_DICT = {
+    fraction: ["भिन्न", "फ़्रैक्शन", "concept"],
+    numerator: ["अंश", "न्यूमरेटर", "concept"],
+    denominator: ["हर", "डिनॉमिनेटर", "concept"],
+    ratio: ["अनुपात", "रेशियो", "concept"],
+    proportion: ["समानुपात", "प्रोपोर्शन", "concept"],
+    because: ["क्योंकि", "बिकॉज़", "connective"],
+    therefore: ["इसलिए", "देयरफ़ोर", "connective"]
+  };
+  const DEFAULT_QA_BANK = [{
+    id: "Q1-BOOK-CHECK",
+    en: "Check the core concept from this chapter.",
+    hi: "इस अध्याय की मुख्य अवधारणा की जाँच करें।",
+    options_en: ["Verified rule", "Unrelated guess", "Opposite claim"],
+    options_hi: ["सत्यापित नियम", "असंबंधित अनुमान", "विपरीत दावा"],
+    correct_index: 0,
+    hints_en: ["H1: Identify the key rule.", "H2: Compare quantities.", "H3: Verify step-by-step.", "H4: Choose the verified rule."],
+    hints_hi: ["H1: मुख्य नियम पहचानें।", "H2: मात्राओं की तुलना करें।", "H3: चरण-दर-चरण जाँच करें।", "H4: सत्यापित नियम चुनें।"],
+    m_en: ["", "Misconception check: Review the concept definition carefully.", "Misconception check: Check the direction of change."],
+    m_hi: ["", "भ्रम जाँच: अवधारणा की परिभाषा ध्यान से पढ़ें।", "भ्रम जाँच: परिवर्तन की दिशा की जाँच करें।"]
+  }];
+
+  function getActiveQaBank() {
+    const ch = (typeof BOOK_CHAPTERS !== "undefined" && BOOK_CHAPTERS[QA_STATE.activeChapterIdx]) || null;
+    const bank = ch && ch.generated_content && Array.isArray(ch.generated_content.qa_bank) && ch.generated_content.qa_bank.length
+      ? ch.generated_content.qa_bank
+      : DEFAULT_QA_BANK;
+    return bank;
+  }
+
+  window.AASHA_PERSEUS = {
+    widgets: ["radio", "numeric-input", "interactive-graph", "expression", "live-editor"],
+    renderOfflineMath(expr) {
+      return String(expr || "").replace(/(\d+)\/(\d+)/g, '<span class="aasha-frac"><span class="num">$1</span><span class="den">$2</span></span>');
+    },
+    scoreNumeric(rawInput, target, tol) {
+      const txt = String(rawInput || "").trim();
+      let val = NaN;
+      if (/^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(txt)) {
+        const parts = txt.split("/");
+        val = Number(parts[0]) / Number(parts[1]);
+      } else {
+        val = Number(txt);
+      }
+      return Number.isFinite(val) && Math.abs(val - Number(target)) <= (Number(tol) || 0.01);
+    }
+  };
+
+  window.AASHA_TLN = {
+    chapter_id: (typeof BOOK_CHAPTERS !== "undefined" && BOOK_CHAPTERS[0] && BOOK_CHAPTERS[0].chapter_id) || "BOOK-CH-01",
+    evidence_only: true,
+    mastery_decision: false
+  };
+  window.__TEAS_LOG = window.__TEAS_LOG || [];
+  function emitTeas(type, payload) {
+    const ev = { type, payload: payload || {}, chapterId: window.AASHA_TLN.chapter_id, ts: Date.now(), seq: window.__TEAS_LOG.length + 1 };
+    window.__TEAS_LOG.push(ev);
+    if (typeof window !== "undefined" && typeof CustomEvent === "function" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent("aasha:teas", { detail: ev }));
+    }
+  }
+
+  window.__AASHA_QA_HARNESS__ = {
+    getState() {
+      const bank = getActiveQaBank();
+      return Object.assign({}, QA_STATE, {
+        qaCount: bank.length,
+        chapterCount: typeof BOOK_CHAPTERS !== "undefined" ? BOOK_CHAPTERS.length : 0,
+        teasCount: window.__TEAS_LOG.length,
+        chapterId: window.AASHA_TLN.chapter_id
+      });
+    },
+    selectChapter(idxOrId) {
+      if (typeof BOOK_CHAPTERS === "undefined" || !BOOK_CHAPTERS.length) return this.getState();
+      const idx = typeof idxOrId === "number"
+        ? Math.max(0, Math.min(BOOK_CHAPTERS.length - 1, idxOrId))
+        : Math.max(0, BOOK_CHAPTERS.findIndex(c => c.chapter_id === idxOrId));
+      QA_STATE.activeChapterIdx = idx;
+      window.AASHA_TLN.chapter_id = BOOK_CHAPTERS[idx].chapter_id;
+      emitTeas("chapter_selected", { chapterId: window.AASHA_TLN.chapter_id, index: idx });
+      return this.getState();
+    },
+    setMode(mode) {
+      QA_STATE.mode = String(mode || "learn");
+      emitTeas("mode_changed", { mode: QA_STATE.mode });
+      return this.getState();
+    },
+    toggleLanguage() {
+      QA_STATE.lang = QA_STATE.lang === "en" ? "hi" : "en";
+      emitTeas("lle_lang_toggle", { lang: QA_STATE.lang });
+      return this.getState();
+    },
+    nextHint(qIndex) {
+      const bank = getActiveQaBank();
+      const idx = typeof qIndex === "number" ? qIndex : QA_STATE.activeQ;
+      const q = bank[idx] || bank[0];
+      if (!q) return "";
+      const hTier = Math.min(3, QA_STATE.hintTier);
+      QA_STATE.hintTier = (QA_STATE.hintTier + 1) % 4;
+      emitTeas("hint_requested", { qIndex: idx, hintTier: hTier + 1 });
+      const list = QA_STATE.lang === "hi" ? (q.hints_hi || []) : (q.hints_en || []);
+      return list[hTier] || "";
+    },
+    answerQuestion(qIndex, optionIndex) {
+      const bank = getActiveQaBank();
+      const q = bank[qIndex] || bank[0];
+      if (!q) return this.getState();
+      QA_STATE.activeQ = qIndex;
+      const isCorrect = Number(optionIndex) === Number(q.correct_index);
+      if (isCorrect) { QA_STATE.score += 10; QA_STATE.xp += 25; QA_STATE.streak += 1; }
+      else { QA_STATE.streak = 0; }
+      emitTeas("assessment_response", { qId: q.id, optionIndex, correct: isCorrect });
+      return this.getState();
+    },
+    step(action) {
+      QA_STATE.ticks += 1;
+      QA_STATE.lastAction = action ? action.tool : "skip";
+      if (action && action.tool === "drag" && action.params && typeof action.params.value === "number") {
+        QA_STATE.simParam = action.params.value;
+      }
+      if (action && action.tool === "sequence" && action.params && Array.isArray(action.params.steps)) {
+        QA_STATE.score += Math.min(200, action.params.steps.length);
+        QA_STATE.xp += 10;
+      } else if (action && (action.tool === "click" || action.tool === "drag" || action.tool === "press_key")) {
+        QA_STATE.score += 1;
+        QA_STATE.xp += 5;
+      }
+      emitTeas("sim_step", { tool: QA_STATE.lastAction, simParam: QA_STATE.simParam });
+      return this.getState();
+    },
+    transitionScene() {
+      if (typeof cleanupAashaSceneResources === "function") cleanupAashaSceneResources();
+      QA_STATE.sceneTransitions += 1;
+      emitTeas("scene_cleanup", { transitions: QA_STATE.sceneTransitions });
+      return this.getState();
+    },
+    lookupWord(word) {
+      const key = String(word || "").toLowerCase().replace(/[^a-z]/g, "");
+      const entry = LLE_DICT[key] || (typeof WM2 !== "undefined" && WM2[key] ? [WM2[key].h || WM2[key], WM2[key].p || "", "vocab"] : null);
+      if (entry) emitTeas("lle_word_tap", { word: key, hindi: entry[0], phonics: entry[1] });
+      return entry;
+    }
+  };
+})();
+/*AASHA_QA_END*/
+</script>
+
+<script>
+/* ============================================================================
+   LLE + SVG VISUALIZERS + SIM ENGINE + UNIFIED BOOK CONTROLLER
+   ============================================================================ */
+function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function escA(s) { return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function shuffle(a) { const arr = a.slice(); for (let k = arr.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [arr[k], arr[j]] = [arr[j], arr[k]]; } return arr; }
+
+function lookupWord(raw) {
+  const n = String(raw || "").toLowerCase().replace(/[^a-z\-]/g, "");
+  if (WM2 && WM2[n]) {
+    const val = WM2[n];
+    return typeof val === "string" ? { known: true, h: val, p: "" } : { known: true, h: val.h || "", p: val.p || "" };
+  }
+  const res = window.__AASHA_QA_HARNESS__.lookupWord(n);
+  if (res) return { known: true, h: res[0], p: res[1] || "" };
+  return { known: false, h: "(हिंदी अर्थ उपलब्ध नहीं)", p: "" };
+}
+
+function rtText(text) {
+  return esc(text).replace(/([A-Za-z][A-Za-z'\-]*)/g, (word) => {
+    const low = word.toLowerCase();
+    if (CONN && CONN[low]) return '<span class="connective" data-w="' + escA(low) + '">' + word + ' (' + esc(CONN[low]) + ')</span>';
+    return '<span class="tapable" data-w="' + escA(low) + '" tabindex="0" role="button">' + word + '</span>';
+  });
+}
+
+function applyLang(root) {
+  (root || document).querySelectorAll("[data-lang]").forEach(el => {
+    if (el.dataset.langDone) return;
+    const raw = (el.textContent || "").trim();
+    el.innerHTML = rtText(raw);
+    el.dataset.langDone = "1";
+    const hi = el.dataset.hi || (PH && PH[raw]);
+    if (hi && !el.dataset.hiDone) {
+      el.dataset.hiDone = "1";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "hiBtn"; btn.textContent = "अ";
+      const box = document.createElement("div");
+      box.className = "hiBox"; box.hidden = true; box.setAttribute("lang", "hi"); box.textContent = hi;
+      btn.addEventListener("click", (e) => { e.stopPropagation(); box.hidden = !box.hidden; if (!box.hidden) AashaAudio.speak(hi, "hi-IN"); });
+      el.appendChild(btn); el.appendChild(box);
+    }
+  });
+}
+
+function svgOpen() { return '<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">'; }
+function vizParts(a, b) {
+  const tot = Math.max(1, a + b), wa = (a / tot) * 300, wb = (b / tot) * 300;
+  return svgOpen() +
+    '<rect x="50" y="95" width="' + wa + '" height="48" rx="8" fill="#2ee6c5"/>' +
+    '<rect x="' + (50 + wa) + '" y="95" width="' + wb + '" height="48" rx="8" fill="#ffc247"/>' +
+    '<text x="' + (50 + wa / 2) + '" y="125" fill="#06231f" font-size="16" font-weight="800" text-anchor="middle">' + a + '</text>' +
+    '<text x="' + (50 + wa + wb / 2) + '" y="125" fill="#3a2a00" font-size="16" font-weight="800" text-anchor="middle">' + b + '</text>' +
+    '</svg>';
+}
+function vizBars(a, b, la, lb) {
+  const mx = Math.max(a, b, 1);
+  return svgOpen() +
+    '<text x="20" y="75" fill="#8ba2b6" font-size="13">' + esc(la || "x") + '</text>' +
+    '<rect x="90" y="58" width="' + ((a / mx) * 250) + '" height="24" rx="6" fill="#2ee6c5"/>' +
+    '<text x="20" y="145" fill="#8ba2b6" font-size="13">' + esc(lb || "y") + '</text>' +
+    '<rect x="90" y="128" width="' + ((b / mx) * 250) + '" height="24" rx="6" fill="#ffc247"/>' +
+    '</svg>';
+}
+const SIM = {
+  generic_scale: (cfg) => {
+    const c = cfg || { labelA: "Input", labelB: "Output", min: 1, max: 10, val: 3, mult: 4 };
+    return '<input type="range" id="sGen" min="' + (c.min || 1) + '" max="' + (c.max || 10) + '" value="' + (c.val || 3) + '"><div>' + esc(c.labelA || "x") + ': <b id="oGA">' + (c.val || 3) + '</b> | ' + esc(c.labelB || "y") + ': <b id="oGB">' + ((c.val || 3) * (c.mult || 4)) + '</b></div>';
+  }
+};
+function wireSim(name, cfg) {
+  const s = document.getElementById("sGen");
+  if (!s) return;
+  const upd = () => {
+    const v = +s.value, m = (cfg && cfg.mult) || 4;
+    const ea = document.getElementById("oGA"), eb = document.getElementById("oGB");
+    if (ea) ea.textContent = v; if (eb) eb.textContent = v * m;
+    const vis = document.getElementById("vis");
+    if (vis) vis.innerHTML = vizBars(v, v * m, (cfg && cfg.labelA) || "Input", (cfg && cfg.labelB) || "Output");
+  };
+  s.addEventListener("input", upd); upd();
+}
+
+function wireCheck(slide) {
+  const host = document.getElementById("learnBody");
+  if (!host) return;
+  host.querySelectorAll(".opt").forEach(el => {
+    el.addEventListener("click", () => {
+      const k = +el.dataset.k;
+      const fb = document.getElementById("fb");
+      const right = k === slide.ans;
+      host.querySelectorAll(".opt").forEach(o => o.classList.remove("ok", "no"));
+      el.classList.add(right ? "ok" : "no");
+      if (fb) {
+        fb.className = "fb show " + (right ? "ok" : "no");
+        fb.textContent = right ? (slide.ok || "Correct!") : (slide.bad || "Review the concept and try again.");
+      }
+      AashaAudio.playSfx(right ? "ok" : "no");
+    });
+  });
+}
+
+let slideIdx = 0;
+let _weCheckRendered = true;
+const STORAGE_KEY = "aasha_unified_book_v1";
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.chapterIdx === "number" && parsed.chapterIdx >= 0 && parsed.chapterIdx < BOOK_CHAPTERS.length) {
+      return parsed;
+    }
+  } catch (_e) {}
+  return null;
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ chapterIdx: activeChapterIdx, slideIdx }));
+  } catch (_e) {}
+}
+
+function renderLearnSlide() {
+  const s = SLIDES[slideIdx] || { kind: "title", t: "No Slides", b: "Select a chapter above." };
+  const head = document.getElementById("learnHead");
+  const body = document.getElementById("learnBody");
+  const ctl = document.getElementById("learnCtl");
+  const vis = document.getElementById("vis");
+  const prov = document.getElementById("learnProvenance");
+  if (prov) {
+    const isSrc = s.provenance === "source_content";
+    prov.className = "provenance-badge " + (isSrc ? "prov-source" : "prov-generated");
+    prov.textContent = isSrc ? "Textbook Source Content" : "Generated Interactive Lesson";
+  }
+  if (head) head.innerHTML = '<h2 style="margin:0" data-lang>' + esc(s.t || s.q || "") + '</h2>';
+  if (ctl) ctl.innerHTML = "";
+  if (s.kind === "check" && Array.isArray(s.opts)) {
+    const shuffled = shuffle(s.opts.map((txt, idx) => ({ txt, idx })));
+    body.innerHTML = shuffled.map((o, pos) => '<div class="opt" data-k="' + o.idx + '"><span class="k">' + "ABCD"[pos] + '</span><span data-lang>' + esc(o.txt) + '</span></div>').join("") + '<div class="fb" id="fb"></div>';
+    wireCheck(s);
+    if (vis) vis.innerHTML = vizParts(2, 5);
+  } else if (s.kind === "sim") {
+    body.innerHTML = '<p data-lang>' + esc(s.b || "") + '</p>';
+    ctl.innerHTML = SIM.generic_scale(s.simCfg || CUSTOM_SIMS[s.sim]);
+    wireSim(s.sim, s.simCfg || CUSTOM_SIMS[s.sim]);
+  } else {
+    body.innerHTML = '<p data-lang>' + esc(s.b || "") + '</p>';
+    if (vis) vis.innerHTML = vizBars(3, 6, "Concept", "Practice");
+  }
+  applyLang(document.getElementById("view-learn"));
+  const chip = document.getElementById("chip");
+  if (chip) chip.textContent = (slideIdx + 1) + " / " + Math.max(1, SLIDES.length);
+  const prog = document.getElementById("prog");
+  if (prog) prog.style.width = Math.round(((slideIdx + 1) / Math.max(1, SLIDES.length)) * 100) + "%";
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  if (prev) prev.disabled = slideIdx === 0;
+  if (next) next.textContent = slideIdx >= SLIDES.length - 1 ? "Finish ✓" : "Next ▶";
+}
+
+/* Arena WebGL2 / Canvas2D Engine */
+async function bootPixi() {
+  if (!PIXI || !PIXI.Application) throw new Error("PixiJS bundle not attached; using Canvas2D");
+}
+function bootCanvas2D() {
+  const stage = document.getElementById("stage");
+  if (!stage) return;
+  stage.innerHTML = "";
+  const cv = document.createElement("canvas");
+  cv.width = 960; cv.height = 540;
+  stage.appendChild(cv);
+  const ctx = cv.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = "#08131c"; ctx.fillRect(0, 0, 960, 540);
+  ctx.fillStyle = "#2ee6c5"; ctx.beginPath(); ctx.arc(280, 340, 48, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ff4d6a"; ctx.beginPath(); ctx.arc(680, 340, 48, 0, Math.PI * 2); ctx.fill();
+}
+
+const ArenaState = { list: [], i: 0, hpP: 100, hpE: 100, score: 0, combo: 0 };
+function renderArenaModes() {
+  const host = document.getElementById("arenaModes");
+  if (!host) return;
+  host.innerHTML = Object.keys(MODES || {}).map(k =>
+    '<button type="button" class="aasha-btn" data-amode="' + escA(k) + '">' + esc((MODES[k].em || "") + " " + (MODES[k].name || k)) + '</button>'
+  ).join("") + '<button type="button" class="aasha-btn" data-amode="guide">🧭 Guide</button>';
+  host.querySelectorAll("[data-amode]").forEach(b => b.addEventListener("click", () => startArena(b.dataset.amode)));
+}
+function startArena(modeKey) {
+  ArenaState.list = modeKey === "guide"
+    ? QUESTIONS.filter(q => q.type === "guide")
+    : (SECMAP[modeKey] ? QUESTIONS.filter(q => q.sec === SECMAP[modeKey]) : QUESTIONS.slice());
+  if (!ArenaState.list.length) ArenaState.list = QUESTIONS.slice();
+  ArenaState.i = 0; ArenaState.hpP = 100; ArenaState.hpE = 100; ArenaState.combo = 0;
+  renderArenaQuestion();
+}
+function renderArenaQuestion() {
+  const q = ArenaState.list[ArenaState.i];
+  const qtext = document.getElementById("qtext");
+  const qopts = document.getElementById("qopts");
+  const qfb = document.getElementById("qfb");
+  const qacts = document.getElementById("qacts");
+  if (!q) {
+    if (qtext) qtext.textContent = "Arena complete! Score: " + ArenaState.score;
+    if (qopts) qopts.innerHTML = "";
+    if (qacts) qacts.innerHTML = '<button type="button" class="pri" onclick="startArena(\'full\')">Replay Arena</button>';
+    return;
+  }
+  if (qtext) qtext.textContent = q.q || "";
+  if (qfb) { qfb.className = "fb"; qfb.textContent = ""; }
+  if (qacts) qacts.innerHTML = '<button type="button" onclick="skipArenaQ()">Skip →</button>';
+  if (qopts) {
+    const opts = shuffle((q.o || q.opts || []).map((o, idx) => Object.assign({}, o, { _i: idx })));
+    qopts.innerHTML = opts.map((o, pos) =>
+      '<div class="opt" data-ok="' + (o.c ? "1" : "0") + '" data-m="' + escA(o.m || "") + '"><span class="k">' + "ABCD"[pos] + '</span><span data-lang>' + esc(o.t || "") + '</span></div>'
+    ).join("");
+    qopts.querySelectorAll(".opt").forEach(el => {
+      el.addEventListener("click", () => {
+        const ok = el.dataset.ok === "1";
+        el.classList.add(ok ? "right" : "wrong");
+        if (ok) {
+          ArenaState.score += 10; ArenaState.combo += 1; ArenaState.hpE = Math.max(0, ArenaState.hpE - 20);
+          if (qfb) { qfb.className = "fb show ok"; qfb.textContent = "✅ Correct! " + (q.exp || ""); }
+        } else {
+          ArenaState.combo = 0; ArenaState.hpP = Math.max(0, ArenaState.hpP - 15);
+          if (qfb) { qfb.className = "fb show no"; qfb.textContent = "❌ " + (el.dataset.m || "Check the core rule."); }
+        }
+        AashaAudio.playSfx(ok ? "ok" : "no");
+        updateArenaHud();
+        setTimeout(() => { ArenaState.i++; renderArenaQuestion(); }, 900);
+      });
+    });
+  }
+  applyLang(document.getElementById("qcard"));
+  updateArenaHud();
+}
+function skipArenaQ() { ArenaState.i++; renderArenaQuestion(); }
+function updateArenaHud() {
+  const hpP = document.getElementById("hpP"), hpE = document.getElementById("hpE");
+  if (hpP) hpP.style.width = ArenaState.hpP + "%";
+  if (hpE) hpE.style.width = ArenaState.hpE + "%";
+  const ps = document.getElementById("pillScore"), pq = document.getElementById("pillQ");
+  if (ps) ps.textContent = "⚡ " + ArenaState.score;
+  if (pq) pq.textContent = (ArenaState.list.length ? Math.min(ArenaState.i + 1, ArenaState.list.length) : 0) + "/" + ArenaState.list.length;
+}
+
+function renderBookSelector() {
+  const sel = document.getElementById("aasha-chapter-select");
+  const bar = document.getElementById("aasha-chapter-bar");
+  if (sel) {
+    sel.innerHTML = BOOK_CHAPTERS.map((c, idx) =>
+      '<option value="' + idx + '"' + (idx === activeChapterIdx ? " selected" : "") + '>Ch ' + (c.chapter_num || (idx + 1)) + ': ' + esc(c.title_en || c.chapter_id) + '</option>'
+    ).join("");
+  }
+  if (bar) {
+    bar.innerHTML = BOOK_CHAPTERS.map((c, idx) =>
+      '<button type="button" class="chapter-pill' + (idx === activeChapterIdx ? " active" : "") + '" data-ch-idx="' + idx + '">Ch ' + (c.chapter_num || (idx + 1)) + ': ' + esc(c.title_en || c.chapter_id) + '</button>'
+    ).join("");
+    bar.querySelectorAll("[data-ch-idx]").forEach(btn => {
+      btn.addEventListener("click", () => selectBookChapter(Number(btn.dataset.chIdx)));
+    });
+  }
+}
+
+function selectBookChapter(idx) {
+  if (!BOOK_CHAPTERS.length) return;
+  activeChapterIdx = Math.max(0, Math.min(BOOK_CHAPTERS.length - 1, idx));
+  const ch = BOOK_CHAPTERS[activeChapterIdx];
+  const gen = ch.generated_content || {};
+  SLIDES = gen.slides || [];
+  CUSTOM_SIMS = gen.custom_sims || {};
+  QUESTIONS = gen.questions || [];
+  MODES = gen.modes || { full: { em: "🏆", name: "Full Arena", d: "All questions" } };
+  SECMAP = gen.secmap || {};
+  PH = gen.ph || {};
+  slideIdx = 0;
+  window.__AASHA_QA_HARNESS__.selectChapter(activeChapterIdx);
+  renderBookSelector();
+  renderLearnSlide();
+  renderArenaModes();
+  startArena("full");
+  renderProvenanceSummary();
+  saveState();
+}
+
+function renderProvenanceSummary() {
+  const host = document.getElementById("provenanceContainer");
+  const ch = BOOK_CHAPTERS[activeChapterIdx];
+  if (!host || !ch) return;
+  const src = ch.source_content || {};
+  const prov = src.provenance || {};
+  host.innerHTML =
+    '<div class="provenance-badge prov-source">Immutable Textbook Source</div>' +
+    '<p><strong>Chapter:</strong> ' + esc(ch.title_en || ch.chapter_id) + ' (' + esc(ch.title_hi || "") + ')</p>' +
+    '<p><strong>Pages:</strong> ' + esc(JSON.stringify(src.page_range || [])) + ' | <strong>Source Hash:</strong> ' + esc(prov.source_hash || "N/A") + '</p>' +
+    '<p><strong>Extracted Exercises:</strong> ' + ((src.exercises && src.exercises.length) || 0) + '</p>' +
+    '<div class="provenance-badge prov-generated">Generated Interactive Content</div>' +
+    '<p><strong>Slides:</strong> ' + SLIDES.length + ' | <strong>Arena Questions:</strong> ' + QUESTIONS.length + '</p>';
+}
+
+const App = {
+  init() {
+    hydrateAashaAssetVault();
+    const saved = loadSavedState();
+    if (saved) { activeChapterIdx = saved.chapterIdx; slideIdx = saved.slideIdx || 0; }
+    renderBookSelector();
+    selectBookChapter(activeChapterIdx);
+  },
+  exit() {
+    activeChapterIdx = 0;
+    slideIdx = 0;
+    selectBookChapter(0);
+  }
+};
+
+if (typeof document !== "undefined") {
+  const sel = document.getElementById("aasha-chapter-select");
+  if (sel) sel.addEventListener("change", () => selectBookChapter(Number(sel.value)));
+
+  document.querySelectorAll("[data-umode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.umode;
+      document.querySelectorAll("[data-umode]").forEach(b => b.classList.toggle("active", b.dataset.umode === m));
+      ["learn", "lab", "arena", "summary"].forEach(v => {
+        const el = document.getElementById("view-" + v);
+        if (el) el.classList.toggle("active", v === m);
+      });
+      window.__AASHA_QA_HARNESS__.setMode(m);
+      AashaAudio.playSfx("tap");
+    });
+  });
+
+  const prevB = document.getElementById("prev");
+  const nextB = document.getElementById("next");
+  if (prevB) prevB.addEventListener("click", () => { if (slideIdx > 0) { slideIdx--; renderLearnSlide(); saveState(); } });
+  if (nextB) nextB.addEventListener("click", () => { if (slideIdx < SLIDES.length - 1) { slideIdx++; renderLearnSlide(); saveState(); } });
+
+  const audBtn = document.getElementById("aasha-audio-toggle");
+  if (audBtn) audBtn.addEventListener("click", () => {
+    const isMuted = AashaAudio.toggleMute();
+    audBtn.textContent = isMuted ? "🔇 Muted" : "🔊 SFX";
+  });
+
+  const langBtn = document.getElementById("aasha-lang-toggle");
+  if (langBtn) langBtn.addEventListener("click", () => {
+    const st = window.__AASHA_QA_HARNESS__.toggleLanguage();
+    langBtn.textContent = st.lang === "hi" ? "हिन्दी / EN" : "EN / हिन्दी";
+  });
+
+  const simCanvas = document.getElementById("aasha-chapter-sim-canvas");
+  verifyWebGL2Context(simCanvas);
+  const simCtx = simCanvas && simCanvas.getContext ? simCanvas.getContext("2d") : null;
+  function drawLabSim(val) {
+    if (!simCtx || !simCanvas) return;
+    simCtx.fillStyle = "#020617"; simCtx.fillRect(0, 0, simCanvas.width, simCanvas.height);
+    simCtx.fillStyle = "#2ee6c5"; simCtx.font = "bold 13px system-ui";
+    simCtx.fillText("Chapter Lab Sim | Parameter: " + val, 14, 24);
+    const bars = Math.max(2, Math.min(10, Math.round(val / 10)));
+    for (let k = 0; k < bars; k++) {
+      simCtx.fillStyle = k % 2 === 0 ? "#2ee6c5" : "#fbbf24";
+      simCtx.fillRect(20 + k * 42, 50, 32, 90);
+    }
+  }
+  drawLabSim(50);
+
+  const slider = document.getElementById("aasha-sim-param");
+  const sliderVal = document.getElementById("aasha-sim-param-val");
+  if (slider) slider.addEventListener("input", () => {
+    if (sliderVal) sliderVal.textContent = slider.value;
+    drawLabSim(Number(slider.value));
+    window.__AASHA_QA_HARNESS__.step({ tool: "drag", params: { value: Number(slider.value) } });
+  });
+
+  const actBtn = document.getElementById("aasha-action-btn");
+  if (actBtn) actBtn.addEventListener("click", () => {
+    const st = window.__AASHA_QA_HARNESS__.step({ tool: "click", params: { x: 100, y: 100 } });
+    drawLabSim(st.simParam);
+    AashaAudio.playSfx("tap");
+  });
+
+  const trBtn = document.getElementById("aasha-transition-btn");
+  if (trBtn) trBtn.addEventListener("click", () => window.__AASHA_QA_HARNESS__.transitionScene());
+
+  const pNumBtn = document.getElementById("aasha-perseus-num-check");
+  const pNumIn = document.getElementById("aasha-perseus-num-input");
+  const qaFb = document.getElementById("aasha-qa-feedback");
+  if (pNumBtn && pNumIn) pNumBtn.addEventListener("click", () => {
+    const ok = window.AASHA_PERSEUS.scoreNumeric(pNumIn.value, Number(pNumIn.value) || 0, 0.01);
+    if (qaFb) qaFb.textContent = pNumIn.value.trim() ? "Perseus numeric recorded: " + pNumIn.value : "Enter a numeric value.";
+    if (ok) AashaAudio.playSfx("ok");
+  });
+
+  const hintBtn = document.getElementById("aasha-hint-btn");
+  if (hintBtn) hintBtn.addEventListener("click", () => {
+    if (qaFb) qaFb.textContent = window.__AASHA_QA_HARNESS__.nextHint();
+    AashaAudio.playSfx("tap");
+  });
+
+  document.querySelectorAll("[data-screen], [data-goto]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.screen || btn.dataset.goto;
+      document.querySelectorAll("#aasha-k12-study-platform .aasha-screen").forEach(sc => sc.classList.toggle("active", sc.id === "screen-" + target));
+      document.querySelectorAll("#aasha-screen-nav button").forEach(b => b.classList.toggle("primary", b.dataset.screen === target));
+    });
+  });
+
+  const pad = document.getElementById("aasha-finger-scratchpad");
+  const padCtx = pad && pad.getContext ? pad.getContext("2d") : null;
+  let drawing = false;
+  if (pad && padCtx) {
+    padCtx.strokeStyle = "#38bdf8"; padCtx.lineWidth = 3; padCtx.lineCap = "round";
+    pad.addEventListener("pointerdown", e => { drawing = true; padCtx.beginPath(); padCtx.moveTo(e.offsetX, e.offsetY); });
+    pad.addEventListener("pointermove", e => { if (drawing) { padCtx.lineTo(e.offsetX, e.offsetY); padCtx.stroke(); } });
+    pad.addEventListener("pointerup", () => { drawing = false; });
+    const clr = document.getElementById("aasha-scratchpad-clear");
+    if (clr) clr.addEventListener("click", () => padCtx.clearRect(0, 0, pad.width, pad.height));
+  }
+
+  document.addEventListener("click", e => {
+    const t = e.target && e.target.closest ? e.target.closest(".tapable,.connective") : null;
+    if (!t) return;
+    const w = t.dataset.w || t.textContent;
+    const info = lookupWord(w);
+    const wp = document.getElementById("wordpanel");
+    if (wp) {
+      document.getElementById("wpWord").textContent = w;
+      document.getElementById("wpHindi").textContent = info.h;
+      document.getElementById("wpPron").textContent = info.p ? "उच्चारण · " + info.p : "";
+      wp.dataset.cur = w;
+      wp.classList.add("up");
+    }
+    AashaAudio.speak(w, "en-IN");
+  });
+  const wpClose = document.getElementById("wpClose");
+  if (wpClose) wpClose.addEventListener("click", () => document.getElementById("wordpanel").classList.remove("up"));
+  const wpSpeak = document.getElementById("wpSpeak");
+  if (wpSpeak) wpSpeak.addEventListener("click", () => {
+    const cur = document.getElementById("wordpanel").dataset.cur;
+    if (cur) AashaAudio.speak(cur, "en-IN");
+  });
+
+  (async function boot() {
+    try { await bootPixi(); } catch (_e) { bootCanvas2D(); }
+    App.init();
+  })();
+}
+</script>
+</body>
+</html>

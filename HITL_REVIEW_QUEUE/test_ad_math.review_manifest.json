@@ -1,0 +1,30 @@
+{
+  "compiler_version": "6.0.0",
+  "stages": [
+    "INGEST_AND_POLICY_LOCK",
+    "PEDAGOGICAL_AND_LLE_SYNTHESIS",
+    "MULTI_INTERACTIVE_HARVEST",
+    "SELF_HEALING_QA_GATES",
+    "STRICT_ADMIN_RELEASE_AND_DELTA_SYNC"
+  ],
+  "chapter_id": "test_ad_math",
+  "release_status": "PENDING_REVIEW",
+  "kpack_file": "test_ad_math.kpack",
+  "kpack_sha256": "23e6b7ff5fd76e42240758b4bf7198df6f103c794781b90a3e3ddcbf57f1579c",
+  "bundle_bytes": 36864,
+  "max_bundle_bytes": 15728640,
+  "ast_self_heal_attempts": 0,
+  "verify_gate": {
+    "ok": true,
+    "mode": "kpack",
+    "filePath": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\HITL_REVIEW_QUEUE\\test_ad_math.kpack",
+    "sizeBytes": 36864,
+    "maxBytes": 15728640,
+    "checks": {
+      "sizeOk": true,
+      "zeroExternalUrls": true,
+      "externalMatches": []
+    }
+  },
+  "generated_at": "2026-12-25T00:20:46.312Z"
+}

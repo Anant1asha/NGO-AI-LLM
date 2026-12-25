@@ -1,0 +1,29 @@
+{
+  "schema_version": "aasha.book_index.v1",
+  "book_id": "test_econ_12",
+  "title": "Ncert Class 12 Economics Part 2",
+  "subject": "economics",
+  "grade": 12,
+  "board": "NCERT",
+  "chapter_count": 1,
+  "figures_count": 8,
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "chapter_id": "test_econ_12",
+      "title": "Ncert Class 12 Economics Part 2",
+      "arena_html": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\aasha-pipeline-with-master-json\\output\\g77_studio_jobs\\test_econ_12\\test_econ_12_Arena.html",
+      "learn_html": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\aasha-pipeline-with-master-json\\output\\g77_studio_jobs\\test_econ_12\\test_econ_12_Learning.html",
+      "ok": true,
+      "under_20mib": true,
+      "zero_external_urls": true,
+      "avr_widget": {
+        "id": "AVR-P305",
+        "title": "Process Branch",
+        "file": "AVR-P305-process-branch.html",
+        "matched_subject": "economics",
+        "matched_topic": "Ncert Class 12 Economics Part 2"
+      }
+    }
+  ]
+}

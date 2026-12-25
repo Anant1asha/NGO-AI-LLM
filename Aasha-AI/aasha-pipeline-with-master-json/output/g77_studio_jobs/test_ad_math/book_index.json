@@ -1,0 +1,29 @@
+{
+  "schema_version": "aasha.book_index.v1",
+  "book_id": "test_ad_math",
+  "title": "Ad Class 8Th Math Rational Number",
+  "subject": "math",
+  "grade": 8,
+  "board": "NCERT",
+  "chapter_count": 1,
+  "figures_count": 0,
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "chapter_id": "test_ad_math",
+      "title": "Ad Class 8Th Math Rational Number",
+      "arena_html": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\aasha-pipeline-with-master-json\\output\\g77_studio_jobs\\test_ad_math\\test_ad_math_Arena.html",
+      "learn_html": "C:\\Users\\admin\\Downloads\\NGO AI LLM\\Aasha-AI\\aasha-pipeline-with-master-json\\output\\g77_studio_jobs\\test_ad_math\\test_ad_math_Learning.html",
+      "ok": true,
+      "under_20mib": true,
+      "zero_external_urls": true,
+      "avr_widget": {
+        "id": "AVR-P301",
+        "title": "Number Line Marker",
+        "file": "AVR-P301-number-line-marker.html",
+        "matched_subject": "math",
+        "matched_topic": "Ad Class 8Th Math Rational Number"
+      }
+    }
+  ]
+}

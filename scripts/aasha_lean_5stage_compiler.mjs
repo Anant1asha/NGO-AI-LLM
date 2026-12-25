@@ -47,6 +47,7 @@ function runPythonStage(scriptName, payload) {
     cwd: ROOT_DIR,
     input: JSON.stringify(payload),
     encoding: 'utf-8',
+    maxBuffer: 64 * 1024 * 1024,
     env: {
       ...process.env,
       PYTHONPATH: [ROOT_DIR, path.join(ROOT_DIR, 'src')].join(path.delimiter),
@@ -61,6 +62,7 @@ function runVerifyGateKpack(kpackPath) {
     const stdout = execFileSync(process.execPath, [gateScript, kpackPath, '--kpack'], {
       cwd: ROOT_DIR,
       encoding: 'utf-8',
+      maxBuffer: 64 * 1024 * 1024,
     });
     const parsed = JSON.parse(stdout);
     return { ok: Boolean(parsed.ok), result: parsed };
