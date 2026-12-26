@@ -17,6 +17,18 @@ from .base import BaseAgent
 
 logger = logging.getLogger(__name__)
 
+# Shared NCERT/CBSE exercise & primary activity heading pattern (mirrors book_to_html_compiler._count_source_exercises)
+_EXERCISE_ITEM_RE = re.compile(
+    r"(?im)^\s*(?:"
+    r"(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+"
+    r"|(?:Let\s+us\s+Do|Let['’]s\s+Do|Project\s+Work|Try\s+These|Practice\s+Time|अभ्यास)\s*[:.]?\s*$"
+    r"|Match\s+the\s+.{5,}"
+    r")"
+)
+_EXERCISE_HEADING_RE = re.compile(
+    r"(?im)^\s*((?:Exercise|प्रश्नावली)\s+[\d.]+|(?:Let\s+us\s+Do|Let['’]s\s+Do|Project\s+Work|Try\s+These|Practice\s+Time|अभ्यास)\s*[:.]?\s*$|Match\s+the\s+.{5,})"
+)
+
 
 class IngestAgent(BaseAgent):
     """Extracts structured text from a PDF textbook."""
@@ -101,7 +113,7 @@ class IngestAgent(BaseAgent):
                 if btype == "heading":
                     headings.append({"text": ln, "page": idx, "level": 1})
                 blocks.append({"x0": 0.0, "y0": 0.0, "x1": 600.0, "y1": 20.0, "text": ln, "type": btype})
-            ex_matches = re.findall(r"^\s*(?:Q\.?\s*\d+|(?:Exercise|Question|प्रश्न)\s+\d+(?:\.\d+)?|\d+\.)\s*[:\-–—.]?\s+.+", text, re.MULTILINE | re.IGNORECASE)
+            ex_matches = [m.strip() for m in _EXERCISE_ITEM_RE.findall(text)]
             if ex_matches:
                 source_exercise_count += len(ex_matches)
                 exercises.append({"page": idx, "heading": f"Exercises p.{idx}", "questions": ex_matches[:50]})
@@ -254,19 +266,17 @@ class IngestAgent(BaseAgent):
                 except Exception as e:
                     logger.warning(f"Image extraction failed on page {page_num}: {e}")
 
-            # Detect exercises (numbered questions)
-            ex_pattern = re.compile(r"^(Q\d+|Exercise\s+\d+|\d+\.)", re.MULTILINE)
-            ex_matches = ex_pattern.findall(text)
+            # Detect exercises (numbered questions and NCERT primary activity headings)
+            ex_matches = [m.strip() for m in _EXERCISE_ITEM_RE.findall(text)]
             if ex_matches:
                 source_exercise_count += len(ex_matches)
-                # Find exercise heading
-                ex_heading_match = re.search(r"(Exercise\s+[\d.]+)", text)
-                if ex_heading_match:
-                    exercises.append({
-                        "page": page_num,
-                        "heading": ex_heading_match.group(1),
-                        "questions": ex_matches[:20],
-                    })
+                # Find exercise or primary activity heading
+                ex_heading_match = _EXERCISE_HEADING_RE.search(text)
+                exercises.append({
+                    "page": page_num,
+                    "heading": ex_heading_match.group(1).strip() if ex_heading_match else f"Exercises p.{page_num}",
+                    "questions": ex_matches[:50],
+                })
 
             pages.append({
                 "page_num": page_num,

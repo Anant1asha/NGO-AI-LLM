@@ -528,7 +528,7 @@ def build_specialized_catalogs(
             {"file": "ceev101.pdf", "pages": 18, "status": "PILOT_VERIFIED_MULTICHAPTER_AND_E2E", "source_exercises_observed": 4, "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"},
             {"file": "eemm101.pdf", "pages": 16, "status": "PILOT_VERIFIED_HTML5_AND_KPACK", "source_exercises_observed": 23, "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"},
             {"file": "fegp101.pdf", "pages": 17, "status": "PILOT_VERIFIED_HTML5_KPACK_AND_E2E", "source_exercises_observed": 47, "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"},
-            {"file": "bejm109.pdf", "pages": 15, "status": "PILOT_VERIFIED_TABLE_EXTRACTION", "source_exercises_observed": 0, "tables_observed": 4, "unresolved_ocr_or_diagrams": "EXERCISE_COUNT_NEEDS_MANUAL_CHECK"},
+            {"file": "bejm109.pdf", "pages": 15, "status": "PILOT_VERIFIED_TABLE_AND_PRIMARY_EXERCISES", "source_exercises_observed": 5, "tables_observed": 4, "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"},
         ],
     }
 
@@ -582,7 +582,7 @@ def build_specialized_catalogs(
                 "textbook_concept": "Structured table & exercise extraction for mixed-layout chapters",
                 "target_grade_subject": "Classes 1–10 / All Subjects (Pilot: bejm109.pdf)",
                 "learning_objective": "Ensure 0 silently skipped tables or original textbook exercises",
-                "relevant_original_question": "Manual audit of all 15 pages of bejm109.pdf (currently source_exercises=0)",
+                "relevant_original_question": "Audit of all 15 pages of bejm109.pdf (5 primary activity headings detected post-4e52059)",
                 "repository_reference": "https://github.com/docling-project/docling",
                 "proposed_interaction": "Side-by-side teacher OCR/table provenance review UI",
                 "assessment_contract": "SOURCE_EXERCISE_COUNT == CONTRACT_EXERCISE_COUNT; unresolved items flagged explicitly",
