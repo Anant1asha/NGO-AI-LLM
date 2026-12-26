@@ -309,7 +309,7 @@ def test_builder_materializes_local_image_asset_and_keeps_reference_only_in_reco
     root.mkdir()
     (root / "diagram.png").write_bytes(b"fake-png-bytes")
     (root / "examples.jsonl").write_text(
-        json.dumps({"q": "Identify the cell.", "a": "Nucleus", "image_path": "diagram.png", "id": "q1"}) + "\\n",
+        json.dumps({"q": "Identify the cell.", "a": "Nucleus", "image_path": "diagram.png", "id": "q1"}) + "\n",
         encoding="utf-8"
     )
     adapters = {"adapters": [{
@@ -341,7 +341,7 @@ def test_asset_path_traversal_is_rejected(tmp_path):
     outside = tmp_path / "outside.png"
     outside.write_bytes(b"not-allowed")
     (root / "examples.jsonl").write_text(
-        json.dumps({"q": "Question", "a": "Answer", "image_path": "../outside.png"}) + "\\n",
+        json.dumps({"q": "Question", "a": "Answer", "image_path": "../outside.png"}) + "\n",
         encoding="utf-8"
     )
     adapters = {"adapters": [{
