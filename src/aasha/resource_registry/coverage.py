@@ -94,7 +94,7 @@ def audit_coverage(db_path: Path = DEFAULT_DB, requirements_path: Path = DEFAULT
             "learning_objective_coverage", "assessment_coverage", "licence_legal_opinion"],
         "expected_cells": total, "totals": totals,
         "metadata_presence_count": total - totals["gap"],
-        "metadata_presence_ratio": round((total - totals["gap"]) / total, 4) if total else 0.0,
+        "metadata_presence_ratio": (total - totals["gap"]) / total if total else 0.0,
         "requirements": requirements, "cells": cells
     }
     canonical = json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
