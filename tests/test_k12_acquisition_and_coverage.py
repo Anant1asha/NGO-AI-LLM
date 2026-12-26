@@ -99,7 +99,7 @@ def test_coverage_counts_gaps_and_rights_unverified_separately(tmp_path):
         "rights_status": "approved", "reuse_policy": "selective_download",
         "assets": [{"external_id": "asset1", "board": "NCERT", "grade": "Class 6",
             "subject": "Mathematics", "medium": "English", "academic_year": "2026-27",
-            "rights_status": "conditional"}]
+            "rights_status": "conditional", "metadata": {"edition": "2026-27"}}]
     }]}, db)
     result = audit_coverage(db, requirements)
     assert result["expected_cells"] == 12
@@ -137,3 +137,21 @@ def test_requirements_reject_duplicate_or_out_of_range_grades(tmp_path):
     requirements.write_text(json.dumps(bad))
     with pytest.raises(ValueError):
         audit_coverage(db, requirements)
+
+
+def test_coverage_flags_missing_edition_as_unverified(tmp_path):
+    db = tmp_path / "registry.sqlite3"
+    init_db(db)
+    requirements = tmp_path / "requirements.json"
+    write_requirements(requirements)
+    ingest_manifest({"schema_version": "1.0.0", "sources": [{
+        "source_id": "source", "title": "Source", "provider": "Test",
+        "source_type": "book", "canonical_url": "https://example.org",
+        "coverage": {}, "declared_license": "CC-BY-4.0",
+        "rights_status": "approved", "reuse_policy": "selective_download",
+        "assets": [{"external_id": "book", "board": "NCERT", "grade": "6",
+            "subject": "Mathematics", "medium": "English", "academic_year": "2026-27",
+            "rights_status": "approved"}]
+    }]}, db)
+    result = audit_coverage(db, requirements)
+    assert result["totals"]["metadata_present_edition_unverified"] == 1
