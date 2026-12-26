@@ -27,9 +27,9 @@ The eight dataset IDs below are the v8 runtime inventory reported for the projec
 
 | Model reference | Format | Initial evaluation purpose |
 |---|---|---|
-| `google/gemma-4/Gguf/gemma-4-e4b-it-qat-q4_0-gguf/2` | GGUF, QAT Q4_0 | General QA, bilingual instruction, structured output |
-| `andy2709/kimi-k3-int3-t4/PyTorch/int3-t4-p7/2` | PyTorch INT3 | Reasoning and structured output |
-| `qwen-lm/qwen-3/Gguf/32b-gguf/1` | GGUF, multiple quantizations | Reasoning, maths and bilingual instruction |
+| `google/gemma-4` | GGUF, QAT Q4_0; variant `gguf/gemma-4-e4b-it-qat-q4_0-gguf/2` | General QA, bilingual instruction, structured output |
+| `andy2709/kimi-k3-int3-t4` | PyTorch INT3; variant `pytorch/int3-t4-p7/2` | Reasoning and structured output |
+| `qwen-lm/qwen-3` | GGUF, multiple quantizations; variant `gguf/32b-gguf/1` | Reasoning, maths and bilingual instruction |
 
 The existing `ncert-tutor` LoRA adapter inside `safe-learning` is tracked separately. It is not counted as one of the three attached model repositories. The old repository inventory also records model shards and quantized variants; runtime memory and complete shard availability must be checked before loading.
 
@@ -89,7 +89,7 @@ The canonical record is `aasha.learning-example.v1`. It retains source ID, sourc
 
 Source adapters are explicit. No column-name guessing is permitted. Adapters start disabled/empty until the actual source schema and a bounded sample have been inspected. Only sources with an explicitly approved training-use rights status can contribute records to the training corpus.
 
-The builder currently supports CSV, JSON and JSONL. Parquet requires a separately reviewed optional adapter; no new dependency is introduced by this PR extension. Source adapters must explicitly set `training_eligible: true` or `evaluation_only: true`, plus `rights_status: approved`. Evaluation-only adapters must map a native test split. Native train/validation/test assignments are preserved, and conflicting assignments for duplicate question groups fail closed. Exact duplicate question-answer-explanation records are removed across sources.
+The builder currently supports CSV, JSON and JSONL. Parquet requires a separately reviewed optional adapter; no new dependency is introduced by this PR extension. Source adapters must explicitly set `training_eligible: true` or `evaluation_only: true`, plus `rights_status: approved`. Evaluation-only adapters must map a native test split. Native train/validation/test assignments are preserved, and conflicting assignments for duplicate question groups fail closed. Exact duplicate question-answer-explanation records are removed across sources. Source adapters must explicitly set `training_eligible: true` or `evaluation_only: true`, plus `rights_status: approved`. Evaluation-only adapters must map a native test split. Native train/validation/test assignments are preserved, and conflicting assignments for duplicate question groups fail closed. Exact duplicate question-answer-explanation records are removed across sources.
 
 Duplicate questions are grouped by normalized question text unless an explicit group ID is mapped. The group is deterministically assigned to one split using SHA-256 and a fixed seed. This prevents identical questions from leaking across train, validation and test. Native source test splits remain held out and are not re-split into training data.
 
@@ -97,6 +97,8 @@ Duplicate questions are grouped by normalized question text unless an explicit g
 
 Model runners must emit prediction JSONL with:
 `model_id`, `record_id`, `expected_answer`, `predicted_answer`, and optional `subject`, `task_type`, `parse_valid`.
+
+The scorer consumes model prediction files; it does not load or fine-tune the attached model weights. The first execution stage is baseline inference against approved validation/test records. Model adaptation is a later, model-format-specific stage after base-model identity, trainability, memory budget and adapter compatibility are verified.
 
 The scorer reports:
 - strict normalized exact match;
