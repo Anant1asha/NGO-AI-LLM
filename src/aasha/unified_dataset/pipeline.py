@@ -45,6 +45,8 @@ def _ids(items: Any, keys: tuple[str, ...], expected: set[str]) -> set[str]:
     for value in raw_values:
         candidate = value.rstrip("/")
         if "/" in candidate and not candidate.startswith("datasets/") and not candidate.startswith("models/"):
+            if any(expected_id.casefold() in candidate.casefold() for expected_id in expected):
+                continue
             found.add(candidate)
     return found
 
