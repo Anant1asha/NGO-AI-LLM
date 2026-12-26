@@ -178,6 +178,7 @@ def _materialize_asset(
     source_field: str,
     license_id: str,
     max_asset_bytes: int = 50 * 1024 * 1024,
+    requested_asset_type: str = "image",
 ) -> dict[str, Any]:
     data: bytes | None = None
     extension = ".bin"
@@ -217,6 +218,15 @@ def _materialize_asset(
         raise ValueError("Asset value must be bytes, a dataset-relative path, a bytes/path object, or a PIL-like image")
     if not data or len(data) > max_asset_bytes:
         raise ValueError("Asset is empty or exceeds the configured size limit")
+    if extension == ".bin":
+        if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+            extension = ".png"
+        elif data.startswith(b"\\xff\\xd8\\xff"):
+            extension = ".jpg"
+        elif data.startswith((b"GIF87a", b"GIF89a")):
+            extension = ".gif"
+        elif len(data) > 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            extension = ".webp"
     digest = hashlib.sha256(data).hexdigest()
     asset_id = sha256_text(f"{source_id}:{source_field}:{digest}")[:24]
     safe_ext = extension if re.fullmatch(r"\.[a-z0-9]{1,8}", extension) else ".bin"
@@ -227,7 +237,7 @@ def _materialize_asset(
         target.write_bytes(data)
     return {
         "asset_id": asset_id,
-        "asset_type": "image" if safe_ext in {".png", ".jpg", ".jpeg", ".webp", ".gif"} else "binary_asset",
+        "asset_type": requested_asset_type or ("image" if safe_ext in {".png", ".jpg", ".jpeg", ".webp", ".gif"} else "binary_asset"),
         "relative_path": str(relative_path).replace("\\", "/"),
         "sha256": digest,
         "bytes": len(data),
@@ -290,12 +300,13 @@ def build_unified_dataset(
             source_record_id = mapped.get("source_record_id") or row_number
             explanation = mapped.get("explanation")
             asset_refs: list[dict[str, Any]] = []
+            required_asset_failed = False
             for asset_field in adapter.get("asset_fields", []):
                 source_field = asset_field.get("source_field")
                 if not source_field or source_field not in source_row or source_row.get(source_field) in (None, ""):
                     if asset_field.get("required", False):
                         skipped["required_asset_missing"] += 1
-                        asset_refs = []
+                        required_asset_failed = True
                         break
                     continue
                 try:
@@ -303,20 +314,18 @@ def build_unified_dataset(
                         source_row[source_field], dataset_root, output_dir,
                         adapter["source_id"], source_field,
                         adapter.get("license_id", "unknown"),
-                        int(asset_field.get("max_asset_bytes", 50 * 1024 * 1024))
+                        int(asset_field.get("max_asset_bytes", 50 * 1024 * 1024)),
+                        str(asset_field.get("asset_type", "image"))
                     )
                 except (ValueError, OSError, base64.binascii.Error):
                     skipped["asset_materialization_failed"] += 1
                     if asset_field.get("required", False):
-                        asset_refs = []
+                        required_asset_failed = True
                         break
                     continue
                 asset_refs.append(asset_ref)
                 asset_records[asset_ref["asset_id"]] = asset_ref
-            if any(x.get("required", False) and x.get("source_field") not in source_row
-                   for x in adapter.get("asset_fields", [])):
-                continue
-            if any(x.get("required", False) for x in adapter.get("asset_fields", [])) and not asset_refs:
+            if required_asset_failed:
                 continue
             duplicate_key = sha256_text(
                 normalize_text(question) + "||" + normalize_text(answer) + "||" +
