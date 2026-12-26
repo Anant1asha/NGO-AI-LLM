@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import quote
 from .registry import SCHEMA_VERSION, ingest_manifest
 
 USER_AGENT = "AASHA-K12-Metadata-Auditor/1.0"
@@ -115,9 +116,29 @@ def acquire_huggingface_dataset(repo_id="saisriteja/indian-school-textbooks-corp
                 "rights_status": "conditional",
                 "metadata": {"filename": name, "listing_only": True,
                              "lfs": item.get("lfs"), "blob_id": item.get("blobId")}})
+    manifest_documents = []
+    manifest_names = {"curriculum_map.json", "index.md", "readme.md"}
+    for item in siblings:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("rfilename", "")).strip()
+        if Path(name).name.casefold() not in manifest_names:
+            continue
+        encoded_name = quote(name, safe="/")
+        document_url = f"https://huggingface.co/datasets/{repo_id}/raw/main/{encoded_name}"
+        document_raw, _ = _request(document_url, accept="application/json,text/plain")
+        document = {"filename": name, "bytes": len(document_raw), "sha256": _sha(document_raw)}
+        if name.lower().endswith(".json"):
+            try:
+                document["parsed_metadata"] = json.loads(document_raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                document["parse_status"] = "invalid_json"
+        else:
+            document["text"] = document_raw.decode("utf-8", errors="replace")
+        manifest_documents.append(document)
     return _commit(config, source_id, assets, db_path, raw, str(payload.get("sha", "unknown")),
                    {"repo_id": repo_id, "dataset_card": payload.get("cardData", {}),
-                    "file_listing_only": True})
+                    "file_listing_only": True, "manifest_documents": manifest_documents})
 
 def _parse_anuvaad_readme(readme: str):
     assets = {}
