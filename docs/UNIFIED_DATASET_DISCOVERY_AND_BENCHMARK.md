@@ -107,6 +107,8 @@ The mechanic taxonomy includes number lines, coordinate planes, charts, diagrams
 
 Every harvested resource must pass the 15-gate audit in the JSON matrix: pinned revision, isolated resource, code and asset licensing, dependencies, offline operation, network inspection, 20 MiB bundle, lazy loading, TLN/TEAS/LLE integration, accessibility and teacher approval.
 
+The new GitHub source-code harvester is approval-gated. Its approval manifest starts empty. It requires a catalogue-listed repository, exact 40-character commit SHA, human approver, explicit compatible licence approval and bounded file/byte budgets. It harvests text source files only, filters generated/vendor folders and secret-like content, records per-file SHA-256, and never installs or executes code. No repository has been approved or harvested by default.
+
 ## Inventory and discovery execution
 
 The Kaggle runtime must emit `/kaggle/working/kaggle_input_inventory.json` with exact dataset IDs, model IDs, mounted paths, file sizes and formats. Reconciliation consumes the legacy v8 inventory arrays (`datasets`, `bundles`, `csv_files`, `pdf_files`, `files`, `models`, `gguf_models`, `safetensors_or_bin`, `lora_adapters`) as path/identity metadata only. It does not open any PDF payload. The reconciliation command compares that evidence with the eight-input/three-model catalogue and exits non-zero if any expected source is missing.

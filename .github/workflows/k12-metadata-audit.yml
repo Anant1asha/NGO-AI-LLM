@@ -16,9 +16,11 @@ on:
       - "config/aasha_dataset_adapters.json"
       - "config/aasha_unified_dataset_policy.json"
       - "config/aasha_visual_resource_matrix.json"
+      - "config/aasha_source_harvest_approvals.json"
       - "tests/test_k12_*.py"
       - "tests/test_unified_dataset_*.py"
       - "tests/test_visual_resource_matrix.py"
+      - "tests/test_source_harvest.py"
       - "docs/K12_METADATA_ACQUISITION_AND_COVERAGE.md"
       - "docs/UNIFIED_DATASET_DISCOVERY_AND_BENCHMARK.md"
       - ".github/workflows/k12-metadata-audit.yml"
@@ -47,7 +49,8 @@ jobs:
             tests/test_unified_dataset_pipeline.py \
             tests/test_unified_dataset_benchmark.py \
             tests/test_unified_dataset_scout.py \
-            tests/test_visual_resource_matrix.py
+            tests/test_visual_resource_matrix.py \
+            tests/test_source_harvest.py
       - name: Verify source and policy JSON
         run: |
           python -m json.tool config/k12_resource_sources.json > /dev/null
@@ -56,3 +59,4 @@ jobs:
           python -m json.tool config/aasha_dataset_adapters.json > /dev/null
           python -m json.tool config/aasha_unified_dataset_policy.json > /dev/null
           python -m json.tool config/aasha_visual_resource_matrix.json > /dev/null
+          python -m json.tool config/aasha_source_harvest_approvals.json > /dev/null
