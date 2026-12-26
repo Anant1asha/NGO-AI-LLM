@@ -246,3 +246,17 @@ def test_runtime_inventory_accepts_full_kaggle_mount_paths_for_known_ids(tmp_pat
     assert result["complete"] is True
     assert result["observed_datasets"] == ["owner/safe-learning"]
     assert result["observed_models"] == ["google/gemma-4"]
+
+
+def test_inventory_reconciles_alias_only_mount_when_owner_is_unknown(tmp_path):
+    catalog = {
+        "kaggle_datasets": [{"kaggle_id": None, "mount_alias": "tctm-stock-performance"}],
+        "attached_models": []
+    }
+    runtime = {"datasets": ["tctm-stock-performance/TCTM_stock_data.csv"], "models": []}
+    cp, rp = tmp_path / "catalog.json", tmp_path / "runtime.json"
+    write_json(cp, catalog)
+    write_json(rp, runtime)
+    result = reconcile_runtime_inventory(cp, rp)
+    assert result["complete"] is True
+    assert result["observed_datasets"] == ["tctm-stock-performance"]
