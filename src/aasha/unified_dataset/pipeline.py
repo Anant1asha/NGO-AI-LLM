@@ -155,12 +155,17 @@ def build_unified_dataset(
 
     accepted: list[dict[str, Any]] = []
     skipped: Counter[str] = Counter()
+    seen_examples: set[str] = set()
+    group_assignments: dict[str, str] = {}
     for adapter in adapters_doc.get("adapters", []):
         if not adapter.get("enabled", False):
             skipped["adapter_disabled"] += 1
             continue
         if adapter.get("rights_status") != "approved":
             skipped["rights_not_approved"] += 1
+            continue
+        if not adapter.get("training_eligible", False) and not adapter.get("evaluation_only", False):
+            skipped["use_not_authorized"] += 1
             continue
         fields = adapter.get("fields", {})
         if not fields.get("question") or not fields.get("answer"):
@@ -181,10 +186,40 @@ def build_unified_dataset(
                 continue
             fixed = adapter.get("fixed", {})
             source_record_id = mapped.get("source_record_id") or row_number
+            explanation = mapped.get("explanation")
+            duplicate_key = sha256_text(
+                normalize_text(question) + "||" + normalize_text(answer) + "||" + normalize_text(explanation)
+            )
+            if duplicate_key in seen_examples:
+                skipped["exact_duplicate_example"] += 1
+                continue
+            seen_examples.add(duplicate_key)
             group_value = mapped.get("group_id") or normalize_text(question)
             if not group_value:
                 skipped["empty_group_key"] += 1
                 continue
+            native_split = mapped.get("native_split") or fixed.get("native_split")
+            if native_split:
+                native_split = str(native_split).strip().lower()
+                native_split = {"val": "validation", "valid": "validation"}.get(native_split, native_split)
+                if native_split not in {"train", "validation", "test"}:
+                    skipped["invalid_native_split"] += 1
+                    continue
+            if adapter.get("evaluation_only", False) and native_split != "test":
+                skipped["evaluation_only_non_test"] += 1
+                continue
+            group_id = sha256_text(normalize_text(group_value))
+            if native_split:
+                assigned = group_assignments.get(group_id)
+                if assigned and assigned != native_split:
+                    raise ValueError("Native source split conflict for a shared question group")
+                group_assignments[group_id] = native_split
+                split = native_split
+            else:
+                split = group_assignments.get(group_id) or _split_for(
+                    group_id, str(split_policy["seed"]), ratios
+                )
+                group_assignments[group_id] = split
             record_id = sha256_text(f"{adapter['source_id']}:{adapter['path']}:{source_record_id}")[:24]
             record = {
                 "schema": policy["canonical_record_schema"],
@@ -197,7 +232,7 @@ def build_unified_dataset(
                 "question": question,
                 "answer": answer,
                 "choices": mapped.get("choices"),
-                "explanation": mapped.get("explanation"),
+                "explanation": explanation,
                 "reasoning": mapped.get("reasoning"),
                 "language": mapped.get("language") or fixed.get("language", "unknown"),
                 "board": mapped.get("board") or fixed.get("board"),
@@ -208,9 +243,9 @@ def build_unified_dataset(
                 "task_type": mapped.get("task_type") or fixed.get("task_type", "question_answering"),
                 "modality": mapped.get("modality") or fixed.get("modality", "text"),
                 "asset_refs": mapped.get("asset_refs"),
-                "group_id": sha256_text(normalize_text(group_value)),
+                "group_id": group_id,
             }
-            record["split"] = _split_for(record["group_id"], str(split_policy["seed"]), ratios)
+            record["split"] = split
             accepted.append(record)
 
     ids = [row["record_id"] for row in accepted]

@@ -89,7 +89,7 @@ The canonical record is `aasha.learning-example.v1`. It retains source ID, sourc
 
 Source adapters are explicit. No column-name guessing is permitted. Adapters start disabled/empty until the actual source schema and a bounded sample have been inspected. Only sources with an explicitly approved training-use rights status can contribute records to the training corpus.
 
-The builder currently supports CSV, JSON and JSONL. Parquet requires a separately reviewed optional adapter; no new dependency is introduced by this PR extension.
+The builder currently supports CSV, JSON and JSONL. Parquet requires a separately reviewed optional adapter; no new dependency is introduced by this PR extension. Source adapters must explicitly set `training_eligible: true` or `evaluation_only: true`, plus `rights_status: approved`. Evaluation-only adapters must map a native test split. Native train/validation/test assignments are preserved, and conflicting assignments for duplicate question groups fail closed. Exact duplicate question-answer-explanation records are removed across sources.
 
 Duplicate questions are grouped by normalized question text unless an explicit group ID is mapped. The group is deterministically assigned to one split using SHA-256 and a fixed seed. This prevents identical questions from leaking across train, validation and test. Native source test splits remain held out and are not re-split into training data.
 
@@ -109,6 +109,21 @@ Exact match is only a baseline. Mathematical equivalence, reasoning quality, vis
 ## Commands
 
 Run from the repository root:
+
+```bash
+PYTHONPATH=src python -m aasha.unified_dataset.pipeline scan-mounts \
+  --root /kaggle/input \
+  --catalog config/aasha_unified_source_catalog.json \
+  --output /kaggle/working/aasha_mount_scan.json
+
+PYTHONPATH=src python -m aasha.unified_dataset.source_scout \
+  --catalog config/aasha_unified_source_catalog.json \
+  --output /kaggle/working/aasha_source_scout.json
+```
+
+The scout fetches metadata only from the Hugging Face and GitHub API host allowlists. It does not download dataset payloads or clone/execute repositories. Catalogue-only asset portals are marked for manual review.
+
+The mount scan records file metadata and bounded CSV/JSON/JSONL schema samples. It skips PDF payloads and does not open model weights.
 
 ```bash
 PYTHONPATH=src python -m aasha.unified_dataset.pipeline reconcile-inventory \

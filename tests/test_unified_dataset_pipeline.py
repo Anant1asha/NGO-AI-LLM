@@ -137,3 +137,71 @@ def test_same_question_group_never_crosses_splits(tmp_path):
     rows = [json.loads(line) for line in (tmp_path / "out" / "unified_dataset.jsonl").read_text().splitlines()]
     assert len({row["split"] for row in rows}) == 1
     assert len({row["group_id"] for row in rows}) == 1
+
+
+def test_native_test_split_is_preserved_and_evaluation_only_never_enters_train(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "eval.jsonl").write_text(
+        json.dumps({"q": "Visual maths?", "a": "42", "split": "test", "id": "x"}) + "\n",
+        encoding="utf-8"
+    )
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "benchmark", "path": "eval.jsonl",
+        "format": "jsonl", "rights_status": "approved", "evaluation_only": True,
+        "fields": {"question": "q", "answer": "a", "native_split": "split", "source_record_id": "id"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 1
+    assert result["split_counts"] == {"test": 1}
+
+
+def test_native_split_conflict_for_same_group_fails_closed(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "data.jsonl").write_text(
+        json.dumps({"q": "Same question", "a": "A", "split": "train", "id": "1"}) + "\n" +
+        json.dumps({"q": "Same question", "a": "A different", "split": "test", "id": "2"}) + "\n",
+        encoding="utf-8"
+    )
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "source", "path": "data.jsonl",
+        "format": "jsonl", "rights_status": "approved", "training_eligible": True,
+        "fields": {"question": "q", "answer": "a", "native_split": "split", "source_record_id": "id"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    with pytest.raises(ValueError, match="Native source split conflict"):
+        build_unified_dataset(root, ap, pp, tmp_path / "out")
+
+
+def test_exact_duplicate_examples_are_removed_across_adapters(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "a.csv").write_text("q,a\nWhat is 2+2?,4\n", encoding="utf-8")
+    (root / "b.csv").write_text("q,a\nWhat is 2+2?,4\n", encoding="utf-8")
+    adapters = {"adapters": [
+        {"enabled": True, "source_id": "a", "path": "a.csv", "rights_status": "approved",
+         "training_eligible": True, "fields": {"question": "q", "answer": "a"}},
+        {"enabled": True, "source_id": "b", "path": "b.csv", "rights_status": "approved",
+         "training_eligible": True, "fields": {"question": "q", "answer": "a"}}
+    ]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 1
+    assert result["skipped_reasons"]["exact_duplicate_example"] == 1
