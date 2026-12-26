@@ -219,9 +219,9 @@ def _materialize_asset(
     if not data or len(data) > max_asset_bytes:
         raise ValueError("Asset is empty or exceeds the configured size limit")
     if extension == ".bin":
-        if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
             extension = ".png"
-        elif data.startswith(b"\\xff\\xd8\\xff"):
+        elif data.startswith(b"\xff\xd8\xff"):
             extension = ".jpg"
         elif data.startswith((b"GIF87a", b"GIF89a")):
             extension = ".gif"
