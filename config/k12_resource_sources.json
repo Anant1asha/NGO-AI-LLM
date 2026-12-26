@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "catalogue_policy": "metadata-first; no bulk corpus download; no OCR/embedding/LLM work during source discovery",
+  "sources": [
+    {
+      "source_id": "hf.indian-school-textbooks-corpus",
+      "title": "Indian School Textbooks Corpus",
+      "provider": "Hugging Face / saisriteja",
+      "source_type": "aggregated_official_textbook_pdf_corpus",
+      "canonical_url": "https://huggingface.co/datasets/saisriteja/indian-school-textbooks-corpus",
+      "coverage": {"grades": [6, 7, 8, 9, 10, 11, 12], "boards": ["NCERT", "NIOS", "25 state_or_territory_boards"], "languages": "multiple; verify each manifest", "format": ["PDF", "curriculum_map.json", "INDEX.md"], "completeness": "incomplete; use per-book manifest and academic_year"},
+      "declared_license": "mixed-government-publications",
+      "rights_status": "conditional",
+      "reuse_policy": "metadata_only",
+      "notes": "Use curriculum_map.json and INDEX.md first. Do not clone/download the full corpus. Each book has its own source_url, academic_year and rights context. Inclusion is not a redistribution licence. Use as a discovery/index source until per-book rights review approves a specific asset."
+    },
+    {
+      "source_id": "github.project-anuvaad.anuvaad-ocr-corpus",
+      "title": "Anuvaad OCR Corpus",
+      "provider": "Project Anuvaad",
+      "source_type": "pre_extracted_indic_educational_text_corpus",
+      "canonical_url": "https://github.com/project-anuvaad/anuvaad-ocr-corpus",
+      "coverage": {"grades": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "boards": ["NCERT", "eBalbharati", "NIOS-Diploma"], "languages": ["English", "Hindi", "other Indic language corpora linked by project"], "format": ["sentence_corpus_links"]},
+      "declared_license": "CC-BY-4.0-repository; underlying source rights require separate verification",
+      "rights_status": "conditional",
+      "reuse_policy": "metadata_only",
+      "notes": "Prefer this pre-extracted corpus over repeating OCR. Verify linked dataset terms and source textbook rights before copying, adapting, training or redistributing. Preserve attribution and source/grade metadata."
+    },
+    {
+      "source_id": "diksha.platform.resources",
+      "title": "DIKSHA Learning Resources",
+      "provider": "Government of India / DIKSHA",
+      "source_type": "federated_education_content_platform",
+      "canonical_url": "https://diksha.gov.in/",
+      "coverage": {"grades": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "boards": ["NCERT", "CBSE", "NIOS", "State and UT boards, subject to availability"], "languages": "multiple", "format": ["textbooks", "videos", "quizzes", "courses", "interactive resources"]},
+      "declared_license": "per-resource; DIKSHA describes NCERT textbooks as CC-BY-NC-ND and other resources as CC-BY-NC-SA, but individual metadata governs",
+      "rights_status": "conditional",
+      "reuse_policy": "metadata_only",
+      "notes": "Use official APIs/platform discovery where permitted. Capture the exact resource licence and attribution metadata. Non-commercial/no-derivatives restrictions must be respected. Never infer a blanket licence from platform availability."
+    },
+    {
+      "source_id": "github.sunbird-ed",
+      "title": "Sunbird ED Open-Source Education Platform",
+      "provider": "Sunbird ED community / EkStep Foundation",
+      "source_type": "education_platform_software",
+      "canonical_url": "https://github.com/Sunbird-Ed",
+      "coverage": {"grades": "platform capability, not a textbook corpus", "boards": "configurable/federated", "format": ["source_code", "APIs", "documentation"]},
+      "declared_license": "MIT for Sunbird ED software",
+      "rights_status": "approved",
+      "reuse_policy": "selective_download",
+      "notes": "Reuse software building blocks and inspect API contracts. MIT applies to the software repository, not third-party educational content hosted on DIKSHA."
+    }
+  ]
+}
