@@ -178,7 +178,7 @@ def _materialize_asset(
     source_field: str,
     license_id: str,
     max_asset_bytes: int = 50 * 1024 * 1024,
-    requested_asset_type: str = "image",
+    requested_asset_type: str = "",
 ) -> dict[str, Any]:
     data: bytes | None = None
     extension = ".bin"
@@ -315,7 +315,7 @@ def build_unified_dataset(
                         adapter["source_id"], source_field,
                         adapter.get("license_id", "unknown"),
                         int(asset_field.get("max_asset_bytes", 50 * 1024 * 1024)),
-                        str(asset_field.get("asset_type", "image"))
+                        str(asset_field.get("asset_type", ""))
                     )
                 except (ValueError, OSError, base64.binascii.Error):
                     skipped["asset_materialization_failed"] += 1
@@ -400,6 +400,13 @@ def build_unified_dataset(
         raise ValueError(f"Split leakage detected for {len(leaking_groups)} groups")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    referenced_asset_ids = {
+        asset_ref.get("asset_id")
+        for record in accepted
+        for asset_ref in (record.get("asset_refs") or [])
+        if isinstance(asset_ref, dict) and asset_ref.get("asset_id")
+    }
+    asset_records = {key: value for key, value in asset_records.items() if key in referenced_asset_ids}
     with (output_dir / "assets.jsonl").open("w", encoding="utf-8") as asset_handle:
         for asset in asset_records.values():
             asset_handle.write(json.dumps(asset, ensure_ascii=False) + "\\n")
