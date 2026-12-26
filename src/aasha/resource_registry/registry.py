@@ -18,56 +18,30 @@ DEFAULT_DB = Path("data/k12_resource_registry.sqlite3")
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
-CREATE TABLE IF NOT EXISTS registry_meta (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-);
+CREATE TABLE IF NOT EXISTS registry_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS resource_sources (
-    source_id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    provider TEXT NOT NULL,
-    source_type TEXT NOT NULL,
-    canonical_url TEXT NOT NULL,
-    coverage_json TEXT NOT NULL,
-    declared_license TEXT NOT NULL,
-    rights_status TEXT NOT NULL,
-    reuse_policy TEXT NOT NULL,
-    notes TEXT NOT NULL,
-    source_record_sha256 TEXT NOT NULL,
+    source_id TEXT PRIMARY KEY, title TEXT NOT NULL, provider TEXT NOT NULL,
+    source_type TEXT NOT NULL, canonical_url TEXT NOT NULL, coverage_json TEXT NOT NULL,
+    declared_license TEXT NOT NULL, rights_status TEXT NOT NULL, reuse_policy TEXT NOT NULL,
+    notes TEXT NOT NULL, source_record_sha256 TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS resource_assets (
-    asset_id TEXT PRIMARY KEY,
-    source_id TEXT NOT NULL REFERENCES resource_sources(source_id),
-    external_id TEXT NOT NULL,
-    board TEXT NOT NULL DEFAULT '',
-    grade TEXT NOT NULL DEFAULT '',
-    subject TEXT NOT NULL DEFAULT '',
-    medium TEXT NOT NULL DEFAULT '',
-    academic_year TEXT NOT NULL DEFAULT '',
-    title TEXT NOT NULL DEFAULT '',
-    source_url TEXT NOT NULL DEFAULT '',
-    license_id TEXT NOT NULL DEFAULT '',
-    rights_status TEXT NOT NULL DEFAULT 'unknown',
-    sha256 TEXT NOT NULL DEFAULT '',
-    local_path TEXT NOT NULL DEFAULT '',
-    extracted_text_path TEXT NOT NULL DEFAULT '',
-    has_text_layer INTEGER NOT NULL DEFAULT 0,
-    extraction_status TEXT NOT NULL DEFAULT 'not_started',
-    metadata_json TEXT NOT NULL DEFAULT '{}',
-    UNIQUE(source_id, external_id)
+    asset_id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES resource_sources(source_id),
+    external_id TEXT NOT NULL, board TEXT NOT NULL DEFAULT '', grade TEXT NOT NULL DEFAULT '',
+    subject TEXT NOT NULL DEFAULT '', medium TEXT NOT NULL DEFAULT '', academic_year TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '', source_url TEXT NOT NULL DEFAULT '', license_id TEXT NOT NULL DEFAULT '',
+    rights_status TEXT NOT NULL DEFAULT 'unknown', sha256 TEXT NOT NULL DEFAULT '',
+    local_path TEXT NOT NULL DEFAULT '', extracted_text_path TEXT NOT NULL DEFAULT '',
+    has_text_layer INTEGER NOT NULL DEFAULT 0, extraction_status TEXT NOT NULL DEFAULT 'not_started',
+    metadata_json TEXT NOT NULL DEFAULT '{}', UNIQUE(source_id, external_id)
 );
-CREATE INDEX IF NOT EXISTS idx_resource_assets_curriculum
-    ON resource_assets(board, grade, subject, medium, academic_year);
+CREATE INDEX IF NOT EXISTS idx_resource_assets_curriculum ON resource_assets(board, grade, subject, medium, academic_year);
 CREATE INDEX IF NOT EXISTS idx_resource_assets_hash ON resource_assets(sha256);
 CREATE TABLE IF NOT EXISTS content_cache (
-    sha256 TEXT PRIMARY KEY,
-    local_path TEXT NOT NULL DEFAULT '',
-    extracted_text_path TEXT NOT NULL DEFAULT '',
-    extraction_status TEXT NOT NULL DEFAULT 'not_started',
-    has_text_layer INTEGER NOT NULL DEFAULT 0,
-    first_seen_source_id TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    sha256 TEXT PRIMARY KEY, local_path TEXT NOT NULL DEFAULT '', extracted_text_path TEXT NOT NULL DEFAULT '',
+    extraction_status TEXT NOT NULL DEFAULT 'not_started', has_text_layer INTEGER NOT NULL DEFAULT 0,
+    first_seen_source_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 """
 
@@ -87,14 +61,14 @@ def init_db(db_path: Path | str = DEFAULT_DB) -> Path:
         conn.executescript(SCHEMA)
         conn.execute(
             "INSERT INTO registry_meta(key,value) VALUES('schema_version',?) "
-            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (SCHEMA_VERSION,),
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (SCHEMA_VERSION,)
         )
     return path
 
 
 def _validate_source(source: dict[str, Any]) -> None:
-    required = ("source_id", "title", "provider", "source_type", "canonical_url", "declared_license", "rights_status", "reuse_policy")
+    required = ("source_id", "title", "provider", "source_type", "canonical_url",
+                "declared_license", "rights_status", "reuse_policy")
     missing = [key for key in required if not str(source.get(key, "")).strip()]
     if missing:
         raise ValueError(f"source missing required fields: {', '.join(missing)}")
@@ -160,8 +134,7 @@ def ingest_manifest(manifest: dict[str, Any], db_path: Path | str = DEFAULT_DB) 
                     title=excluded.title,source_url=excluded.source_url,license_id=excluded.license_id,
                     rights_status=excluded.rights_status,sha256=excluded.sha256,local_path=excluded.local_path,
                     extracted_text_path=excluded.extracted_text_path,has_text_layer=excluded.has_text_layer,
-                    extraction_status=excluded.extraction_status,metadata_json=excluded.metadata_json""",
-                    values,
+                    extraction_status=excluded.extraction_status,metadata_json=excluded.metadata_json""", values
                 )
                 if sha:
                     conn.execute(
@@ -171,7 +144,8 @@ def ingest_manifest(manifest: dict[str, Any], db_path: Path | str = DEFAULT_DB) 
                         extracted_text_path=CASE WHEN content_cache.extracted_text_path='' THEN excluded.extracted_text_path ELSE content_cache.extracted_text_path END,
                         has_text_layer=MAX(content_cache.has_text_layer,excluded.has_text_layer)""",
                         (sha, str(asset.get("local_path", "")), str(asset.get("extracted_text_path", "")),
-                         str(asset.get("extraction_status", "not_started")), int(bool(asset.get("has_text_layer", False))), source["source_id"]),
+                         str(asset.get("extraction_status", "not_started")),
+                         int(bool(asset.get("has_text_layer", False))), source["source_id"])
                     )
                 asset_count += 1
     return {"sources_upserted": source_count, "assets_upserted": asset_count}
@@ -181,7 +155,11 @@ def plan_asset_action(asset: dict[str, Any], source: dict[str, Any], cache: dict
                       allow_download: bool = False) -> str:
     """Return the cheapest safe action without performing it."""
     rights = str(asset.get("rights_status", source.get("rights_status", "unknown")))
-    if rights in {"blocked", "unknown"}:
+    # A metadata-only source may be indexed, but its bytes/text must never be reused.
+    if source.get("reuse_policy") == "metadata_only":
+        return "metadata_only_no_download"
+    # Do not reuse cached bytes or extracted text until the individual asset is cleared.
+    if rights != "approved":
         return "rights_review_required"
     sha = str(asset.get("sha256", "")).lower()
     cache = cache or {}
@@ -199,10 +177,6 @@ def plan_asset_action(asset: dict[str, Any], source: dict[str, Any], cache: dict
     local_path = str(asset.get("local_path", ""))
     if local_path and Path(local_path).is_file():
         return "extract_text_without_ocr" if asset.get("has_text_layer") else "ocr_required_review"
-    if source.get("reuse_policy") == "metadata_only":
-        return "metadata_only_no_download"
-    if rights != "approved":
-        return "rights_review_required"
     if not allow_download:
         return "download_not_authorized_by_run"
     if source.get("reuse_policy") not in {"selective_download", "approved_download"}:
