@@ -43,7 +43,8 @@ jobs:
             tests/test_k12_resource_registry.py \
             tests/test_k12_acquisition_and_coverage.py \
             tests/test_unified_dataset_pipeline.py \
-            tests/test_unified_dataset_benchmark.py
+            tests/test_unified_dataset_benchmark.py \
+            tests/test_unified_dataset_scout.py
       - name: Verify source and policy JSON
         run: |
           python -m json.tool config/k12_resource_sources.json > /dev/null

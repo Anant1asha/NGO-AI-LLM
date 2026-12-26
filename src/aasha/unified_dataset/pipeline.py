@@ -185,7 +185,7 @@ def build_unified_dataset(
             if not group_value:
                 skipped["empty_group_key"] += 1
                 continue
-            record_id = sha256_text(f"{adapter['source_id']}:{source_record_id}")[:24]
+            record_id = sha256_text(f"{adapter['source_id']}:{adapter['path']}:{source_record_id}")[:24]
             record = {
                 "schema": policy["canonical_record_schema"],
                 "record_id": record_id,
@@ -256,6 +256,88 @@ def build_unified_dataset(
     return report
 
 
+
+def scan_mounts(root: Path, catalog_path: Path, max_files: int = 20000) -> dict[str, Any]:
+    """Inventory mounted file metadata and bounded structured schemas; never opens PDF/document payloads or model weights."""
+    catalog = load_json(catalog_path)
+    if not root.is_dir():
+        raise FileNotFoundError(f"Mount root does not exist: {root}")
+    extension_counts: Counter[str] = Counter()
+    file_records: list[dict[str, Any]] = []
+    pdf_not_opened = 0
+    structured_schemas: list[dict[str, Any]] = []
+    model_weight_files = 0
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        suffix = path.suffix.lower()
+        if suffix == ".pdf":
+            pdf_not_opened += 1
+            continue
+        relative = str(path.relative_to(root)).replace("\\", "/")
+        size = path.stat().st_size
+        extension_counts[suffix or "[no_extension]"] += 1
+        is_weight = suffix in {".gguf", ".safetensors", ".bin", ".pt", ".pth", ".model"}
+        if is_weight:
+            model_weight_files += 1
+        item = {"path": relative, "bytes": size, "extension": suffix or None,
+                "classification": "model_weight_metadata_only" if is_weight else "file_metadata"}
+        if suffix == ".csv" and size <= 32 * 1024 * 1024:
+            try:
+                with path.open("r", encoding="utf-8-sig", newline="") as handle:
+                    reader = csv.reader(handle)
+                    header = next(reader, [])
+                    sample_rows = [next(reader, []) for _ in range(2)]
+                item["columns"] = header
+                item["sample_row_widths"] = [len(row) for row in sample_rows if row]
+                structured_schemas.append({"path": relative, "format": "csv", "columns": header})
+            except (UnicodeDecodeError, csv.Error, OSError) as exc:
+                item["schema_status"] = f"unreadable:{type(exc).__name__}"
+        elif suffix in {".jsonl", ".ndjson"} and size <= 32 * 1024 * 1024:
+            try:
+                with path.open("r", encoding="utf-8") as handle:
+                    first = next((line for line in handle if line.strip()), "")
+                sample = json.loads(first) if first else None
+                keys = sorted(sample.keys()) if isinstance(sample, dict) else []
+                item["sample_keys"] = keys
+                structured_schemas.append({"path": relative, "format": "jsonl", "sample_keys": keys})
+            except (UnicodeDecodeError, json.JSONDecodeError, OSError) as exc:
+                item["schema_status"] = f"unreadable:{type(exc).__name__}"
+        elif suffix == ".json" and size <= 32 * 1024 * 1024:
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                sample = payload[0] if isinstance(payload, list) and payload else payload
+                keys = sorted(sample.keys()) if isinstance(sample, dict) else []
+                item["sample_keys"] = keys
+                structured_schemas.append({"path": relative, "format": "json", "sample_keys": keys})
+            except (UnicodeDecodeError, json.JSONDecodeError, OSError) as exc:
+                item["schema_status"] = f"unreadable:{type(exc).__name__}"
+        file_records.append(item)
+        if len(file_records) >= max_files:
+            break
+    mount_dirs = sorted(p.name for p in root.iterdir() if p.is_dir())
+    return {
+        "schema_version": "1.0.0",
+        "mount_root": str(root),
+        "expected_dataset_ids": [x["kaggle_id"] for x in catalog.get("kaggle_datasets", [])],
+        "expected_model_ids": [x["model_id"] for x in catalog.get("attached_models", [])],
+        "mount_directories": mount_dirs,
+        "file_count_indexed": len(file_records),
+        "file_index_truncated": len(file_records) >= max_files,
+        "files_by_extension": dict(sorted(extension_counts.items())),
+        "model_weight_files_metadata_only": model_weight_files,
+        "pdf_files_not_opened": pdf_not_opened,
+        "structured_schema_samples": structured_schemas,
+        "files": file_records,
+        "limitations": [
+            "Mount folder names cannot prove Kaggle owner/dataset identity where names collide.",
+            "Exact dataset/model identity must come from the runtime inventory manifest.",
+            "PDF/document payloads were not opened; no OCR or document processing was performed.",
+            "Model weight bytes were not opened or loaded."
+        ]
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AASHA unified dataset inventory and build")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -263,6 +345,10 @@ def main(argv: list[str] | None = None) -> int:
     inventory.add_argument("--catalog", type=Path, required=True)
     inventory.add_argument("--runtime-inventory", type=Path, required=True)
     inventory.add_argument("--output", type=Path, required=True)
+    scan = sub.add_parser("scan-mounts")
+    scan.add_argument("--root", type=Path, required=True)
+    scan.add_argument("--catalog", type=Path, required=True)
+    scan.add_argument("--output", type=Path, required=True)
     build = sub.add_parser("build")
     build.add_argument("--root", type=Path, required=True)
     build.add_argument("--adapters", type=Path, required=True)
@@ -274,6 +360,11 @@ def main(argv: list[str] | None = None) -> int:
         write_json(args.output, result)
         print(json.dumps(result, indent=2))
         return 0 if result["complete"] else 2
+    if args.command == "scan-mounts":
+        result = scan_mounts(args.root, args.catalog)
+        write_json(args.output, result)
+        print(json.dumps({k: v for k, v in result.items() if k != "files"}, indent=2))
+        return 0
     result = build_unified_dataset(args.root, args.adapters, args.policy, args.output_dir)
     print(json.dumps(result, indent=2))
     return 0
