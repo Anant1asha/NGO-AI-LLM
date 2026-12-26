@@ -22,7 +22,7 @@ uv run python -m aasha.resource_registry.acquisition anuvaad
 uv run python -m aasha.resource_registry.acquisition diksha-import path/to/diksha_metadata_export.json
 \`\`\`
 
-The Hugging Face adapter reads the dataset repository metadata and sibling file listing only. It does not download the listed PDFs, parquet files, or other dataset content.
+The Hugging Face adapter reads the dataset repository metadata and sibling file listing, then fetches only explicitly named metadata documents (`curriculum_map.json`, `INDEX.md`, `README.md`) when present. It does not download the listed PDFs, parquet files, or other dataset content.
 
 The Anuvaad adapter reads the GitHub README metadata only and extracts explicit educational corpus links. It does not download linked corpora.
 
