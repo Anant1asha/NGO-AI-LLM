@@ -260,3 +260,45 @@ def test_inventory_reconciles_alias_only_mount_when_owner_is_unknown(tmp_path):
     result = reconcile_runtime_inventory(cp, rp)
     assert result["complete"] is True
     assert result["observed_datasets"] == ["tctm-stock-performance"]
+
+
+def test_reconcile_legacy_v8_inventory_path_arrays_without_opening_payloads(tmp_path):
+    catalog = {
+        "kaggle_datasets": [
+            {"kaggle_id": "pavanshrivastav/aasha-aios-v6-bundle"},
+            {"kaggle_id": "pavanshrivastav/safe-learning"},
+            {"kaggle_id": "pavanshrivastav/anant-asha-plan"},
+            {"kaggle_id": "pavanshrivastav/kids-pdf-books"},
+            {"kaggle_id": "pavanshrivastav/math-simulation-learning-dataset"},
+            {"kaggle_id": "pavanshrivastav/aasha-v6-assets"},
+            {"kaggle_id": "pavanshrivastav/3d-visual-scene-and-simulated-environment-dataset"},
+            {"kaggle_id": None, "mount_alias": "tctm-stock-performance"}
+        ],
+        "attached_models": [
+            {"model_id": "google/gemma-4"},
+            {"model_id": "andy2709/kimi-k3-int3-t4"},
+            {"model_id": "qwen-lm/qwen-3"}
+        ]
+    }
+    runtime = {
+        "datasets": [
+            "pavanshrivastav/aasha-aios-v6-bundle",
+            "pavanshrivastav/math-simulation-learning-dataset",
+            "pavanshrivastav/safe-learning"
+        ],
+        "bundles": [
+            {"path": "datasets/pavanshrivastav/anant-asha-plan/aasha.bundle"},
+            {"path": "datasets/pavanshrivastav/aasha-v6-assets/assets.bundle"}
+        ],
+        "pdf_files": [{"path": "datasets/pavanshrivastav/kids-pdf-books/book-reference.pdf"}],
+        "files": [{"path": "datasets/pavanshrivastav/3d-visual-scene-and-simulated-environment-dataset/BEACH.blend"}],
+        "csv_files": [{"path": "tctm-stock-performance/TCTM_stock_data.csv"}],
+        "models": ["google/gemma-4", "andy2709/kimi-k3-int3-t4", "qwen-lm/qwen-3"]
+    }
+    cp, rp = tmp_path / "catalog.json", tmp_path / "runtime.json"
+    write_json(cp, catalog)
+    write_json(rp, runtime)
+    result = reconcile_runtime_inventory(cp, rp)
+    assert result["complete"] is True
+    assert result["observed_dataset_count"] == 8
+    assert result["observed_model_count"] == 3

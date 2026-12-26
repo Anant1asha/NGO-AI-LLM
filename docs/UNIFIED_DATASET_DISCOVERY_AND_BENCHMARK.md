@@ -72,7 +72,7 @@ Source-code repositories and multimedia assets are maintained in separate regist
 
 ## Inventory and discovery execution
 
-The Kaggle runtime must emit `/kaggle/working/kaggle_input_inventory.json` with exact dataset IDs, model IDs, mounted paths, file sizes and formats. The reconciliation command compares that evidence with the eight-dataset/three-model catalogue and exits non-zero if any expected source is missing.
+The Kaggle runtime must emit `/kaggle/working/kaggle_input_inventory.json` with exact dataset IDs, model IDs, mounted paths, file sizes and formats. Reconciliation consumes the legacy v8 inventory arrays (`datasets`, `bundles`, `csv_files`, `pdf_files`, `files`, `models`, `gguf_models`, `safetensors_or_bin`, `lora_adapters`) as path/identity metadata only. It does not open any PDF payload. The reconciliation command compares that evidence with the eight-input/three-model catalogue and exits non-zero if any expected source is missing.
 
 The scanner:
 - reads path and file metadata only for mounted sources;

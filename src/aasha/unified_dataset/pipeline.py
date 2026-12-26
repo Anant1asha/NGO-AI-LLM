@@ -56,10 +56,20 @@ def reconcile_runtime_inventory(catalog_path: Path, runtime_inventory_path: Path
     runtime = load_json(runtime_inventory_path)
     expected_datasets = {x.get("kaggle_id") or x.get("mount_alias") for x in catalog.get("kaggle_datasets", []) if x.get("kaggle_id") or x.get("mount_alias")}
     expected_models = {x["model_id"] for x in catalog.get("attached_models", [])}
-    observed_datasets = _ids(runtime.get("datasets", runtime.get("dataset_ids", [])),
+    dataset_evidence: list[Any] = []
+    for key in ("datasets", "dataset_ids", "bundles", "csv_files", "pdf_files", "files"):
+        value = runtime.get(key, [])
+        if isinstance(value, list):
+            dataset_evidence.extend(value)
+    model_evidence: list[Any] = []
+    for key in ("models", "model_ids", "gguf_models", "safetensors_or_bin", "lora_adapters"):
+        value = runtime.get(key, [])
+        if isinstance(value, list):
+            model_evidence.extend(value)
+    observed_datasets = _ids(dataset_evidence,
                              ("kaggle_id", "dataset_id", "id", "slug", "ref", "path"),
                              expected_datasets)
-    observed_models = _ids(runtime.get("models", runtime.get("model_ids", [])),
+    observed_models = _ids(model_evidence,
                            ("model_id", "id", "slug", "ref", "path"),
                            expected_models)
     missing_datasets = sorted(expected_datasets - observed_datasets)
