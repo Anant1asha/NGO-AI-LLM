@@ -12,7 +12,7 @@ class TestKaggleV6UnifiedNotebook(unittest.TestCase):
     def test_kaggle_metadata_and_notebook_invariants(self):
         self.assertTrue(META_PATH.exists(), f"Missing metadata: {META_PATH}")
         meta = json.loads(META_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(meta.get("id"), "pavanshrivastav/aasha-aios-v6-gpu-factory")
+        self.assertEqual(meta.get("id"), "pavanshrivastav/aasha-aios-v6-unified-gpu-factory")
         self.assertEqual(meta.get("code_file"), "kaggle_v6_unified_automation.ipynb")
         self.assertTrue(meta.get("enable_gpu"))
         self.assertTrue(meta.get("enable_internet"))

@@ -28,5 +28,5 @@
     "andy2709/kimi-k3-int3-t4/PyTorch/int3-t4-p7/2",
     "qwen-lm/qwen-3/Gguf/32b-gguf/1"
   ],
-  "machine_shape": "Gpu"
+  "machine_shape": "NvidiaTeslaT4"
 }

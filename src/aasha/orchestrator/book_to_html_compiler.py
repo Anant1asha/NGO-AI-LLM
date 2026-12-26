@@ -774,6 +774,45 @@ def validate_bilingual_qa_contracts(
     }
 
 
+def _repair_llm_json_syntax(candidate: str) -> str:
+    """Apply strictly syntactic JSON repairs (trailing commas, missing inter-line commas) without altering content."""
+    s = re.sub(r",(\s*[}\]])", r"\1", candidate)
+    # Missing comma between a completed JSON value at line end and the next object key or element on the next line
+    s = re.sub(
+        r'(["}\]]|\b(?:true|false|null)\b|\d)(\s*\r?\n\s*)("[A-Za-z0-9_]+"(?=\s*:)|\{)',
+        r"\1,\2\3",
+        s,
+    )
+    return s
+
+
+def _parse_llm_json_object(raw_reply: str) -> tuple[Dict[str, Any] | None, str]:
+    """Parse an LLM JSON object response with bounded, content-preserving syntax repair."""
+    cleaned = (raw_reply or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+    try:
+        obj = json.loads(cleaned)
+        return (obj if isinstance(obj, dict) else None), ""
+    except Exception as first_exc:
+        start_idx = cleaned.find("{")
+        end_idx = cleaned.rfind("}")
+        sliced = cleaned[start_idx : end_idx + 1] if (start_idx != -1 and end_idx > start_idx) else cleaned
+        candidates = [sliced, _repair_llm_json_syntax(sliced)]
+        last_exc: Exception = first_exc
+        for cand in candidates:
+            try:
+                obj = json.loads(cand)
+                return (obj if isinstance(obj, dict) else None), ""
+            except Exception as exc:
+                last_exc = exc
+        pos = getattr(last_exc, "pos", None)
+        ctx = ""
+        if isinstance(pos, int):
+            ctx = f", near={cleaned[max(0, pos - 35) : pos + 35]!r}".replace("\n", " ")
+        return None, f"{type(last_exc).__name__}: {last_exc}{ctx}"
+
+
 def _enrich_with_llm_if_online(
     text: str,
     topic: str,
@@ -809,7 +848,7 @@ def _enrich_with_llm_if_online(
         '  "qa_items": [{"en": str, "hi": str, "options_en": [str,str,str], "options_hi": [str,str,str], '
         '"correct_index": 0, "hints_en": [str,str,str,str], "hints_hi": [str,str,str,str], '
         '"m_en": ["", str, str], "m_hi": ["", str, str]}]\n'
-        "Rules: 0 external URLs; misconceptions (m_en/m_hi) must never reveal the numeric answer. "
+        "Rules: 0 external URLs; m_en[correct_index] and m_hi[correct_index] must be \"\"; every wrong option needs a descriptive m_en/m_hi misconception (>=12 chars explaining the likely mistake) and must never reveal the numeric answer. "
         + ("Keep output compact for local inference: 1-sentence summary_en/summary_hi, exactly 1 study_sections item, 1 key_terms item, 1 worked_examples item, 1 qa_items item.\n" if is_local_llm else "\n")
         + f"Source excerpt:\n{text[:3000]}"
     )
@@ -860,33 +899,16 @@ def _enrich_with_llm_if_online(
         print(f"[book_to_html_compiler] LLM enrich skipped for {chapter_id} ({type(exc).__name__}): {exc}", file=sys.stderr)
         return None
 
-    cleaned = (raw_reply or "").strip()
-    if cleaned.startswith("```"):
-        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
-    try:
-        parsed = json.loads(cleaned)
-    except Exception as first_exc:
-        start_idx = cleaned.find("{")
-        end_idx = cleaned.rfind("}")
-        if start_idx != -1 and end_idx > start_idx:
-            try:
-                parsed = json.loads(cleaned[start_idx : end_idx + 1])
-            except Exception as second_exc:
-                preview = cleaned[:180].replace("\n", " ")
-                print(
-                    f"[book_to_html_compiler] LLM JSON parse failed for {chapter_id} "
-                    f"(len={len(cleaned)}, err={type(second_exc).__name__}: {second_exc}, preview={preview!r})",
-                    file=sys.stderr,
-                )
-                return None
-        else:
-            preview = cleaned[:180].replace("\n", " ")
-            print(
-                f"[book_to_html_compiler] LLM non-JSON reply for {chapter_id} "
-                f"(len={len(cleaned)}, err={type(first_exc).__name__}: {first_exc}, preview={preview!r})",
-                file=sys.stderr,
-            )
-            return None
+    parsed, parse_err = _parse_llm_json_object(raw_reply)
+    if parsed is None:
+        cleaned_dbg = (raw_reply or "").strip()
+        preview = cleaned_dbg[:120].replace("\n", " ")
+        print(
+            f"[book_to_html_compiler] LLM JSON parse failed for {chapter_id} "
+            f"(len={len(cleaned_dbg)}, err={parse_err}, preview={preview!r})",
+            file=sys.stderr,
+        )
+        return None
 
     if not isinstance(parsed, dict):
         print(
