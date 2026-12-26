@@ -409,7 +409,7 @@ def build_unified_dataset(
     asset_records = {key: value for key, value in asset_records.items() if key in referenced_asset_ids}
     with (output_dir / "assets.jsonl").open("w", encoding="utf-8") as asset_handle:
         for asset in asset_records.values():
-            asset_handle.write(json.dumps(asset, ensure_ascii=False) + "\\n")
+            asset_handle.write(json.dumps(asset, ensure_ascii=False) + "\n")
     split_counts: Counter[str] = Counter()
     with (output_dir / "unified_dataset.jsonl").open("w", encoding="utf-8") as all_handle:
         handles = {
