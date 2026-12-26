@@ -53,7 +53,7 @@ def test_builder_requires_explicit_mapping_and_approved_rights(tmp_path):
     adapters = {
         "adapters": [{
             "enabled": True, "source_id": "owned.test", "path": "examples.csv",
-            "format": "csv", "rights_status": "approved", "license_id": "internal-owned",
+            "format": "csv", "rights_status": "approved", "training_eligible": True, "license_id": "internal-owned",
             "fields": {"question": "prompt", "answer": "target", "subject": "topic"},
         }]
     }
@@ -101,7 +101,7 @@ def test_builder_prevents_path_traversal(tmp_path):
     outside.write_text("q,a\nQ,A\n", encoding="utf-8")
     adapters = {"adapters": [{
         "enabled": True, "source_id": "test", "path": "../outside.csv",
-        "rights_status": "approved", "fields": {"question": "q", "answer": "a"}
+        "rights_status": "approved", "training_eligible": True, "fields": {"question": "q", "answer": "a"}
     }]}
     policy = {"canonical_record_schema": "test.v1", "split_policy": {
         "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
@@ -123,7 +123,7 @@ def test_same_question_group_never_crosses_splits(tmp_path):
     )
     adapters = {"adapters": [{
         "enabled": True, "source_id": "owned.test", "path": "examples.jsonl",
-        "format": "jsonl", "rights_status": "approved",
+        "format": "jsonl", "rights_status": "approved", "training_eligible": True,
         "fields": {"question": "q", "answer": "a", "source_record_id": "id"}
     }]}
     policy = {"canonical_record_schema": "test.v1", "split_policy": {
@@ -205,3 +205,26 @@ def test_exact_duplicate_examples_are_removed_across_adapters(tmp_path):
     result = build_unified_dataset(root, ap, pp, tmp_path / "out")
     assert result["accepted_records"] == 1
     assert result["skipped_reasons"]["exact_duplicate_example"] == 1
+
+
+def test_duplicate_record_in_conflicting_native_splits_is_not_silently_deduplicated(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "data.jsonl").write_text(
+        json.dumps({"q": "Same question", "a": "A", "split": "train", "id": "1"}) + "\n" +
+        json.dumps({"q": "Same question", "a": "A", "split": "test", "id": "2"}) + "\n",
+        encoding="utf-8"
+    )
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "source", "path": "data.jsonl",
+        "format": "jsonl", "rights_status": "approved", "training_eligible": True,
+        "fields": {"question": "q", "answer": "a", "native_split": "split", "source_record_id": "id"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    with pytest.raises(ValueError, match="Native source split conflict"):
+        build_unified_dataset(root, ap, pp, tmp_path / "out")

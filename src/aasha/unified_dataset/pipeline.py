@@ -190,10 +190,6 @@ def build_unified_dataset(
             duplicate_key = sha256_text(
                 normalize_text(question) + "||" + normalize_text(answer) + "||" + normalize_text(explanation)
             )
-            if duplicate_key in seen_examples:
-                skipped["exact_duplicate_example"] += 1
-                continue
-            seen_examples.add(duplicate_key)
             group_value = mapped.get("group_id") or normalize_text(question)
             if not group_value:
                 skipped["empty_group_key"] += 1
@@ -220,6 +216,10 @@ def build_unified_dataset(
                     group_id, str(split_policy["seed"]), ratios
                 )
                 group_assignments[group_id] = split
+            if duplicate_key in seen_examples:
+                skipped["exact_duplicate_example"] += 1
+                continue
+            seen_examples.add(duplicate_key)
             record_id = sha256_text(f"{adapter['source_id']}:{adapter['path']}:{source_record_id}")[:24]
             record = {
                 "schema": policy["canonical_record_schema"],

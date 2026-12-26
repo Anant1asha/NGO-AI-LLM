@@ -55,7 +55,8 @@
     "task_type",
     "modality",
     "asset_refs",
-    "group_id"
+    "group_id",
+    "native_split"
   ],
   "quality_gates": [
     "required question and answer are non-empty",
