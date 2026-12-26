@@ -54,22 +54,23 @@ def test_harvester_extracts_only_approved_text_source_files(tmp_path):
     tree = {"tree": [
         {"path": "src/index.js", "type": "blob", "sha": "blob1", "size": len(code)},
         {"path": "node_modules/lib/index.js", "type": "blob", "sha": "blob2", "size": 100},
-        {"path": "dist/bundle.min.js", "type": "blob", "sha": "blob3", "size": 100}
+        {"path": "dist/bundle.min.js", "type": "blob", "sha": "blob3", "size": 100},
+        {"path": "LICENSE", "type": "blob", "sha": "blob4", "size": 20}
     ]}
     blob = {"encoding": "base64", "content": base64.b64encode(code).decode("ascii")}
     def fake_fetch(url):
         if "/git/trees/" in url:
             return tree, json.dumps(tree).encode()
-        if "/git/blobs/blob1" in url:
+        if "/git/blobs/blob1" in url or "/git/blobs/blob4" in url:
             return blob, json.dumps(blob).encode()
         raise AssertionError(f"Unexpected URL: {url}")
     output = tmp_path / "source.jsonl"
     result = harvest_approved_sources(cp, ap, output, fetch_json=fake_fetch)
     rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
-    assert result["harvested_source_files"] == 1
-    assert rows[0]["path"] == "src/index.js"
-    assert rows[0]["execution_status"] == "not_executed"
-    assert rows[0]["license_id"] == "MIT"
+    assert result["harvested_source_files"] == 2
+    assert {row["path"] for row in rows} == {"src/index.js", "LICENSE"}
+    assert all(row["execution_status"] == "not_executed" for row in rows)
+    assert all(row["license_id"] == "MIT" for row in rows)
 
 
 def test_harvester_rejects_repository_not_in_catalogue(tmp_path):

@@ -55,6 +55,8 @@ def _is_candidate(path: str) -> bool:
     name = parts[-1].lower() if parts else ""
     if name.endswith((".min.js", ".map", ".lock")):
         return False
+    if name in {"license", "license.md", "copying", "copying.md", "notice", "notice.txt"}:
+        return True
     return Path(path).suffix.lower() in ALLOWED_EXTENSIONS
 
 
