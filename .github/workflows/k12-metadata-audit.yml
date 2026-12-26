@@ -15,6 +15,7 @@ on:
       - "config/aasha_unified_source_catalog.json"
       - "config/aasha_dataset_adapters.json"
       - "config/aasha_unified_dataset_policy.json"
+      - "config/aasha_visual_resource_matrix.json"
       - "tests/test_k12_*.py"
       - "tests/test_unified_dataset_*.py"
       - "docs/K12_METADATA_ACQUISITION_AND_COVERAGE.md"
@@ -52,3 +53,4 @@ jobs:
           python -m json.tool config/aasha_unified_source_catalog.json > /dev/null
           python -m json.tool config/aasha_dataset_adapters.json > /dev/null
           python -m json.tool config/aasha_unified_dataset_policy.json > /dev/null
+          python -m json.tool config/aasha_visual_resource_matrix.json > /dev/null

@@ -70,6 +70,43 @@ Source-level licence declarations are discovery metadata, not a legal approval. 
 
 Source-code repositories and multimedia assets are maintained in separate registries. Code licence does not grant rights to bundled art/audio, and an asset licence does not authorize model training on associated content.
 
+
+## Existing AASHA visual research incorporated
+
+The earlier AASHA Visual Interactive Simulation Research workbook is transcribed into `config/aasha_visual_resource_matrix.json`: 30 resource/mechanic entries, 12 reusable architecture layers, 24 interaction primitives and 15 deep-audit gates. This is an existing research matrix, not a statement that every repository or licence has been reverified.
+
+High-value candidates from that research:
+
+| Repository | Reusable value | Initial decision |
+|---|---|---|
+| [all-science-sims](https://github.com/listyantidewi1/all-science-sims) | 234 reported client-side simulations, 14 subjects, shared Canvas/control helpers, lazy loading | HATCHABLE; inspect code licence and assets |
+| [simulations.borck.education](https://github.com/michael-borck/simulations.borck.education) | Static HTML5/CSS/JS simulations, no external dependencies, local viewing | ADAPT; MIT code, assets pending |
+| [SimuTutor](https://github.com/try-toooo/SimuTutor-An-AI-Powered-Interactive-STEM-Simulation-Lab) | Projectile, pendulum and electric-field labs; rule-based hints and misconception feedback | ADAPT; licence pending |
+| [learning-simulation-platform](https://github.com/Pashasan/learning-simulation-platform) | Reference-to-concepts-to-screens-to-questions-to-interactions pipeline | HATCHABLE; licence pending |
+| [myPhysicsLab](https://github.com/myphysicslab/myphysicslab) | About 50 reusable physics simulations and JS/TS classes | HATCHABLE; Apache-2.0 code |
+| [stepwise](https://github.com/HildoBijl/stepwise) | Skills, exercises, grading, mastery and geometry packages | REFERENCE |
+| [Manim](https://github.com/ManimCommunity/manim) | Programmatic mathematical explanation animation | REFERENCE; authoring tool, not child runtime |
+| [Kolibri](https://github.com/learningequality/kolibri) | Offline-first learning platform architecture | REFERENCE, not child bundle |
+| [Algorithm Visualizer](https://github.com/algorithm-visualizer/algorithm-visualizer) | Code and algorithm state visualization | ADAPT |
+| [PhET States of Matter](https://github.com/phetsims/states-of-matter) | Particle model and state visualization | REFERENCE pending dependency/licence audit |
+
+### Additional multimodal evaluation datasets
+
+- [Nalanda Image QA](https://huggingface.co/datasets/Nalandadata/nalanda-image-qa): 22,679 diagram-grounded STEM QA pairs; CC BY 4.0 metadata, but gated access and commercial licensing need direct confirmation. Its 10-row public sample is for schema smoke tests, not training. 
+- [NalandaJEENEET](https://nalandadata.ai/benchmarks/nalanda-jeeneet): 785 held-out JEE/NEET questions reported; 116,831 expert-curated questions are reported in the associated reward-signal research. Full corpus terms and split identity must be verified.
+- [SCI-CQA](https://huggingface.co/datasets/lyndons1/SCI-CQA): 5,629 scientific chart/flowchart QA questions and 2,894 chart images; CC BY-SA 4.0, with original chart copyright retained. Treat as held-out evaluation.
+- [SCI-CQA repository](https://github.com/Lyndon-Shen/SCI-CQA) also reports a separate 519,783 image-context-caption corpus (~72 GB) on ModelScope. This is a separate acquisition candidate; licence and source-image rights remain unresolved.
+
+Nalanda and SCI-CQA are especially relevant because they evaluate diagram and chart reasoning, not merely text QA. Their source terms, access conditions and held-out splits must remain distinct from the training corpus.
+
+### Visual runtime design constraints
+
+The workbook's reusable architecture is retained as a target design, not implemented wholesale in this PR: VisualShell → VisualPrimitiveRegistry → InteractionRegistry → SimulationEngine → AnimationEngine → TLN/LLE/TEAS adapters → OfflineStore → ResourceManifest → Teacher/HIL gate.
+
+The mechanic taxonomy includes number lines, coordinate planes, charts, diagrams, timelines, maps, anatomy, molecular models, drag/drop, sliders, sequencing, construction, state machines, particle systems, cause/effect animation and explore-predict-test interactions.
+
+Every harvested resource must pass the 15-gate audit in the JSON matrix: pinned revision, isolated resource, code and asset licensing, dependencies, offline operation, network inspection, 20 MiB bundle, lazy loading, TLN/TEAS/LLE integration, accessibility and teacher approval.
+
 ## Inventory and discovery execution
 
 The Kaggle runtime must emit `/kaggle/working/kaggle_input_inventory.json` with exact dataset IDs, model IDs, mounted paths, file sizes and formats. Reconciliation consumes the legacy v8 inventory arrays (`datasets`, `bundles`, `csv_files`, `pdf_files`, `files`, `models`, `gguf_models`, `safetensors_or_bin`, `lora_adapters`) as path/identity metadata only. It does not open any PDF payload. The reconciliation command compares that evidence with the eight-input/three-model catalogue and exits non-zero if any expected source is missing.
