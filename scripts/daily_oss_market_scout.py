@@ -523,6 +523,7 @@ def build_specialized_catalogs(
         "schema_version": "2.0.0",
         "generated_at_utc": now_utc,
         "coverage_rule": "Coverage is measured by traceable source-to-TLN-to-assessment mapping, never by generated lesson count.",
+        "dataset_autonomy_rule": "PENDING_TEACHER_AUDIT applies strictly to the platform/release delivery layer — dataset ingestion, training, and post-training generation run fully autonomously without manual teacher audit gating.",
         "certified_pilot_books": [
             {"file": "cemm101.pdf", "pages": 8, "status": "PILOT_VERIFIED_HTML5_AND_KPACK", "source_exercises_observed": 8, "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"},
             {"file": "ceev101.pdf", "pages": 18, "status": "PILOT_VERIFIED_MULTICHAPTER_AND_E2E", "source_exercises_observed": 4, "unresolved_ocr_or_diagrams": "PENDING_TEACHER_AUDIT"},
@@ -574,7 +575,7 @@ def build_specialized_catalogs(
     aasha_integration_candidates = {
         "schema_version": "2.0.0",
         "generated_at_utc": now_utc,
-        "promotion_rule": "PENDING_REVIEW — requires teacher validation + automated verification before production.",
+        "promotion_rule": "PENDING_REVIEW (platform delivery only) — autonomous dataset/training runs do not wait for teacher audit; teacher validation applies only before live student platform release.",
         "daily_experiments": [
             {
                 "experiment_id": "EXP-DAILY-001",
