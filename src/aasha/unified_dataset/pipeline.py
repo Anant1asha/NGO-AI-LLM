@@ -52,7 +52,7 @@ def _ids(items: Any, keys: tuple[str, ...], expected: set[str]) -> set[str]:
 def reconcile_runtime_inventory(catalog_path: Path, runtime_inventory_path: Path) -> dict[str, Any]:
     catalog = load_json(catalog_path)
     runtime = load_json(runtime_inventory_path)
-    expected_datasets = {x["kaggle_id"] for x in catalog.get("kaggle_datasets", [])}
+    expected_datasets = {x.get("kaggle_id") or x.get("mount_alias") for x in catalog.get("kaggle_datasets", []) if x.get("kaggle_id") or x.get("mount_alias")}
     expected_models = {x["model_id"] for x in catalog.get("attached_models", [])}
     observed_datasets = _ids(runtime.get("datasets", runtime.get("dataset_ids", [])),
                              ("kaggle_id", "dataset_id", "id", "slug", "ref", "path"),

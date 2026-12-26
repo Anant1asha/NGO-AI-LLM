@@ -10,18 +10,18 @@ The objective is to inventory existing Kaggle datasets and attached models, scou
 
 ## Existing Kaggle inputs
 
-The eight dataset IDs below are the v8 runtime inventory reported for the project. The committed `kaggle/kaggle_input_inventory_v8.json` and `v12.json` files currently list only three dataset roots, so the runtime-generated `/kaggle/working/kaggle_input_inventory.json` must be attached/reconciled before inventory completion can be certified.
+The eight inputs below are reconciled from the committed Kaggle inventory snapshots and the Library execution log. Seven have canonical Kaggle owner/dataset IDs. The TCTM stock dataset is evidenced only by its mount alias and CSV path; its owner ID remains unknown. The runtime-generated `/kaggle/working/kaggle_input_inventory.json` remains the authority for current mount presence. The execution log confirms the 3D visual-scene dataset, two Blender scene files and more than 1,500 file-path entries spanning images, transforms, databases and sparse reconstruction data.
 
-| Kaggle dataset | Intended role | Initial disposition |
+| Observed Kaggle input | Intended role | Initial disposition |
 |---|---|---|
 | `pavanshrivastav/aasha-aios-v6-bundle` | Project seed bundle | Inspect structured non-document artifacts |
 | `pavanshrivastav/safe-learning` | Gurukul + NCERT tutor seed | Highest-priority data quality audit |
 | `pavanshrivastav/anant-asha-plan` | Project reference bundle | Engineering/reference only |
 | `pavanshrivastav/kids-pdf-books` | Document collection | Source presence only; no payload access |
 | `pavanshrivastav/math-simulation-learning-dataset` | Maths simulation examples | High-priority schema and quality audit |
-| `pavanshrivastav/aasha-v6-assets` | Visual/runtime assets | Separate asset index |
-| `zara2099/math-simulation-learning-dataset` | External maths simulation examples | Deduplicate and compare lineage |
-| `nitirajkulkarni/tctm-stock-performance` | Non-education tabular data | Exclude from learning corpus |
+| `pavanshrivastav/aasha-v6-assets` | Project assets and code bundle | Separate asset/code inventory |
+| `pavanshrivastav/3d-visual-scene-and-simulated-environment-dataset` | 3D scenes and simulated visual data | High-priority multimodal candidate; inspect formats and rights |
+| `tctm-stock-performance` (owner unresolved) | Non-education tabular data | Alias-only inventory; exclude from learning corpus |
 
 ## Existing attached models
 

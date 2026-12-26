@@ -9,7 +9,7 @@
       "kaggle/kaggle_input_inventory_v8.json",
       "kaggle/kaggle_input_inventory_v12.json"
     ],
-    "evidence_note": "The committed v8/v12 repository snapshots enumerate three dataset roots and three model repositories. The eight-dataset v8 mount list is user-reported project context and must be reconciled against the runtime-generated manifest before declaring inventory complete."
+    "evidence_note": "Eight input entries are now represented from repository inventory snapshots and the user's Kaggle mount log. Seven have canonical owner/dataset IDs; tctm-stock-performance is recorded by observed mount alias because the owner ID is not evidenced. Runtime-generated inventory remains the final authority for current mount presence."
   },
   "kaggle_datasets": [
     {
@@ -17,76 +17,87 @@
       "kaggle_id": "pavanshrivastav/aasha-aios-v6-bundle",
       "role": "project_seed_bundle",
       "classification": "reference_and_seed_candidate",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "runtime_status": "present_in_committed_kaggle_v8_inventory",
       "training_eligible": "pending_content_and_rights_audit",
-      "notes": "Inspect non-document structured data and reusable project artifacts only. PDF/document payloads are outside this task."
+      "notes": "Inspect non-document structured data and reusable project artifacts only."
     },
     {
       "source_id": "kaggle.pavanshrivastav.safe-learning",
       "kaggle_id": "pavanshrivastav/safe-learning",
       "role": "primary_seed_learning_dataset",
       "classification": "high_priority_learning_candidate",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "runtime_status": "confirmed_by_kaggle_mount_log",
       "training_eligible": "pending_schema_quality_and_rights_audit",
       "known_children": [
         "gurukul_2_v1",
         "ncert-tutor"
       ],
-      "notes": "Inspect Gurukul structured learning records and the separately identified ncert-tutor LoRA adapter. Do not assume synthetic/real status, answer quality, or permission without sampling."
+      "notes": "Gurukul CSV and ncert-tutor LoRA adapter. Audit structured records and adapter lineage separately."
     },
     {
       "source_id": "kaggle.pavanshrivastav.anant-asha-plan",
       "kaggle_id": "pavanshrivastav/anant-asha-plan",
       "role": "project_architecture_reference",
       "classification": "engineering_reference_only",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "runtime_status": "confirmed_by_kaggle_mount_log",
       "training_eligible": false,
-      "notes": "Use for project-specific architecture and provenance reconciliation; do not mix arbitrary repository documents into the learning QA corpus."
+      "notes": "Bundle file observed. Use for project architecture/reference only."
     },
     {
       "source_id": "kaggle.pavanshrivastav.kids-pdf-books",
       "kaggle_id": "pavanshrivastav/kids-pdf-books",
       "role": "document_collection",
       "classification": "explicitly_out_of_scope",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "runtime_status": "confirmed_by_kaggle_mount_log",
       "training_eligible": false,
-      "notes": "Record source presence only. Do not open, download, parse, extract, OCR, or transform PDF/document payloads in this workstream."
+      "notes": "Record source presence only. No document payload access, PDF parsing or OCR in this workstream."
     },
     {
       "source_id": "kaggle.pavanshrivastav.math-simulation-learning-dataset",
       "kaggle_id": "pavanshrivastav/math-simulation-learning-dataset",
       "role": "math_simulation_learning_data",
       "classification": "high_priority_learning_candidate",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "runtime_status": "present_in_committed_kaggle_v8_inventory",
       "training_eligible": "pending_schema_quality_and_rights_audit",
-      "notes": "Inspect structured simulation examples, interaction labels, learning objectives, and any linked code separately."
+      "notes": "Inspect structured simulation examples and labels."
     },
     {
       "source_id": "kaggle.pavanshrivastav.aasha-v6-assets",
       "kaggle_id": "pavanshrivastav/aasha-v6-assets",
-      "role": "visual_and_runtime_assets",
-      "classification": "multimedia_asset_corpus",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "role": "project_assets_and_code_bundle",
+      "classification": "engineering_reference_and_asset_candidate",
+      "runtime_status": "confirmed_by_kaggle_mount_log",
       "training_eligible": false,
-      "notes": "Index asset metadata, hashes, formats and licence evidence separately from question-answer training records."
+      "notes": "A .bundle file observed. Inspect archive manifest and code/assets only after source integrity and licence review."
     },
     {
-      "source_id": "kaggle.zara2099.math-simulation-learning-dataset",
-      "kaggle_id": "zara2099/math-simulation-learning-dataset",
-      "role": "external_math_simulation_learning_data",
-      "classification": "high_priority_learning_candidate",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "source_id": "kaggle.pavanshrivastav.3d-visual-scene-and-simulated-environment-dataset",
+      "kaggle_id": "pavanshrivastav/3d-visual-scene-and-simulated-environment-dataset",
+      "role": "3d_visual_scene_and_simulated_environment",
+      "classification": "high_priority_multimodal_visual_candidate",
+      "runtime_status": "confirmed_by_kaggle_mount_log",
       "training_eligible": "pending_schema_quality_and_rights_audit",
-      "notes": "Compare against the pavanshrivastav math simulation dataset for lineage, overlap, schema compatibility and licence."
+      "observed_formats": [
+        "blend",
+        "png",
+        "json",
+        "db",
+        "bin",
+        "txt"
+      ],
+      "observed_inventory": "2 Blender scene files plus 1,500+ logged asset/data file-path entries",
+      "notes": "Log shows BEACH.blend, Street.blend, street/beach scene data, image sequences, transforms_train.json and sparse camera/point reconstruction files. Inspect formats and upstream licence before use."
     },
     {
-      "source_id": "kaggle.nitirajkulkarni.tctm-stock-performance",
-      "kaggle_id": "nitirajkulkarni/tctm-stock-performance",
+      "source_id": "kaggle.mount.tctm-stock-performance",
+      "kaggle_id": null,
+      "mount_alias": "tctm-stock-performance",
+      "source_identity_status": "owner_id_unresolved",
       "role": "non_education_tabular_dataset",
       "classification": "out_of_domain_control_or_exclude",
-      "runtime_status": "reported_mounted_v8_unverified",
+      "runtime_status": "present_in_committed_kaggle_v8_v12_file_inventory",
       "training_eligible": false,
-      "notes": "Do not mix into the AASHA learning corpus. Retain only in the inventory as an unrelated control/data-science source unless a separately approved use is documented."
+      "notes": "TCTM_stock_data.csv path is present in repository inventory snapshots. Kaggle owner ID is not established; retain alias only and exclude from learning corpus."
     }
   ],
   "attached_models": [
