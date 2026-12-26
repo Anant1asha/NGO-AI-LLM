@@ -44,7 +44,7 @@ Statuses:
 - \`metadata_present_rights_unverified\`: a record exists, but rights are not approved at both source and asset level, or the source is metadata-only.
 - \`metadata_present_rights_approved\`: exact metadata exists and source and asset are approved for selective reuse. This is not a legal opinion.
 
-The configured requirements are a planning checklist, not an official national syllabus. Unsupported board/subject/grade combinations require an explicit authoritative mapping before they can be marked not applicable.
+The configured requirements are a planning checklist, not an official national syllabus. The configured subject/board/grade combinations are discovery targets, not an assertion that every combination is applicable to every board. Unsupported board/subject/grade combinations require an explicit authoritative mapping before they can be marked not applicable.
 
 ## Safeguards
 
