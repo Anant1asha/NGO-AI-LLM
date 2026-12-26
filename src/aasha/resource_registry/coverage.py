@@ -27,6 +27,15 @@ def _grade(value: Any):
     match = re.search(r"(?<!\d)(1[0-2]|[1-9])(?!\d)", text)
     return int(match.group(1)) if match else None
 
+def _has_edition(metadata_json: str) -> bool:
+    try:
+        metadata = json.loads(metadata_json or "{}")
+    except (TypeError, json.JSONDecodeError):
+        return False
+    return any(str(metadata.get(key, "")).strip()
+               for key in ("edition", "edition_name", "publication_year", "edition_year"))
+
+
 def load_requirements(path: Path = DEFAULT_REQUIREMENTS):
     payload = json.loads(path.read_text(encoding="utf-8"))
     if payload.get("schema_version") != "1.0.0":
@@ -65,6 +74,8 @@ def audit_coverage(db_path: Path = DEFAULT_DB, requirements_path: Path = DEFAULT
                 candidates.append(row)
         if not candidates:
             status = "gap"
+        elif any(not _has_edition(r.get("metadata_json", "{}")) for r in candidates):
+            status = "metadata_present_edition_unverified"
         elif any(r["rights_status"] == "approved" and r["source_rights"] == "approved"
                  and r["reuse_policy"] != "metadata_only" for r in candidates):
             status = "metadata_present_rights_approved"
@@ -73,7 +84,7 @@ def audit_coverage(db_path: Path = DEFAULT_DB, requirements_path: Path = DEFAULT
         cells.append({**cell, "status": status,
             "asset_ids": [r["asset_id"] for r in candidates],
             "source_ids": sorted({r["source_id"] for r in candidates})})
-    keys = ("gap", "metadata_present_rights_unverified", "metadata_present_rights_approved")
+    keys = ("gap", "metadata_present_edition_unverified", "metadata_present_rights_unverified", "metadata_present_rights_approved")
     totals = {key: sum(c["status"] == key for c in cells) for key in keys}
     total = len(cells)
     result = {
