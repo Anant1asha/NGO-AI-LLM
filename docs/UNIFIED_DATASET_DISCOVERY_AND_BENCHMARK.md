@@ -137,7 +137,7 @@ Duplicate questions are grouped by normalized question text unless an explicit g
 Model runners must emit prediction JSONL with:
 `model_id`, `record_id`, `expected_answer`, `predicted_answer`, and optional `subject`, `task_type`, `parse_valid`.
 
-The scorer consumes model prediction files; it does not load or fine-tune the attached model weights. The first execution stage is baseline inference against approved validation/test records. Model adaptation is a later, model-format-specific stage after base-model identity, trainability, memory budget and adapter compatibility are verified.
+The repository search did not identify an existing model-training runner for these three attached checkpoints. The scorer consumes model prediction files; it does not load or fine-tune the attached model weights. The first execution stage is baseline inference against approved validation/test records. Model adaptation is a later, model-format-specific stage after base-model identity, trainability, memory budget and adapter compatibility are verified.
 
 The scorer reports:
 - strict normalized exact match;
