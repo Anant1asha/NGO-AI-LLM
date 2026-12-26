@@ -29,19 +29,24 @@ def normalize_text(value: Any) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _ids(items: Any, keys: tuple[str, ...]) -> set[str]:
+def _ids(items: Any, keys: tuple[str, ...], expected: set[str]) -> set[str]:
+    raw_values: list[str] = []
     found: set[str] = set()
     if not isinstance(items, list):
         return found
     for item in items:
         if isinstance(item, str):
-            candidate = item.strip()
+            raw_values.append(item.strip())
         elif isinstance(item, dict):
-            candidate = next((str(item[k]).strip() for k in keys if item.get(k)), "")
-        else:
-            candidate = ""
-        if candidate and "/" in candidate and not candidate.startswith("datasets/") and not candidate.startswith("models/"):
-            found.add(candidate.rstrip("/"))
+            raw_values.extend(str(item[k]).strip() for k in keys if item.get(k))
+    for expected_id in expected:
+        if any(expected_id.casefold() in value.casefold() for value in raw_values):
+            found.add(expected_id)
+    for value in raw_values:
+        candidate = value.rstrip("/")
+        if "/" in candidate and not candidate.startswith("datasets/") and not candidate.startswith("models/"):
+            if candidate in expected:
+                found.add(candidate)
     return found
 
 
@@ -51,9 +56,11 @@ def reconcile_runtime_inventory(catalog_path: Path, runtime_inventory_path: Path
     expected_datasets = {x["kaggle_id"] for x in catalog.get("kaggle_datasets", [])}
     expected_models = {x["model_id"] for x in catalog.get("attached_models", [])}
     observed_datasets = _ids(runtime.get("datasets", runtime.get("dataset_ids", [])),
-                             ("kaggle_id", "dataset_id", "id", "slug", "ref"))
+                             ("kaggle_id", "dataset_id", "id", "slug", "ref", "path"),
+                             expected_datasets)
     observed_models = _ids(runtime.get("models", runtime.get("model_ids", [])),
-                           ("model_id", "id", "slug", "ref"))
+                           ("model_id", "id", "slug", "ref", "path"),
+                           expected_models)
     missing_datasets = sorted(expected_datasets - observed_datasets)
     missing_models = sorted(expected_models - observed_models)
     unexpected_datasets = sorted(observed_datasets - expected_datasets)

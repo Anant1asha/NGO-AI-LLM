@@ -228,3 +228,21 @@ def test_duplicate_record_in_conflicting_native_splits_is_not_silently_deduplica
     write_json(pp, policy)
     with pytest.raises(ValueError, match="Native source split conflict"):
         build_unified_dataset(root, ap, pp, tmp_path / "out")
+
+
+def test_runtime_inventory_accepts_full_kaggle_mount_paths_for_known_ids(tmp_path):
+    catalog = {
+        "kaggle_datasets": [{"kaggle_id": "owner/safe-learning"}],
+        "attached_models": [{"model_id": "google/gemma-4"}],
+    }
+    runtime = {
+        "datasets": [{"path": "datasets/owner/safe-learning/gurukul/data.csv"}],
+        "models": [{"path": "models/google/gemma-4/gguf/model.gguf"}],
+    }
+    cp, rp = tmp_path / "catalog.json", tmp_path / "runtime.json"
+    write_json(cp, catalog)
+    write_json(rp, runtime)
+    result = reconcile_runtime_inventory(cp, rp)
+    assert result["complete"] is True
+    assert result["observed_datasets"] == ["owner/safe-learning"]
+    assert result["observed_models"] == ["google/gemma-4"]

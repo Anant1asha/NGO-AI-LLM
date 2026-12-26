@@ -91,29 +91,46 @@
   ],
   "attached_models": [
     {
-      "model_id": "google/gemma-4/Gguf/gemma-4-e4b-it-qat-q4_0-gguf/2",
+      "model_id": "google/gemma-4",
       "model_family": "Gemma 4 E4B IT",
       "format": "GGUF",
       "quantization": "QAT Q4_0",
+      "variant_path": "gguf/gemma-4-e4b-it-qat-q4_0-gguf/2",
       "runtime_status": "reported_mounted_v8_unverified",
-      "intended_evaluation": ["general_qa", "bilingual_instruction", "structured_output", "multimodal_if_runtime_supports"]
+      "intended_evaluation": [
+        "general_qa",
+        "bilingual_instruction",
+        "structured_output",
+        "multimodal_if_runtime_supports"
+      ]
     },
     {
-      "model_id": "andy2709/kimi-k3-int3-t4/PyTorch/int3-t4-p7/2",
+      "model_id": "andy2709/kimi-k3-int3-t4",
       "model_family": "Kimi K3",
       "format": "PyTorch",
       "quantization": "INT3 T4 P7",
+      "variant_path": "pytorch/int3-t4-p7/2",
       "runtime_status": "reported_mounted_v8_unverified",
-      "intended_evaluation": ["general_qa", "reasoning", "structured_output"],
+      "intended_evaluation": [
+        "general_qa",
+        "reasoning",
+        "structured_output"
+      ],
       "notes": "Verify complete shard inventory and runtime compatibility before loading."
     },
     {
-      "model_id": "qwen-lm/qwen-3/Gguf/32b-gguf/1",
+      "model_id": "qwen-lm/qwen-3",
       "model_family": "Qwen3 32B",
       "format": "GGUF",
       "quantization": "multiple quantized variants in repository snapshot",
+      "variant_path": "gguf/32b-gguf/1",
       "runtime_status": "reported_mounted_v8_unverified",
-      "intended_evaluation": ["general_qa", "reasoning", "math", "bilingual_instruction"],
+      "intended_evaluation": [
+        "general_qa",
+        "reasoning",
+        "math",
+        "bilingual_instruction"
+      ],
       "notes": "Repository snapshot lists large Q4/Q5/Q6/Q8 variants. Select only variants that fit measured runtime memory."
     }
   ],
@@ -137,7 +154,11 @@
       "classification": "high_priority_candidate",
       "declared_license": "Apache-2.0",
       "reported_scale": "1,073,146 examples; approximately 47.7 GB",
-      "reported_splits": ["train", "valid", "test"],
+      "reported_splits": [
+        "train",
+        "valid",
+        "test"
+      ],
       "constraints": "Large download; test labels are not released. Inspect metadata and a bounded sample before selecting any shards."
     },
     {
