@@ -18,6 +18,7 @@ on:
       - "config/aasha_visual_resource_matrix.json"
       - "tests/test_k12_*.py"
       - "tests/test_unified_dataset_*.py"
+      - "tests/test_visual_resource_matrix.py"
       - "docs/K12_METADATA_ACQUISITION_AND_COVERAGE.md"
       - "docs/UNIFIED_DATASET_DISCOVERY_AND_BENCHMARK.md"
       - ".github/workflows/k12-metadata-audit.yml"
@@ -45,7 +46,8 @@ jobs:
             tests/test_k12_acquisition_and_coverage.py \
             tests/test_unified_dataset_pipeline.py \
             tests/test_unified_dataset_benchmark.py \
-            tests/test_unified_dataset_scout.py
+            tests/test_unified_dataset_scout.py \
+            tests/test_visual_resource_matrix.py
       - name: Verify source and policy JSON
         run: |
           python -m json.tool config/k12_resource_sources.json > /dev/null
