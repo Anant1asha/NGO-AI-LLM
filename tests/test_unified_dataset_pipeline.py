@@ -118,7 +118,7 @@ def test_same_question_group_never_crosses_splits(tmp_path):
     root.mkdir()
     (root / "examples.jsonl").write_text(
         json.dumps({"q": "What is 2+2?", "a": "4", "id": "1"}) + "\n" +
-        json.dumps({"q": " What   is 2+2? ", "a": "4", "id": "2"}) + "\n",
+        json.dumps({"q": " What   is 2+2? ", "a": "four", "id": "2"}) + "\n",
         encoding="utf-8"
     )
     adapters = {"adapters": [{
