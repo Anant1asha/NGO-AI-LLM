@@ -74,7 +74,7 @@ def audit_coverage(db_path: Path = DEFAULT_DB, requirements_path: Path = DEFAULT
                 candidates.append(row)
         if not candidates:
             status = "gap"
-        elif any(not _has_edition(r.get("metadata_json", "{}")) for r in candidates):
+        elif not any(_has_edition(r.get("metadata_json", "{}")) for r in candidates):
             status = "metadata_present_edition_unverified"
         elif any(r["rights_status"] == "approved" and r["source_rights"] == "approved"
                  and r["reuse_policy"] != "metadata_only" for r in candidates):
