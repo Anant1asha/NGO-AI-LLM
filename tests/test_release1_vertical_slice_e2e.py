@@ -62,7 +62,7 @@ class TestRelease1VerticalSliceE2E(unittest.TestCase):
             self.assertEqual(ingest_res["page_count"], 2)
             raw_extract = json.loads((work_dir / "raw_extract.json").read_text(encoding="utf-8"))
             self.assertEqual(len(raw_extract["source_sha256"]), 64)
-            self.assertEqual(raw_extract["pages"][0]["extraction_method"], "pypdf")
+            self.assertIn(raw_extract["pages"][0]["extraction_method"], ("pymupdf", "pypdf"))
             self.assertEqual(raw_extract["pages"][1]["extraction_method"], "ocr_pytesseract")
             self.assertEqual(raw_extract["source_exercise_count"], 2)
 

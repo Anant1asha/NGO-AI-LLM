@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.build_unified_asset_db import build_unified_asset_db
 from scripts.export_unified_blueprint import (
     build_seed_concepts,
     classify_license_tier,
@@ -48,9 +49,22 @@ class TestUnifiedBlueprint(unittest.TestCase):
 
     def test_export_blueprint_matches_unified_db_count(self):
         repo_root = Path(__file__).resolve().parents[1]
+        src_db = repo_root / ".local" / "aasha_unified_assets.db"
+        created_tmp_db = False
         with tempfile.TemporaryDirectory() as td:
             out_dir = Path(td) / "bp"
-            receipt = export_blueprint(repo_root, out_dir)
+            if not src_db.exists():
+                build_unified_asset_db(
+                    repo_root=repo_root,
+                    db_path=src_db,
+                    receipt_path=Path(td) / "unified_asset_db_receipt.json",
+                )
+                created_tmp_db = True
+            try:
+                receipt = export_blueprint(repo_root, out_dir)
+            finally:
+                if created_tmp_db and src_db.exists():
+                    src_db.unlink()
             self.assertEqual(receipt["private_pdfs_included"], 0)
             self.assertGreaterEqual(receipt["total_assets_exported"], 80)
 

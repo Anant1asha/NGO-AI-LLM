@@ -75,10 +75,12 @@ SEED_REPOS: List[Tuple[str, str, str]] = [
     ("learning_retention", "open-spaced-repetition/free-spaced-repetition-scheduler", "Core FSRS adaptive scheduling algorithm"),
     ("3d_assets", "KhronosGroup/glTF-Sample-Assets", "Official glTF 2.0 sample 3D assets & PBR references"),
     ("3d_assets", "Papyszoo/CC0-Public-Domain-Models", "Public-domain CC0 3D models for offline packaging"),
+    ("bilingual_indic_nlp", "project-anuvaad/anuvaad-ocr-corpus", "Pre-extracted NCERT/eBalbharati/NIOS EN+HI sentence corpus links (PR #20; underlying rights require per-asset verification)"),
 ]
 
 SEED_ORGS: List[Tuple[str, str, str]] = [
     ("interactive_sim", "phetsims", "PhET Interactive Simulations (verified math/science sim patterns)"),
+    ("education_platform_software", "Sunbird-Ed", "MIT-licensed open-source education platform software & APIs (PR #20; TIER_1 software only, not DIKSHA content)"),
 ]
 
 # Section 6: Expanded GitHub Discovery Topics
@@ -91,6 +93,14 @@ DISCOVERY_TOPICS: List[Tuple[str, str]] = [
     ("offline_pwa_crdt", "local-first crdt sqlite stars:>500 archived:false"),
     ("bilingual_indic_nlp", "indic hindi llm tts stars:>150 archived:false"),
     ("local_gpu_llm_gguf", "llama gguf inference stars:>1000 archived:false"),
+]
+
+# PR #20 K-12 metadata-first source registry (unified with OSS Scout; zero bulk download)
+PR20_METADATA_SOURCES: List[Dict[str, str]] = [
+    {"source_id": "hf.indian-school-textbooks-corpus", "canonical_url": "https://huggingface.co/datasets/saisriteja/indian-school-textbooks-corpus", "license_tier": "TIER_3_PRIVATE_REFERENCE_ONLY", "reuse_policy": "metadata_only", "rights_status": "conditional"},
+    {"source_id": "github.project-anuvaad.anuvaad-ocr-corpus", "canonical_url": "https://github.com/project-anuvaad/anuvaad-ocr-corpus", "license_tier": "TIER_3_PRIVATE_REFERENCE_ONLY", "reuse_policy": "metadata_only", "rights_status": "conditional"},
+    {"source_id": "diksha.platform.resources", "canonical_url": "https://diksha.gov.in/", "license_tier": "TIER_3_PRIVATE_REFERENCE_ONLY", "reuse_policy": "metadata_only", "rights_status": "conditional"},
+    {"source_id": "github.sunbird-ed", "canonical_url": "https://github.com/Sunbird-Ed", "license_tier": "TIER_1_COMMERCIAL_SAFE", "reuse_policy": "selective_download", "rights_status": "approved"},
 ]
 
 # Section 8: Baseline rubric profiles by category (sum max = 100)
@@ -576,6 +586,7 @@ def build_specialized_catalogs(
         "schema_version": "2.0.0",
         "generated_at_utc": now_utc,
         "promotion_rule": "PENDING_REVIEW (platform delivery only) — autonomous dataset/training runs do not wait for teacher audit; teacher validation applies only before live student platform release.",
+        "pr20_metadata_sources": PR20_METADATA_SOURCES,
         "daily_experiments": [
             {
                 "experiment_id": "EXP-DAILY-001",
