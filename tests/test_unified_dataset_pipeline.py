@@ -302,3 +302,83 @@ def test_reconcile_legacy_v8_inventory_path_arrays_without_opening_payloads(tmp_
     assert result["complete"] is True
     assert result["observed_dataset_count"] == 8
     assert result["observed_model_count"] == 3
+
+
+def test_builder_materializes_local_image_asset_and_keeps_reference_only_in_record(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "diagram.png").write_bytes(b"fake-png-bytes")
+    (root / "examples.jsonl").write_text(
+        json.dumps({"q": "Identify the cell.", "a": "Nucleus", "image_path": "diagram.png", "id": "q1"}) + "\\n",
+        encoding="utf-8"
+    )
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "owned.visual", "path": "examples.jsonl",
+        "format": "jsonl", "rights_status": "approved", "training_eligible": True,
+        "license_id": "internal-owned",
+        "fields": {"question": "q", "answer": "a", "source_record_id": "id"},
+        "asset_fields": [{"source_field": "image_path", "required": True}]
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    output = tmp_path / "out"
+    result = build_unified_dataset(root, ap, pp, output)
+    record = json.loads((output / "unified_dataset.jsonl").read_text().splitlines()[0])
+    asset = json.loads((output / "assets.jsonl").read_text().splitlines()[0])
+    assert result["asset_count"] == 1
+    assert record["modality"] == "multimodal"
+    assert record["asset_refs"][0]["asset_id"] == asset["asset_id"]
+    assert (output / asset["relative_path"]).read_bytes() == b"fake-png-bytes"
+
+
+def test_asset_path_traversal_is_rejected(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"not-allowed")
+    (root / "examples.jsonl").write_text(
+        json.dumps({"q": "Question", "a": "Answer", "image_path": "../outside.png"}) + "\\n",
+        encoding="utf-8"
+    )
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "owned.visual", "path": "examples.jsonl",
+        "format": "jsonl", "rights_status": "approved", "training_eligible": True,
+        "fields": {"question": "q", "answer": "a"},
+        "asset_fields": [{"source_field": "image_path", "required": True}]
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 0
+    assert result["skipped_reasons"]["asset_materialization_failed"] == 1
+
+
+def test_parquet_support_is_optional_and_explicit(tmp_path):
+    import pytest
+    pa = pytest.importorskip("pyarrow")
+    import pyarrow.parquet as pq
+    root = tmp_path / "input"
+    root.mkdir()
+    table = pa.table({"q": ["What is 1+1?"], "a": ["2"]})
+    pq.write_table(table, root / "examples.parquet")
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "owned.parquet", "path": "examples.parquet",
+        "format": "parquet", "rights_status": "approved", "training_eligible": True,
+        "fields": {"question": "q", "answer": "a"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 1

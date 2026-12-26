@@ -5,6 +5,8 @@ import csv
 import hashlib
 import json
 import re
+import base64
+import io
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -141,6 +143,17 @@ def _read_rows(path: Path, file_format: str) -> Iterable[dict[str, Any]]:
                     if isinstance(row, dict):
                         yield row
         return
+    if fmt == "parquet":
+        try:
+            import pyarrow.parquet as pq
+        except ImportError as exc:
+            raise RuntimeError("Parquet input requires optional pyarrow; install it in the Kaggle/Colab runtime.") from exc
+        parquet_file = pq.ParquetFile(path)
+        for batch in parquet_file.iter_batches(batch_size=256):
+            for row in batch.to_pylist():
+                if isinstance(row, dict):
+                    yield row
+        return
     raise ValueError(f"Unsupported format {file_format!r}; parquet requires a separately reviewed adapter.")
 
 
@@ -154,6 +167,76 @@ def _split_for(group_key: str, seed: str, ratios: dict[str, float]) -> str:
     if point < validation_end:
         return "validation"
     return "test"
+
+
+
+def _materialize_asset(
+    value: Any,
+    dataset_root: Path,
+    output_dir: Path,
+    source_id: str,
+    source_field: str,
+    license_id: str,
+    max_asset_bytes: int = 50 * 1024 * 1024,
+) -> dict[str, Any]:
+    data: bytes | None = None
+    extension = ".bin"
+    source_path: str | None = None
+    if isinstance(value, (bytes, bytearray)):
+        data = bytes(value)
+    elif isinstance(value, str):
+        path = _safe_relative(dataset_root, value)
+        if path.is_file():
+            data = path.read_bytes()
+            extension = path.suffix.lower() or ".bin"
+            source_path = str(path.relative_to(dataset_root)).replace("\\", "/")
+    elif isinstance(value, dict):
+        raw = value.get("bytes")
+        path_hint = value.get("path")
+        if isinstance(raw, (bytes, bytearray)):
+            data = bytes(raw)
+        elif isinstance(raw, str) and value.get("encoding") == "base64":
+            data = base64.b64decode(raw, validate=True)
+        elif path_hint:
+            path = _safe_relative(dataset_root, str(path_hint))
+            if path.is_file():
+                data = path.read_bytes()
+                extension = path.suffix.lower() or ".bin"
+                source_path = str(path.relative_to(dataset_root)).replace("\\", "/")
+        if value.get("format"):
+            fmt = str(value["format"]).lower().lstrip(".")
+            extension = "." + fmt
+        elif path_hint and Path(str(path_hint)).suffix:
+            extension = Path(str(path_hint)).suffix.lower()
+    elif hasattr(value, "save"):
+        buffer = io.BytesIO()
+        value.save(buffer, format="PNG")
+        data = buffer.getvalue()
+        extension = ".png"
+    if data is None:
+        raise ValueError("Asset value must be bytes, a dataset-relative path, a bytes/path object, or a PIL-like image")
+    if not data or len(data) > max_asset_bytes:
+        raise ValueError("Asset is empty or exceeds the configured size limit")
+    digest = hashlib.sha256(data).hexdigest()
+    asset_id = sha256_text(f"{source_id}:{source_field}:{digest}")[:24]
+    safe_ext = extension if re.fullmatch(r"\.[a-z0-9]{1,8}", extension) else ".bin"
+    relative_path = Path("assets") / f"{digest}{safe_ext}"
+    target = output_dir / relative_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        target.write_bytes(data)
+    return {
+        "asset_id": asset_id,
+        "asset_type": "image" if safe_ext in {".png", ".jpg", ".jpeg", ".webp", ".gif"} else "binary_asset",
+        "relative_path": str(relative_path).replace("\\", "/"),
+        "sha256": digest,
+        "bytes": len(data),
+        "source_id": source_id,
+        "source_field": source_field,
+        "source_path": source_path,
+        "license_id": license_id,
+        "rights_status": "approved"
+    }
 
 
 def build_unified_dataset(
@@ -172,6 +255,7 @@ def build_unified_dataset(
         raise ValueError("Split ratios must define train, validation, and test")
 
     accepted: list[dict[str, Any]] = []
+    asset_records: dict[str, dict[str, Any]] = {}
     skipped: Counter[str] = Counter()
     seen_examples: set[str] = set()
     group_assignments: dict[str, str] = {}
@@ -205,8 +289,38 @@ def build_unified_dataset(
             fixed = adapter.get("fixed", {})
             source_record_id = mapped.get("source_record_id") or row_number
             explanation = mapped.get("explanation")
+            asset_refs: list[dict[str, Any]] = []
+            for asset_field in adapter.get("asset_fields", []):
+                source_field = asset_field.get("source_field")
+                if not source_field or source_field not in source_row or source_row.get(source_field) in (None, ""):
+                    if asset_field.get("required", False):
+                        skipped["required_asset_missing"] += 1
+                        asset_refs = []
+                        break
+                    continue
+                try:
+                    asset_ref = _materialize_asset(
+                        source_row[source_field], dataset_root, output_dir,
+                        adapter["source_id"], source_field,
+                        adapter.get("license_id", "unknown"),
+                        int(asset_field.get("max_asset_bytes", 50 * 1024 * 1024))
+                    )
+                except (ValueError, OSError, base64.binascii.Error):
+                    skipped["asset_materialization_failed"] += 1
+                    if asset_field.get("required", False):
+                        asset_refs = []
+                        break
+                    continue
+                asset_refs.append(asset_ref)
+                asset_records[asset_ref["asset_id"]] = asset_ref
+            if any(x.get("required", False) and x.get("source_field") not in source_row
+                   for x in adapter.get("asset_fields", [])):
+                continue
+            if any(x.get("required", False) for x in adapter.get("asset_fields", [])) and not asset_refs:
+                continue
             duplicate_key = sha256_text(
-                normalize_text(question) + "||" + normalize_text(answer) + "||" + normalize_text(explanation)
+                normalize_text(question) + "||" + normalize_text(answer) + "||" +
+                normalize_text(explanation) + "||" + "|".join(sorted(x["sha256"] for x in asset_refs))
             )
             group_value = mapped.get("group_id") or normalize_text(question)
             if not group_value:
@@ -259,8 +373,8 @@ def build_unified_dataset(
                 "chapter": mapped.get("chapter") or fixed.get("chapter"),
                 "concept_id": mapped.get("concept_id") or fixed.get("concept_id"),
                 "task_type": mapped.get("task_type") or fixed.get("task_type", "question_answering"),
-                "modality": mapped.get("modality") or fixed.get("modality", "text"),
-                "asset_refs": mapped.get("asset_refs"),
+                "modality": mapped.get("modality") or fixed.get("modality", "multimodal" if asset_refs else "text"),
+                "asset_refs": asset_refs or mapped.get("asset_refs"),
                 "group_id": group_id,
             }
             record["split"] = split
@@ -277,6 +391,9 @@ def build_unified_dataset(
         raise ValueError(f"Split leakage detected for {len(leaking_groups)} groups")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    with (output_dir / "assets.jsonl").open("w", encoding="utf-8") as asset_handle:
+        for asset in asset_records.values():
+            asset_handle.write(json.dumps(asset, ensure_ascii=False) + "\\n")
     split_counts: Counter[str] = Counter()
     with (output_dir / "unified_dataset.jsonl").open("w", encoding="utf-8") as all_handle:
         handles = {
@@ -298,12 +415,13 @@ def build_unified_dataset(
         "dataset_schema": policy["canonical_record_schema"],
         "accepted_records": len(accepted),
         "unique_groups": len(group_splits),
+        "asset_count": len(asset_records),
         "split_counts": dict(split_counts),
         "skipped_reasons": dict(skipped),
         "leakage_groups": len(leaking_groups),
         "source_ids": sorted({row["source_id"] for row in accepted}),
         "training_rights_policy": "only records explicitly marked approved by an enabled adapter are included",
-        "output_files": ["unified_dataset.jsonl", "train.jsonl", "validation.jsonl", "test.jsonl"],
+        "output_files": ["unified_dataset.jsonl", "train.jsonl", "validation.jsonl", "test.jsonl", "assets.jsonl", "assets/"],
     }
     write_json(output_dir / "build_report.json", report)
     return report
@@ -355,6 +473,20 @@ def scan_mounts(root: Path, catalog_path: Path, max_files: int = 20000) -> dict[
                 item["sample_keys"] = keys
                 structured_schemas.append({"path": relative, "format": "jsonl", "sample_keys": keys})
             except (UnicodeDecodeError, json.JSONDecodeError, OSError) as exc:
+                item["schema_status"] = f"unreadable:{type(exc).__name__}"
+        elif suffix == ".parquet":
+            try:
+                import pyarrow.parquet as pq
+                parquet_file = pq.ParquetFile(path)
+                columns = parquet_file.schema.names
+                row_count = parquet_file.metadata.num_rows
+                item["columns"] = columns
+                item["row_count"] = row_count
+                structured_schemas.append({"path": relative, "format": "parquet",
+                                           "columns": columns, "row_count": row_count})
+            except ImportError:
+                item["schema_status"] = "pyarrow_not_installed"
+            except (OSError, ValueError) as exc:
                 item["schema_status"] = f"unreadable:{type(exc).__name__}"
         elif suffix == ".json" and size <= 32 * 1024 * 1024:
             try:
