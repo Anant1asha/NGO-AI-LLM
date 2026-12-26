@@ -1,0 +1,66 @@
+name: K-12 Metadata Registry QA
+
+on:
+  push:
+    branches:
+      - feat/low-compute-k12-source-registry
+  pull_request:
+    branches:
+      - aios/v2-bootstrap
+    paths:
+      - "src/aasha/resource_registry/**"
+      - "src/aasha/unified_dataset/**"
+      - "config/k12_resource_sources.json"
+      - "config/k12_curriculum_requirements.json"
+      - "config/aasha_unified_source_catalog.json"
+      - "config/aasha_dataset_adapters.json"
+      - "config/aasha_unified_dataset_policy.json"
+      - "config/aasha_visual_resource_matrix.json"
+      - "config/aasha_source_harvest_approvals.json"
+      - "config/aasha_kaggle_v8_file_evidence.json"
+      - "tests/test_k12_*.py"
+      - "tests/test_unified_dataset_*.py"
+      - "tests/test_visual_resource_matrix.py"
+      - "tests/test_source_harvest.py"
+      - "tests/test_kaggle_v8_file_evidence.py"
+      - "docs/K12_METADATA_ACQUISITION_AND_COVERAGE.md"
+      - "docs/UNIFIED_DATASET_DISCOVERY_AND_BENCHMARK.md"
+      - ".github/workflows/k12-metadata-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  metadata-audit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test runner
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Run isolated registry and unified dataset tests
+        env:
+          PYTHONPATH: src
+          AASHA_OFFLINE: "1"
+        run: |
+          python -m pytest -q \
+            tests/test_k12_resource_registry.py \
+            tests/test_k12_acquisition_and_coverage.py \
+            tests/test_unified_dataset_pipeline.py \
+            tests/test_unified_dataset_benchmark.py \
+            tests/test_unified_dataset_scout.py \
+            tests/test_visual_resource_matrix.py \
+            tests/test_source_harvest.py \
+            tests/test_kaggle_v8_file_evidence.py
+      - name: Verify source and policy JSON
+        run: |
+          python -m json.tool config/k12_resource_sources.json > /dev/null
+          python -m json.tool config/k12_curriculum_requirements.json > /dev/null
+          python -m json.tool config/aasha_unified_source_catalog.json > /dev/null
+          python -m json.tool config/aasha_dataset_adapters.json > /dev/null
+          python -m json.tool config/aasha_unified_dataset_policy.json > /dev/null
+          python -m json.tool config/aasha_visual_resource_matrix.json > /dev/null
+          python -m json.tool config/aasha_source_harvest_approvals.json > /dev/null
+          python -m json.tool config/aasha_kaggle_v8_file_evidence.json > /dev/null

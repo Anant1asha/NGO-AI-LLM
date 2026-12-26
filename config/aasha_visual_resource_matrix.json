@@ -1,0 +1,435 @@
+{
+  "schema_version": "1.0.0",
+  "source_workbook": "AASHA_Visual_Interactive_Simulation_Research_v1.xlsx",
+  "evidence_status": "transcribed_from_user_library_research_workbook; repository revisions and per-resource licences still require independent verification",
+  "resource_matrix": [
+    {
+      "id": "VL-001",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Projectile Motion",
+      "family": "Simulation",
+      "subjects": [
+        "Physics",
+        "Math"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Trajectory, vectors, ghost trails; sliders for velocity, angle, gravity and drag."
+    },
+    {
+      "id": "VL-002",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Fraction / visual math simulators",
+      "family": "Visual learning",
+      "subjects": [
+        "Mathematics"
+      ],
+      "decision": "ADAPT",
+      "status": "partial_verification",
+      "notes": "Direct manipulation of mathematical objects; shared Canvas/control helpers."
+    },
+    {
+      "id": "VL-003",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Cell Explorer",
+      "family": "Visual learning",
+      "subjects": [
+        "Biology"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Clickable labelled organelles with explanation states."
+    },
+    {
+      "id": "VL-004",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "DNA Transcription & Translation",
+      "family": "Simulation",
+      "subjects": [
+        "Biology"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "DNA to RNA to protein state machine with stepwise molecular animation."
+    },
+    {
+      "id": "VL-005",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Moon Phases",
+      "family": "Simulation",
+      "subjects": [
+        "Earth & Space"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Dual-view orbital position and phase visualization."
+    },
+    {
+      "id": "VL-006",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Hydrologic Cycle",
+      "family": "Animation",
+      "subjects": [
+        "Earth Science"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Reservoir state transitions and particle flow with speed control."
+    },
+    {
+      "id": "VL-007",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Logic Gates & Circuits",
+      "family": "Simulation",
+      "subjects": [
+        "Computer Science",
+        "Physics"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Switches, gates, half/full adders and truth-table updates."
+    },
+    {
+      "id": "VL-008",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Sorting Visualizer",
+      "family": "Visual learning",
+      "subjects": [
+        "Computer Science"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Multiple sorting algorithms over a shared array state."
+    },
+    {
+      "id": "VL-009",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Linear Regression Playground",
+      "family": "Simulation",
+      "subjects": [
+        "Data Science",
+        "Math"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Draggable points, fitted line and least-squares comparison."
+    },
+    {
+      "id": "VL-010",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Supply & Demand",
+      "family": "Simulation",
+      "subjects": [
+        "Economics"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Curve shifts, price ceilings/floors, shortage and surplus states."
+    },
+    {
+      "id": "VL-011",
+      "repo": "michael-borck/simulations.borck.education",
+      "resource": "Individual HTML5 science simulation",
+      "family": "Simulation",
+      "subjects": [
+        "Physics",
+        "Science"
+      ],
+      "decision": "ADAPT",
+      "status": "repo_level_verified",
+      "notes": "Static HTML5/CSS/JS, no external dependencies, local viewing documented; individual inventory pending."
+    },
+    {
+      "id": "VL-012",
+      "repo": "try-toooo/SimuTutor-An-AI-Powered-Interactive-STEM-Simulation-Lab",
+      "resource": "Projectile Motion Lab",
+      "family": "Simulation",
+      "subjects": [
+        "Physics",
+        "Math"
+      ],
+      "decision": "ADAPT",
+      "status": "partial_verification",
+      "notes": "Canvas trajectory with parameter sliders and target feedback."
+    },
+    {
+      "id": "VL-013",
+      "repo": "try-toooo/SimuTutor-An-AI-Powered-Interactive-STEM-Simulation-Lab",
+      "resource": "Pendulum Lab",
+      "family": "Simulation",
+      "subjects": [
+        "Physics",
+        "Math"
+      ],
+      "decision": "ADAPT",
+      "status": "partial_verification",
+      "notes": "Pendulum motion with draggable bob and parameter controls."
+    },
+    {
+      "id": "VL-014",
+      "repo": "try-toooo/SimuTutor-An-AI-Powered-Interactive-STEM-Simulation-Lab",
+      "resource": "Electric Field Lab",
+      "family": "Simulation",
+      "subjects": [
+        "Physics"
+      ],
+      "decision": "ADAPT",
+      "status": "partial_verification",
+      "notes": "Charge placement and field/vector visualization."
+    },
+    {
+      "id": "VL-015",
+      "repo": "Pashasan/learning-simulation-platform",
+      "resource": "Choice-game visualization template",
+      "family": "Visual learning",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Reference-to-concept-to-screen-to-question interaction pattern."
+    },
+    {
+      "id": "VL-016",
+      "repo": "Pashasan/learning-simulation-platform",
+      "resource": "Simulation game template",
+      "family": "Simulation",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Scenario and resource-allocation simulation shell."
+    },
+    {
+      "id": "VL-017",
+      "repo": "HildoBijl/stepwise",
+      "resource": "Skill Tree / exercise model",
+      "family": "Visual learning",
+      "subjects": [
+        "Math",
+        "Physics",
+        "Engineering"
+      ],
+      "decision": "REFERENCE",
+      "status": "partial_verification",
+      "notes": "Skill graph, exercises, grading, mastery and geometry packages."
+    },
+    {
+      "id": "VL-018",
+      "repo": "myphysicslab/myphysicslab",
+      "resource": "Reusable physics simulation classes",
+      "family": "Simulation",
+      "subjects": [
+        "Physics"
+      ],
+      "decision": "HATCHABLE",
+      "status": "code_license_verified",
+      "notes": "About 50 simulations and reusable JS/TS classes; Apache-2.0 code; bundle unmeasured."
+    },
+    {
+      "id": "VL-019",
+      "repo": "ManimCommunity/manim",
+      "resource": "Programmatic transformation animation",
+      "family": "Animation",
+      "subjects": [
+        "Math",
+        "Science"
+      ],
+      "decision": "REFERENCE",
+      "status": "code_license_verified",
+      "notes": "Animation authoring engine for explanatory videos; not a child browser runtime."
+    },
+    {
+      "id": "VL-020",
+      "repo": "phetsims/phet-info",
+      "resource": "SceneryStack development patterns",
+      "family": "Simulation",
+      "subjects": [
+        "Math",
+        "Science"
+      ],
+      "decision": "REFERENCE",
+      "status": "architecture_verified",
+      "notes": "Observable model-view architecture and accessible interaction patterns."
+    },
+    {
+      "id": "VL-021",
+      "repo": "phetsims/states-of-matter",
+      "resource": "States of Matter simulation",
+      "family": "Simulation",
+      "subjects": [
+        "Chemistry",
+        "Physics"
+      ],
+      "decision": "REFERENCE",
+      "status": "partial_verification",
+      "notes": "Particle visualization; shared dependency graph and licence audit pending."
+    },
+    {
+      "id": "VL-022",
+      "repo": "algorithm-visualizer/algorithm-visualizer",
+      "resource": "Algorithm visualizer framework",
+      "family": "Visual learning",
+      "subjects": [
+        "Computer Science"
+      ],
+      "decision": "ADAPT",
+      "status": "partial_verification",
+      "notes": "Algorithm execution with code, state and step animation."
+    },
+    {
+      "id": "VL-023",
+      "repo": "learningequality/kolibri",
+      "resource": "Offline learning platform architecture",
+      "family": "Visual-rich learning",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "REFERENCE",
+      "status": "partial_verification",
+      "notes": "Offline content delivery/player architecture; too large for direct child bundle extraction."
+    },
+    {
+      "id": "VL-024",
+      "repo": "OpenSourcePhysics/osp",
+      "resource": "Physics modeling library",
+      "family": "Simulation",
+      "subjects": [
+        "Physics"
+      ],
+      "decision": "REFERENCE",
+      "status": "partial_verification",
+      "notes": "Model visualization ideas; Java/native ecosystem needs separate runtime audit."
+    },
+    {
+      "id": "VL-025",
+      "repo": "OpenSourcePhysics/osp",
+      "resource": "Model-view physics pattern",
+      "family": "Simulation",
+      "subjects": [
+        "Physics"
+      ],
+      "decision": "REFERENCE",
+      "status": "partial_verification",
+      "notes": "Use model-view separation patterns, not direct child-bundle integration."
+    },
+    {
+      "id": "VL-026",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Direct manipulation shell",
+      "family": "Interaction primitive",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Shared simulation shell, Canvas and control helpers."
+    },
+    {
+      "id": "VL-027",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Lazy-loaded simulation manifest",
+      "family": "Infrastructure",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Per-simulation lazy loading and small initial catalogue footprint."
+    },
+    {
+      "id": "VL-028",
+      "repo": "Pashasan/learning-simulation-platform",
+      "resource": "Reference-material-to-interaction pipeline",
+      "family": "Authoring",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Reference to concepts, screens, questions and interactions."
+    },
+    {
+      "id": "VL-029",
+      "repo": "try-toooo/SimuTutor-An-AI-Powered-Interactive-STEM-Simulation-Lab",
+      "resource": "Simulation-state diagnostic feedback",
+      "family": "Learning interaction",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Rule-based hints and misconception feedback derived from simulation state."
+    },
+    {
+      "id": "VL-030",
+      "repo": "listyantidewi1/all-science-sims",
+      "resource": "Reusable Canvas/control helpers",
+      "family": "Interaction primitive",
+      "subjects": [
+        "Cross-subject"
+      ],
+      "decision": "HATCHABLE",
+      "status": "partial_verification",
+      "notes": "Candidate shared interaction helpers; inspect exact source files and licence before harvesting."
+    }
+  ],
+  "architecture_layers": [
+    "VisualShell",
+    "VisualPrimitiveRegistry",
+    "InteractionRegistry",
+    "SimulationEngine",
+    "AnimationEngine",
+    "ContentAdapter",
+    "LLEAdapter",
+    "TEASAdapter",
+    "OfflineStore",
+    "TelemetryBuffer",
+    "ResourceManifest",
+    "Teacher/HIL layer"
+  ],
+  "mechanic_taxonomy": [
+    "Number line",
+    "Coordinate plane",
+    "Graph/chart",
+    "Diagram builder",
+    "Timeline",
+    "Map",
+    "Anatomy explorer",
+    "Molecular model",
+    "Tap reveal",
+    "Drag/drop",
+    "Slider exploration",
+    "Sequencing",
+    "Construction",
+    "Parameter-to-outcome simulation",
+    "State machine",
+    "Particle system",
+    "Population model",
+    "Step reveal",
+    "Transform/morph",
+    "Cause-to-effect animation",
+    "Process loop",
+    "Explore-observe-explain",
+    "Manipulate-predict-test",
+    "Compare-infer"
+  ],
+  "deep_audit_gates": [
+    "Pin exact repository commit",
+    "Identify and isolate individual resource",
+    "Verify root and nested code licences",
+    "Audit every bundled asset licence",
+    "Inspect dependencies and build graph",
+    "Disable network and verify offline operation",
+    "Test standalone file mode where supported",
+    "Observe and reject unexpected network requests",
+    "Measure production bundle against 20 MiB ceiling",
+    "Verify lazy loading of only active resource",
+    "Replace hardcoded content with TLN fixture",
+    "Replay deterministic TEAS evidence events",
+    "Swap English/Hindi LLE payloads",
+    "Test keyboard, touch and reduced-motion accessibility",
+    "Require teacher/HIL approval before publication"
+  ]
+}

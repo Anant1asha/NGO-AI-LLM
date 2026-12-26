@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "Explicit, reviewed source-to-canonical field mappings. Empty by default because source schemas must be inspected before mapping; the builder must not guess column names.",
+  "adapters": []
+}

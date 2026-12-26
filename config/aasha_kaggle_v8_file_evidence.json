@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0.0",
+  "evidence_sources": [
+    "kaggle/kaggle_input_inventory_v12.json",
+    "Library execution log ngo-platform (2).log"
+  ],
+  "evidence_status": "repository_snapshot_file_metadata_and_execution_log_path_inventory; current runtime mount status still requires a fresh Kaggle inventory",
+  "structured_dataset_files": [
+    {
+      "source_id": "kaggle.pavanshrivastav.safe-learning",
+      "path": "datasets/pavanshrivastav/safe-learning/gurukul_2_v1/gurukul_dataset.csv",
+      "bytes": 13204124,
+      "format": "csv",
+      "role": "primary_learning_seed"
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.math-simulation-learning-dataset",
+      "path": "math-simulation-learning-dataset/math_simulation_dataset.csv",
+      "bytes": 237461,
+      "format": "csv",
+      "role": "math_simulation_seed"
+    },
+    {
+      "source_id": "kaggle.mount.tctm-stock-performance",
+      "path": "tctm-stock-performance/TCTM_stock_data.csv",
+      "bytes": 262921,
+      "format": "csv",
+      "role": "non_education_out_of_scope"
+    }
+  ],
+  "project_bundle_files": [
+    {
+      "source_id": "kaggle.pavanshrivastav.aasha-v6-assets",
+      "path": "aasha-v6-assets/aasha_aios_v2_bootstrap_v6_lean.bundle",
+      "bytes": 126051429,
+      "role": "project_assets_and_code_bundle"
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.anant-asha-plan",
+      "path": "anant-asha-plan/aasha_aios_v2_bootstrap_pc_full.bundle",
+      "bytes": 146285983,
+      "role": "project_reference_bundle"
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.aasha-aios-v6-bundle",
+      "path": "datasets/pavanshrivastav/aasha-aios-v6-bundle/aasha_aios_v2_bootstrap_v6_lean.bundle",
+      "bytes": 12128707,
+      "role": "project_seed_bundle"
+    }
+  ],
+  "model_files": [
+    {
+      "model_id": "google/gemma-4",
+      "path": "models/google/gemma-4/gguf/gemma-4-e4b-it-qat-q4_0-gguf/2/gemma-4-E4B-it-mmproj.gguf",
+      "bytes": 991551904,
+      "format": "gguf",
+      "role": "vision_projector"
+    },
+    {
+      "model_id": "google/gemma-4",
+      "path": "models/google/gemma-4/gguf/gemma-4-e4b-it-qat-q4_0-gguf/2/gemma-4-E4B_q4_0-it.gguf",
+      "bytes": 5154939136,
+      "format": "gguf",
+      "quantization": "Q4_0"
+    },
+    {
+      "model_id": "qwen-lm/qwen-3",
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q4_K_M.gguf",
+      "bytes": 19762149024,
+      "format": "gguf",
+      "quantization": "Q4_K_M"
+    },
+    {
+      "model_id": "qwen-lm/qwen-3",
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q5_0.gguf",
+      "bytes": 22635493024,
+      "format": "gguf",
+      "quantization": "Q5_0"
+    },
+    {
+      "model_id": "qwen-lm/qwen-3",
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q5_K_M.gguf",
+      "bytes": 23214831232,
+      "format": "gguf",
+      "quantization": "Q5_K_M"
+    },
+    {
+      "model_id": "qwen-lm/qwen-3",
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q6_K.gguf",
+      "bytes": 26883306112,
+      "format": "gguf",
+      "quantization": "Q6_K"
+    },
+    {
+      "model_id": "qwen-lm/qwen-3",
+      "path": "models/qwen-lm/qwen-3/gguf/32b-gguf/1/Qwen3-32B-Q8_0.gguf",
+      "bytes": 34817718912,
+      "format": "gguf",
+      "quantization": "Q8_0"
+    },
+    {
+      "model_id": "andy2709/kimi-k3-int3-t4",
+      "path": "models/andy2709/kimi-k3-int3-t4/pytorch/int3-t4-p7/2/model-00092-of-00094.safetensors",
+      "bytes": 12520495512,
+      "format": "safetensors",
+      "shard_index": 92,
+      "shard_count": 94
+    },
+    {
+      "model_id": "andy2709/kimi-k3-int3-t4",
+      "path": "models/andy2709/kimi-k3-int3-t4/pytorch/int3-t4-p7/2/model-00093-of-00094.safetensors",
+      "bytes": 12520495512,
+      "format": "safetensors",
+      "shard_index": 93,
+      "shard_count": 94
+    }
+  ],
+  "adapter_files": [
+    {
+      "adapter_id": "kaggle.pavanshrivastav.safe-learning.ncert-tutor-lora",
+      "path": "datasets/pavanshrivastav/safe-learning/ncert-tutor/ncert-tutor-release/adapter_config.json",
+      "bytes": 728,
+      "format": "json"
+    },
+    {
+      "adapter_id": "kaggle.pavanshrivastav.safe-learning.ncert-tutor-lora",
+      "path": "datasets/pavanshrivastav/safe-learning/ncert-tutor/ncert-tutor-release/adapter_model.safetensors",
+      "bytes": 36981072,
+      "format": "safetensors"
+    },
+    {
+      "adapter_id": "kaggle.pavanshrivastav.safe-learning.ncert-tutor-lora",
+      "path": "datasets/pavanshrivastav/safe-learning/ncert-tutor/ncert-tutor-release/training_args.bin",
+      "bytes": 5176,
+      "format": "bin"
+    }
+  ],
+  "visual_scene_dataset": {
+    "source_id": "kaggle.pavanshrivastav.3d-visual-scene-and-simulated-environment-dataset",
+    "log_observations": [
+      "BEACH.blend",
+      "Street.blend",
+      "scene image paths",
+      "transforms_train.json",
+      "sparse camera/point reconstruction data"
+    ],
+    "logged_path_matches": 1523,
+    "blender_scene_files": 2,
+    "note": "Logged path match count is an inventory-log observation, not a verified count of unique usable training records or assets."
+  },
+  "readiness_notes": [
+    "The Kimi K3 snapshot exposes shard 92 and 93 of 94; full shard availability and completeness are unverified.",
+    "The Qwen3 32B snapshot exposes five quantizations from Q4_K_M to Q8_0; file size alone does not establish runtime memory fit.",
+    "Gemma 4 has a separate mmproj file and Q4_0 model file; multimodal runtime compatibility remains to be benchmarked.",
+    "The ncert-tutor LoRA adapter base-model identity and compatibility are not yet verified.",
+    "CSV row counts and field schemas have not been captured in this evidence file; runtime schema scan must determine them.",
+    "No model weights were loaded and no training or inference was run to produce this snapshot."
+  ]
+}
