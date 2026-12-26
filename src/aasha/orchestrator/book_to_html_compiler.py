@@ -696,11 +696,15 @@ def _build_bilingual_qa_from_text(
 
 
 def _count_source_exercises(text: str) -> int:
-    """Count explicit exercise/question items in source textbook text."""
+    """Count explicit exercise/question items and NCERT primary activity headings in source textbook text."""
     if not text:
         return 0
     matches = re.findall(
-        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+",
+        r"(?im)^\s*(?:"
+        r"(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+"
+        r"|(?:Let\s+us\s+Do|Let['’]s\s+Do|Project\s+Work|Try\s+These|Practice\s+Time|अभ्यास)\s*[:.]?\s*$"
+        r"|Match\s+the\s+.{5,}"
+        r")",
         text,
     )
     return len(matches)
@@ -775,14 +779,22 @@ def validate_bilingual_qa_contracts(
 
 
 def _repair_llm_json_syntax(candidate: str) -> str:
-    """Apply strictly syntactic JSON repairs (trailing commas, missing inter-line commas) without altering content."""
-    s = re.sub(r",(\s*[}\]])", r"\1", candidate)
+    """Apply strictly syntactic JSON repairs (trailing/duplicate commas, missing inter-line commas) without altering content."""
+    s = re.sub(r",(\s*,)+", ",", candidate)
+    s = re.sub(r",(\s*[}\]])", r"\1", s)
     # Missing comma between a completed JSON value at line end and the next object key or element on the next line
     s = re.sub(
-        r'(["}\]]|\b(?:true|false|null)\b|\d)(\s*\r?\n\s*)("[A-Za-z0-9_]+"(?=\s*:)|\{)',
+        r'(["}\]]|\b(?:true|false|null)\b|\d)(\s*\r?\n\s*)("(?:[^"\\]|\\.)*"(?=\s*:)|\{)',
         r"\1,\2\3",
         s,
     )
+    # Missing comma between adjacent string elements on separate lines inside an array
+    s = re.sub(
+        r'"(?=\s*\r?\n\s*"(?:[^"\\]|\\.)*"\s*[,\]\r\n])',
+        '",',
+        s,
+    )
+    s = re.sub(r",(\s*[}\]])", r"\1", s)
     return s
 
 
@@ -800,16 +812,18 @@ def _parse_llm_json_object(raw_reply: str) -> tuple[Dict[str, Any] | None, str]:
         sliced = cleaned[start_idx : end_idx + 1] if (start_idx != -1 and end_idx > start_idx) else cleaned
         candidates = [sliced, _repair_llm_json_syntax(sliced)]
         last_exc: Exception = first_exc
+        last_cand: str = cleaned
         for cand in candidates:
             try:
                 obj = json.loads(cand)
                 return (obj if isinstance(obj, dict) else None), ""
             except Exception as exc:
                 last_exc = exc
+                last_cand = cand
         pos = getattr(last_exc, "pos", None)
         ctx = ""
         if isinstance(pos, int):
-            ctx = f", near={cleaned[max(0, pos - 35) : pos + 35]!r}".replace("\n", " ")
+            ctx = f", near={last_cand[max(0, pos - 35) : pos + 35]!r}".replace("\n", " ")
         return None, f"{type(last_exc).__name__}: {last_exc}{ctx}"
 
 
@@ -848,7 +862,7 @@ def _enrich_with_llm_if_online(
         '  "qa_items": [{"en": str, "hi": str, "options_en": [str,str,str], "options_hi": [str,str,str], '
         '"correct_index": 0, "hints_en": [str,str,str,str], "hints_hi": [str,str,str,str], '
         '"m_en": ["", str, str], "m_hi": ["", str, str]}]\n'
-        "Rules: 0 external URLs; m_en[correct_index] and m_hi[correct_index] must be \"\"; every wrong option needs a descriptive m_en/m_hi misconception (>=12 chars explaining the likely mistake) and must never reveal the numeric answer. "
+        "Rules: 0 external URLs; options_en, options_hi, m_en, and m_hi must each have EXACTLY 3 strings; m_en[correct_index] and m_hi[correct_index] must be \"\"; every wrong option needs a descriptive m_en/m_hi misconception (>=12 chars explaining the likely mistake) and must never reveal the numeric answer. "
         + ("Keep output compact for local inference: 1-sentence summary_en/summary_hi, exactly 1 study_sections item, 1 key_terms item, 1 worked_examples item, 1 qa_items item.\n" if is_local_llm else "\n")
         + f"Source excerpt:\n{text[:3000]}"
     )

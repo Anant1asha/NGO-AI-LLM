@@ -40,5 +40,28 @@ class TestLlmJsonParser(unittest.TestCase):
         self.assertIn("near=", err)
 
 
+    def test_repairs_duplicate_commas_and_adjacent_array_strings(self):
+        raw = (
+            '{\n'
+            '  "summary_en": "Patterns",,\n'
+            '  "options_en": [\n'
+            '    "Option A"\n'
+            '    "Option B"\n'
+            '    "Option C"\n'
+            '  ]\n'
+            '}'
+        )
+        obj, err = _parse_llm_json_object(raw)
+        self.assertEqual(err, "")
+        self.assertEqual(obj["options_en"], ["Option A", "Option B", "Option C"])
+
+    def test_error_context_reflects_repaired_candidate(self):
+        raw = '{"a": 1,, "b": [1, 2 3]}'
+        obj, err = _parse_llm_json_object(raw)
+        self.assertIsNone(obj)
+        self.assertIn("JSONDecodeError", err)
+        self.assertIn("near=", err)
+        self.assertNotIn(",,", err)
+
 if __name__ == "__main__":
     unittest.main()
