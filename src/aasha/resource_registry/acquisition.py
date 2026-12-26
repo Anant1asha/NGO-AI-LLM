@@ -183,7 +183,10 @@ def import_diksha_export(export_path: Path, config_path=SOURCE_CONFIG, db_path=D
             "rights_status": "conditional",
             "metadata": {"attributions": item.get("attributions", []),
                          "language": item.get("language", item.get("languageCode", "")),
-                         "content_type": item.get("contentType", ""), "source_metadata": item}})
+                         "content_type": item.get("contentType", ""),
+                         "edition": item.get("edition", item.get("editionName", "")),
+                         "publication_year": item.get("publicationYear", item.get("year", "")),
+                         "source_metadata": item}})
     if not assets:
         raise AcquisitionError("No DIKSHA records with identifiers found")
     return _commit(config, "diksha.platform.resources", assets, db_path, raw,
