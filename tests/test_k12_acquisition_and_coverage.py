@@ -40,12 +40,15 @@ def test_huggingface_acquisition_records_listing_and_provenance(tmp_path, monkey
         "cardData": {"license": "other"}}
     raw = json.dumps(payload).encode()
     monkeypatch.setattr(acquisition, "_json_request", lambda url: (payload, raw, {}))
+    monkeypatch.setattr(acquisition, "_request", lambda url, accept="application/json": (b"index metadata only", {}))
     result = acquisition.acquire_huggingface_dataset(config_path=config, db_path=db)
     assert result["assets_upserted"] == 2
     with sqlite3.connect(db) as conn:
         assert conn.execute("SELECT count(*) FROM manifest_snapshots").fetchone()[0] == 1
         assert conn.execute("SELECT count(*) FROM resource_assets").fetchone()[0] == 2
         assert conn.execute("SELECT DISTINCT rights_status FROM resource_assets").fetchone()[0] == "conditional"
+        snapshot = conn.execute("SELECT metadata_json FROM manifest_snapshots").fetchone()[0]
+        assert "manifest_documents" in snapshot and "README.md" in snapshot
 
 
 def test_huggingface_adapter_rejects_unapproved_dataset_id(tmp_path):
