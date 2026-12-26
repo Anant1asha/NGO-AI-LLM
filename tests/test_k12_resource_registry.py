@@ -79,3 +79,11 @@ def test_duplicate_hash_cache_is_shared_across_assets(tmp_path):
     ingest_manifest(manifest, db)
     with sqlite3.connect(db) as conn:
         assert conn.execute("select count(*) from content_cache").fetchone()[0] == 1
+
+
+def test_conditional_asset_cannot_reuse_cached_text(tmp_path):
+    cached = tmp_path / "conditional.txt"
+    cached.write_text("restricted source text", encoding="utf-8")
+    source = {"rights_status": "conditional", "reuse_policy": "selective_download"}
+    asset = {"rights_status": "conditional", "extracted_text_path": str(cached)}
+    assert plan_asset_action(asset, source) == "rights_review_required"
