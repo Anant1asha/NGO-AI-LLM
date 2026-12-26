@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.parse import quote
 from .registry import SCHEMA_VERSION, ingest_manifest
 
@@ -31,6 +31,16 @@ CREATE INDEX IF NOT EXISTS idx_manifest_snapshots_source ON manifest_snapshots(s
 class AcquisitionError(RuntimeError):
     pass
 
+
+class _AllowlistRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        from urllib.parse import urlparse
+        parsed = urlparse(newurl)
+        if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+            raise AcquisitionError(f"Refusing redirect to non-allowlisted host: {parsed.hostname}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -44,7 +54,8 @@ def _request(url: str, accept: str = "application/json"):
         raise AcquisitionError(f"Refusing non-allowlisted metadata host: {parsed.hostname}")
     req = Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     try:
-        with urlopen(req, timeout=DEFAULT_TIMEOUT_SECONDS) as response:
+        opener = build_opener(_AllowlistRedirectHandler())
+        with opener.open(req, timeout=DEFAULT_TIMEOUT_SECONDS) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
             if len(raw) > MAX_RESPONSE_BYTES:
                 raise AcquisitionError("Metadata response exceeds configured size limit")
