@@ -1,0 +1,136 @@
+# AASHA Unified Dataset Discovery, Construction and Benchmarking
+
+## Scope
+
+This is an extension of PR #20 on `feat/low-compute-k12-source-registry`.
+
+The objective is to inventory existing Kaggle datasets and attached models, scout proven public datasets and reusable source code/assets, normalize approved structured learning data into a versioned unified corpus, and benchmark model outputs against held-out evaluation records.
+
+**Explicitly out of scope:** PDF ingestion, OCR, document parsing/extraction, textbook compilation, embeddings for document retrieval, and any change to the existing PDF/textbook pipeline. The `kids-pdf-books` source is recorded only as an input reference and is not opened or processed.
+
+## Existing Kaggle inputs
+
+The eight dataset IDs below are the v8 runtime inventory reported for the project. The committed `kaggle/kaggle_input_inventory_v8.json` and `v12.json` files currently list only three dataset roots, so the runtime-generated `/kaggle/working/kaggle_input_inventory.json` must be attached/reconciled before inventory completion can be certified.
+
+| Kaggle dataset | Intended role | Initial disposition |
+|---|---|---|
+| `pavanshrivastav/aasha-aios-v6-bundle` | Project seed bundle | Inspect structured non-document artifacts |
+| `pavanshrivastav/safe-learning` | Gurukul + NCERT tutor seed | Highest-priority data quality audit |
+| `pavanshrivastav/anant-asha-plan` | Project reference bundle | Engineering/reference only |
+| `pavanshrivastav/kids-pdf-books` | Document collection | Source presence only; no payload access |
+| `pavanshrivastav/math-simulation-learning-dataset` | Maths simulation examples | High-priority schema and quality audit |
+| `pavanshrivastav/aasha-v6-assets` | Visual/runtime assets | Separate asset index |
+| `zara2099/math-simulation-learning-dataset` | External maths simulation examples | Deduplicate and compare lineage |
+| `nitirajkulkarni/tctm-stock-performance` | Non-education tabular data | Exclude from learning corpus |
+
+## Existing attached models
+
+| Model reference | Format | Initial evaluation purpose |
+|---|---|---|
+| `google/gemma-4/Gguf/gemma-4-e4b-it-qat-q4_0-gguf/2` | GGUF, QAT Q4_0 | General QA, bilingual instruction, structured output |
+| `andy2709/kimi-k3-int3-t4/PyTorch/int3-t4-p7/2` | PyTorch INT3 | Reasoning and structured output |
+| `qwen-lm/qwen-3/Gguf/32b-gguf/1` | GGUF, multiple quantizations | Reasoning, maths and bilingual instruction |
+
+The existing `ncert-tutor` LoRA adapter inside `safe-learning` is tracked separately. It is not counted as one of the three attached model repositories. The old repository inventory also records model shards and quantized variants; runtime memory and complete shard availability must be checked before loading.
+
+## New dataset discovery candidates
+
+| Source | Potential value | Initial disposition |
+|---|---|---|
+| [STEMData](https://huggingface.co/datasets/si-m07/stemdata) | Large multimodal K-12 STEM QA corpus; 1,073,146 examples reported | High-priority metadata/sample audit; 47.7 GB reported, do not bulk download |
+| [ScienceQA](https://huggingface.co/datasets/derek-thomas/ScienceQA) | School science questions, images, explanations | Conditional; CC BY-NC-SA terms and image rights review |
+| [CK-12 TQA multimodal](https://huggingface.co/datasets/notefill/ck12-tqa-multimodal) | 26,260 textbook questions, 6,206 images, lesson-level splits | Conditional; CC BY-NC 3.0, verify original image/content rights |
+| [M3Kang](https://huggingface.co/datasets/qualcomm/M3Kang) | Multilingual multimodal mathematics | Research-use-only; do not use for production training without permission |
+| [MathVista](https://github.com/lupantech/MathVista) | Visual mathematical reasoning evaluation | Test-only; its README prohibits training use |
+| [MKQA](https://github.com/apple-aiml-research/ml-mkqa) | Multilingual QA evaluation across 26 languages | Evaluation candidate; inspect underlying content rights |
+| [UnifiedQA](https://github.com/allenai/unifiedqa) | Multi-format QA patterns and 20 dataset families | Reference/conditional; component datasets have separate rights |
+
+Source-level licence declarations are discovery metadata, not a legal approval. A hosted mirror does not override upstream data rights. Native benchmark test splits must remain held out.
+
+## Reusable engineering and asset sources
+
+### Code and interaction systems
+
+- [PhET simulations](https://github.com/phetsims): finished science/maths simulation implementations and interaction patterns. Review each simulation's licence and dependencies.
+- [Phaser examples](https://github.com/phaserjs/examples): 2D game mechanics and interaction examples. Code is MIT; repository assets are separately restricted and must not be assumed reusable.
+- [Three.js](https://github.com/mrdoob/three.js): browser 3D rendering and animation.
+- [JSXGraph](https://github.com/jsxgraph/jsxgraph): interactive geometry, graphs and mathematics; dual MIT/LGPL.
+- [Scenery](https://github.com/phetsims/scenery): accessible interactive simulation framework reference.
+- [Mol*](https://github.com/molstar/molstar): specialist molecular visualization.
+- [SciVerse](https://github.com/BhavikaLohia/SciVerse): inspect as a science interactive/quiz implementation candidate; licence is not yet verified.
+
+### Visual, 2D, 3D and motion assets
+
+- [Kenney asset packs](https://kenney.nl/assets): 2D sprites, UI, tiles and game assets; verify pack-level terms.
+- [Quaternius](https://quaternius.com/): low-poly 3D models and animation packs; verify each pack.
+- [NASA 3D Resources](https://science.nasa.gov/3d-resources/): space and Earth science models; review third-party attribution and restrictions.
+- [Smithsonian Open Access](https://www.si.edu/openaccess): select only objects explicitly marked CC0.
+- [Bioicons](https://github.com/duerrsimon/bioicons): scientific SVG illustrations; preserve asset-level attribution.
+- [OpenGameArt](https://opengameart.org/): per-asset licence required.
+
+Source-code repositories and multimedia assets are maintained in separate registries. Code licence does not grant rights to bundled art/audio, and an asset licence does not authorize model training on associated content.
+
+## Inventory and discovery execution
+
+The Kaggle runtime must emit `/kaggle/working/kaggle_input_inventory.json` with exact dataset IDs, model IDs, mounted paths, file sizes and formats. The reconciliation command compares that evidence with the eight-dataset/three-model catalogue and exits non-zero if any expected source is missing.
+
+The scanner:
+- reads path and file metadata only for mounted sources;
+- samples CSV/JSON/JSONL schemas within configured limits;
+- does not open model weights;
+- does not open or process PDF/document payloads;
+- reports incomplete/ambiguous mounts rather than inferring ownership from folder names.
+
+Metadata-only source scouting calls the Hugging Face dataset API or GitHub repository API for allowlisted sources. It stores retrieval time, revision/update metadata, selected metadata fields and response SHA-256. It does not download dataset files, clone repositories, install packages, execute source code, or retrieve asset binaries.
+
+## Unified record and construction rules
+
+The canonical record is `aasha.learning-example.v1`. It retains source ID, source record ID, source revision, licence, rights status, question, answer, choices, explanation, reasoning, language, curriculum metadata, modality, asset references, group ID and split.
+
+Source adapters are explicit. No column-name guessing is permitted. Adapters start disabled/empty until the actual source schema and a bounded sample have been inspected. Only sources with an explicitly approved training-use rights status can contribute records to the training corpus.
+
+The builder currently supports CSV, JSON and JSONL. Parquet requires a separately reviewed optional adapter; no new dependency is introduced by this PR extension.
+
+Duplicate questions are grouped by normalized question text unless an explicit group ID is mapped. The group is deterministically assigned to one split using SHA-256 and a fixed seed. This prevents identical questions from leaking across train, validation and test. Native source test splits remain held out and are not re-split into training data.
+
+## Benchmarking
+
+Model runners must emit prediction JSONL with:
+`model_id`, `record_id`, `expected_answer`, `predicted_answer`, and optional `subject`, `task_type`, `parse_valid`.
+
+The scorer reports:
+- strict normalized exact match;
+- answer rate;
+- structured-output parse-valid rate;
+- breakdowns by subject and task type.
+
+Exact match is only a baseline. Mathematical equivalence, reasoning quality, visual grounding, misconception diagnosis, bilingual quality and child-safety require dedicated rubric-based evaluations and teacher review. Do not claim model improvement from exact match alone.
+
+## Commands
+
+Run from the repository root:
+
+```bash
+PYTHONPATH=src python -m aasha.unified_dataset.pipeline reconcile-inventory \
+  --catalog config/aasha_unified_source_catalog.json \
+  --runtime-inventory /kaggle/working/kaggle_input_inventory.json \
+  --output output/aasha_runtime_inventory_reconciliation.json
+
+PYTHONPATH=src python -m aasha.unified_dataset.pipeline build \
+  --root /kaggle/input \
+  --adapters config/aasha_dataset_adapters.json \
+  --policy config/aasha_unified_dataset_policy.json \
+  --output-dir /kaggle/working/aasha_unified_dataset_v1
+
+PYTHONPATH=src python -m aasha.unified_dataset.benchmark \
+  --predictions /kaggle/working/model_predictions.jsonl \
+  --output /kaggle/working/model_benchmark.json
+```
+
+The adapters file is intentionally empty at first. Populate it only after source schemas, quality and rights have been reviewed. An empty adapter list must produce an empty dataset with an explicit report, not fabricate records.
+
+## Execution status and limitations
+
+This PR adds deterministic tooling and a verified discovery catalogue. It does not prove that the Kaggle runtime currently has all eight datasets and three models mounted, nor does it claim that the unified corpus has already been built or that model benchmarks have already run. Those require the runtime-generated inventory, approved field mappings, permitted dataset records and model prediction outputs.
+
+No model training, model weight loading, large dataset download, source-code execution, PDF ingestion or OCR is triggered by CI.

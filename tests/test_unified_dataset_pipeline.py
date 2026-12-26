@@ -1,0 +1,139 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from aasha.unified_dataset.pipeline import build_unified_dataset, reconcile_runtime_inventory
+
+
+def write_json(path: Path, value):
+    path.write_text(json.dumps(value), encoding="utf-8")
+
+
+def test_runtime_inventory_requires_all_eight_datasets_and_three_models(tmp_path):
+    catalog = {
+        "kaggle_datasets": [{"kaggle_id": f"owner/d{i}"} for i in range(8)],
+        "attached_models": [{"model_id": f"owner/m{i}"} for i in range(3)],
+    }
+    runtime = {
+        "datasets": [f"owner/d{i}" for i in range(8)],
+        "models": [f"owner/m{i}" for i in range(3)],
+    }
+    cp, rp = tmp_path / "catalog.json", tmp_path / "runtime.json"
+    write_json(cp, catalog)
+    write_json(rp, runtime)
+    result = reconcile_runtime_inventory(cp, rp)
+    assert result["complete"] is True
+    assert result["observed_dataset_count"] == 8
+    assert result["observed_model_count"] == 3
+
+
+def test_runtime_inventory_reports_missing_and_unexpected_sources(tmp_path):
+    catalog = {
+        "kaggle_datasets": [{"kaggle_id": "owner/expected"}],
+        "attached_models": [{"model_id": "owner/model"}],
+    }
+    runtime = {"datasets": ["owner/other"], "models": []}
+    cp, rp = tmp_path / "catalog.json", tmp_path / "runtime.json"
+    write_json(cp, catalog)
+    write_json(rp, runtime)
+    result = reconcile_runtime_inventory(cp, rp)
+    assert result["complete"] is False
+    assert result["missing_datasets"] == ["owner/expected"]
+    assert result["unexpected_datasets"] == ["owner/other"]
+    assert result["missing_models"] == ["owner/model"]
+
+
+def test_builder_requires_explicit_mapping_and_approved_rights(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "examples.csv").write_text(
+        "prompt,target,topic\nWhat is 2+2?,4,addition\n", encoding="utf-8"
+    )
+    adapters = {
+        "adapters": [{
+            "enabled": True, "source_id": "owned.test", "path": "examples.csv",
+            "format": "csv", "rights_status": "approved", "license_id": "internal-owned",
+            "fields": {"question": "prompt", "answer": "target", "subject": "topic"},
+        }]
+    }
+    policy = {
+        "canonical_record_schema": "test.v1",
+        "split_policy": {
+            "seed": "test",
+            "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1},
+        },
+    }
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 1
+    assert sum(result["split_counts"].values()) == 1
+    assert (tmp_path / "out" / "train.jsonl").exists()
+    assert (tmp_path / "out" / "validation.jsonl").exists()
+    assert (tmp_path / "out" / "test.jsonl").exists()
+
+
+def test_builder_skips_unapproved_rights(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "examples.csv").write_text("q,a\nQ,A\n", encoding="utf-8")
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "conditional", "path": "examples.csv",
+        "rights_status": "conditional", "fields": {"question": "q", "answer": "a"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 0
+    assert result["skipped_reasons"]["rights_not_approved"] == 1
+
+
+def test_builder_prevents_path_traversal(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    outside = tmp_path / "outside.csv"
+    outside.write_text("q,a\nQ,A\n", encoding="utf-8")
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "test", "path": "../outside.csv",
+        "rights_status": "approved", "fields": {"question": "q", "answer": "a"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    with pytest.raises(ValueError):
+        build_unified_dataset(root, ap, pp, tmp_path / "out")
+
+
+def test_same_question_group_never_crosses_splits(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "examples.jsonl").write_text(
+        json.dumps({"q": "What is 2+2?", "a": "4", "id": "1"}) + "\n" +
+        json.dumps({"q": " What   is 2+2? ", "a": "4", "id": "2"}) + "\n",
+        encoding="utf-8"
+    )
+    adapters = {"adapters": [{
+        "enabled": True, "source_id": "owned.test", "path": "examples.jsonl",
+        "format": "jsonl", "rights_status": "approved",
+        "fields": {"question": "q", "answer": "a", "source_record_id": "id"}
+    }]}
+    policy = {"canonical_record_schema": "test.v1", "split_policy": {
+        "seed": "test", "ratios": {"train": 0.8, "validation": 0.1, "test": 0.1}
+    }}
+    ap, pp = tmp_path / "adapters.json", tmp_path / "policy.json"
+    write_json(ap, adapters)
+    write_json(pp, policy)
+    result = build_unified_dataset(root, ap, pp, tmp_path / "out")
+    assert result["accepted_records"] == 2
+    rows = [json.loads(line) for line in (tmp_path / "out" / "unified_dataset.jsonl").read_text().splitlines()]
+    assert len({row["split"] for row in rows}) == 1
+    assert len({row["group_id"] for row in rows}) == 1

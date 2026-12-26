@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0.0",
+  "canonical_record_schema": "aasha.learning-example.v1",
+  "scope": {
+    "include": [
+      "approved structured learning questions and answers",
+      "reasoning and worked explanations",
+      "misconception and distractor annotations",
+      "visual question metadata and approved asset references",
+      "simulation interaction examples and structured outcomes",
+      "bilingual English-Hindi learning examples",
+      "approved reusable learning interaction metadata"
+    ],
+    "exclude": [
+      "PDF and document payloads",
+      "OCR and document extraction",
+      "unreviewed textbook content",
+      "unrelated non-education datasets",
+      "unlicensed or rights-conditional training examples",
+      "binary model weights from the learning-example corpus",
+      "source code and media assets from the question-answer corpus"
+    ]
+  },
+  "rights_policy": {
+    "training_requires": "rights_status=approved and source-level plus record/asset-level permission for the intended training operation",
+    "unknown_conditional_or_restricted": "metadata/reference only; not training eligible",
+    "test_only_sources": "must never be copied into train or validation",
+    "research_only_sources": "must remain isolated from production training unless a written permission change is recorded"
+  },
+  "split_policy": {
+    "algorithm": "sha256_grouped_deterministic",
+    "group_key": "explicit group_id if mapped, otherwise normalized question text",
+    "ratios": {
+      "train": 0.8,
+      "validation": 0.1,
+      "test": 0.1
+    },
+    "seed": "aasha-unified-v1",
+    "leakage_rule": "All records sharing the same group key must be assigned to exactly one split."
+  },
+  "canonical_required_fields": [
+    "question",
+    "answer"
+  ],
+  "canonical_optional_fields": [
+    "choices",
+    "explanation",
+    "reasoning",
+    "language",
+    "board",
+    "grade",
+    "subject",
+    "chapter",
+    "concept_id",
+    "task_type",
+    "modality",
+    "asset_refs",
+    "group_id"
+  ],
+  "quality_gates": [
+    "required question and answer are non-empty",
+    "source ID and source record ID are traceable",
+    "rights are approved for training use",
+    "duplicate content is grouped before split assignment",
+    "no group crosses train/validation/test boundaries",
+    "source-native test splits remain held out",
+    "model weights and code are not serialized as learning examples",
+    "PDF/OCR/document-processing code paths are absent from this workstream"
+  ]
+}

@@ -1,0 +1,325 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "Unified AASHA learning dataset, model, engineering source-code, and multimedia resource discovery. Metadata-first; payload acquisition requires per-source approval.",
+  "runtime_inventory": {
+    "expected_dataset_count": 8,
+    "expected_attached_model_count": 3,
+    "runtime_manifest_path": "/kaggle/working/kaggle_input_inventory.json",
+    "repository_snapshot_paths": [
+      "kaggle/kaggle_input_inventory_v8.json",
+      "kaggle/kaggle_input_inventory_v12.json"
+    ],
+    "evidence_note": "The committed v8/v12 repository snapshots enumerate three dataset roots and three model repositories. The eight-dataset v8 mount list is user-reported project context and must be reconciled against the runtime-generated manifest before declaring inventory complete."
+  },
+  "kaggle_datasets": [
+    {
+      "source_id": "kaggle.pavanshrivastav.aasha-aios-v6-bundle",
+      "kaggle_id": "pavanshrivastav/aasha-aios-v6-bundle",
+      "role": "project_seed_bundle",
+      "classification": "reference_and_seed_candidate",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": "pending_content_and_rights_audit",
+      "notes": "Inspect non-document structured data and reusable project artifacts only. PDF/document payloads are outside this task."
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.safe-learning",
+      "kaggle_id": "pavanshrivastav/safe-learning",
+      "role": "primary_seed_learning_dataset",
+      "classification": "high_priority_learning_candidate",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": "pending_schema_quality_and_rights_audit",
+      "known_children": [
+        "gurukul_2_v1",
+        "ncert-tutor"
+      ],
+      "notes": "Inspect Gurukul structured learning records and the separately identified ncert-tutor LoRA adapter. Do not assume synthetic/real status, answer quality, or permission without sampling."
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.anant-asha-plan",
+      "kaggle_id": "pavanshrivastav/anant-asha-plan",
+      "role": "project_architecture_reference",
+      "classification": "engineering_reference_only",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": false,
+      "notes": "Use for project-specific architecture and provenance reconciliation; do not mix arbitrary repository documents into the learning QA corpus."
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.kids-pdf-books",
+      "kaggle_id": "pavanshrivastav/kids-pdf-books",
+      "role": "document_collection",
+      "classification": "explicitly_out_of_scope",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": false,
+      "notes": "Record source presence only. Do not open, download, parse, extract, OCR, or transform PDF/document payloads in this workstream."
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.math-simulation-learning-dataset",
+      "kaggle_id": "pavanshrivastav/math-simulation-learning-dataset",
+      "role": "math_simulation_learning_data",
+      "classification": "high_priority_learning_candidate",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": "pending_schema_quality_and_rights_audit",
+      "notes": "Inspect structured simulation examples, interaction labels, learning objectives, and any linked code separately."
+    },
+    {
+      "source_id": "kaggle.pavanshrivastav.aasha-v6-assets",
+      "kaggle_id": "pavanshrivastav/aasha-v6-assets",
+      "role": "visual_and_runtime_assets",
+      "classification": "multimedia_asset_corpus",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": false,
+      "notes": "Index asset metadata, hashes, formats and licence evidence separately from question-answer training records."
+    },
+    {
+      "source_id": "kaggle.zara2099.math-simulation-learning-dataset",
+      "kaggle_id": "zara2099/math-simulation-learning-dataset",
+      "role": "external_math_simulation_learning_data",
+      "classification": "high_priority_learning_candidate",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": "pending_schema_quality_and_rights_audit",
+      "notes": "Compare against the pavanshrivastav math simulation dataset for lineage, overlap, schema compatibility and licence."
+    },
+    {
+      "source_id": "kaggle.nitirajkulkarni.tctm-stock-performance",
+      "kaggle_id": "nitirajkulkarni/tctm-stock-performance",
+      "role": "non_education_tabular_dataset",
+      "classification": "out_of_domain_control_or_exclude",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "training_eligible": false,
+      "notes": "Do not mix into the AASHA learning corpus. Retain only in the inventory as an unrelated control/data-science source unless a separately approved use is documented."
+    }
+  ],
+  "attached_models": [
+    {
+      "model_id": "google/gemma-4/Gguf/gemma-4-e4b-it-qat-q4_0-gguf/2",
+      "model_family": "Gemma 4 E4B IT",
+      "format": "GGUF",
+      "quantization": "QAT Q4_0",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "intended_evaluation": ["general_qa", "bilingual_instruction", "structured_output", "multimodal_if_runtime_supports"]
+    },
+    {
+      "model_id": "andy2709/kimi-k3-int3-t4/PyTorch/int3-t4-p7/2",
+      "model_family": "Kimi K3",
+      "format": "PyTorch",
+      "quantization": "INT3 T4 P7",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "intended_evaluation": ["general_qa", "reasoning", "structured_output"],
+      "notes": "Verify complete shard inventory and runtime compatibility before loading."
+    },
+    {
+      "model_id": "qwen-lm/qwen-3/Gguf/32b-gguf/1",
+      "model_family": "Qwen3 32B",
+      "format": "GGUF",
+      "quantization": "multiple quantized variants in repository snapshot",
+      "runtime_status": "reported_mounted_v8_unverified",
+      "intended_evaluation": ["general_qa", "reasoning", "math", "bilingual_instruction"],
+      "notes": "Repository snapshot lists large Q4/Q5/Q6/Q8 variants. Select only variants that fit measured runtime memory."
+    }
+  ],
+  "additional_model_artifacts": [
+    {
+      "artifact_id": "kaggle.pavanshrivastav.safe-learning.ncert-tutor-lora",
+      "parent_dataset": "pavanshrivastav/safe-learning",
+      "path_hint": "ncert-tutor/ncert-tutor-release/adapter_config.json and adapter_model.safetensors",
+      "classification": "separate_lora_adapter_not_one_of_three_attached_models",
+      "runtime_status": "present_in_committed_v8_v12_file_inventory",
+      "training_eligible": "requires_base_model_identity_and_adapter_licence_audit"
+    }
+  ],
+  "candidate_datasets": [
+    {
+      "source_id": "hf.si-m07.stemdata",
+      "kind": "huggingface_dataset",
+      "canonical_url": "https://huggingface.co/datasets/si-m07/stemdata",
+      "api_url": "https://huggingface.co/api/datasets/si-m07/stemdata",
+      "role": "multimodal_k12_stem_qa",
+      "classification": "high_priority_candidate",
+      "declared_license": "Apache-2.0",
+      "reported_scale": "1,073,146 examples; approximately 47.7 GB",
+      "reported_splits": ["train", "valid", "test"],
+      "constraints": "Large download; test labels are not released. Inspect metadata and a bounded sample before selecting any shards."
+    },
+    {
+      "source_id": "hf.derek-thomas.scienceqa",
+      "kind": "huggingface_dataset",
+      "canonical_url": "https://huggingface.co/datasets/derek-thomas/ScienceQA",
+      "api_url": "https://huggingface.co/api/datasets/derek-thomas/ScienceQA",
+      "role": "multimodal_school_science_qa",
+      "classification": "high_priority_candidate",
+      "declared_license": "CC-BY-SA-4.0",
+      "reported_scale": "21,208 examples in the original ScienceQA release",
+      "constraints": "Non-commercial/share-alike terms apply to the original dataset. Confirm exact hosted mirror terms and image provenance before training or redistribution."
+    },
+    {
+      "source_id": "hf.notefill.ck12-tqa-multimodal",
+      "kind": "huggingface_dataset",
+      "canonical_url": "https://huggingface.co/datasets/notefill/ck12-tqa-multimodal",
+      "api_url": "https://huggingface.co/api/datasets/notefill/ck12-tqa-multimodal",
+      "role": "textbook_question_answering_with_diagrams",
+      "classification": "conditional_candidate",
+      "declared_license": "CC-BY-NC-3.0",
+      "reported_scale": "26,260 questions, 6,206 images, 1,076 lessons",
+      "constraints": "Non-commercial restriction. Preserve lesson-level split grouping; verify original CK-12 content/image rights."
+    },
+    {
+      "source_id": "hf.qualcomm.m3kang",
+      "kind": "huggingface_dataset",
+      "canonical_url": "https://huggingface.co/datasets/qualcomm/M3Kang",
+      "api_url": "https://huggingface.co/api/datasets/qualcomm/M3Kang",
+      "role": "multilingual_multimodal_math_reasoning",
+      "classification": "research_only_candidate",
+      "declared_license": "research_use_agreement",
+      "reported_scale": "108 languages; standard and high-quality subsets",
+      "constraints": "Research-use-only terms. Do not include in production training or redistribution without explicit permission."
+    },
+    {
+      "source_id": "github.lupantech.mathvista",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/lupantech/MathVista",
+      "api_url": "https://api.github.com/repos/lupantech/MathVista",
+      "role": "visual_math_reasoning_benchmark",
+      "classification": "held_out_test_only",
+      "declared_license": "CC-BY-SA-4.0_for_new_contributions_with_original_source_rights_retained",
+      "constraints": "The dataset README prohibits using MathVista as training data. Keep it held out for evaluation only."
+    },
+    {
+      "source_id": "github.apple-aiml-research.ml-mkqa",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/apple-aiml-research/ml-mkqa",
+      "api_url": "https://api.github.com/repos/apple-aiml-research/ml-mkqa",
+      "role": "multilingual_question_answering_benchmark",
+      "classification": "evaluation_candidate",
+      "declared_license": "Apache-2.0_repository_license_subject_to_dataset_content_review",
+      "reported_scale": "10,000 questions aligned across 26 languages",
+      "constraints": "Evaluation/reference candidate. Verify underlying answer/source rights and language coverage quality."
+    },
+    {
+      "source_id": "github.allenai.unifiedqa",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/allenai/unifiedqa",
+      "api_url": "https://api.github.com/repos/allenai/unifiedqa",
+      "role": "qa_training_and_evaluation_reference",
+      "classification": "conditional_candidate",
+      "declared_license": "repository_and_component_dataset_licences_require_separate_review",
+      "reported_scale": "20 QA dataset families across multiple answer formats",
+      "constraints": "Do not treat the aggregate benchmark as one uniformly licensed dataset. Track each component dataset and split separately."
+    }
+  ],
+  "engineering_sources": [
+    {
+      "source_id": "github.phetsims",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/phetsims",
+      "api_url": null,
+      "role": "interactive_science_and_math_simulations",
+      "classification": "high_priority_code_scout",
+      "license_status": "per_simulation_and_dependency_review_required"
+    },
+    {
+      "source_id": "github.phaserjs.examples",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/phaserjs/examples",
+      "api_url": "https://api.github.com/repos/phaserjs/examples",
+      "role": "2d_game_mechanics_and_interaction_examples",
+      "classification": "high_priority_code_scout",
+      "license_status": "code_mit_assets_separate_and_not_automatically_reusable"
+    },
+    {
+      "source_id": "github.mrdoob.threejs",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/mrdoob/three.js",
+      "api_url": "https://api.github.com/repos/mrdoob/three.js",
+      "role": "3d_rendering_and_animation_engine",
+      "classification": "high_priority_code_scout",
+      "license_status": "MIT_declared_verify_revision"
+    },
+    {
+      "source_id": "github.jsxgraph.jsxgraph",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/jsxgraph/jsxgraph",
+      "api_url": "https://api.github.com/repos/jsxgraph/jsxgraph",
+      "role": "interactive_math_geometry_and_graphing",
+      "classification": "high_priority_code_scout",
+      "license_status": "dual_MIT_LGPL_verify_selected_distribution"
+    },
+    {
+      "source_id": "github.phetsims.scenery",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/phetsims/scenery",
+      "api_url": "https://api.github.com/repos/phetsims/scenery",
+      "role": "accessible_interactive_simulation_framework",
+      "classification": "engineering_reference",
+      "license_status": "repository_and_dependency_review_required"
+    },
+    {
+      "source_id": "github.molstar.molstar",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/molstar/molstar",
+      "api_url": "https://api.github.com/repos/molstar/molstar",
+      "role": "molecular_visualization",
+      "classification": "specialist_science_engine",
+      "license_status": "MIT_declared_verify_revision"
+    },
+    {
+      "source_id": "github.bhavikalohia.sciverse",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/BhavikaLohia/SciVerse",
+      "api_url": "https://api.github.com/repos/BhavikaLohia/SciVerse",
+      "role": "science_interactive_and_quiz_reference",
+      "classification": "inspect_before_reuse",
+      "license_status": "unknown_until_repository_review"
+    }
+  ],
+  "multimedia_asset_sources": [
+    {
+      "source_id": "kenney.asset_packs",
+      "kind": "asset_catalogue",
+      "canonical_url": "https://kenney.nl/assets",
+      "role": "2d_sprites_ui_tiles_and_game_assets",
+      "classification": "high_priority_asset_scout",
+      "license_status": "verify_per_pack_and_asset"
+    },
+    {
+      "source_id": "quaternius.asset_packs",
+      "kind": "asset_catalogue",
+      "canonical_url": "https://quaternius.com/",
+      "role": "low_poly_3d_models_characters_and_animation",
+      "classification": "high_priority_asset_scout",
+      "license_status": "verify_per_pack_and_asset"
+    },
+    {
+      "source_id": "nasa.3d_resources",
+      "kind": "asset_catalogue",
+      "canonical_url": "https://science.nasa.gov/3d-resources/",
+      "role": "space_earth_science_3d_models",
+      "classification": "high_priority_asset_scout",
+      "license_status": "NASA_and_third_party_credit_restrictions_require_item_review"
+    },
+    {
+      "source_id": "smithsonian.open_access_3d",
+      "kind": "asset_catalogue",
+      "canonical_url": "https://www.si.edu/openaccess",
+      "role": "museum_specimens_and_real_world_3d_objects",
+      "classification": "high_priority_asset_scout",
+      "license_status": "select_only_items_explicitly_marked_CC0"
+    },
+    {
+      "source_id": "duerrsimon.bioicons",
+      "kind": "github_repository",
+      "canonical_url": "https://github.com/duerrsimon/bioicons",
+      "api_url": "https://api.github.com/repos/duerrsimon/bioicons",
+      "role": "scientific_svg_illustrations",
+      "classification": "high_priority_asset_scout",
+      "license_status": "repository_and_individual_asset_attribution_review"
+    },
+    {
+      "source_id": "opengameart.asset_catalogue",
+      "kind": "asset_catalogue",
+      "canonical_url": "https://opengameart.org/",
+      "role": "community_sprites_audio_and_game_assets",
+      "classification": "selective_asset_scout",
+      "license_status": "per_asset_license_required"
+    }
+  ]
+}
