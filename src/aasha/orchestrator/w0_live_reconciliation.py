@@ -126,7 +126,7 @@ def run_w0_live_reconciliation(repo_root: Path | str = ".") -> Dict[str, Any]:
     )
 
     # 4. Historical Task Ledger from all PHASE_G*.json & test suites
-    manifests = sorted(glob.glob(str(root / "PHASE_G*.json")))
+    manifests = sorted(glob.glob(str(root / "manifests" / "PHASE_G*.json"))) or sorted(glob.glob(str(root / "PHASE_G*.json")))
     ledger_entries: List[Dict[str, Any]] = []
     for mp in manifests:
         p = Path(mp)
