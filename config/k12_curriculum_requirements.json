@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "Initial configurable coverage dimensions for the ANNANTH AASHA FOUNDATION Class 1-12 source-discovery pilot. Not an official national syllabus or a claim that every board offers every listed subject in every grade.",
+  "boards": [
+    "NCERT",
+    "CBSE",
+    "UPMSP",
+    "NIOS"
+  ],
+  "subjects": [
+    "Mathematics",
+    "Science",
+    "English",
+    "Hindi",
+    "EVS",
+    "Social Science"
+  ],
+  "mediums": [
+    "English",
+    "Hindi"
+  ],
+  "academic_years": [
+    "2026-27"
+  ],
+  "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "coverage_policy": {
+    "gap": "No matching asset metadata exists for this exact board, grade, subject, medium and academic year in the acquired catalogue.",
+    "metadata_present_rights_unverified": "Metadata exists but rights or reuse permission are not approved at both source and asset level.",
+    "metadata_present_rights_approved": "Metadata exists and source plus asset are marked approved for selective reuse; this is not a legal opinion.",
+    "no_inference": "Do not infer grade, subject, medium, academic year, edition or syllabus completeness from repository-level summaries or filenames.",
+    "edition_required": "Capture edition/publication year as asset metadata before current-edition alignment can be certified.",
+    "coverage_scope": "Configured dimensions are a discovery checklist; unsupported combinations must be marked not_applicable only after authoritative board mapping, not silently counted as coverage."
+  }
+}

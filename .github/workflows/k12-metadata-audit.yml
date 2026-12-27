@@ -1,0 +1,42 @@
+name: K-12 Metadata Registry QA
+
+on:
+  push:
+    branches:
+      - feat/low-compute-k12-source-registry
+  pull_request:
+    branches:
+      - aios/v2-bootstrap
+    paths:
+      - "src/aasha/resource_registry/**"
+      - "config/k12_resource_sources.json"
+      - "config/k12_curriculum_requirements.json"
+      - "tests/test_k12_*.py"
+      - "docs/K12_METADATA_ACQUISITION_AND_COVERAGE.md"
+      - ".github/workflows/k12-metadata-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  metadata-audit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test runner
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Run isolated metadata registry tests
+        env:
+          PYTHONPATH: src
+          AASHA_OFFLINE: "1"
+        run: |
+          python -m pytest -q \
+            tests/test_k12_resource_registry.py \
+            tests/test_k12_acquisition_and_coverage.py
+      - name: Verify source and requirement JSON
+        run: |
+          python -m json.tool config/k12_resource_sources.json > /dev/null
+          python -m json.tool config/k12_curriculum_requirements.json > /dev/null
