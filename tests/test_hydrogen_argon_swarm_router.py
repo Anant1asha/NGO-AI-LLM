@@ -21,21 +21,35 @@ class TestHydrogenArgonSwarmRouterAndW0(unittest.TestCase):
         self.repo_root = Path(__file__).resolve().parents[1]
 
     def test_01_w0_live_reconciliation_and_free_windows_mirror(self) -> None:
-        summary = run_w0_live_reconciliation(self.repo_root)
-        self.assertEqual(summary["status"], "LIVE_VERIFIED")
-        self.assertGreaterEqual(summary["manifests_reconciled"], 29)
-        self.assertGreaterEqual(summary["test_suites_discovered"], 50)
-        for fname in (
+        w0_files = (
             "LIVE_ACCESS_AND_PLANE_STATUS.json",
             "REPOSITORY_COMMIT_AND_DIRTY_STATE.json",
             "G29_G30_STATE_RECONCILIATION.json",
             "AASHA_HISTORICAL_TASK_LEDGER.json",
             "aasha_operational_mirror.json",
-        ):
-            p = self.repo_root / fname
-            self.assertTrue(p.is_file(), f"Missing W0 deliverable: {fname}")
-        mirror = json.loads((self.repo_root / "aasha_operational_mirror.json").read_text(encoding="utf-8"))
-        self.assertEqual(mirror["cost_usd"], 0.0)
+        )
+        snapshots = {
+            fname: (self.repo_root / fname).read_bytes() if (self.repo_root / fname).is_file() else None
+            for fname in w0_files
+        }
+        try:
+            summary = run_w0_live_reconciliation(self.repo_root)
+            self.assertEqual(summary["status"], "LIVE_VERIFIED")
+            self.assertGreaterEqual(summary["manifests_reconciled"], 29)
+            self.assertGreaterEqual(summary["test_suites_discovered"], 50)
+            for fname in w0_files:
+                p = self.repo_root / fname
+                self.assertTrue(p.is_file(), f"Missing W0 deliverable: {fname}")
+            mirror = json.loads((self.repo_root / "aasha_operational_mirror.json").read_text(encoding="utf-8"))
+            self.assertEqual(mirror["cost_usd"], 0.0)
+        finally:
+            for fname, orig in snapshots.items():
+                target = self.repo_root / fname
+                if orig is None:
+                    if target.is_file():
+                        target.unlink()
+                else:
+                    target.write_bytes(orig)
 
     def test_02_swarm_auto_switch_hydrogen_argon_independent_qa(self) -> None:
         router = HydrogenArgonSwarmRouter(self.repo_root)
