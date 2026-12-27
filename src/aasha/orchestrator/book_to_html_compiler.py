@@ -867,6 +867,80 @@ def _parse_llm_json_object(raw_reply: str) -> tuple[Dict[str, Any] | None, str]:
         return None, f"{type(last_exc).__name__}: {last_exc}{ctx}"
 
 
+def _query_grounded_rag_context(
+    topic: str,
+    subject: str,
+    grade: int,
+    board: str,
+    limit: int = 3,
+    max_chars: int = 900,
+) -> str:
+    """Query local or Kaggle SQLite FTS5 RAG DBs (+ PR #20 registry summary) for grounded LLM context.
+
+    Returns a compact, URL-sanitized snippet string suitable for small local-LLM context windows,
+    or "" cleanly when no RAG DB exists or matches.
+    """
+    candidates: List[Path] = []
+    env_db = os.environ.get("AASHA_RAG_DB_PATH", "").strip()
+    if env_db:
+        candidates.append(Path(env_db))
+    candidates.append(Path("/kaggle/working/kaggle_rag.db"))
+    candidates.append(REPO_ROOT / ".local" / "aasha_grounded_rag.db")
+
+    rag_db: Path | None = None
+    for cand in candidates:
+        if cand.is_file():
+            rag_db = cand
+            break
+
+    raw_tokens = re.findall(r"[A-Za-z0-9]{3,}", f"{topic} {subject} {board}")
+    stop = {"class", "chapter", "unit", "ncert", "the", "and", "for", "with", "from"}
+    tokens = []
+    for tok in raw_tokens:
+        low = tok.lower()
+        if low not in stop and low not in tokens:
+            tokens.append(low)
+    fts_query = " OR ".join(tokens[:6])
+
+    lines: List[str] = []
+    if rag_db and fts_query:
+        import sqlite3
+        try:
+            with sqlite3.connect(str(rag_db)) as conn:
+                rows = conn.execute(
+                    "SELECT source_type, title, content FROM rag_chunks_fts "
+                    "WHERE rag_chunks_fts MATCH ? LIMIT ?",
+                    (fts_query, int(limit)),
+                ).fetchall()
+            for src_type, title, content in rows:
+                clean_body = _sanitize_external_urls(str(content or "")).replace("\n", " ").strip()
+                clean_title = str(title or "").strip()[:60]
+                if clean_body:
+                    lines.append(f"- [{src_type}] {clean_title}: {clean_body[:220]}")
+        except Exception:
+            pass
+
+    # Optional ecosystem metadata hint from PR #20 K-12 registry (counts only, zero URLs)
+    reg_db = REPO_ROOT / "data" / "k12_resource_registry.sqlite3"
+    if reg_db.is_file() and board and grade:
+        import sqlite3
+        try:
+            with sqlite3.connect(str(reg_db)) as conn:
+                cnt = conn.execute(
+                    "SELECT COUNT(*) FROM resource_assets WHERE lower(board)=lower(?) AND grade=? AND lower(subject) LIKE ?",
+                    (str(board).strip(), str(grade).strip(), f"%{str(subject).strip().lower()[:4]}%"),
+                ).fetchone()[0]
+            if cnt > 0:
+                lines.append(f"- [k12_registry] {board} Class {grade} {subject}: {cnt} indexed source assets available.")
+        except Exception:
+            pass
+
+    if not lines:
+        return ""
+    joined = "\n".join(lines)
+    return joined[:max_chars]
+
+
 def _enrich_with_llm_if_online(
     text: str,
     topic: str,
@@ -891,6 +965,7 @@ def _enrich_with_llm_if_online(
     req_timeout = float(os.environ.get("AASHA_LOCAL_LLM_TIMEOUT", "180.0" if is_local_llm else "5.0"))
     local_max_tokens = int(os.environ.get("AASHA_LOCAL_LLM_MAX_TOKENS", "1536"))
 
+    rag_context = _query_grounded_rag_context(topic, subject, grade, board)
     prompt = (
         f"You are an NCERT/NEP 2020 bilingual curriculum designer for {board} Class {grade} {subject} ({topic}).\n"
         "Return ONLY valid JSON with keys:\n"
@@ -904,6 +979,7 @@ def _enrich_with_llm_if_online(
         '"m_en": ["", str, str], "m_hi": ["", str, str]}]\n'
         "Rules: 0 external URLs; options_en, options_hi, m_en, and m_hi must each have EXACTLY 3 strings; m_en[correct_index] and m_hi[correct_index] must be \"\"; every wrong option needs a descriptive m_en/m_hi misconception (>=12 chars explaining the likely mistake) and must never reveal the numeric answer. "
         + ("Keep output compact for local inference: 1-sentence summary_en/summary_hi, exactly 1 study_sections item, 1 key_terms item, 1 worked_examples item, 1 qa_items item.\n" if is_local_llm else "\n")
+        + (f"Grounded ecosystem context (terminology/examples only, 0 URLs):\n{rag_context}\n" if rag_context else "")
         + f"Source excerpt:\n{text[:3000]}"
     )
 
