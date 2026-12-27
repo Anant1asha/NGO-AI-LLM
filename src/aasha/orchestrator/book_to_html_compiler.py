@@ -710,6 +710,46 @@ def _count_source_exercises(text: str) -> int:
     return len(matches)
 
 
+def _fill_missing_distractor_misconceptions(
+    qa_items: List[Dict[str, Any]],
+    title: str = "",
+) -> int:
+    """Fill empty distractor misconception explanations (m_en) on structurally valid items.
+
+    Never alters correct_index, options_en, or hints, and records a flag for teacher review.
+    """
+    filled = 0
+    topic_label = (title or "this chapter").strip()
+    for q in qa_items:
+        if not isinstance(q, dict):
+            continue
+        opts_en = q.get("options_en") or []
+        c_idx = q.get("correct_index")
+        if not isinstance(opts_en, list) or len(opts_en) < 2:
+            continue
+        if isinstance(c_idx, bool) or not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
+            continue
+        raw_m = q.get("m_en")
+        m_en = list(raw_m) if isinstance(raw_m, list) else []
+        while len(m_en) < len(opts_en):
+            m_en.append("")
+        item_filled = False
+        for o_i, opt in enumerate(opts_en):
+            if o_i == c_idx:
+                continue
+            if not str(m_en[o_i] or "").strip():
+                opt_txt = str(opt).strip()[:60]
+                m_en[o_i] = (
+                    f"Re-check {topic_label}: '{opt_txt}' does not match the textbook concept."
+                )
+                filled += 1
+                item_filled = True
+        if item_filled:
+            q["m_en"] = m_en
+            q["misconception_filled_deterministically"] = True
+    return filled
+
+
 def validate_bilingual_qa_contracts(
     bilingual_qa: List[Dict[str, Any]],
     source_exercise_count: int = 0,
@@ -1517,6 +1557,7 @@ def _compile_single_chapter(
 
     if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]:
         llm_qa = [q for q in llm_data["qa_items"] if isinstance(q, dict)]
+        _fill_missing_distractor_misconceptions(llm_qa, title=title)
         llm_contract = validate_bilingual_qa_contracts(llm_qa, source_exercise_count=source_exercise_count)
         if llm_contract["passed"]:
             bilingual_qa = llm_qa

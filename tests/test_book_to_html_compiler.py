@@ -392,5 +392,40 @@ class TestBookToHtmlCompiler(unittest.TestCase):
         self.assertIn("LLM JSON parse failed for CH_BAD", stderr_buf.getvalue())
 
 
+
+    def test_fill_missing_distractor_misconceptions_preserves_fail_closed_checks(self) -> None:
+        from aasha.orchestrator.book_to_html_compiler import (
+            _fill_missing_distractor_misconceptions,
+            validate_bilingual_qa_contracts,
+        )
+
+        # Valid item missing distractor m_en -> filled and passes per-item check
+        valid_item = {
+            "id": "Q1",
+            "en": "Which number is even?",
+            "hi": "कौन सी संख्या सम है?",
+            "options_en": ["2", "3", "5", "7"],
+            "correct_index": 0,
+            "m_en": ["", "Odd number", "", ""],
+            "hint_en": "Look for a multiple of two.",
+        }
+        filled_count = _fill_missing_distractor_misconceptions([valid_item], title="Numbers")
+        self.assertEqual(filled_count, 2)
+        self.assertTrue(valid_item.get("misconception_filled_deterministically"))
+        self.assertEqual(valid_item["m_en"][1], "Odd number")
+        self.assertTrue(validate_bilingual_qa_contracts([valid_item], source_exercise_count=0)["passed"])
+
+        # Invalid correct_index -> NOT repaired, still fails closed
+        bad_idx = {
+            "id": "Q2",
+            "en": "Bad key?",
+            "options_en": ["A", "B", "C"],
+            "correct_index": None,
+            "m_en": [],
+        }
+        self.assertEqual(_fill_missing_distractor_misconceptions([bad_idx], title="Numbers"), 0)
+        self.assertFalse(validate_bilingual_qa_contracts([bad_idx], source_exercise_count=0)["passed"])
+
+
 if __name__ == "__main__":
     unittest.main()
