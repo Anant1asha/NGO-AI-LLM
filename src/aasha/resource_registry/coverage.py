@@ -101,7 +101,7 @@ def audit_coverage(db_path: Path = DEFAULT_DB, requirements_path: Path = DEFAULT
     audit_id = hashlib.sha256(canonical.encode()).hexdigest()
     with sqlite3.connect(db_path) as conn:
         conn.executescript(AUDIT_SCHEMA)
-        conn.execute("INSERT INTO curriculum_coverage_audits(audit_id,requirements_sha256,result_json) VALUES(?,?,?)",
+        conn.execute("INSERT OR IGNORE INTO curriculum_coverage_audits(audit_id,requirements_sha256,result_json) VALUES(?,?,?)",
             (audit_id, hashlib.sha256(requirements_path.read_bytes()).hexdigest(), canonical))
     result["audit_id"] = audit_id
     return result
