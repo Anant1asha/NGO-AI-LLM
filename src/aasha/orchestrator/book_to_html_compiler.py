@@ -879,8 +879,12 @@ def _enrich_with_llm_if_online(
                 "temperature": 0.2,
                 "response_format": {"type": "json_object"},
             }
-            if is_local_llm and local_max_tokens > 0:
-                req_body["max_tokens"] = local_max_tokens
+            if is_local_llm:
+                # Dampen Devanagari token-repetition loops that truncate JSON strings at max_tokens
+                req_body["frequency_penalty"] = 0.35
+                req_body["presence_penalty"] = 0.15
+                if local_max_tokens > 0:
+                    req_body["max_tokens"] = local_max_tokens
             payload = json.dumps(req_body).encode("utf-8")
             headers = {"Content-Type": "application/json"}
             if gemini_key:
