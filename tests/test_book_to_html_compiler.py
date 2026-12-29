@@ -427,5 +427,29 @@ class TestBookToHtmlCompiler(unittest.TestCase):
         self.assertFalse(validate_bilingual_qa_contracts([bad_idx], source_exercise_count=0)["passed"])
 
 
+
+    def test_learn_html_dynamic_title_and_fade_in_animation(self) -> None:
+        book_text = (
+            "Chapter 1: Patterns in Mathematics\n"
+            "Numbers can form triangular, square, and hexagonal patterns.\n"
+            "Exercise 1: Draw the next two square numbers after 1, 4, 9.\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            res = compile_book_to_html_modules(
+                book_text=book_text,
+                title="Patterns in Mathematics",
+                subject="maths",
+                grade=6,
+                board="NCERT",
+                chapter_id="CH_PATTERNS_01",
+                output_dir=Path(tmp) / "out_title",
+                repo_root=REPO_ROOT,
+            )
+            self.assertTrue(res["ok"], f"Expected ok=True, got {res}")
+            learn_html = Path(res["learn_html"]).read_text(encoding="utf-8")
+            self.assertNotIn("Direct and Inverse Proportion", learn_html.split("</title>")[0])
+            self.assertIn("<title>CH_PATTERNS_01 — Patterns in Mathematics</title>", learn_html)
+            self.assertIn("@keyframes aashaFadeIn", learn_html)
+
 if __name__ == "__main__":
     unittest.main()

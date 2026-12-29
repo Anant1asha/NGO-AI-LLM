@@ -174,7 +174,9 @@ CATEGORY_BASE_SCORES: Dict[str, Dict[str, int]] = {
 }
 
 
-def _http_get_json(url: str, timeout: int = 18) -> Any:
+def _http_get_json(url: str, timeout: int = 18, retries: int = 2) -> Any:
+    import http.client
+
     req = urllib.request.Request(
         url,
         headers={
@@ -182,8 +184,19 @@ def _http_get_json(url: str, timeout: int = 18) -> Any:
             "Accept": "application/vnd.github+json",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    last_err: Optional[Exception] = None
+    for attempt in range(max(1, retries)):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (http.client.IncompleteRead, urllib.error.URLError) as exc:
+            last_err = exc
+            if attempt + 1 < retries:
+                time.sleep(0.5 * (attempt + 1))
+                continue
+            raise
+    if last_err is not None:
+        raise last_err
 
 
 def score_resource(

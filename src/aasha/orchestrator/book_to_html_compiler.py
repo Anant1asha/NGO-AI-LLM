@@ -1128,6 +1128,7 @@ def _match_avr_widget(
     markup = _sanitize_external_urls(markup)
     # Strip any confirm(/alert(/drag handlers just in case
     markup = markup.replace("confirm(", "void(").replace("alert(", "void(")
+    markup = markup.replace("q.clearRect(", "if(!q)return;q.clearRect(")
 
     return {
         "id": matched_id,
@@ -1341,6 +1342,7 @@ def _enhance_learn_html_with_lle(
             hi_lines.append(hi)
 
     style_block = """<style id="aasha-learn-lle-v6">
+@keyframes aashaFadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .aasha-hi-all-bar{position:fixed;top:12px;right:12px;z-index:940;display:flex;gap:8px;align-items:center}
 #aashaHiAllBtn,.hiBtn{display:inline-grid;place-items:center;border-radius:999px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.14);color:#fde68a;cursor:pointer;font-weight:700}
 #aashaHiAllBtn{padding:0 12px;min-height:44px;min-width:44px;font-size:13px}
@@ -1521,6 +1523,10 @@ def _enhance_learn_html_with_lle(
 }})();
 </script>"""
 
+    import html as _html
+    _dynamic_title = f"<title>{_html.escape(chapter_id)} — {_html.escape(title)}</title>"
+    if re.search(r"<title>.*?</title>", learn_html, flags=re.IGNORECASE | re.DOTALL):
+        learn_html = re.sub(r"<title>.*?</title>", _dynamic_title, learn_html, count=1, flags=re.IGNORECASE | re.DOTALL)
     if "</head>" in learn_html:
         learn_html = learn_html.replace("</head>", style_block + "\n</head>", 1)
     else:
