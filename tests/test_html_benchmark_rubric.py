@@ -94,5 +94,30 @@ class TestHtmlBenchmarkRubric(unittest.TestCase):
             self.assertEqual(report["verdict_counts"]["FAIL_HARD_GATE"], 1)
 
 
+
+    def test_competitor_benchmarks_and_deep_evaluator(self) -> None:
+        from aasha.benchmark.html_benchmark_rubric import (
+            COMPETITOR_BENCHMARK_PROFILES,
+            evaluate_deep_competitor_dimensions,
+        )
+
+        self.assertGreaterEqual(len(COMPETITOR_BENCHMARK_PROFILES), 5)
+        for key in ("khan_academy", "phet_simulations", "physics_wallah", "diksha_epathshala", "youtube_visual_stem"):
+            self.assertIn(key, COMPETITOR_BENCHMARK_PROFILES)
+
+        rubric = load_rubric()
+        self.assertIn("competitor_benchmarks", rubric)
+
+        with tempfile.TemporaryDirectory() as td:
+            p_gold = Path(td) / "gold_deep.html"
+            p_gold.write_text(GOLD_SAMPLE, encoding="utf-8")
+            deep = evaluate_deep_competitor_dimensions(p_gold)
+            self.assertTrue(deep["under_20mib"])
+            self.assertEqual(deep["ext_urls"], 0)
+            self.assertIn("khan_academy", deep["vs_competitors"])
+            self.assertNotIn("NO_TEXTBOOK_FIGURES", deep["defects"])
+            self.assertNotIn("NO_CONCEPT_VISUALS", deep["defects"])
+            self.assertGreaterEqual(deep["features"]["concept_visual_units"], 3)
+
 if __name__ == "__main__":
     unittest.main()

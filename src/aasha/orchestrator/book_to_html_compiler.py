@@ -1527,6 +1527,25 @@ def _enhance_learn_html_with_lle(
     _dynamic_title = f"<title>{_html.escape(chapter_id)} — {_html.escape(title)}</title>"
     if re.search(r"<title>.*?</title>", learn_html, flags=re.IGNORECASE | re.DOTALL):
         learn_html = re.sub(r"<title>.*?</title>", _dynamic_title, learn_html, count=1, flags=re.IGNORECASE | re.DOTALL)
+    tln_payload = {
+        "schema_version": "aasha.tln_learning_parity.v1",
+        "chapter_id": chapter_id,
+        "title": title,
+        "concepts_count": len(mat.get("concepts", [])),
+        "nodes": [
+            {
+                "id": str(q.get("id") or f"Q{qi + 1}"),
+                "en": str(q.get("en") or ""),
+                "hi": str(q.get("hi") or ""),
+                "options_en": list(q.get("options_en") or []),
+                "correct_index": q.get("correct_index"),
+                "hint_en": str(q.get("hint_en") or q.get("hint") or ""),
+            }
+            for qi, q in enumerate(spec.get("bilingual_qa") or [])
+        ],
+    }
+    tln_script = f"<script>window.AASHA_TLN = window.AASHA_TLN || {_safe_json_for_script(tln_payload)};</script>"
+    style_block = style_block + "\n" + tln_script
     if "</head>" in learn_html:
         learn_html = learn_html.replace("</head>", style_block + "\n</head>", 1)
     else:

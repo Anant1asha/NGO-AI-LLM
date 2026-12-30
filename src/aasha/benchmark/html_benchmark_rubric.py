@@ -401,6 +401,220 @@ def compare_directory(
     }
 
 
+
+COMPETITOR_BENCHMARK_PROFILES: dict[str, dict[str, Any]] = {
+    "khan_academy": {
+        "name": "Khan Academy",
+        "category": "adaptive_mastery_platform",
+        "scores": {
+            "offline_self_contained": 20,
+            "bilingual_lle": 45,
+            "interactive_sims": 65,
+            "visual_motion_polish": 75,
+            "gamified_assessment": 92,
+            "accessibility_mobile": 90,
+        },
+        "composite": 64.5,
+        "strengths": ["adaptive_practice_bank", "mastery_graph", "progressive_hints"],
+        "gaps_vs_aasha": ["requires_internet", "no_word_level_lle_tap_reveal"],
+    },
+    "phet_simulations": {
+        "name": "PhET Interactive Simulations",
+        "category": "stem_simulation_lab",
+        "scores": {
+            "offline_self_contained": 85,
+            "bilingual_lle": 40,
+            "interactive_sims": 96,
+            "visual_motion_polish": 88,
+            "gamified_assessment": 20,
+            "accessibility_mobile": 85,
+        },
+        "composite": 69.0,
+        "strengths": ["deep_physics_math_sims", "offline_html5_export"],
+        "gaps_vs_aasha": ["no_teas_assessment", "no_textbook_tln_alignment", "no_lle_tap_layer"],
+    },
+    "physics_wallah": {
+        "name": "Physics Wallah (PW)",
+        "category": "indian_k12_video_testprep",
+        "scores": {
+            "offline_self_contained": 25,
+            "bilingual_lle": 65,
+            "interactive_sims": 40,
+            "visual_motion_polish": 85,
+            "gamified_assessment": 75,
+            "accessibility_mobile": 85,
+        },
+        "composite": 62.5,
+        "strengths": ["hinglish_teacher_energy", "board_exam_focus"],
+        "gaps_vs_aasha": ["video_bandwidth_heavy", "no_offline_single_html", "no_interactive_sims"],
+    },
+    "diksha_epathshala": {
+        "name": "DIKSHA / ePathshala",
+        "category": "official_ncert_portal",
+        "scores": {
+            "offline_self_contained": 55,
+            "bilingual_lle": 35,
+            "interactive_sims": 30,
+            "visual_motion_polish": 45,
+            "gamified_assessment": 45,
+            "accessibility_mobile": 70,
+        },
+        "composite": 46.7,
+        "strengths": ["official_ncert_pdf_diagrams", "broad_state_board_catalog"],
+        "gaps_vs_aasha": ["static_pdfs", "no_lle_tap_reveal", "no_gamified_teas"],
+    },
+    "youtube_visual_stem": {
+        "name": "Visually-Rich YouTube (3Blue1Brown / Kurzgesagt)",
+        "category": "visual_storytelling_video",
+        "scores": {
+            "offline_self_contained": 10,
+            "bilingual_lle": 30,
+            "interactive_sims": 15,
+            "visual_motion_polish": 98,
+            "gamified_assessment": 10,
+            "accessibility_mobile": 80,
+        },
+        "composite": 40.5,
+        "strengths": ["high_motion_storytelling", "conceptual_visual_clarity"],
+        "gaps_vs_aasha": ["passive_video_only", "zero_interactivity", "zero_assessment", "online_only"],
+    },
+}
+
+
+def evaluate_deep_competitor_dimensions(html_path: str | Path) -> dict[str, Any]:
+    """Measure deep AASHA special features & compare against 5 competitor benchmark profiles."""
+    path = Path(html_path)
+    raw = path.read_bytes()
+    size_bytes = len(raw)
+    text = raw.decode("utf-8", errors="ignore")
+
+    ext_urls = len(re.findall(r'(?:src|href)\s*=\s*["\']https?://', text, re.I))
+    has_outbox = "AASHA_CUSTOM_PDF_OUTBOX" in text
+    has_lle_tap = ("aasha-word-panel" in text) or ("showWord" in text)
+    has_hi_toggle = ("aasha-learn-lle-v6" in text) or ("toggleLang" in text) or ("aasha:wm_tap" in text)
+    has_tts = "speechSynthesis" in text
+    hi_tokens = len(re.findall(r"[\u0900-\u097F]+", text))
+
+    canvas_count = len(re.findall(r"<canvas\b", text, re.I))
+    svg_count = len(re.findall(r"<svg\b", text, re.I))
+    has_sim_canvas = "aasha-chapter-sim-canvas" in text
+    has_multi_avr = "aasha-multi-widget-dock" in text
+    avr_cards = len(re.findall(r'class="aasha-mw-card"', text))
+
+    keyframes_count = len(re.findall(r"@keyframes\b", text, re.I))
+    figure_count = len(re.findall(r"<figure\b", text, re.I))
+    has_webaudio = ("AudioContext" in text) or ("webkitAudioContext" in text)
+
+    has_cricket_playable = ("aasha-mw-panel-cricket" in text) and ("cricket_v2" in text)
+    has_tln = "AASHA_TLN" in text
+    has_teas = ("aasha:teas" in text) or ("TEAS" in text)
+    has_hints = "hint" in text.lower()
+    has_viewport = 'name="viewport"' in text.lower() or "name='viewport'" in text.lower()
+    has_media_query = "@media" in text
+
+    offline_score = (
+        (50 if ext_urls == 0 else 0)
+        + (30 if size_bytes < MAX_OFFLINE_HTML_BYTES else 0)
+        + (20 if has_outbox else 0)
+    )
+    bilingual_score = (
+        (35 if has_lle_tap else 0)
+        + (25 if has_hi_toggle else 0)
+        + (20 if has_tts else 0)
+        + (20 if hi_tokens >= 200 else (10 if hi_tokens >= 30 else 0))
+    )
+    sims_score = min(
+        100,
+        (25 if has_sim_canvas else 0)
+        + (25 if has_multi_avr else 0)
+        + min(25, canvas_count * 7)
+        + min(25, (svg_count + avr_cards) * 5),
+    )
+    concept_visual_units = canvas_count + svg_count + avr_cards + (1 if has_sim_canvas else 0)
+    motion_score = min(
+        100,
+        (45 if keyframes_count >= 12 else min(35, keyframes_count * 6))
+        + (30 if concept_visual_units >= 2 else (20 if concept_visual_units >= 1 or figure_count >= 1 else 0))
+        + (25 if has_webaudio else 0),
+    )
+    gamified_score = (
+        (30 if has_cricket_playable else 0)
+        + (25 if has_tln else 0)
+        + (25 if has_teas else 0)
+        + (20 if has_hints else 0)
+    )
+    a11y_score = (55 if has_viewport else 0) + (45 if has_media_query else 0)
+
+    dims = {
+        "offline_self_contained": offline_score,
+        "bilingual_lle": bilingual_score,
+        "interactive_sims": sims_score,
+        "visual_motion_polish": motion_score,
+        "gamified_assessment": gamified_score,
+        "accessibility_mobile": a11y_score,
+    }
+    composite = round(sum(dims.values()) / len(dims), 2)
+
+    vs_competitors: dict[str, dict[str, Any]] = {}
+    for cid, prof in COMPETITOR_BENCHMARK_PROFILES.items():
+        delta = round(composite - float(prof["composite"]), 2)
+        vs_competitors[cid] = {
+            "competitor": prof["name"],
+            "competitor_composite": prof["composite"],
+            "delta": delta,
+            "beats_competitor": composite >= float(prof["composite"]),
+        }
+
+    defects: list[str] = []
+    if ext_urls > 0:
+        defects.append(f"EXTERNAL_URLS:{ext_urls}")
+    if size_bytes >= MAX_OFFLINE_HTML_BYTES:
+        defects.append("EXCEEDS_20MIB")
+    if not has_lle_tap:
+        defects.append("MISSING_LLE_TAP_REVEAL")
+    if not has_teas:
+        defects.append("MISSING_TEAS_HOOK")
+    if not has_tln:
+        defects.append("MISSING_AASHA_TLN")
+    if keyframes_count < 12:
+        defects.append(f"LOW_MOTION_KEYFRAMES:{keyframes_count}")
+    if concept_visual_units == 0 and figure_count == 0:
+        defects.append("NO_CONCEPT_VISUALS")
+    if not has_cricket_playable:
+        defects.append("NO_PLAYABLE_CRICKET_V2")
+
+    return {
+        "file": str(path),
+        "filename": path.name,
+        "size_bytes": size_bytes,
+        "under_20mib": size_bytes < MAX_OFFLINE_HTML_BYTES,
+        "ext_urls": ext_urls,
+        "features": {
+            "lle_tap_reveal": has_lle_tap,
+            "hi_toggle": has_hi_toggle,
+            "tts": has_tts,
+            "hi_tokens": hi_tokens,
+            "canvas_count": canvas_count,
+            "svg_count": svg_count,
+            "sim_canvas": has_sim_canvas,
+            "multi_avr_dock": has_multi_avr,
+            "avr_cards": avr_cards,
+            "keyframes": keyframes_count,
+            "concept_visual_units": concept_visual_units,
+            "figure_count": figure_count,
+            "webaudio": has_webaudio,
+            "playable_cricket_v2": has_cricket_playable,
+            "aasha_tln": has_tln,
+            "teas_hook": has_teas,
+            "hints": has_hints,
+        },
+        "dimension_scores": dims,
+        "deep_composite_score": composite,
+        "vs_competitors": vs_competitors,
+        "beats_all_competitors": all(v["beats_competitor"] for v in vs_competitors.values()),
+        "defects": defects,
+    }
+
 def _main() -> int:
     parser = argparse.ArgumentParser(
         description="AASHA HTML5 Benchmark Rubric Extractor & Auto-Comparison Scorer"

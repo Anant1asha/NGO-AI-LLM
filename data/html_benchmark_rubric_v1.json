@@ -279,5 +279,118 @@
         "audio_game_engagement": 3
       }
     }
-  ]
+  ],
+  "competitor_benchmarks": {
+    "khan_academy": {
+      "name": "Khan Academy",
+      "category": "adaptive_mastery_platform",
+      "scores": {
+        "offline_self_contained": 20,
+        "bilingual_lle": 45,
+        "interactive_sims": 65,
+        "visual_motion_polish": 75,
+        "gamified_assessment": 92,
+        "accessibility_mobile": 90
+      },
+      "composite": 64.5,
+      "strengths": [
+        "adaptive_practice_bank",
+        "mastery_graph",
+        "progressive_hints"
+      ],
+      "gaps_vs_aasha": [
+        "requires_internet",
+        "no_word_level_lle_tap_reveal"
+      ]
+    },
+    "phet_simulations": {
+      "name": "PhET Interactive Simulations",
+      "category": "stem_simulation_lab",
+      "scores": {
+        "offline_self_contained": 85,
+        "bilingual_lle": 40,
+        "interactive_sims": 96,
+        "visual_motion_polish": 88,
+        "gamified_assessment": 20,
+        "accessibility_mobile": 85
+      },
+      "composite": 69.0,
+      "strengths": [
+        "deep_physics_math_sims",
+        "offline_html5_export"
+      ],
+      "gaps_vs_aasha": [
+        "no_teas_assessment",
+        "no_textbook_tln_alignment",
+        "no_lle_tap_layer"
+      ]
+    },
+    "physics_wallah": {
+      "name": "Physics Wallah (PW)",
+      "category": "indian_k12_video_testprep",
+      "scores": {
+        "offline_self_contained": 25,
+        "bilingual_lle": 65,
+        "interactive_sims": 40,
+        "visual_motion_polish": 85,
+        "gamified_assessment": 75,
+        "accessibility_mobile": 85
+      },
+      "composite": 62.5,
+      "strengths": [
+        "hinglish_teacher_energy",
+        "board_exam_focus"
+      ],
+      "gaps_vs_aasha": [
+        "video_bandwidth_heavy",
+        "no_offline_single_html",
+        "no_interactive_sims"
+      ]
+    },
+    "diksha_epathshala": {
+      "name": "DIKSHA / ePathshala",
+      "category": "official_ncert_portal",
+      "scores": {
+        "offline_self_contained": 55,
+        "bilingual_lle": 35,
+        "interactive_sims": 30,
+        "visual_motion_polish": 45,
+        "gamified_assessment": 45,
+        "accessibility_mobile": 70
+      },
+      "composite": 46.7,
+      "strengths": [
+        "official_ncert_pdf_diagrams",
+        "broad_state_board_catalog"
+      ],
+      "gaps_vs_aasha": [
+        "static_pdfs",
+        "no_lle_tap_reveal",
+        "no_gamified_teas"
+      ]
+    },
+    "youtube_visual_stem": {
+      "name": "Visually-Rich YouTube (3Blue1Brown / Kurzgesagt)",
+      "category": "visual_storytelling_video",
+      "scores": {
+        "offline_self_contained": 10,
+        "bilingual_lle": 30,
+        "interactive_sims": 15,
+        "visual_motion_polish": 98,
+        "gamified_assessment": 10,
+        "accessibility_mobile": 80
+      },
+      "composite": 40.5,
+      "strengths": [
+        "high_motion_storytelling",
+        "conceptual_visual_clarity"
+      ],
+      "gaps_vs_aasha": [
+        "passive_video_only",
+        "zero_interactivity",
+        "zero_assessment",
+        "online_only"
+      ]
+    }
+  }
 }
