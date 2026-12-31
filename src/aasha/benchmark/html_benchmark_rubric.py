@@ -580,12 +580,34 @@ def evaluate_deep_competitor_dimensions(html_path: str | Path) -> dict[str, Any]
         defects.append(f"LOW_MOTION_KEYFRAMES:{keyframes_count}")
     if concept_visual_units == 0 and figure_count == 0:
         defects.append("NO_CONCEPT_VISUALS")
+    lower_name = path.name.lower()
+    if "_arena" in lower_name or "fusedarena" in lower_name or lower_name.endswith("arena.html"):
+        artifact_role = "arena"
+    elif "_learning" in lower_name or "fusedlearning" in lower_name or lower_name.endswith("learning.html"):
+        artifact_role = "learning"
+    elif "_hub" in lower_name or "hub_v" in lower_name:
+        artifact_role = "hub"
+    else:
+        artifact_role = "generic"
+
+    has_universal_arena = has_cricket_playable or (has_sim_canvas and has_teas and has_tln)
+    non_applicable_checks: list[str] = []
+    advisory_flags: list[str] = []
     if not has_cricket_playable:
-        defects.append("NO_PLAYABLE_CRICKET_V2")
+        if artifact_role == "arena":
+            if has_universal_arena:
+                advisory_flags.append("LEGACY_ARENA_WITHOUT_CRICKET_V2_DOCK")
+            else:
+                defects.append("NO_PLAYABLE_CRICKET_V2")
+        else:
+            non_applicable_checks.append("NO_PLAYABLE_CRICKET_V2")
 
     return {
         "file": str(path),
         "filename": path.name,
+        "artifact_role": artifact_role,
+        "non_applicable_checks": non_applicable_checks,
+        "advisory_flags": advisory_flags,
         "size_bytes": size_bytes,
         "under_20mib": size_bytes < MAX_OFFLINE_HTML_BYTES,
         "ext_urls": ext_urls,
@@ -604,6 +626,7 @@ def evaluate_deep_competitor_dimensions(html_path: str | Path) -> dict[str, Any]
             "figure_count": figure_count,
             "webaudio": has_webaudio,
             "playable_cricket_v2": has_cricket_playable,
+            "playable_universal_arena": has_universal_arena,
             "aasha_tln": has_tln,
             "teas_hook": has_teas,
             "hints": has_hints,

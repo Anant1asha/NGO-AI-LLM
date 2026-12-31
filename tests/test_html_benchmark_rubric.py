@@ -119,5 +119,43 @@ class TestHtmlBenchmarkRubric(unittest.TestCase):
             self.assertNotIn("NO_CONCEPT_VISUALS", deep["defects"])
             self.assertGreaterEqual(deep["features"]["concept_visual_units"], 3)
 
+    def test_role_scoped_cricket_defect_only_for_arena(self) -> None:
+        from aasha.benchmark.html_benchmark_rubric import evaluate_deep_competitor_dimensions
+
+        with tempfile.TemporaryDirectory() as td:
+            p_learn = Path(td) / "NCERT_G06_FEGP101_Learning.html"
+            p_hub = Path(td) / "Studio_Sync_Hub_v5.html"
+            p_arena = Path(td) / "NCERT_G06_FEGP101_Arena.html"
+            for p in (p_learn, p_hub, p_arena):
+                p.write_text(GOLD_SAMPLE, encoding="utf-8")
+
+            d_learn = evaluate_deep_competitor_dimensions(p_learn)
+            d_hub = evaluate_deep_competitor_dimensions(p_hub)
+            d_arena = evaluate_deep_competitor_dimensions(p_arena)
+
+            self.assertEqual(d_learn["artifact_role"], "learning")
+            self.assertNotIn("NO_PLAYABLE_CRICKET_V2", d_learn["defects"])
+            self.assertIn("NO_PLAYABLE_CRICKET_V2", d_learn["non_applicable_checks"])
+
+            self.assertEqual(d_hub["artifact_role"], "hub")
+            self.assertNotIn("NO_PLAYABLE_CRICKET_V2", d_hub["defects"])
+            self.assertIn("NO_PLAYABLE_CRICKET_V2", d_hub["non_applicable_checks"])
+
+            self.assertEqual(d_arena["artifact_role"], "arena")
+            self.assertIn("NO_PLAYABLE_CRICKET_V2", d_arena["defects"])
+            self.assertEqual(d_arena["non_applicable_checks"], [])
+
+            p_univ = Path(td) / "NCERT_G06_FusedArena_v2.html"
+            p_univ.write_text(
+                GOLD_SAMPLE + '<canvas id="aasha-chapter-sim-canvas"></canvas><script>window.AASHA_TLN={};/* aasha:teas */</script>',
+                encoding="utf-8",
+            )
+            d_univ = evaluate_deep_competitor_dimensions(p_univ)
+            self.assertEqual(d_univ["artifact_role"], "arena")
+            self.assertTrue(d_univ["features"]["playable_universal_arena"])
+            self.assertNotIn("NO_PLAYABLE_CRICKET_V2", d_univ["defects"])
+            self.assertIn("LEGACY_ARENA_WITHOUT_CRICKET_V2_DOCK", d_univ["advisory_flags"])
+
+
 if __name__ == "__main__":
     unittest.main()
