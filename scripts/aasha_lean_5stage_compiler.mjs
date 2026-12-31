@@ -72,15 +72,61 @@ export function evaluateZeroNoOpDiff({ prevSha256 = "", nextSha256 = "", changed
   return { valid: true };
 }
 
+export function stripTextbookBoilerplate(text = "") {
+  const raw = String(text || "");
+  if (!raw) return "";
+  // Remove NCERT/InDesign print-production headers/footers (including doubled shadow text)
+  // without deleting real textbook content that might share a line.
+  const inddDateFragment = /[^\n]*\.indd\s+\d+(?:[^\n]*?\d{1,2}[-/](?:\d{1,2}|[A-Za-z]{3})[-/]\d{2,4}[^\n]*?\d{1,2}:\d{2}:\d{2}(?:\s*[AP]M)?)+/gi;
+  const reprintLine = /^\s*Reprint\s+\d{4}-\d{2}\s*$/gim;
+  return raw
+    .replace(inddDateFragment, "")
+    .replace(reprintLine, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function insulateLatexMath(text = "") {
   const mathTokens = [];
   let idx = 0;
-  const insulated = String(text || "").replace(/\$([^$]+)\$/g, (_m, expr) => {
+  const addToken = (rawExpr) => {
+    const expr = String(rawExpr || "").trim().replace(/[.,;]+$/, "").trim();
+    if (!expr) return rawExpr;
     const token = `__AASHA_MATH_${idx}__`;
     idx += 1;
-    mathTokens.push({ token, latex: String(expr).trim() });
+    mathTokens.push({ token, latex: expr });
     return token;
+  };
+
+  // Pass 1: Preserve existing $...$ LaTeX math insulation 100% intact.
+  let insulated = String(text || "").replace(/\$([^$]+)\$/g, (_m, expr) => addToken(expr));
+
+  // Pass 2: Extract plain Unicode/ASCII arithmetic and numeric equations (horizontal whitespace only).
+  const numTok = "\\d{1,3}(?:,\\d{3})*|\\d+(?:\\.\\d+)?";
+  const unitTok = "(?:Thousands?|Hundreds?|Tens?|Ones?|km|cm|mm|kg|ml|hr|m|g|l|s)";
+  const termTok = `(?:${numTok})(?:[ \\t]*${unitTok})?`;
+  const opTok = "(?:[×÷]|x(?=[ \\t]*\\d)|[+–]|-(?=[ \\t]+\\d)|(?<=\\d)-(?=\\d))";
+  const exprTok = `(?:${termTok}(?:[ \\t]*${opTok}[ \\t]*(?:${termTok}|\\.\\.\\.|…))*)`;
+  const eqRegex = new RegExp(`\\b${exprTok}[ \\t]*=[ \\t]*${exprTok}`, "gi");
+  const arithRegex = new RegExp(
+    `\\b(?:${numTok})(?:[ \\t]*(?:[×÷]|[+–]|-(?=[ \\t]+\\d))[ \\t]*(?:${numTok}|\\.\\.\\.|…))+`,
+    "g"
+  );
+
+  insulated = insulated.replace(eqRegex, (match) => {
+    if (match.includes("__AASHA_MATH_")) return match;
+    return addToken(match);
   });
+
+  insulated = insulated.replace(arithRegex, (match) => {
+    if (match.includes("__AASHA_MATH_")) return match;
+    if (/^\d{4}-\d{2}$/.test(match.trim()) || /^\d{1,2}-\d{1,2}-\d{2,4}$/.test(match.trim())) {
+      return match;
+    }
+    return addToken(match);
+  });
+
   return { insulated, mathTokens };
 }
 
@@ -140,7 +186,8 @@ print(json.dumps({
     throw new Error(`STAGE_1_BLOCKED: ${noOpCheck.reason}`);
   }
 
-  const { insulated, mathTokens } = insulateLatexMath(rawText);
+  const cleanedText = stripTextbookBoilerplate(rawText);
+  const { insulated, mathTokens } = insulateLatexMath(cleanedText);
   const blockedKeywords = Array.isArray(policyRules.Blocked_Keywords) ? policyRules.Blocked_Keywords : [];
   for (const kw of blockedKeywords) {
     if (kw && insulated.toLowerCase().includes(String(kw).toLowerCase())) {

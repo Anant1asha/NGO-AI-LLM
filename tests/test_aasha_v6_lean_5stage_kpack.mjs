@@ -5,6 +5,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import {
   evaluateZeroNoOpDiff,
+  stripTextbookBoilerplate,
+  insulateLatexMath,
   compileKpack5Stage,
   stage4SelfHealingQaGates,
 } from "../scripts/aasha_lean_5stage_compiler.mjs";
@@ -229,6 +231,29 @@ try {
       if (fs.existsSync(f)) fs.unlinkSync(f);
     }
   }
+
+  // 6. Boilerplate stripping + plain Unicode/ASCII math extraction (while preserving LaTeX $...$)
+  const dirtyNcertSample = [
+    "Chapter 1_Patterns in Mathematics.indd   1 13-08-2024   16:10:52",
+    "Chapter 1.indd   1Chapter 1.indd   1 2/24/2025   11:56:20 AM2/24/2025   11:56:20 AM",
+    "Chapter_09.indd   104 07-Mar-25   10:05:05 AM",
+    "Reprint 2026-27",
+    "Place value: 1,380 = 1 Thousand + 3 Hundreds + 8 Tens + 0 Ones.",
+    "Powers: 1×10×10×10×10 and 73 – 37 = 36 and 1 + 3 + 5 = 9.",
+    "LaTeX formula: $E = m c^2$.",
+  ].join("\n");
+  const cleanedSample = stripTextbookBoilerplate(dirtyNcertSample);
+  assert.equal(/\.indd|Reprint\s+2026-27/i.test(cleanedSample), false, "InDesign/Reprint boilerplate must be stripped");
+  assert.ok(cleanedSample.includes("Place value:"), "Real textbook prose must be preserved");
+  const plainMathRes = insulateLatexMath(cleanedSample);
+  const extractedExprs = plainMathRes.mathTokens.map((t) => t.latex);
+  assert.ok(plainMathRes.mathTokens.every((t) => t.token.startsWith("__AASHA_MATH_")), "All tokens must use __AASHA_MATH_ prefix");
+  assert.ok(extractedExprs.includes("E = m c^2"), "Existing LaTeX $...$ extraction must remain intact");
+  assert.ok(extractedExprs.includes("1,380 = 1 Thousand + 3 Hundreds + 8 Tens + 0 Ones"), "Must extract place-value equation");
+  assert.ok(extractedExprs.includes("1×10×10×10×10"), "Must extract Unicode multiplication chain");
+  assert.ok(extractedExprs.includes("73 – 37 = 36"), "Must extract Unicode en-dash equation");
+  assert.ok(extractedExprs.includes("1 + 3 + 5 = 9"), "Must extract addition equation");
+  assert.equal(extractedExprs.some((e) => e.includes("2026-27") || e.includes("13-08-2024")), false, "Must not tokenize years/dates");
 
   console.log("✅ AASHA AIOS v6 Lean 5-Stage .kpack Compiler & --kpack Gate Test PASSED");
 } finally {
