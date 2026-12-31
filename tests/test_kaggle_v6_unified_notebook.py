@@ -45,6 +45,8 @@ class TestKaggleV6UnifiedNotebook(unittest.TestCase):
         self.assertNotIn("ghp_", joined)
         self.assertNotIn("aasha_local.db", joined)
         self.assertNotIn("aasha_operational.db", joined)
+        self.assertGreaterEqual(joined.count("seen_keys = set()"), 2, "Cell 4 and Cell 4b must deduplicate delta JSONL by idempotency_key")
+        self.assertNotIn("existing + '\\n'.join(wave1_deltas)", joined, "Cell 4b must not blindly append duplicate deltas")
 
 
 if __name__ == "__main__":
