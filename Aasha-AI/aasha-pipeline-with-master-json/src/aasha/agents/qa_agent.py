@@ -26,6 +26,10 @@ class QAAgent(BaseAgent):
 
     def __init__(self, qa_runner: str = "node ./qa/run_qa.js"):
         super().__init__(name="QAAgent", stage="qa", llm=None)
+        if qa_runner == "node ./qa/run_qa.js":
+            bundled = Path(__file__).resolve().parents[3] / "qa" / "run_qa.js"
+            if bundled.exists():
+                qa_runner = f"node {bundled}"
         self.qa_runner = qa_runner
 
     @property

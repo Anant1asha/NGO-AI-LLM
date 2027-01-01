@@ -3,13 +3,13 @@
   "task_id": "AASHA-ARGON-SUPERADMIN-AUTONOMOUS-BUILDER-V3",
   "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
   "human_approval_required": false,
-  "lamport_epoch": 197,
+  "lamport_epoch": 196,
   "vector_clock": {
-    "plane_1_drive": 197,
+    "plane_1_drive": 196,
     "plane_2_colab": 1,
     "plane_3_local_ide": 1
   },
-  "cursor_lock_sha256": "22bec3e3a4a1c58a7586bc143dc1b68ce7e970a212b97dc7d296f513cd0e31b2",
+  "cursor_lock_sha256": "a62e81d049838247a4b5c7da9ff1201f7e3fbecd94f4b5b57e34e28f3c887d7e",
   "current_phase": "PHASE_F_PRODUCTION_RELEASE_READINESS",
   "completed_chunk_id": "F2",
   "active_chunk_id": "ALL_DONE",
@@ -38,7 +38,7 @@
   "git_commit_sha": "f5ba5b2b146ba5160778dace9dfb2d3b98193598",
   "local_ide_mcp_bridge": {
     "serena_memory_file": ".serena/memories/active_chunk_context.md",
-    "ide_bus_file": "docs/archive/state/IDE_CLOUD_ASYNC_BUS.json",
+    "ide_bus_file": "IDE_CLOUD_ASYNC_BUS.json",
     "conflict_resolution_policy": "CRDT_JOIN_SEMILATTICE_AND_DISJOINT_FILE_LEASE",
     "contradictions_detected": 0
   },

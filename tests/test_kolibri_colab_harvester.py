@@ -189,5 +189,48 @@ class TestKolibriColabHarvester(unittest.TestCase):
                 kch.push_approved_to_branch(Path("."), branch=bad_branch)
 
 
+
+    def test_pwa_job_grounds_in_gurukul_sqlite_without_channel_id(self) -> None:
+        paths = kch.ensure_workspace_dirs()
+        sync_root = paths["sync_root"]
+        op_db = sync_root / "aasha_operational.db"
+        if True:
+            conn = sqlite3.connect(str(op_db))
+            conn.execute(
+                """
+                CREATE TABLE gurukul_curriculum_items (
+                    item_id TEXT PRIMARY KEY, subject TEXT, grade TEXT, chapter TEXT,
+                    question_en TEXT, question_hi TEXT, answer_en TEXT, answer_hi TEXT,
+                    difficulty TEXT, raw_json TEXT, ingested_at TEXT
+                )
+                """
+            )
+            conn.execute(
+                "INSERT INTO gurukul_curriculum_items VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "g_1", "Science", "8", "Friction",
+                    "Why do ball bearings reduce friction?",
+                    "बॉल बेयरिंग घर्षण क्यों कम करते हैं?",
+                    "Rolling friction is smaller than sliding friction.",
+                    "लोटनिक घर्षण सर्पी घर्षण से कम होता है।",
+                    "core", "{}", "2026-12-14T00:00:00Z",
+                ),
+            )
+            conn.commit()
+            conn.close()
+
+            job_path = paths["queue_dir"] / "job_pwa_friction.json"
+            job_path.write_text(
+                json.dumps({"job_id": "job_pwa_friction", "topic": "Friction", "grade": 8, "source": "pwa_3plane_hub"}),
+                encoding="utf-8",
+            )
+            res = kch.process_job(job_path, paths=paths)
+            self.assertEqual(res["status"], "COMPLETED")
+            bundle_rel = Path(res["result"]["bundle_path"])
+            out_html = bundle_rel if bundle_rel.is_absolute() else (sync_root / bundle_rel)
+            self.assertTrue(out_html.exists())
+            self.assertIn("Why do ball bearings reduce friction?", out_html.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

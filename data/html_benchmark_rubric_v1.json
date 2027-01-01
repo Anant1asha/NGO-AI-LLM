@@ -1,0 +1,396 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-27T16:14:15.554801+00:00",
+  "source_label": "drive_html_prototype_learning_12_flagships",
+  "benchmark_count": 12,
+  "minimum_bar": {
+    "min_composite_score": 70,
+    "stretch_score_p75": 95.0,
+    "ext_asset_refs_max": 0,
+    "max_html_bytes": 20971520,
+    "require_mobile_viewport": true,
+    "require_quiz_or_assessment": true,
+    "require_hint_or_feedback": true,
+    "recommended_min_devanagari_chars": 1500
+  },
+  "cohort_stats": {
+    "score_min": 40.0,
+    "score_p25": 81.5,
+    "score_median": 87.0,
+    "score_p75": 95.0,
+    "score_max": 98.0,
+    "deva_chars_median": 7650.5,
+    "events_median": 25.5,
+    "size_kb_median": 118.6,
+    "offline_zero_ext_rate": 1.0,
+    "audio_tts_rate": 0.833,
+    "canvas_or_svg_rate": 0.75
+  },
+  "benchmarks": [
+    {
+      "file": "bench_01_Class4_EVS_Arena.html",
+      "title": "Aasha Arena — EVS-4 (Air, Water, Weather)",
+      "score": 83,
+      "hard_gate_pass": true,
+      "size_kb": 1146.8,
+      "deva_chars": 37339,
+      "canvas": 0,
+      "svgs": 1,
+      "events": 46,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 8,
+        "theme_polish": 7,
+        "interactivity_density": 10,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_02_Harvest_Quest_Class5_Crops_3D.html",
+      "title": "Harvest Quest — Class 5 Crops",
+      "score": 80,
+      "hard_gate_pass": true,
+      "size_kb": 646.9,
+      "deva_chars": 6574,
+      "canvas": 0,
+      "svgs": 0,
+      "events": 35,
+      "audio_tts": 7,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 0,
+        "theme_polish": 10,
+        "interactivity_density": 12,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_03_Class5_Math_Travellers.html",
+      "title": "NCERT_G05_MATH_WE_THE_TRAVELLERS_I — We the Travellers I",
+      "score": 97,
+      "hard_gate_pass": true,
+      "size_kb": 3673.2,
+      "deva_chars": 85103,
+      "canvas": 2,
+      "svgs": 4,
+      "events": 69,
+      "audio_tts": 7,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 15,
+        "theme_polish": 7,
+        "interactivity_density": 15,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 10
+      }
+    },
+    {
+      "file": "bench_04_Class6_Maths_DataHandling_Learning.html",
+      "title": "Data Handling and Presentation — Class 6 Maths",
+      "score": 98,
+      "hard_gate_pass": true,
+      "size_kb": 77.6,
+      "deva_chars": 5600,
+      "canvas": 12,
+      "svgs": 0,
+      "events": 25,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 15,
+        "theme_polish": 10,
+        "interactivity_density": 15,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_05_Class8_Light_Mirrors_Lenses_Learning.html",
+      "title": "Light — Mirrors and Lenses",
+      "score": 95,
+      "hard_gate_pass": true,
+      "size_kb": 89.2,
+      "deva_chars": 8162,
+      "canvas": 16,
+      "svgs": 0,
+      "events": 27,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 15,
+        "theme_polish": 7,
+        "interactivity_density": 15,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_06_Class8_Light_Quest_Fighter.html",
+      "title": "GK Fighters — Real Sprites",
+      "score": 85,
+      "hard_gate_pass": true,
+      "size_kb": 846.9,
+      "deva_chars": 12543,
+      "canvas": 1,
+      "svgs": 0,
+      "events": 10,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 12,
+        "theme_polish": 5,
+        "interactivity_density": 10,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_07_Class8_Computer_Cpp_Cricket.html",
+      "title": "C++ Cricket — Class 8 Computer",
+      "score": 82,
+      "hard_gate_pass": true,
+      "size_kb": 33.7,
+      "deva_chars": 2106,
+      "canvas": 1,
+      "svgs": 0,
+      "events": 8,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 17,
+        "interactive_visuals": 12,
+        "theme_polish": 7,
+        "interactivity_density": 8,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_08_Metals_NonMetals_Class10_Learning.html",
+      "title": "धातु एवं अधातु — कक्षा 10 विज्ञान",
+      "score": 95,
+      "hard_gate_pass": true,
+      "size_kb": 726.1,
+      "deva_chars": 18306,
+      "canvas": 23,
+      "svgs": 0,
+      "events": 51,
+      "audio_tts": 10,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 15,
+        "theme_polish": 7,
+        "interactivity_density": 15,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_09_Class10_Maths_Trigonometry_Learning.html",
+      "title": "Trigonometry — Class 10 Maths (Step by Step)",
+      "score": 91,
+      "hard_gate_pass": true,
+      "size_kb": 105.5,
+      "deva_chars": 7139,
+      "canvas": 13,
+      "svgs": 0,
+      "events": 26,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 15,
+        "theme_polish": 10,
+        "interactivity_density": 15,
+        "pedagogy_assessment": 8,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_10_Class12_Acc_ShareCapital_Tycoon.html",
+      "title": "Share Capital Tycoon",
+      "score": 89,
+      "hard_gate_pass": true,
+      "size_kb": 131.7,
+      "deva_chars": 12706,
+      "canvas": 1,
+      "svgs": 0,
+      "events": 11,
+      "audio_tts": 4,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 20,
+        "interactive_visuals": 12,
+        "theme_polish": 7,
+        "interactivity_density": 12,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 8
+      }
+    },
+    {
+      "file": "bench_11_Exponent_Powers_Phet_LLE_FIXED.html",
+      "title": "AASHA · Exponents & Powers · Experience Engine",
+      "score": 62,
+      "hard_gate_pass": true,
+      "size_kb": 26.8,
+      "deva_chars": 149,
+      "canvas": 0,
+      "svgs": 0,
+      "events": 16,
+      "audio_tts": 0,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 9,
+        "interactive_visuals": 0,
+        "theme_polish": 10,
+        "interactivity_density": 10,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 3
+      }
+    },
+    {
+      "file": "bench_12_Class12_Acc_Retirement_Assessment.html",
+      "title": "Retirement / Death of a Partner — Step-by-Step Assessment",
+      "score": 40,
+      "hard_gate_pass": true,
+      "size_kb": 38.1,
+      "deva_chars": 0,
+      "canvas": 0,
+      "svgs": 0,
+      "events": 2,
+      "audio_tts": 0,
+      "breakdown": {
+        "offline_safety": 15,
+        "bilingual_depth": 0,
+        "interactive_visuals": 0,
+        "theme_polish": 7,
+        "interactivity_density": 0,
+        "pedagogy_assessment": 15,
+        "audio_game_engagement": 3
+      }
+    }
+  ],
+  "competitor_benchmarks": {
+    "khan_academy": {
+      "name": "Khan Academy",
+      "category": "adaptive_mastery_platform",
+      "scores": {
+        "offline_self_contained": 20,
+        "bilingual_lle": 45,
+        "interactive_sims": 65,
+        "visual_motion_polish": 75,
+        "gamified_assessment": 92,
+        "accessibility_mobile": 90
+      },
+      "composite": 64.5,
+      "strengths": [
+        "adaptive_practice_bank",
+        "mastery_graph",
+        "progressive_hints"
+      ],
+      "gaps_vs_aasha": [
+        "requires_internet",
+        "no_word_level_lle_tap_reveal"
+      ]
+    },
+    "phet_simulations": {
+      "name": "PhET Interactive Simulations",
+      "category": "stem_simulation_lab",
+      "scores": {
+        "offline_self_contained": 85,
+        "bilingual_lle": 40,
+        "interactive_sims": 96,
+        "visual_motion_polish": 88,
+        "gamified_assessment": 20,
+        "accessibility_mobile": 85
+      },
+      "composite": 69.0,
+      "strengths": [
+        "deep_physics_math_sims",
+        "offline_html5_export"
+      ],
+      "gaps_vs_aasha": [
+        "no_teas_assessment",
+        "no_textbook_tln_alignment",
+        "no_lle_tap_layer"
+      ]
+    },
+    "physics_wallah": {
+      "name": "Physics Wallah (PW)",
+      "category": "indian_k12_video_testprep",
+      "scores": {
+        "offline_self_contained": 25,
+        "bilingual_lle": 65,
+        "interactive_sims": 40,
+        "visual_motion_polish": 85,
+        "gamified_assessment": 75,
+        "accessibility_mobile": 85
+      },
+      "composite": 62.5,
+      "strengths": [
+        "hinglish_teacher_energy",
+        "board_exam_focus"
+      ],
+      "gaps_vs_aasha": [
+        "video_bandwidth_heavy",
+        "no_offline_single_html",
+        "no_interactive_sims"
+      ]
+    },
+    "diksha_epathshala": {
+      "name": "DIKSHA / ePathshala",
+      "category": "official_ncert_portal",
+      "scores": {
+        "offline_self_contained": 55,
+        "bilingual_lle": 35,
+        "interactive_sims": 30,
+        "visual_motion_polish": 45,
+        "gamified_assessment": 45,
+        "accessibility_mobile": 70
+      },
+      "composite": 46.7,
+      "strengths": [
+        "official_ncert_pdf_diagrams",
+        "broad_state_board_catalog"
+      ],
+      "gaps_vs_aasha": [
+        "static_pdfs",
+        "no_lle_tap_reveal",
+        "no_gamified_teas"
+      ]
+    },
+    "youtube_visual_stem": {
+      "name": "Visually-Rich YouTube (3Blue1Brown / Kurzgesagt)",
+      "category": "visual_storytelling_video",
+      "scores": {
+        "offline_self_contained": 10,
+        "bilingual_lle": 30,
+        "interactive_sims": 15,
+        "visual_motion_polish": 98,
+        "gamified_assessment": 10,
+        "accessibility_mobile": 80
+      },
+      "composite": 40.5,
+      "strengths": [
+        "high_motion_storytelling",
+        "conceptual_visual_clarity"
+      ],
+      "gaps_vs_aasha": [
+        "passive_video_only",
+        "zero_interactivity",
+        "zero_assessment",
+        "online_only"
+      ]
+    }
+  }
+}

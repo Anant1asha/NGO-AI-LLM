@@ -18,7 +18,6 @@ import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 export const MAX_OFFLINE_BUNDLE_BYTES = 20_971_520;
-export const MAX_KPACK_BYTES = 15_728_640;
 
 const EXTERNAL_URL_PATTERNS = [
   /https?:\/\/[^\s"'`<>)]+/gi,
@@ -162,8 +161,6 @@ export function auditHtml5Bundle(htmlPath) {
     bytes: stat.size,
     maxBytes: MAX_OFFLINE_BUNDLE_BYTES,
     checks: {
-      gate01OfflineAssetsOk: zeroExternalUrls && hasBlobHydration,
-      gate02SizeAndMemoryOk: sizeOk && memoryGuardrailsOk,
       sizeOk,
       hasFullArenaEngine,
       zeroExternalUrls,
@@ -190,227 +187,110 @@ export function auditHtml5Bundle(htmlPath) {
   };
 }
 
-/**
- * GATE-03: Offline Playwright Browser & WebGL/Canvas Visual Verification.
- * Launches headless Chromium with network disabled (offline: true), checks
- * zero uncaught page/console errors, verifies canvas height > 0, and tests toggle click.
- * @param {string} htmlPath
- * @returns {Promise<{ ok: boolean, consoleErrors: string[], pageErrors: string[], canvasHeight: number, toggleClicked: boolean, error?: string }>}
- */
-export async function runPlaywrightOfflineGate(htmlPath) {
-  const absPath = path.resolve(htmlPath);
-  if (!fs.existsSync(absPath)) {
-    return { ok: false, consoleErrors: [], pageErrors: [], canvasHeight: 0, toggleClicked: false, error: "FILE_NOT_FOUND" };
-  }
 
-  let chromium;
-  try {
-    ({ chromium } = await import("playwright"));
-  } catch {
-    return {
-      ok: false,
-      consoleErrors: [],
-      pageErrors: [],
-      canvasHeight: 0,
-      toggleClicked: false,
-      error: "PLAYWRIGHT_NOT_INSTALLED (install playwright to run GATE-03)",
-    };
-  }
+export const MAX_KPACK_BUNDLE_BYTES = 15_728_640; // 15 MiB AASHA AIOS v6 ceiling
 
-  const consoleErrors = [];
-  const pageErrors = [];
-  let browser;
-  try {
-    browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ offline: true, viewport: { width: 1280, height: 800 } });
-    const page = await context.newPage();
-
-    page.on("pageerror", (err) => pageErrors.push(err.message || String(err)));
-    page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
-    });
-
-    await page.goto(pathToFileURL(absPath).href, { waitUntil: "load", timeout: 15_000 });
-    await page.waitForTimeout(300);
-
-    const canvasHeight = await page.evaluate(() => {
-      const canvases = Array.from(document.querySelectorAll("canvas"));
-      return canvases.reduce((maxH, el) => Math.max(maxH, el.getBoundingClientRect().height || 0), 0);
-    });
-
-    let toggleClicked = false;
-    const toggle = await page.$(".aasha-lang-toggle, #aasha-lang-toggle, [data-aasha-lang-toggle]");
-    if (toggle) {
-      await toggle.click();
-      toggleClicked = true;
-    }
-
-    const ok = pageErrors.length === 0 && consoleErrors.length === 0 && canvasHeight > 0;
-    return { ok, consoleErrors, pageErrors, canvasHeight, toggleClicked };
-  } catch (err) {
-    return {
-      ok: false,
-      consoleErrors,
-      pageErrors,
-      canvasHeight: 0,
-      toggleClicked: false,
-      error: err instanceof Error ? err.message : String(err),
-    };
-  } finally {
-    if (browser) await browser.close().catch(() => {});
-  }
-}
-
-/**
- * GATE-04: Bilingual & Stage-2 Spec Diff Verification.
- * Verifies that Stage 2 bilingual JSON questions/concepts and Hindi/English toggles
- * are reflected in the compiled HTML5 bundle.
- * @param {string} htmlPath
- * @param {string} specPath
- * @returns {{ ok: boolean, specPath: string, checkedTerms: number, missingTerms: string[], hasBilingualToggle: boolean, error?: string }}
- */
-export function auditBilingualSpecDiff(htmlPath, specPath) {
-  const absHtml = path.resolve(htmlPath);
-  const absSpec = path.resolve(specPath);
-  if (!fs.existsSync(absHtml) || !fs.existsSync(absSpec)) {
-    return {
-      ok: false,
-      specPath: absSpec,
-      checkedTerms: 0,
-      missingTerms: [],
-      hasBilingualToggle: false,
-      error: !fs.existsSync(absHtml) ? "HTML_NOT_FOUND" : "SPEC_NOT_FOUND",
-    };
-  }
-
-  const html = fs.readFileSync(absHtml, "utf-8");
-  const spec = JSON.parse(fs.readFileSync(absSpec, "utf-8"));
-  const hasBilingualToggle = html.includes("aasha-lang-toggle");
-
-  /** @type {string[]} */
-  const expectedTerms = [];
-  for (const key of ["title_en", "title_hi"]) {
-    if (typeof spec[key] === "string" && spec[key].trim()) expectedTerms.push(spec[key].trim());
-  }
-  if (Array.isArray(spec.questions)) {
-    for (const q of spec.questions.slice(0, 10)) {
-      if (typeof q?.en === "string" && q.en.trim()) expectedTerms.push(q.en.trim().slice(0, 40));
-      if (typeof q?.hi === "string" && q.hi.trim()) expectedTerms.push(q.hi.trim().slice(0, 40));
-      if (typeof q?.question_en === "string" && q.question_en.trim()) expectedTerms.push(q.question_en.trim().slice(0, 40));
-      if (typeof q?.question_hi === "string" && q.question_hi.trim()) expectedTerms.push(q.question_hi.trim().slice(0, 40));
-    }
-  }
-
-  const missingTerms = expectedTerms.filter((t) => !html.includes(t));
-  const ok = hasBilingualToggle && missingTerms.length === 0;
-  return {
-    ok,
-    specPath: absSpec,
-    checkedTerms: expectedTerms.length,
-    missingTerms: missingTerms.slice(0, 10),
-    hasBilingualToggle,
-  };
-}
-
-/**
- * Run GATE-01..02 always, plus optional GATE-03 (--playwright) and GATE-04 (--spec).
- * @param {string} htmlPath
- * @param {{ playwright?: boolean, specPath?: string }} [options]
- */
-export async function runFullVerificationGate(htmlPath, options = {}) {
-  const base = auditHtml5Bundle(htmlPath);
-  const gates = {
-    "GATE-01": base.checks?.gate01OfflineAssetsOk ? "PASS" : "FAIL",
-    "GATE-02": base.checks?.gate02SizeAndMemoryOk ? "PASS" : "FAIL",
-  };
-  let overallOk = base.ok;
-
-  /** @type {Record<string, unknown>} */
-  const result = { ...base, gates };
-
-  if (options.playwright) {
-    const g3 = await runPlaywrightOfflineGate(htmlPath);
-    gates["GATE-03"] = g3.ok ? "PASS" : "FAIL";
-    result.gate03Playwright = g3;
-    if (!g3.ok) overallOk = false;
-  }
-
-  if (options.specPath) {
-    const g4 = auditBilingualSpecDiff(htmlPath, options.specPath);
-    gates["GATE-04"] = g4.ok ? "PASS" : "FAIL";
-    result.gate04SpecDiff = g4;
-    if (!g4.ok) overallOk = false;
-  }
-
-  result.ok = overallOk;
-  return result;
-}
-
-/**
- * Audit a .kpack bundle or manifest against the v6.0.0 15 MiB ceiling and zero-external-URL policy.
- * @param {string} kpackPath
- */
 export function auditKpackBundle(kpackPath) {
   const absPath = path.resolve(kpackPath);
   if (!fs.existsSync(absPath)) {
-    return { ok: false, mode: "kpack", error: "FILE_NOT_FOUND", filePath: absPath, checks: {} };
+    return { ok: false, error: "FILE_NOT_FOUND", filePath: absPath, checks: {} };
   }
-
   const stat = fs.statSync(absPath);
-  const sizeOk = stat.size > 0 && stat.size <= MAX_KPACK_BYTES;
   const raw = fs.readFileSync(absPath, "utf-8");
-  const cleaned = raw
+  const sizeOk = stat.size > 0 && stat.size <= MAX_KPACK_BUNDLE_BYTES;
+
+  const cleanedForUrlScan = raw
     .replace(/http:\/\/www\.w3\.org\/[0-9]{4}\/[a-zA-Z0-9_-]+/g, "")
     .replace(/https?:\/\/schemas\.openxmlformats\.org\/[^\s"'`<>)]+/g, "");
   const externalMatches = [];
   for (const pat of EXTERNAL_URL_PATTERNS) {
-    const m = cleaned.match(pat);
+    const m = cleanedForUrlScan.match(pat);
     if (m) externalMatches.push(...m.slice(0, 5));
   }
   const zeroExternalUrls = externalMatches.length === 0;
 
+  let parsed = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "INVALID_KPACK_JSON", filePath: absPath, bytes: stat.size, checks: { sizeOk, zeroExternalUrls } };
+  }
+
+  const tlnNodes = Array.isArray(parsed.tln_nodes) ? parsed.tln_nodes : [];
+  const tlnCountOk = tlnNodes.length >= 3 && tlnNodes.length <= 5;
+  const labs = Array.isArray(parsed.interactive_labs) ? parsed.interactive_labs : [];
+  const labsCountOk = labs.length >= 2 && labs.length <= 4;
+  const touchTargetsMin44Px = labs.every((lab) => {
+    const markup = String(lab?.markup || lab?.html || "");
+    return /min-height:\s*44px/i.test(markup) && /min-width:\s*44px/i.test(markup);
+  });
+
+  const diagnostics = Array.isArray(parsed.diagnostic_questions) ? parsed.diagnostic_questions : [];
+  let zeroSpoilers = true;
+  for (const q of diagnostics) {
+    const opts = Array.isArray(q?.options_en) ? q.options_en : [];
+    const cIdx = Number(q?.correct_index ?? 0);
+    const correctTxt = String(opts[cIdx] || "").trim().toLowerCase();
+    const hints = Array.isArray(q?.hints_en) ? q.hints_en : [];
+    if (hints.length < 4) zeroSpoilers = false;
+    if (correctTxt.length >= 4 && hints.some((h) => String(h).toLowerCase().includes(correctTxt))) {
+      zeroSpoilers = false;
+    }
+  }
+
+  const mathTokens = Array.isArray(parsed.math_tokens) ? parsed.math_tokens : [];
+  const lleSerialized = JSON.stringify(parsed.lle_layers || {});
+  const zeroMathCollisions = !(/\$[^$]+\$/.test(lleSerialized)) && mathTokens.every((t) => String(t.token || "").startsWith("__AASHA_MATH_"));
+
+  const vecIdx = parsed.sqlite_vec_index || {};
+  const sqliteVecInt8Ok =
+    vecIdx.quantization === "INT8" &&
+    vecIdx.embedding_model === "all-MiniLM-L6-v2" &&
+    Number(vecIdx.cosine_threshold || 0) >= 0.68;
+
+  const releaseStatusPending = parsed.release_status === "PENDING_REVIEW";
+
+  const ok =
+    sizeOk &&
+    zeroExternalUrls &&
+    tlnCountOk &&
+    labsCountOk &&
+    touchTargetsMin44Px &&
+    zeroSpoilers &&
+    zeroMathCollisions &&
+    sqliteVecInt8Ok &&
+    releaseStatusPending;
+
   return {
-    ok: sizeOk && zeroExternalUrls,
-    mode: "kpack",
+    ok,
+    mode: "kpack_v2",
     filePath: absPath,
-    sizeBytes: stat.size,
-    maxBytes: MAX_KPACK_BYTES,
+    bytes: stat.size,
+    maxBytes: MAX_KPACK_BUNDLE_BYTES,
     checks: {
       sizeOk,
       zeroExternalUrls,
-      externalMatches,
+      externalMatches: externalMatches.slice(0, 5),
+      tlnCountOk,
+      labsCountOk,
+      touchTargetsMin44Px,
+      zeroSpoilers,
+      zeroMathCollisions,
+      sqliteVecInt8Ok,
+      releaseStatusPending,
     },
   };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
-  const args = process.argv.slice(2);
-  let target = null;
-  let usePlaywright = false;
-  let useKpack = false;
-  let specPath = null;
-
-  for (let i = 0; i < args.length; i += 1) {
-    if (args[i] === "--playwright") usePlaywright = true;
-    else if (args[i] === "--kpack") useKpack = true;
-    else if (args[i] === "--spec" && args[i + 1]) {
-      specPath = args[i + 1];
-      i += 1;
-    } else if (!args[i].startsWith("--") && !target) {
-      target = args[i];
-    }
-  }
-
+  const isKpack = process.argv.includes("--kpack");
+  const args = process.argv.slice(2).filter((a) => a !== "--kpack");
+  const target = args[0];
   if (!target) {
-    console.error("Usage: node scripts/verify-gate.mjs <output.html|bundle.kpack> [--kpack] [--playwright] [--spec <stage2.json>]");
+    console.error("Usage: node scripts/verify-gate.mjs [--kpack] <output.html|bundle.kpack>");
     process.exit(2);
   }
-
-  const res = useKpack
-    ? auditKpackBundle(target)
-    : usePlaywright || specPath
-      ? await runFullVerificationGate(target, { playwright: usePlaywright, specPath: specPath || undefined })
-      : auditHtml5Bundle(target);
+  const res = isKpack ? auditKpackBundle(target) : auditHtml5Bundle(target);
   console.log(JSON.stringify(res, null, 2));
   if (!res.ok) process.exit(1);
 }

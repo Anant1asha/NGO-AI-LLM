@@ -1,6 +1,6 @@
 {
   "schema_version": "7.0.0",
-  "generated_at_utc": "2026-12-14T21:38:39.814778+00:00",
+  "generated_at_utc": "2026-12-09T07:02:19.809264+00:00",
   "planes": {
     "plane_1_google_drive": {
       "folder_id": "1Xgtf699BHe2yKdw6ne1ilihXsgP6WMxD",
@@ -15,24 +15,16 @@
     "plane_3_windows_workstation": {
       "path": "C:\\Users\\admin\\Downloads\\NGO AI LLM",
       "status": "OFFLINE_MIRRORED_VIA_DRIVE_AND_JSON",
-      "mirror_file": "docs/archive/state/aasha_operational_mirror.json"
+      "mirror_file": "aasha_operational_mirror.json"
     }
   },
   "sqlite_operational_tables": [
     "build_cache_metrics",
-    "chapter_build_telemetry",
     "codebase_sources",
-    "concept_nodes",
-    "gurukul_curriculum_items",
     "lle_vocabulary",
     "memory_nodes",
-    "memory_sync_audit_log",
     "open_source_foundations",
-    "operational_state",
-    "remediation_tasks",
     "reusable_mechanics",
-    "seed_assets",
-    "sqlite_sequence",
     "wm_compounding_lexicon"
   ]
 }

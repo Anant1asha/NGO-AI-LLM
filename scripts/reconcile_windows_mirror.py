@@ -17,7 +17,6 @@ import shutil
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict
 
 MAX_BUNDLE_BYTES = 20_971_520  # 20 MiB strict ceiling
 _RAW_URL_RE = re.compile(r"https?://[^\s'\"<>\\)]+", re.IGNORECASE)
@@ -159,67 +158,45 @@ def reconcile_workspace(workspace_root: Path | None = None) -> dict:
     return state["lastWindowsMirrorReconcile"]
 
 
-def reconcile_mirror_into_sqlite(repo_root: Path | str = ".") -> Dict[str, Any]:
-    """DEF-005 idempotent mirror reconciler: upserts docs/archive/state/aasha_operational_mirror.json into SQLite."""
-    root = Path(repo_root).resolve()
-    mirror_path = root / "docs" / "archive" / "state" / "aasha_operational_mirror.json"
-    if not mirror_path.is_file():
-        mirror_path = root / "aasha_operational_mirror.json"
-    db_path = root / "aasha_operational.db"
-    if not mirror_path.is_file():
-        return {"status": "MISSING_MIRROR", "reconciled_tables": {}}
-
-    mirror = json.loads(mirror_path.read_text(encoding="utf-8"))
-    tables = mirror.get("operational_db_tables", {})
-    reconciled_counts: Dict[str, int] = {}
-
-    conn = sqlite3.connect(str(db_path))
-    try:
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS memory_nodes (id TEXT PRIMARY KEY, tier TEXT, key TEXT, value TEXT);
-            CREATE TABLE IF NOT EXISTS lle_vocabulary (term_en TEXT NOT NULL, meaning_hi TEXT NOT NULL, dict_type TEXT NOT NULL, source_origin TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (term_en, dict_type));
-            CREATE TABLE IF NOT EXISTS reusable_mechanics (mechanic_id TEXT PRIMARY KEY, source_artifact TEXT NOT NULL, category TEXT NOT NULL, hook_name TEXT NOT NULL, qa_rule4_safe TEXT NOT NULL, updated_at TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS open_source_foundations (foundation_id TEXT PRIMARY KEY, name TEXT NOT NULL, license TEXT NOT NULL, url TEXT NOT NULL, capability TEXT NOT NULL, verified_at TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS codebase_sources (asset_id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, license TEXT NOT NULL, origin_url TEXT NOT NULL, local_rel_path TEXT NOT NULL, sha256 TEXT NOT NULL, byte_size INTEGER NOT NULL, tags TEXT NOT NULL, drive_folder_id TEXT NOT NULL, cached_at TEXT NOT NULL);
-            """
-        )
-        for tbl, rows in tables.items():
-            if tbl == "sqlite_sequence" or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tbl):
-                continue
-            if not rows:
-                reconciled_counts[tbl] = 0
-                continue
-            existing_cols = {
-                row[1] for row in conn.execute(f"PRAGMA table_info({tbl})").fetchall()
-            }
-            if not existing_cols:
-                raw_cols = [c for c in rows[0].keys() if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", c)]
-                col_defs = ", ".join(
-                    f"{c} TEXT PRIMARY KEY" if idx == 0 else f"{c} TEXT"
-                    for idx, c in enumerate(raw_cols)
+def reconcile_mirror_into_sqlite(workspace_root: Path | None = None) -> dict:
+    """Idempotently verify/reconcile approved mirror state and SQLite tables without duplicating rows."""
+    paths = get_workspace_paths(workspace_root)
+    mirror_res = reconcile_workspace(paths["workspace_root"])
+    db_path = paths["db_path"]
+    reconciled_tables: list[str] = []
+    lle_count = 0
+    if db_path.exists():
+        conn = sqlite3.connect(str(db_path))
+        try:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS offline_module_releases (
+                    bundle_name TEXT PRIMARY KEY,
+                    sha256 TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    source_worker TEXT NOT NULL,
+                    promoted_utc TEXT NOT NULL
                 )
-                conn.execute(f"CREATE TABLE IF NOT EXISTS {tbl} ({col_defs})")
-                existing_cols = set(raw_cols)
-            cols = [c for c in rows[0].keys() if c in existing_cols]
-            if not cols:
-                reconciled_counts[tbl] = 0
-                continue
-            placeholders = ",".join("?" for _ in cols)
-            col_names = ",".join(cols)
-            conn.executemany(
-                f"INSERT OR IGNORE INTO {tbl} ({col_names}) VALUES ({placeholders})",
-                [tuple(r.get(c) for c in cols) for r in rows],
+                """
             )
-            reconciled_counts[tbl] = len(rows)
-        conn.commit()
-    finally:
-        conn.close()
-
+            reconciled_tables = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+                ).fetchall()
+            ]
+            if "lle_vocabulary" in reconciled_tables:
+                lle_count = conn.execute("SELECT COUNT(*) FROM lle_vocabulary").fetchone()[0]
+            conn.commit()
+        finally:
+            conn.close()
     return {
         "status": "RECONCILED_IDEMPOTENTLY",
-        "mirror_lamport_epoch": mirror.get("lamport_epoch"),
-        "reconciled_tables": reconciled_counts,
+        "db_path": str(db_path),
+        "reconciled_tables": reconciled_tables,
+        "lle_vocabulary_count": lle_count,
+        "promoted_count": mirror_res.get("promoted_count", 0),
+        "blocked_count": mirror_res.get("blocked_count", 0),
     }
 
 

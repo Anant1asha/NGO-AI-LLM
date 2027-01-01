@@ -72,6 +72,11 @@ def stage_lean_kaggle_dataset(workspace: Path, ds_stage: Path, ds_slug: str = "p
             "*.pyc",
             "*.bundle",
             "*.zip",
+            "*.db",
+            "*.sqlite",
+            "*.sqlite3",
+            "*.db-wal",
+            "*.db-shm",
             "desktop.ini",
         ),
     )
@@ -121,6 +126,111 @@ def reconcile_3plane_loop_state(
     tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(state_path)
     return summary
+
+
+WORKLOAD_ALLOCATION_MATRIX = {
+    "embedding_bench": "kaggle",
+    "ocr_extract": "kaggle",
+    "pdf_batch": "kaggle",
+    "full_codebase_ci": "kaggle",
+    "model_eval": "kaggle",
+    "sqlite_delta": "local",
+    "dispatch_verify": "colab",
+    "git_bundle_sync": "colab",
+    "human_approval": "local",
+}
+
+DEFAULT_KERNEL_SLUG = "pavanshrivastav/aasha-aios-v6-gpu-factory"
+
+
+def select_worker_plane(workload_type: str) -> str:
+    return WORKLOAD_ALLOCATION_MATRIX.get(str(workload_type or "").strip().lower(), "local")
+
+
+def enqueue_cloud_job(
+    workspace: Path,
+    job_spec: dict,
+    target: str | None = None,
+) -> dict:
+    """Atomically enqueue a generic cloud engineering job into kaggle_queue/ or colab_queue/."""
+    if not isinstance(job_spec, dict):
+        raise ValueError("job_spec must be a dict")
+    job_id = str(job_spec.get("job_id") or "").strip()
+    if not job_id:
+        raise ValueError("job_spec.job_id is required")
+    workload_type = str(job_spec.get("workload_type") or "chapter_compile").strip().lower()
+    plane = (target or select_worker_plane(workload_type)).strip().lower()
+    if plane not in ("kaggle", "colab"):
+        plane = "kaggle"
+
+    dirs = ensure_mirror_dirs(workspace)
+    q_dir = dirs["kaggle_queue"] if plane == "kaggle" else dirs["colab_queue"]
+    record = {
+        **job_spec,
+        "job_id": job_id,
+        "workload_type": workload_type,
+        "target_plane": plane,
+        "status": "QUEUED",
+        "created_utc": job_spec.get("created_utc") or datetime.now(timezone.utc).isoformat(),
+    }
+    safe_id = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in job_id)
+    job_path = q_dir / f"job_{safe_id}.json"
+    tmp_path = job_path.with_suffix(".tmp")
+    tmp_path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_path.replace(job_path)
+    return {"plane": plane, "job_id": job_id, "job_path": str(job_path), "workload_type": workload_type}
+
+
+def configure_kaggle_credentials(kaggle_dir: Path | None = None) -> dict:
+    """Configure Kaggle CLI auth from KAGGLE_USERNAME+KAGGLE_KEY or KAGGLE_API_TOKEN."""
+    kdir = kaggle_dir or (Path.home() / ".kaggle")
+    username = os.environ.get("KAGGLE_USERNAME", "").strip()
+    key = os.environ.get("KAGGLE_KEY", "").strip()
+    token = os.environ.get("KAGGLE_API_TOKEN", "").strip()
+    if username and key:
+        kdir.mkdir(parents=True, exist_ok=True)
+        kfile = kdir / "kaggle.json"
+        kfile.write_text(json.dumps({"username": username, "key": key}), encoding="utf-8")
+        kfile.chmod(0o600)
+        return {"configured": True, "mode": "kaggle_json", "path": str(kfile)}
+    if token:
+        kdir.mkdir(parents=True, exist_ok=True)
+        tfile = kdir / "access_token"
+        tfile.write_text(token, encoding="utf-8")
+        tfile.chmod(0o600)
+        return {"configured": True, "mode": "access_token", "path": str(tfile)}
+    if (kdir / "kaggle.json").exists():
+        return {"configured": True, "mode": "existing_kaggle_json", "path": str(kdir / "kaggle.json")}
+    return {"configured": False, "mode": "missing", "path": ""}
+
+
+def audit_cloud_integration(workspace: Path | None = None) -> dict:
+    """Emit factual, zero-mock readiness audit for Kaggle + Colab + Local coordination planes."""
+    ws = Path(workspace) if workspace else Path(__file__).resolve().parents[1]
+    gpu_probe = shutil.which("nvidia-smi") is not None
+    kernel_meta = ws / "automation" / "kaggle" / "kernel-metadata.json"
+    colab_nb = ws / "automation" / "colab" / "colab_v6_unified_automation.ipynb"
+    kaggle_nb = ws / "automation" / "kaggle" / "kaggle_v6_unified_automation.ipynb"
+    secrets = {
+        k: bool(os.environ.get(k, "").strip())
+        for k in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN", "N8N_API_KEY", "N8N_WEBHOOK_URL", "TELEGRAM_BOT_TOKEN", "GH_PAT")
+    }
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "workspace": str(ws),
+        "gpu_present": gpu_probe,
+        "kaggle_cli": shutil.which("kaggle") is not None,
+        "kaggle_json_exists": (Path.home() / ".kaggle" / "kaggle.json").exists(),
+        "secrets_present": secrets,
+        "colab_queue_exists": (ws / "colab_queue").exists(),
+        "kaggle_queue_exists": (ws / "kaggle_queue").exists(),
+        "colab_notebook_exists": colab_nb.exists(),
+        "kaggle_notebook_exists": kaggle_nb.exists(),
+        "kaggle_kernel_metadata_exists": kernel_meta.exists(),
+        "pending_colab_jobs": len(list((ws / "colab_queue").glob("job_*.json"))) if (ws / "colab_queue").exists() else 0,
+        "pending_kaggle_jobs": len(list((ws / "kaggle_queue").glob("job_*.json"))) if (ws / "kaggle_queue").exists() else 0,
+        "workload_allocation_matrix": WORKLOAD_ALLOCATION_MATRIX,
+    }
 
 
 def dispatch_from_colab(
@@ -193,7 +303,7 @@ def dispatch_from_colab(
             plane="COLAB_KAGGLE_3PLANE",
             objective_id="KAGGLE_GPU_DISPATCH",
             status="DISPATCHED",
-            summary=f"Kernel={kernel_slug} | Queue={state_3p.get('planes', {}).get('kaggle_gpu', {}).get('queue_count', 0)}",
+            summary=f"Kernel={kernel_slug} | Queue={state_3p.get('pending_kaggle_jobs', 0)}",
         )
     except Exception:
         pass
@@ -203,5 +313,176 @@ def dispatch_from_colab(
         subprocess.run(["kaggle", "kernels", "status", kernel_slug], check=False)
 
 
+
+
+def import_logical_deltas_jsonl(db_path: Path, jsonl_path: Path) -> dict:
+    """Idempotently imports logical-delta JSONL records into SQLite without overwriting live .db files."""
+    import hashlib
+    import sqlite3
+
+    db_path = Path(db_path)
+    jsonl_path = Path(jsonl_path)
+    if not jsonl_path.exists():
+        raise FileNotFoundError(f"Logical delta JSONL not found: {jsonl_path}")
+
+    applied = 0
+    skipped = 0
+    rejected = 0
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS applied_logical_deltas (
+                delta_id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL,
+                payload_sha256 TEXT NOT NULL,
+                applied_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS studio_compiled_chapters (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id TEXT NOT NULL,
+                chapter_id TEXT NOT NULL,
+                chapter_number INTEGER NOT NULL DEFAULT 1,
+                title TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                grade INTEGER NOT NULL DEFAULT 8,
+                board TEXT NOT NULL DEFAULT 'NCERT',
+                arena_html TEXT,
+                learn_html TEXT,
+                tln_json TEXT,
+                qa_passed INTEGER NOT NULL DEFAULT 0,
+                under_20mib INTEGER NOT NULL DEFAULT 0,
+                zero_external_urls INTEGER NOT NULL DEFAULT 0,
+                artifact_sha256 TEXT,
+                created_at TEXT NOT NULL,
+                UNIQUE(job_id, chapter_id)
+            )
+            """
+        )
+
+        with conn:
+            for raw_line in jsonl_path.read_text(encoding="utf-8-sig").splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                delta_id = str(rec.get("delta_id") or rec.get("event_id") or "").strip()
+                entity_type = str(rec.get("entity_type") or "").strip()
+                entity_id = str(rec.get("entity_id") or "").strip()
+                payload = rec.get("payload")
+
+                if not delta_id or not entity_type or not entity_id or not isinstance(payload, dict):
+                    rejected += 1
+                    continue
+                if entity_type == "raw_db_overwrite":
+                    rejected += 1
+                    continue
+
+                exists = conn.execute(
+                    "SELECT 1 FROM applied_logical_deltas WHERE delta_id = ?",
+                    (delta_id,),
+                ).fetchone()
+                if exists:
+                    skipped += 1
+                    continue
+
+                payload_sha = hashlib.sha256(
+                    json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                ).hexdigest()
+
+                if entity_type == "chapter_compile":
+                    job_id = str(payload.get("job_id") or f"KAGGLE-{delta_id}")
+                    conn.execute(
+                        """
+                        INSERT INTO studio_compiled_chapters (
+                            job_id, chapter_id, chapter_number, title, subject, grade, board,
+                            arena_html, learn_html, tln_json, qa_passed, under_20mib,
+                            zero_external_urls, artifact_sha256, created_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(job_id, chapter_id) DO UPDATE SET
+                            title = excluded.title,
+                            arena_html = excluded.arena_html,
+                            learn_html = excluded.learn_html,
+                            tln_json = excluded.tln_json,
+                            qa_passed = excluded.qa_passed,
+                            under_20mib = excluded.under_20mib,
+                            zero_external_urls = excluded.zero_external_urls,
+                            artifact_sha256 = excluded.artifact_sha256
+                        """,
+                        (
+                            job_id,
+                            entity_id.upper(),
+                            int(payload.get("chapter_number", 1)),
+                            str(payload.get("title", entity_id)),
+                            str(payload.get("subject", "science")),
+                            int(payload.get("grade", 8)),
+                            str(payload.get("board", "NCERT")),
+                            payload.get("arena_html"),
+                            payload.get("learn_html"),
+                            json.dumps(payload.get("tln", {}), ensure_ascii=False),
+                            1 if payload.get("qa_passed") else 0,
+                            1 if payload.get("under_20mib") else 0,
+                            1 if payload.get("zero_external_urls") else 0,
+                            str(payload.get("artifact_sha256") or payload_sha),
+                            now_iso,
+                        ),
+                    )
+                elif entity_type in ("kpack_compile", "benchmark_run", "ci_verify"):
+                    pass
+                else:
+                    rejected += 1
+                    continue
+
+                conn.execute(
+                    """
+                    INSERT INTO applied_logical_deltas (delta_id, entity_type, entity_id, payload_sha256, applied_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (delta_id, entity_type, entity_id.upper(), payload_sha, now_iso),
+                )
+                applied += 1
+    finally:
+        conn.close()
+
+    return {"applied": applied, "skipped": skipped, "rejected": rejected}
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="AASHA AIOS v6 Generic Colab/Kaggle Dispatcher & Audit")
+    parser.add_argument("--workspace", default=str(Path(__file__).resolve().parents[1]))
+    parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--reconcile", action="store_true")
+    parser.add_argument("--enqueue", help="Path to JSON job spec to enqueue")
+    parser.add_argument("--target", choices=["kaggle", "colab"], default=None)
+    parser.add_argument("--import-deltas", help="Path to logical-delta JSONL file")
+    parser.add_argument("--db", help="Target SQLite DB path for --import-deltas")
+    args = parser.parse_args(argv)
+    ws = Path(args.workspace)
+    if args.audit:
+        print(json.dumps(audit_cloud_integration(ws), indent=2))
+        return 0
+    if args.enqueue:
+        spec = json.loads(Path(args.enqueue).read_text(encoding="utf-8-sig"))
+        print(json.dumps(enqueue_cloud_job(ws, spec, target=args.target), indent=2))
+        return 0
+    if args.reconcile:
+        print(json.dumps(reconcile_3plane_loop_state(ws, kernel_slug=DEFAULT_KERNEL_SLUG), indent=2))
+        return 0
+    if args.import_deltas and args.db:
+        print(json.dumps(import_logical_deltas_jsonl(Path(args.db), Path(args.import_deltas)), indent=2))
+        return 0
+    dispatch_from_colab(kernel_slug=DEFAULT_KERNEL_SLUG)
+    return 0
+
+
 if __name__ == "__main__":
-    dispatch_from_colab()
+    raise SystemExit(main())

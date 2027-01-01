@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "generated_at_utc": "2026-12-25T00:58:20.252218+00:00",
+  "generated_at_utc": "2026-12-23T20:00:49.175944+00:00",
   "policy": "Must verify per-asset CC0/CC-BY/MIT license and keep total offline chapter HTML <= 20 MiB.",
   "seed_sources": [
     {
@@ -8,16 +8,16 @@
       "category": "3d_assets",
       "purpose": "Official glTF 2.0 sample 3D assets & PBR references",
       "repo_url": "https://github.com/KhronosGroup/glTF-Sample-Assets",
-      "inspected_at_utc": "2026-12-25T00:58:33.322711+00:00",
-      "verification_status": "PARTIAL_METADATA",
+      "inspected_at_utc": "2026-12-23T20:01:06.625001+00:00",
+      "verification_status": "VERIFIED_LIVE_METADATA",
       "executed_untrusted_code": false,
       "description": "An assortment of assets that demonstrate features and capabilities of the glTF format",
       "default_branch": "main",
-      "commit_sha": null,
+      "commit_sha": "6927e3f720516e33929f0361d564a2c075f4b3d2",
       "latest_release": null,
       "license_spdx": "NOASSERTION",
       "language": "TypeScript",
-      "stars": 1228,
+      "stars": 1223,
       "forks": 137,
       "open_issues": 80,
       "archived": false,
@@ -64,7 +64,7 @@
           "license_gate": "MANUAL_CHECK",
           "license_spdx": "NOASSERTION",
           "security_gate": "PENDING_AUDIT_NO_EXEC",
-          "provenance_gate": "UNRESOLVED"
+          "provenance_gate": "PASS"
         },
         "classification": "PENDING_REVIEW"
       },
@@ -76,7 +76,7 @@
       "category": "3d_assets",
       "purpose": "Public-domain CC0 3D models for offline packaging",
       "repo_url": "https://github.com/Papyszoo/CC0-Public-Domain-Models",
-      "inspected_at_utc": "2026-12-25T00:58:34.328770+00:00",
+      "inspected_at_utc": "2026-12-23T20:01:08.285452+00:00",
       "verification_status": "PARTIAL_METADATA",
       "executed_untrusted_code": false,
       "description": "CC0 Public Domain Models",

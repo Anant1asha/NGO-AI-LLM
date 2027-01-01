@@ -1,5 +1,5 @@
 import { TIER1_STORE_CATALOG, computeBadges, awardChapterPassReward, redeemStoreItem } from './rewards.js';
-import { enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer, enqueueRemediationCompletion, syncRemediationCompletionsWithServer, enqueueCustomPdfMastery, syncCustomPdfMasteryWithServer } from './sync.js';
+import { enqueueSyncEvent, syncNowWithServer, redeemWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer, enqueueRemediationCompletion, syncRemediationCompletionsWithServer, enqueueCustomPdfMastery, syncCustomPdfMasteryWithServer } from './sync.js';
 import {
   buildStudentSevaCertificateBodyHtml,
   fetchStudentSevaCertificate,
@@ -212,9 +212,13 @@ import {
 import {
   fetchVerifiedModulesCatalog,
   fetchThreePlaneLoopStatus,
+  fetchThreePlaneJobs,
+  fetchGurukulStats,
   promoteHitlModule,
   promoteAllValidHitlModules,
   enqueueThreePlaneJob,
+  processColabQueue,
+  renderGurukulCurriculumCard,
   renderVerifiedModulesCatalogCard,
   renderThreePlaneLoopStatusCard,
   attachVerifiedModulesHubHandlers,
@@ -258,7 +262,7 @@ export function renderStore(state) {
   `;
 }
 
-export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer };
+export { computeBadges, awardChapterPassReward, redeemStoreItem, enqueueSyncEvent, syncNowWithServer, redeemWithServer, enqueueHitlReview, syncPendingHitlReviewsWithServer, syncHitlReviewsBatchWithServer, verifySignedHitlReviewPack, exportHitlReviewPackFromServer, importHitlReviewPackToServer, enqueueK12TeasTelemetry, syncK12TeasTelemetryWithServer, verifySignedK12TeasPack, exportK12TeasPackFromServer, importK12TeasPackToServer };
 
 export function renderTeacherCohortDashboard(cohortSummary = {}) {
   const {
@@ -446,7 +450,7 @@ export function renderTeacherCohortDashboard(cohortSummary = {}) {
       ${renderPeerMeshMergeCard(cohortSummary)}
       ${renderResilienceE2ECertCard(cohortSummary)}
       ${renderAudioPackVerifyCard(cohortSummary)}
-      ${renderThreePlaneLoopStatusCard(cohortSummary.threePlaneStatus || {})}
+      ${renderThreePlaneLoopStatusCard(cohortSummary.threePlaneStatus || {}, cohortSummary.threePlaneJobs || {})}
     </section>
   `.trim();
 }
@@ -533,19 +537,21 @@ export function renderLearnCatalogue(state = {}) {
   const cardsHtml = filteredChapters.map((ch) => {
     const done = Boolean(progress[ch.id]?.completed);
     const bestScore = Number(progress[ch.id]?.scorePct || 0);
+    const bm = (state.sessionBookmarks || {})[ch.id];
+    const hasResume = !done && bm && (Number(bm.nIdx) > 0 || Number(bm.sIdx) > 0);
     return `
       <article class="chapter-card" data-chapter-id="${ch.id}" style="padding:14px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;margin-bottom:12px;">
         <div style="font-size:0.8rem;color:#0f766e;font-weight:700;">Grade ${ch.grade} • ${ch.subject}</div>
         <h3 style="margin:4px 0;font-size:1rem;color:#0f172a;">${ch.titleEn}</h3>
         <div style="font-size:0.9rem;color:#475569;margin-bottom:10px;">${ch.titleHi}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:0.85rem;font-weight:600;color:${done ? '#15803d' : '#64748b'};">
-            ${done ? `✅ Completed (${bestScore}%)` : '📴 Ready Offline (< 20 MiB)'}
+          <span style="font-size:0.85rem;font-weight:600;color:${done ? '#15803d' : hasResume ? '#b45309' : '#64748b'};">
+            ${done ? `✅ Completed (${bestScore}%)` : hasResume ? `⏯️ Resume Node ${Number(bm.nIdx) + 1}, Step ${Number(bm.sIdx) + 1}` : '📴 Ready Offline (< 20 MiB)'}
           </span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-launch-chapter" data-action="launch-chapter" data-mode="learn" data-chapter-id="${ch.id}" data-bundle-file="${ch.learnFile || ch.bundleFile}"
                     style="min-width:44px;min-height:44px;padding:8px 14px;border-radius:10px;border:none;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">
-              ${done ? '🔄 Replay Learn / पाठ' : '▶️ Aasha Learn / पाठ'}
+              ${done ? '🔄 Replay Learn / पाठ' : hasResume ? '⏯️ Resume / जारी रखें' : '▶️ Aasha Learn / पाठ'}
             </button>
             <button type="button" class="btn-launch-arena" data-action="launch-arena" data-mode="arena" data-chapter-id="${ch.id}" data-bundle-file="${ch.arenaFile || ch.bundleFile}"
                     style="min-width:44px;min-height:44px;padding:8px 14px;border-radius:10px;border:none;background:#7c3aed;color:#ffffff;font-weight:700;cursor:pointer;">
@@ -571,18 +577,26 @@ export function renderLearnCatalogue(state = {}) {
   `.trim();
 }
 
-export function renderChapterPlayerModal(chapterId, mode = "learn") {
+export function renderChapterPlayerModal(chapterId, mode = "learn", state = {}) {
   const pairMatch = LEARN_ARENA_13_CATALOGUE.find((c) => c.id === chapterId);
   const ch = pairMatch || OFFLINE_CHAPTER_CATALOGUE.find((c) => c.id === chapterId) || OFFLINE_CHAPTER_CATALOGUE[10];
   const activeMode = String(mode || "learn").toLowerCase() === "arena" ? "arena" : "learn";
   const targetFile = activeMode === "arena"
     ? (ch.arenaFile || (ch.bundleFile ? ch.bundleFile.replace(/_Learning\.html$|\.html$/, "_Arena.html") : "NCERT-G06-MATH-CH07-FRACTIONS_Arena.html"))
     : (ch.learnFile || ch.bundleFile || "NCERT-G06-MATH-CH07-FRACTIONS_Learning.html");
+  const bm = (state && state.sessionBookmarks && state.sessionBookmarks[ch.id]) || null;
+  const hasResume = Boolean(bm && (Number(bm.nIdx) > 0 || Number(bm.sIdx) > 0));
+  const resumeN = hasResume ? Math.max(0, Number(bm.nIdx) || 0) : 0;
+  const resumeS = hasResume ? Math.max(0, Number(bm.sIdx) || 0) : 0;
+  const resumeHash = hasResume ? `#resume=${resumeN}:${resumeS}` : "";
   return `
-    <div id="chapter-player-modal" data-active-mode="${activeMode}" role="dialog" aria-modal="true" aria-label="${ch.titleEn}"
+    <div id="chapter-player-modal" data-active-mode="${activeMode}" data-chapter-id="${ch.id}" data-resume-nidx="${resumeN}" data-resume-sidx="${resumeS}" role="dialog" aria-modal="true" aria-label="${ch.titleEn}"
          style="position:fixed;inset:0;background:#0f172a;display:flex;flex-direction:column;z-index:9998;">
       <header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#1e293b;color:#f8fafc;">
-        <strong>${activeMode === "arena" ? "⚔️" : "📖"} ${ch.titleHi} (${activeMode === "arena" ? "Aasha Arena" : "Aasha Learn"})</strong>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>${activeMode === "arena" ? "⚔️" : "📖"} ${ch.titleHi} (${activeMode === "arena" ? "Aasha Arena" : "Aasha Learn"})</strong>
+          ${hasResume ? `<span id="chapter-resume-pill" style="padding:3px 8px;border-radius:999px;background:#f59e0b;color:#0f172a;font-size:0.78rem;font-weight:700;">⏯️ Resuming Node ${resumeN + 1}, Step ${resumeS + 1}</span>` : ""}
+        </div>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" id="btn-player-read-aloud" data-action="player-read-aloud" data-chapter-id="${ch.id}" data-title-en="${ch.titleEn}" data-title-hi="${ch.titleHi}"
                   style="min-width:44px;min-height:44px;padding:8px 12px;border-radius:8px;border:none;background:#0284c7;color:#ffffff;font-weight:700;cursor:pointer;">
@@ -598,11 +612,33 @@ export function renderChapterPlayerModal(chapterId, mode = "learn") {
           </button>
         </div>
       </header>
-      <iframe id="chapter-player-iframe" src="/chapters/${targetFile}" title="${ch.titleEn}"
+      <iframe id="chapter-player-iframe" src="/chapters/${targetFile}${resumeHash}" data-resume-nidx="${resumeN}" data-resume-sidx="${resumeS}" title="${ch.titleEn}"
               sandbox="allow-scripts allow-same-origin"
               style="flex:1;width:100%;border:none;background:#0f172a;"></iframe>
     </div>
   `.trim();
+}
+
+export function handleChapterSessionProgressMessage(state, payload = {}) {
+  if (!payload || payload.type !== "TEAS_SESSION_PROGRESS" || !payload.chapterId) {
+    return { handled: false, bookmark: null };
+  }
+  const chapterId = String(payload.chapterId);
+  const mode = String(payload.mode || "learn").toLowerCase() === "arena" ? "arena" : "learn";
+  const nIdx = Math.max(0, Number(payload.nIdx ?? 0) || 0);
+  const sIdx = Math.max(0, Number(payload.sIdx ?? 0) || 0);
+  const ts = payload.timestamp || new Date().toISOString();
+  state.sessionBookmarks = state.sessionBookmarks || {};
+  state.sessionBookmarks[chapterId] = {
+    chapterId,
+    mode,
+    nIdx,
+    sIdx,
+    totalNodes: Number(payload.totalNodes || 0),
+    totalSteps: Number(payload.totalSteps || 0),
+    updatedAt: ts,
+  };
+  return { handled: true, bookmark: state.sessionBookmarks[chapterId] };
 }
 
 export function handleChapterMasteryMessage(state, payload = {}) {
@@ -619,15 +655,34 @@ export function handleChapterMasteryMessage(state, payload = {}) {
   const prevBest = Number(state.progress[chapterId]?.scorePct || 0);
   state.progress[chapterId] = {
     completed: scorePct >= 60,
+    provisional: true,
+    certificationAuthority: 'PENDING_TEAS_SYNC',
     scorePct: Math.max(prevBest, scorePct),
     updatedAt: ts
   };
+  if (scorePct >= 60 && state.sessionBookmarks && state.sessionBookmarks[chapterId]) {
+    delete state.sessionBookmarks[chapterId];
+  }
   const rewardRes = awardChapterPassReward(state, chapterId, scorePct);
   let outboxLen = enqueueSyncEvent(state, {
+    student_id: state.studentId || 'student_local_01',
+    session_id: payload.sessionId || `sess_${state.studentId || 'local'}`,
     chapterId,
+    tln_id: payload.tlnId || `${chapterId}:v1`,
     nodeId,
+    question_id: payload.questionId || null,
+    question: payload.question || undefined,
+    assessment_id: payload.assessmentId || null,
+    attempt_id: payload.attemptId || `att_${Date.now()}`,
+    selected_response: payload.selectedResponse ?? null,
+    expected_response: payload.expectedResponse ?? null,
+    evaluation_result: scorePct >= 60 ? 'PROVISIONAL_PASS' : 'PROVISIONAL_FAIL',
+    misconception_id: payload.misconceptionId || null,
+    hint_used: Boolean(payload.hintUsed),
+    time_spent: Number(payload.timeSpent || 0),
     score: scorePct,
-    timestamp: ts
+    timestamp: ts,
+    teas_evaluation_version: 'teas-eval-v1.0.0'
   });
 
   // Auto-assign remediation hotspot when Arena reports wrong > 0 or scorePct < 60
@@ -692,12 +747,84 @@ export function computeSubjectMasteryBreakdown(state = {}) {
   }));
 }
 
+export function renderTeasFourDimensionsCard(state = {}) {
+  const serverDims = state.teasDimensions && state.teasDimensions.authority === 'TEAS_SERVER'
+    ? state.teasDimensions
+    : null;
+  const outbox = Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
+  const progValues = Object.values(state.progress || {});
+  const completedEntries = progValues.filter((p) => p && p.completed);
+
+  const eng = serverDims?.engagement || {
+    attempts_count: outbox.length + progValues.length,
+    hints_used_count: outbox.filter((e) => e && (e.hint_used === true || Number(e.hint_used) > 0)).length,
+    total_time_spent_sec: outbox.reduce((acc, e) => acc + Number(e?.time_spent || 0), 0),
+  };
+  const perf = serverDims?.performance || {
+    avg_score_pct: progValues.length
+      ? Math.round(progValues.reduce((acc, p) => acc + Number(p?.scorePct || 0), 0) / progValues.length)
+      : 0,
+    correct_count: completedEntries.length,
+  };
+  const und = serverDims?.understanding || {
+    independent_correct_count: 0,
+    understanding_pct: 0,
+  };
+  const mast = serverDims?.mastery || {
+    certified: false,
+    sufficient_evidence: false,
+    M: progValues.length ? Math.round(progValues.reduce((acc, p) => acc + Number(p?.scorePct || 0), 0) / progValues.length) : 0,
+  };
+  const authorityLabel = serverDims ? '🛡️ TEAS Server Certified' : '⏳ Provisional (Sync to Certify)';
+  const masteryStatus = mast.certified
+    ? `✅ Certified (${Math.round(Number(mast.M || 0))}%)`
+    : (mast.sufficient_evidence ? `🔄 In Progress (${Math.round(Number(mast.M || 0))}%)` : '📊 Needs ≥2 Verified Attempts');
+
+  return `
+    <div id="teas-four-dimensions-card" data-authority="${serverDims ? 'TEAS_SERVER' : 'PROVISIONAL'}"
+         style="padding:12px;border-radius:12px;background:#ffffff;border:1px solid #cbd5e1;margin-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <span style="font-size:0.82rem;font-weight:700;color:#0f172a;">🧭 4-DIMENSION TEAS LEARNING EVIDENCE</span>
+        <span style="font-size:0.75rem;font-weight:700;color:${serverDims ? '#15803d' : '#b45309'};">${authorityLabel}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+        <div data-teas-dim="engagement" style="padding:8px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <div style="font-size:0.72rem;font-weight:700;color:#475569;">1. ENGAGEMENT</div>
+          <div style="font-size:0.85rem;font-weight:700;color:#0f172a;">${Number(eng.attempts_count || 0)} attempts</div>
+          <div style="font-size:0.72rem;color:#64748b;">Hints: ${Number(eng.hints_used_count || 0)} • ${Math.round(Number(eng.total_time_spent_sec || 0))}s</div>
+        </div>
+        <div data-teas-dim="performance" style="padding:8px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <div style="font-size:0.72rem;font-weight:700;color:#475569;">2. PERFORMANCE</div>
+          <div style="font-size:0.85rem;font-weight:700;color:#0f172a;">${Math.round(Number(perf.avg_score_pct || 0))}% avg</div>
+          <div style="font-size:0.72rem;color:#64748b;">Correct: ${Number(perf.correct_count || 0)}</div>
+        </div>
+        <div data-teas-dim="understanding" style="padding:8px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <div style="font-size:0.72rem;font-weight:700;color:#475569;">3. UNDERSTANDING</div>
+          <div style="font-size:0.85rem;font-weight:700;color:#0f172a;">${Math.round(Number(und.understanding_pct || 0))}% unassisted</div>
+          <div style="font-size:0.72rem;color:#64748b;">Independent: ${Number(und.independent_correct_count || 0)}</div>
+        </div>
+        <div data-teas-dim="mastery" style="padding:8px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;">
+          <div style="font-size:0.72rem;font-weight:700;color:#166534;">4. MASTERY</div>
+          <div style="font-size:0.85rem;font-weight:700;color:#14532d;">${masteryStatus}</div>
+          <div style="font-size:0.72rem;color:#15803d;">Formula: 0.6H + 0.4R</div>
+        </div>
+      </div>
+    </div>
+  `.trim();
+}
+
 export function renderHomeDashboard(state = {}) {
   const coins = Number(state.coins || 0);
   const progress = state.progress || {};
   const completedCount = Object.values(progress).filter((p) => p && p.completed).length;
   const totalChapters = OFFLINE_CHAPTER_CATALOGUE.length;
-  const nextChapter = OFFLINE_CHAPTER_CATALOGUE.find((ch) => !progress[ch.id]?.completed) || OFFLINE_CHAPTER_CATALOGUE[0];
+  const bookmarks = state.sessionBookmarks || {};
+  const nextChapter =
+    OFFLINE_CHAPTER_CATALOGUE.find((ch) => !progress[ch.id]?.completed && bookmarks[ch.id]) ||
+    OFFLINE_CHAPTER_CATALOGUE.find((ch) => !progress[ch.id]?.completed) ||
+    OFFLINE_CHAPTER_CATALOGUE[0];
+  const nextBookmark = bookmarks[nextChapter.id] || null;
+  const hasNextResume = !progress[nextChapter.id]?.completed && nextBookmark && (Number(nextBookmark.nIdx) > 0 || Number(nextBookmark.sIdx) > 0);
   const breakdown = computeSubjectMasteryBreakdown(state);
   const subjectPills = breakdown.map((b) => `
     <span class="subject-mastery-chip" data-subject="${b.subject}" style="padding:6px 10px;border-radius:8px;background:#e2e8f0;color:#0f172a;font-size:0.82rem;font-weight:600;">
@@ -718,13 +845,14 @@ export function renderHomeDashboard(state = {}) {
         <p style="margin:0 0 12px;color:#334155;font-size:0.9rem;">${nextChapter.titleHi}</p>
         <button type="button" data-action="launch-chapter" data-chapter-id="${nextChapter.id}" data-bundle-file="${nextChapter.bundleFile}"
                 style="min-width:44px;min-height:44px;padding:10px 18px;border-radius:10px;border:none;background:#0f766e;color:#ffffff;font-weight:700;cursor:pointer;">
-          ▶️ Continue Learning / पढ़ाई जारी रखें
+          ${hasNextResume ? `⏯️ Resume Node ${Number(nextBookmark.nIdx) + 1}, Step ${Number(nextBookmark.sIdx) + 1} / पढ़ाई जारी रखें` : '▶️ Continue Learning / पढ़ाई जारी रखें'}
         </button>
       </div>
       <div id="subject-mastery-breakdown-card" style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
         <div style="font-size:0.82rem;font-weight:700;color:#334155;margin-bottom:8px;">📊 SUBJECT MASTERY BREAKDOWN / विषयवार प्रगति</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">${subjectPills}</div>
       </div>
+      ${renderTeasFourDimensionsCard(state)}
       ${renderDailyStreakAndSevaCard(state)}
       ${renderSharedTabletStudentSwitcherCard(state)}
       ${renderProfileBackupCard(state)}
@@ -838,7 +966,7 @@ export function renderActiveTab(state = {}, activeTab = "home") {
       return renderTeacherCohortDashboard(state.cohortSummary || {});
     case "modules":
     case "3plane":
-      return `<section id="verified-modules-3plane-tab" style="padding:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom, 16px));">${renderThreePlaneLoopStatusCard(state.threePlaneStatus || {})}<div style="margin-top:12px;">${renderVerifiedModulesCatalogCard(state.verifiedModulesCatalog || {}, state.apiBase || "")}</div></section>`;
+      return `<section id="verified-modules-3plane-tab" style="padding:16px;padding-bottom:calc(96px + env(safe-area-inset-bottom, 16px));">${renderThreePlaneLoopStatusCard(state.threePlaneStatus || {}, state.threePlaneJobs || {})}<div style="margin-top:12px;">${renderVerifiedModulesCatalogCard(state.verifiedModulesCatalog || {}, state.apiBase || "")}</div></section>`;
     default:
       return renderHomeDashboard(state);
   }
@@ -6806,9 +6934,13 @@ export {
 export {
   fetchVerifiedModulesCatalog,
   fetchThreePlaneLoopStatus,
+  fetchThreePlaneJobs,
+  fetchGurukulStats,
   promoteHitlModule,
   promoteAllValidHitlModules,
   enqueueThreePlaneJob,
+  processColabQueue,
+  renderGurukulCurriculumCard,
   renderVerifiedModulesCatalogCard,
   renderThreePlaneLoopStatusCard,
   attachVerifiedModulesHubHandlers,

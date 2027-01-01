@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aasha.foundation/schemas/aasha_unified_blueprint_v1.schema.json",
+  "title": "AASHA Unified Blueprint Concept & Asset Record v1",
+  "type": "object",
+  "required": ["concept_id", "track", "framework", "license_tier"],
+  "properties": {
+    "concept_id": { "type": "string", "minLength": 10 },
+    "case_guid": { "type": "string" },
+    "track": { "type": "string", "enum": ["school", "vocational"] },
+    "framework": { "type": "string", "enum": ["NCF-SE-2023", "NCVET-NSQF"] },
+    "license_tier": {
+      "type": "string",
+      "enum": [
+        "TIER_1_COMMERCIAL_SAFE",
+        "TIER_2_NGO_NONCOMMERCIAL",
+        "TIER_2_COPYLEFT_ISOLATED",
+        "TIER_3_PRIVATE_REFERENCE_ONLY"
+      ]
+    },
+    "publisher": { "type": "string" },
+    "board": { "type": "string" },
+    "stage": { "type": "string", "enum": ["Foundational", "Preparatory", "Middle", "Secondary"] },
+    "grade": { "type": "integer", "minimum": 0, "maximum": 12 },
+    "subject": { "type": "string" },
+    "chapter_title_en": { "type": "string" },
+    "chapter_title_hi": { "type": "string" },
+    "learning_outcomes": { "type": "array", "items": { "type": "string" } },
+    "dial_qr_codes": { "type": "array", "items": { "type": "string" } },
+    "prerequisites": { "type": "array", "items": { "type": "string" } },
+    "vocational_meta": {
+      "type": ["object", "null"],
+      "properties": {
+        "sector": { "type": "string" },
+        "qp_code": { "type": "string" },
+        "nos_code": { "type": "string" },
+        "nsqf_level": { "type": "number", "minimum": 1.0, "maximum": 8.0 },
+        "notional_hours": { "type": "number", "minimum": 0 },
+        "job_role": { "type": "string" }
+      },
+      "required": ["sector", "qp_code", "nos_code", "nsqf_level", "notional_hours"]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "track": { "const": "school" } } },
+      "then": {
+        "properties": {
+          "concept_id": { "pattern": "^IN\\.SCH\\." },
+          "framework": { "const": "NCF-SE-2023" }
+        },
+        "required": ["board", "stage", "grade", "subject", "learning_outcomes"]
+      }
+    },
+    {
+      "if": { "properties": { "track": { "const": "vocational" } } },
+      "then": {
+        "properties": {
+          "concept_id": { "pattern": "^IN\\.VOC\\.NCVET\\." },
+          "framework": { "const": "NCVET-NSQF" },
+          "vocational_meta": { "type": "object" }
+        },
+        "required": ["vocational_meta"]
+      }
+    }
+  ]
+}

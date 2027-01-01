@@ -1,0 +1,27 @@
+{
+  "schema_version": "aasha.qlora.4task.v1",
+  "dataset_path": "data/train/aasha_qlora_4task_seed_v1.jsonl",
+  "validated_at_utc": "2026-12-25T02:18:42.550755+00:00",
+  "status": "PASS",
+  "total_rows": 4,
+  "valid_rows": 4,
+  "error_count": 0,
+  "warning_count": 0,
+  "by_task": {
+    "lle_bilingual_adaptation": 1,
+    "non_leaking_hint": 1,
+    "tln_extraction": 1,
+    "widget_routing": 1
+  },
+  "by_board": {
+    "CBSE": 1,
+    "NCERT": 3
+  },
+  "by_grade": {
+    "10": 1,
+    "6": 2,
+    "7": 1
+  },
+  "errors": [],
+  "warnings": []
+}

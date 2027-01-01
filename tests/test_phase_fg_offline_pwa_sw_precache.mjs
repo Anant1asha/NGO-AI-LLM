@@ -26,6 +26,8 @@ assert.ok(PRECACHE_ASSETS.includes('/teas_content.db.gz'));
 assert.ok(PRECACHE_ASSETS.includes('/api/catalogue/learn-arena-modules'));
 assert.ok(PRECACHE_ASSETS.includes('/api/verified-modules'));
 assert.ok(PRECACHE_ASSETS.includes('/api/platform/3plane-status'));
+assert.ok(PRECACHE_ASSETS.includes('/api/gurukul/stats'));
+assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/api/gurukul/stats'), true);
 assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/api/verified-modules'), true);
 assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/api/platform/3plane-status'), true);
 assert.equal(isNetworkFirstApiRequest('http://127.0.0.1:3000/verified-modules/c8.html'), false);

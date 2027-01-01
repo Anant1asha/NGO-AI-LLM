@@ -1,6 +1,6 @@
 {
   "schema_version": "7.0.0",
-  "generated_at_utc": "2026-12-14T21:38:39.814778+00:00",
+  "generated_at_utc": "2026-12-09T07:02:19.809264+00:00",
   "idempotency_enforced": true,
   "zero_no_op_commit_gate": true,
   "max_repairs_per_defect_class": 2,
@@ -11,8 +11,8 @@
   ],
   "active_branch_locked": "aios/v2-bootstrap",
   "checkpoint_files": [
-    "docs/archive/state/COLAB_ANTIGRAVITY_STATE.json",
-    "docs/archive/state/PC_ANTIGRAVITY_STATE.json",
-    "docs/archive/state/IDE_CLOUD_ASYNC_BUS.json"
+    "COLAB_ANTIGRAVITY_STATE.json",
+    "PC_ANTIGRAVITY_STATE.json",
+    "IDE_CLOUD_ASYNC_BUS.json"
   ]
 }

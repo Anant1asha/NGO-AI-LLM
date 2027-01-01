@@ -8,10 +8,63 @@ export function enqueueSyncEvent(state, event) {
   return state.syncOutbox.length;
 }
 
+export async function redeemWithServer(state, itemId, staffPin, redemptionId, baseUrl = '') {
+  const sid = encodeURIComponent(state.studentId || 'student_local_01');
+  try {
+    const res = await fetch(`${baseUrl}/api/student/${sid}/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId, staffPin, redemptionId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        serverRejected: true,
+        error: data.error || `HTTP_${res.status}`,
+        message: data.message || data.error || `HTTP ${res.status}`,
+      };
+    }
+    if (typeof data.balance === 'number') {
+      state.coins = data.balance;
+    }
+    if (Array.isArray(state.syncOutbox) && redemptionId) {
+      state.syncOutbox = state.syncOutbox.filter((e) => e?.redemptionId !== redemptionId);
+    }
+    return {
+      ok: true,
+      serverVerified: true,
+      idempotent: Boolean(data.idempotent),
+      redemptionId: data.redemptionId || redemptionId,
+      balance: data.balance,
+    };
+  } catch (err) {
+    return { ok: false, offline: true, error: err.message };
+  }
+}
+
 export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001') {
   const outbox = Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
-  if (outbox.length === 0) {
-    return { ok: true, synced: 0, remaining: 0 };
+  const quizEvents = outbox.filter((e) => e?.type !== 'STORE_REDEMPTION');
+  const remainingStoreEvents = outbox.filter((e) => e?.type === 'STORE_REDEMPTION');
+  let kpackOutbox = [];
+  try {
+    const rawKpack = globalThis.localStorage?.getItem('aasha_kpack_teas_outbox');
+    if (rawKpack) {
+      const parsed = JSON.parse(rawKpack);
+      if (Array.isArray(parsed)) kpackOutbox = parsed;
+    }
+  } catch {}
+  const seenIds = new Set(quizEvents.map((e) => e?.id).filter(Boolean));
+  const mergedEvents = [...quizEvents];
+  for (const kev of kpackOutbox) {
+    if (kev && (!kev.id || !seenIds.has(kev.id))) {
+      if (kev.id) seenIds.add(kev.id);
+      mergedEvents.push(kev);
+    }
+  }
+  if (mergedEvents.length === 0) {
+    return { ok: true, synced: 0, remaining: remainingStoreEvents.length, kpackFlushed: 0 };
   }
   try {
     const res = await fetch(`${baseUrl}/api/sync/quiz-results`, {
@@ -19,17 +72,64 @@ export async function syncNowWithServer(state, baseUrl = 'http://localhost:3001'
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         studentId: state.studentId || 'student_local_01',
-        events: outbox
+        events: mergedEvents
       })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    state.syncOutbox = [];
+    state.syncOutbox = remainingStoreEvents;
+    if (kpackOutbox.length > 0) {
+      try { globalThis.localStorage?.removeItem('aasha_kpack_teas_outbox'); } catch {}
+    }
     if (typeof data.balance === 'number') {
-      state.coins = Math.max(Number(state.coins || 0), data.balance);
+      state.coins = data.balance;
+    }
+    if (data.chapterMastery && typeof data.chapterMastery === 'object') {
+      state.progress = state.progress || {};
+      for (const [chId, m] of Object.entries(data.chapterMastery)) {
+        state.progress[chId] = {
+          completed: Boolean(m.passed),
+          provisional: false,
+          certificationAuthority: 'TEAS_SERVER',
+          scorePct: Number(m.M ?? 0),
+          H: Number(m.H ?? 0),
+          R: Number(m.R ?? 0),
+          updatedAt: new Date().toISOString()
+        };
+      }
+    }
+    try {
+      const sid = encodeURIComponent(state.studentId || 'student_local_01');
+      const teasRes = await fetch(`${baseUrl}/api/student/${sid}/teas-mastery`);
+      if (teasRes.ok) {
+        const teasData = await teasRes.json();
+        if (teasData && teasData.dimensions) {
+          state.teasDimensions = {
+            ...teasData.dimensions,
+            authority: 'TEAS_SERVER',
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        if (Array.isArray(teasData?.chapters) && state.progress) {
+          for (const ch of teasData.chapters) {
+            if (ch && ch.chapterId && state.progress[ch.chapterId] && ch.dimensions) {
+              state.progress[ch.chapterId].dimensions = ch.dimensions;
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal if /teas-mastery is unavailable on legacy mock server
     }
     state.lastSyncAt = new Date().toISOString();
-    return { ok: true, synced: data.synced || outbox.length, remaining: 0, serverBalance: data.balance };
+    return {
+      ok: true,
+      synced: data.synced ?? mergedEvents.length,
+      remaining: remainingStoreEvents.length,
+      kpackFlushed: kpackOutbox.length,
+      serverBalance: data.balance,
+      teasDimensions: state.teasDimensions || null,
+    };
   } catch (err) {
     return { ok: false, synced: 0, remaining: outbox.length, error: err.message };
   }

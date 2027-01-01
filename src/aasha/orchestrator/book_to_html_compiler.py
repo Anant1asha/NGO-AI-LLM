@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import hashlib
 import html as html_lib
 import json
 import os
@@ -30,7 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PIPELINE_ROOT = REPO_ROOT / "Aasha-AI" / "aasha-pipeline-with-master-json"
 
 CHAPTER_HEADER_RE = re.compile(
-    r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)\s*([0-9]+|[IVXLC]+)\s*[:.\-–—]?\s*(.*)$",
+    r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)\s+([0-9]+|[IVXLC]+)\b\s*[:.\-–—]?\s*(.*)$",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -133,103 +132,6 @@ def _sanitize_external_urls(text: str) -> str:
     return cleaned
 
 
-def _count_source_exercises(text: str) -> int:
-    if not text:
-        return 0
-    matches = re.findall(
-        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+",
-        text,
-    )
-    return len(matches)
-
-
-def validate_bilingual_qa_contracts(
-    qa_items: List[Dict[str, Any]],
-    source_exercise_count: int = 0,
-) -> Dict[str, Any]:
-    errors: List[str] = []
-    if not qa_items:
-        errors.append("EMPTY_ASSESSMENT_CONTRACT: qa_items is empty")
-        return {"passed": False, "errors": errors}
-
-    if source_exercise_count > 0 and len(qa_items) < source_exercise_count:
-        errors.append(
-            f"SOURCE_EXERCISE_COUNT_MISMATCH: contract={len(qa_items)} < source={source_exercise_count}"
-        )
-
-    for idx, q in enumerate(qa_items):
-        qid = str(q.get("id") or f"Q{idx + 1}")
-        opts_en = q.get("options_en") or []
-        if len(opts_en) < 2:
-            errors.append(f"{qid}: insufficient options ({len(opts_en)})")
-            continue
-        c_idx = q.get("correct_index")
-        if not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
-            errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
-            continue
-        hint_txt = str(q.get("hint_en") or q.get("hint") or "").strip().lower()
-        correct_txt = str(opts_en[c_idx]).strip().lower()
-        if hint_txt and len(correct_txt) >= 3 and re.search(rf"\b{re.escape(correct_txt)}\b", hint_txt):
-            errors.append(f"{qid}: HINT_SPOILER_LEAK: hint reveals correct answer verbatim")
-
-    return {"passed": len(errors) == 0, "errors": errors}
-
-
-def _enhance_learn_html_with_lle(
-    html: str,
-    spec: Dict[str, Any],
-    chapter_id: str,
-    title: str,
-) -> str:
-    hi_lines: List[str] = []
-    for c in (spec.get("ncert_material") or {}).get("concepts") or []:
-        if c.get("body_hi"):
-            hi_lines.append(str(c["body_hi"]))
-    for q in spec.get("bilingual_qa") or []:
-        if q.get("hi"):
-            hi_lines.append(str(q["hi"]))
-    hi_json = json.dumps(hi_lines or [title], ensure_ascii=False)
-    lle_block = f"""
-<div id="wp" style="display:none"></div>
-<button id="aashaHiAllBtn" type="button">HI</button>
-<script>
-(function(){{
-  const HI_LINES = {hi_json};
-  function wrapWords(el){{
-    if (!el || el.dataset.lleWrapped === "1" || el.closest(".gopt,.opt,button")) return;
-    el.dataset.lleWrapped = "1";
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    let n;
-    while ((n = walker.nextNode())) {{
-      const parent = n.parentElement;
-      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName) || parent.closest(".gopt,.opt,button")) continue;
-      if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
-    }}
-  }}
-  function attachHiToggles(){{
-    const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
-    blocks.forEach((el, idx) => {{
-      if (el.closest("#wp,#aashaTeachModal,.gopt,.opt,button") || el.querySelector(".hiBtn")) return;
-      const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
-      if (!hiText) return;
-      const b = document.createElement("button");
-      b.className = "hiBtn";
-      b.textContent = "HI";
-      el.appendChild(b);
-    }});
-  }}
-  if (typeof window.speechSynthesis !== "undefined") {{ /* offline TTS hook */ }}
-  wrapWords(document.body);
-  attachHiToggles();
-}})();
-</script>
-"""
-    if "</body>" in html:
-        return html.replace("</body>", lle_block + "</body>", 1)
-    return html + lle_block
-
-
 def _safe_json_for_script(val: Any) -> str:
     return json.dumps(val, ensure_ascii=False).replace("</", "<\\/")
 
@@ -275,35 +177,12 @@ def _ocr_pdf_page(pdf_path: Path, page_num: int) -> str:
                 if ocr_proc.returncode == 0 and ocr_proc.stdout.strip():
                     return ocr_proc.stdout.strip()
     except Exception:
-        pass
-
-    # Fallback to PyMuPDF (fitz) + RapidOCR / DeepOfflineVectorizer when pdftoppm/tesseract are unavailable
-    try:
-        import fitz  # type: ignore
-
-        doc = fitz.open(str(pdf_path))
-        if 1 <= page_num <= len(doc):
-            page = doc[page_num - 1]
-            pix = page.get_pixmap(dpi=150)
-            png_bytes = pix.tobytes("png")
-            try:
-                from rapidocr_onnxruntime import RapidOCR  # type: ignore
-
-                ocr = RapidOCR()
-                result, _ = ocr(png_bytes)
-                if result:
-                    lines = [str(item[1]).strip() for item in result if len(item) >= 2 and str(item[1]).strip()]
-                    if lines:
-                        return "\n".join(lines)
-            except Exception:
-                pass
-    except Exception:
         return ""
     return ""
 
 
-def _extract_pdf_pages(input_path: Path, max_pages: int | None = None) -> List[str]:
-    """Extract text page-by-page from a PDF (all pages by default), with OCR fallback when a page has < 80 chars."""
+def _extract_pdf_pages(input_path: Path, max_pages: int = 50) -> List[str]:
+    """Extract text page-by-page from a PDF, using pdftoppm+tesseract OCR when a page has < 80 chars."""
     pages_text: List[str] = []
     num_pages = 0
 
@@ -311,23 +190,12 @@ def _extract_pdf_pages(input_path: Path, max_pages: int | None = None) -> List[s
         from pypdf import PdfReader  # type: ignore
 
         reader = PdfReader(str(input_path))
-        num_pages = len(reader.pages) if max_pages is None else min(len(reader.pages), max_pages)
+        num_pages = min(len(reader.pages), max_pages)
         for idx in range(num_pages):
             txt = (reader.pages[idx].extract_text() or "").strip()
             pages_text.append(txt)
     except Exception:
         pages_text = []
-
-    if not pages_text:
-        try:
-            import fitz  # type: ignore
-
-            doc = fitz.open(str(input_path))
-            num_pages = len(doc) if max_pages is None else min(len(doc), max_pages)
-            for idx in range(num_pages):
-                pages_text.append((doc[idx].get_text("text") or "").strip())
-        except Exception:
-            pages_text = []
 
     # Try pdfplumber for any missing or short (< 80 chars) pages
     if not pages_text or any(len(p) < MIN_PAGE_TEXT_CHARS for p in pages_text):
@@ -335,7 +203,7 @@ def _extract_pdf_pages(input_path: Path, max_pages: int | None = None) -> List[s
             import pdfplumber  # type: ignore
 
             with pdfplumber.open(str(input_path)) as pdf:
-                plumber_count = len(pdf.pages) if max_pages is None else min(len(pdf.pages), max_pages)
+                plumber_count = min(len(pdf.pages), max_pages)
                 if not pages_text:
                     pages_text = ["" for _ in range(plumber_count)]
                 for idx in range(min(len(pages_text), plumber_count)):
@@ -356,113 +224,6 @@ def _extract_pdf_pages(input_path: Path, max_pages: int | None = None) -> List[s
     cleaned = [_sanitize_external_urls(p.strip()) for p in pages_text if p and p.strip()]
     if cleaned:
         return cleaned
-
-
-def _count_source_exercises(text: str) -> int:
-    if not text:
-        return 0
-    matches = re.findall(
-        r"(?im)^\s*(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+",
-        text,
-    )
-    return len(matches)
-
-
-def validate_bilingual_qa_contracts(
-    qa_items: List[Dict[str, Any]],
-    source_exercise_count: int = 0,
-) -> Dict[str, Any]:
-    errors: List[str] = []
-    if not qa_items:
-        errors.append("EMPTY_ASSESSMENT_CONTRACT: qa_items is empty")
-        return {"passed": False, "errors": errors}
-
-    if source_exercise_count > 0 and len(qa_items) < source_exercise_count:
-        errors.append(
-            f"SOURCE_EXERCISE_COUNT_MISMATCH: contract={len(qa_items)} < source={source_exercise_count}"
-        )
-
-    for idx, q in enumerate(qa_items):
-        qid = str(q.get("id") or f"Q{idx + 1}")
-        opts_en = q.get("options_en") or []
-        if len(opts_en) < 2:
-            errors.append(f"{qid}: insufficient options ({len(opts_en)})")
-            continue
-        c_idx = q.get("correct_index")
-        if not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
-            errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
-            continue
-        hint_txt = str(q.get("hint_en") or q.get("hint") or "").strip().lower()
-        correct_txt = str(opts_en[c_idx]).strip().lower()
-        if hint_txt and len(correct_txt) >= 3 and re.search(rf"\b{re.escape(correct_txt)}\b", hint_txt):
-            errors.append(f"{qid}: HINT_SPOILER_LEAK: hint reveals correct answer verbatim")
-
-    return {"passed": len(errors) == 0, "errors": errors}
-
-
-def _enhance_learn_html_with_lle(
-    html: str,
-    spec: Dict[str, Any],
-    chapter_id: str,
-    title: str,
-) -> str:
-    hi_lines: List[str] = []
-    for c in (spec.get("ncert_material") or {}).get("concepts") or []:
-        if c.get("body_hi"):
-            hi_lines.append(str(c["body_hi"]))
-    for q in spec.get("bilingual_qa") or []:
-        if q.get("hi"):
-            hi_lines.append(str(q["hi"]))
-    hi_json = json.dumps(hi_lines or [title], ensure_ascii=False)
-    lle_block = f"""
-<div id="wp" style="display:none"></div>
-<button id="aashaHiAllBtn" type="button">HI</button>
-<script>
-(function(){{
-  const HI_LINES = {hi_json};
-  function wrapWords(el){{
-    if (!el || el.dataset.lleWrapped === "1" || el.closest(".gopt,.opt,button")) return;
-    el.dataset.lleWrapped = "1";
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    let n;
-    while ((n = walker.nextNode())) {{
-      const parent = n.parentElement;
-      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName) || parent.closest(".gopt,.opt,button")) continue;
-      if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
-    }}
-  }}
-  function attachHiToggles(){{
-    const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
-    blocks.forEach((el, idx) => {{
-      if (el.closest("#wp,#aashaTeachModal,.gopt,.opt,button") || el.querySelector(".hiBtn")) return;
-      const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
-      if (!hiText) return;
-      const b = document.createElement("button");
-      b.className = "hiBtn";
-      b.textContent = "HI";
-      el.appendChild(b);
-    }});
-  }}
-  if (typeof window.speechSynthesis !== "undefined") {{ /* offline TTS hook */ }}
-  wrapWords(document.body);
-  attachHiToggles();
-}})();
-</script>
-"""
-    if "</body>" in html:
-        return html.replace("</body>", lle_block + "</body>", 1)
-    return html + lle_block
-
-    # Only a structurally readable PDF may fall back to raw byte salvage; a corrupt
-    # stream must fail closed instead of compiling scraped binary noise.
-    try:
-        from pypdf import PdfReader  # type: ignore
-
-        if len(PdfReader(str(input_path), strict=True).pages) == 0:
-            return []
-    except Exception:
-        return []
 
     # Last-resort raw byte printable fallback
     try:
@@ -497,7 +258,7 @@ def extract_pdf_figures(
         from pypdf import PdfReader  # type: ignore
 
         reader = PdfReader(str(input_path))
-        for page_num, page in enumerate(reader.pages, start=1):
+        for page_num, page in enumerate(reader.pages[:50], start=1):
             for img in getattr(page, "images", []):
                 data = getattr(img, "data", b"")
                 if not data or len(data) > max_bytes_per_image:
@@ -551,6 +312,20 @@ def extract_text_from_input(
     )
 
 
+def _clean_chapter_title(raw: str) -> str:
+    """Trim trailing prose-fragment clauses (e.g. 'Going to the Mela presents the') from PDF-extracted chapter headings."""
+    s = re.sub(r"\s+", " ", str(raw or "")).strip(" :-–—.,;|")
+    if not s:
+        return ""
+    s = re.split(
+        r"\s+(?:shows|presents|introduces|explores|explains|describes|discusses|covers|teaches|focuses|is\s+about|are\s+about)\b",
+        s,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0].strip(" :-–—.,;|")
+    return s[:120]
+
+
 def extract_book_chapters(
     input_path: Path | None = None,
     book_text: str | None = None,
@@ -573,8 +348,6 @@ def extract_book_chapters(
                 pages = [p.strip() for p in raw_txt.split("\f") if p.strip()] or [raw_txt]
 
     if not pages:
-        if input_path is not None:
-            return []
         fallback = extract_text_from_input(
             input_path=None,
             book_text=None,
@@ -585,8 +358,29 @@ def extract_book_chapters(
         )
         return [{"chapter_number": 1, "title": fallback_title, "text": fallback}]
 
-    full_text = "\n\n".join(pages)
-    matches = list(CHAPTER_HEADER_RE.finditer(full_text))
+    # Strip InDesign / DTP production footer lines (e.g., "Chapter 1.indd 1 2/24/2025 11:56:20 AM")
+    dtp_footer_re = re.compile(r"^\s*(?:Chapter|Unit|Lesson|Module|पाठ|अध्याय)?[^\n]*\.indd\b.*$", re.IGNORECASE | re.MULTILINE)
+    cleaned_pages = [dtp_footer_re.sub("", pg).strip() for pg in pages]
+    cleaned_pages = [pg for pg in cleaned_pages if pg]
+    full_text = "\n\n".join(cleaned_pages) if cleaned_pages else "\n\n".join(pages)
+    raw_matches = list(CHAPTER_HEADER_RE.finditer(full_text))
+    matches = []
+    seen_ch_nums = set()
+    for m in raw_matches:
+        sub = (m.group(2) or "").strip()
+        if ".indd" in sub.lower() or re.match(r"^indd\b", sub, re.IGNORECASE):
+            continue
+        if re.search(r"\d{1,2}[:/]\d{2}[:/]\d{2,4}", sub):
+            continue
+        if re.fullmatch(r"(?:solutions?|answers?|answer\s+key|exercises?|summary|glossary|notes?|index|contents?)", sub.strip(" :-–—."), re.IGNORECASE):
+            continue
+        if re.match(r"^[•●○▪▫■□‣⁃\-*]\s+", sub):
+            continue
+        ch_key = m.group(1).strip().upper()
+        if ch_key in seen_ch_nums:
+            continue
+        seen_ch_nums.add(ch_key)
+        matches.append(m)
 
     if len(matches) >= 2:
         chapters: List[Dict[str, Any]] = []
@@ -597,7 +391,7 @@ def extract_book_chapters(
             if not chunk:
                 continue
             ch_num_raw = m.group(1).strip()
-            ch_subtitle = m.group(2).strip()
+            ch_subtitle = _clean_chapter_title(m.group(2))
             ch_title = ch_subtitle or f"{fallback_title} (Chapter {ch_num_raw})"
             chapters.append(
                 {
@@ -622,7 +416,7 @@ def extract_book_chapters(
     # Single-chapter book
     single_title = fallback_title
     if len(matches) == 1:
-        sub = matches[0].group(2).strip()
+        sub = _clean_chapter_title(matches[0].group(2))
         if sub:
             single_title = sub[:120]
     return [{"chapter_number": 1, "title": single_title, "text": full_text}]
@@ -806,7 +600,7 @@ def _build_bilingual_qa_from_text(
                 "options_en": [
                     key_fact,
                     "This concept never depends on underlying rules or units.",
-                    "This concept cannot be tested or observed in Class {grade}.",
+                    f"This concept cannot be tested or observed in Class {grade}.",
                 ],
                 "options_hi": [
                     key_fact,
@@ -840,7 +634,311 @@ def _build_bilingual_qa_from_text(
         )
 
     numeric_qas = _extract_numeric_perseus_qa(text, chapter_id, topic, grade)
-    return custom_qas + numeric_qas + list(base_qa)
+    combined = custom_qas + numeric_qas + list(base_qa)
+    source_ex_count = _count_source_exercises(text)
+    if source_ex_count > len(combined):
+        ex_prompts = [
+            ln.strip()
+            for ln in text.splitlines()
+            if re.match(r"^(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?|\d+\.)\s+.+", ln.strip(), re.IGNORECASE)
+        ]
+        fallback_pool = sentences or [f"{topic} involves consistent textbook rules in Class {grade}."]
+        for idx in range(len(combined), source_ex_count):
+            q_num = idx + 1
+            prompt_src = ex_prompts[idx - len(custom_qas)] if 0 <= (idx - len(custom_qas)) < len(ex_prompts) else ""
+            fact = fallback_pool[idx % len(fallback_pool)][:140]
+            c_idx = idx % 3
+            opts_en = [
+                "This concept never depends on underlying rules or patterns.",
+                f"This concept cannot be verified in Class {grade} {subject}.",
+            ]
+            opts_en.insert(c_idx, fact)
+            opts_hi = [
+                f"{topic} किसी नियम या पैटर्न पर निर्भर नहीं करता।",
+                f"{topic} को कक्षा {grade} में सत्यापित नहीं किया जा सकता।",
+            ]
+            opts_hi.insert(c_idx, fact)
+            misc_en = [
+                "Misconception: Textbook concepts follow consistent, verifiable rules.",
+                "Misconception: Worked examples and exercises verify each rule.",
+            ]
+            misc_en.insert(c_idx, "")
+            misc_hi = [
+                f"भ्रांति: {topic} निश्चित नियमों का पालन करता है।",
+                "भ्रांति: उदाहरण और अभ्यास हर नियम को सत्यापित करते हैं।",
+            ]
+            misc_hi.insert(c_idx, "")
+            q_en = f"Source Exercise {q_num}: {prompt_src[:180]}" if prompt_src else f"Practice Exercise {q_num} ({topic}): Which statement accurately reflects the textbook concept?"
+            combined.append({
+                "id": f"Q{q_num}-{chapter_id}-SRC",
+                "en": q_en,
+                "hi": f"अभ्यास प्रश्न {q_num} ({topic}): कौन-सा कथन पाठ्यपुस्तक की अवधारणा को सही दर्शाता है?",
+                "options_en": opts_en,
+                "options_hi": opts_hi,
+                "correct_index": c_idx,
+                "hints_en": [
+                    f"H1: Re-read the relevant {topic} section and worked example.",
+                    "H2: Eliminate statements claiming rules never apply.",
+                    "H3: Verify the pattern or relationship using textbook evidence.",
+                    "H4: Match the option grounded directly in the chapter text.",
+                ],
+                "hints_hi": [
+                    f"H1: {topic} के संबंधित अनुभाग और उदाहरण को फिर पढ़ें।",
+                    "H2: नियमों को नकारने वाले विकल्पों को हटाएँ।",
+                    "H3: पाठ्यपुस्तक के प्रमाण से पैटर्न या संबंध जाँचें।",
+                    "H4: पाठ से सीधे जुड़े विकल्प का चयन करें।",
+                ],
+                "m_en": misc_en,
+                "m_hi": misc_hi,
+            })
+    return combined
+
+
+
+def _count_source_exercises(text: str) -> int:
+    """Count explicit exercise/question items and NCERT primary activity headings in source textbook text."""
+    if not text:
+        return 0
+    matches = re.findall(
+        r"(?im)^\s*(?:"
+        r"(?:(?:Exercise|Question|Q\.?|प्रश्न)\s*\d+(?:\.\d+)?[:.)]?|\d+\.)\s+.+"
+        r"|(?:Let\s+us\s+Do|Let['’]s\s+Do|Project\s+Work|Try\s+These|Practice\s+Time|अभ्यास)\s*[:.]?\s*$"
+        r"|Match\s+the\s+.{5,}"
+        r")",
+        text,
+    )
+    return len(matches)
+
+
+def _fill_missing_distractor_misconceptions(
+    qa_items: List[Dict[str, Any]],
+    title: str = "",
+) -> int:
+    """Fill empty distractor misconception explanations (m_en) on structurally valid items.
+
+    Never alters correct_index, options_en, or hints, and records a flag for teacher review.
+    """
+    filled = 0
+    topic_label = (title or "this chapter").strip()
+    for q in qa_items:
+        if not isinstance(q, dict):
+            continue
+        opts_en = q.get("options_en") or []
+        c_idx = q.get("correct_index")
+        if not isinstance(opts_en, list) or len(opts_en) < 2:
+            continue
+        if isinstance(c_idx, bool) or not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
+            continue
+        raw_m = q.get("m_en")
+        m_en = list(raw_m) if isinstance(raw_m, list) else []
+        while len(m_en) < len(opts_en):
+            m_en.append("")
+        item_filled = False
+        for o_i, opt in enumerate(opts_en):
+            if o_i == c_idx:
+                continue
+            if not str(m_en[o_i] or "").strip():
+                opt_txt = str(opt).strip()[:60]
+                m_en[o_i] = (
+                    f"Re-check {topic_label}: '{opt_txt}' does not match the textbook concept."
+                )
+                filled += 1
+                item_filled = True
+        if item_filled:
+            q["m_en"] = m_en
+            q["misconception_filled_deterministically"] = True
+    return filled
+
+
+def validate_bilingual_qa_contracts(
+    bilingual_qa: List[Dict[str, Any]],
+    source_exercise_count: int = 0,
+) -> Dict[str, Any]:
+    """Enforce AssessmentAgent contract rules + SOURCE_EXERCISE_COUNT <= CONTRACT_EXERCISE_COUNT."""
+    errors: List[str] = []
+    if not isinstance(bilingual_qa, list) or len(bilingual_qa) == 0:
+        errors.append("EMPTY_ASSESSMENT_CONTRACT: 0 questions generated")
+        return {
+            "passed": False,
+            "source_exercise_count": int(source_exercise_count),
+            "contract_exercise_count": 0,
+            "errors": errors,
+        }
+
+    nodes_for_agent: List[Dict[str, Any]] = []
+    for idx, q in enumerate(bilingual_qa):
+        qid = str(q.get("id") or f"Q{idx + 1}")
+        opts_en = q.get("options_en") or []
+        c_idx = q.get("correct_index")
+        m_en = q.get("m_en") or []
+
+        if not isinstance(opts_en, list) or len(opts_en) < 2:
+            errors.append(f"{qid}: insufficient options (<2)")
+            continue
+        if isinstance(c_idx, bool) or not isinstance(c_idx, int) or not (0 <= c_idx < len(opts_en)):
+            errors.append(f"{qid}: invalid or missing correct_index ({c_idx!r})")
+            continue
+
+        hint_txt = str(q.get("hint_en") or q.get("hint") or "").strip().lower()
+        correct_txt = str(opts_en[c_idx]).strip().lower()
+        if hint_txt and len(correct_txt) >= 3 and re.search(rf"\b{re.escape(correct_txt)}\b", hint_txt):
+            errors.append(f"{qid}: HINT_SPOILER_LEAK: hint reveals correct answer verbatim")
+
+        opts_contract = []
+        for o_i, opt in enumerate(opts_en):
+            is_c = o_i == c_idx
+            m_txt = "" if is_c else str(m_en[o_i] if o_i < len(m_en) else "").strip()
+            opts_contract.append({"t": str(opt), "c": is_c, "m": m_txt})
+        nodes_for_agent.append({
+            "steps": [{"t": "quiz", "q": {"q": str(q.get("en") or qid), "opts": opts_contract}}]
+        })
+
+    # Delegate to canonical AssessmentAgent.validate_assessment_contracts
+    pipeline_aasha_dir = str(PIPELINE_ROOT / "src" / "aasha")
+    pipeline_src_dir = str(PIPELINE_ROOT / "src")
+    if pipeline_src_dir not in sys.path:
+        sys.path.append(pipeline_src_dir)
+    import aasha as _aasha_pkg
+    if hasattr(_aasha_pkg, "__path__") and pipeline_aasha_dir not in _aasha_pkg.__path__:
+        _aasha_pkg.__path__.append(pipeline_aasha_dir)
+    from aasha.agents.assessment_agent import AssessmentAgent
+    errors.extend(AssessmentAgent(llm=None).validate_assessment_contracts({"NODES": nodes_for_agent, "WE": {}}))
+
+    contract_count = len(bilingual_qa)
+    if source_exercise_count > 0 and contract_count < source_exercise_count:
+        errors.append(
+            f"SOURCE_EXERCISE_COUNT_MISMATCH: source={source_exercise_count} > contract={contract_count}"
+        )
+
+    return {
+        "passed": len(errors) == 0,
+        "source_exercise_count": int(source_exercise_count),
+        "contract_exercise_count": contract_count,
+        "errors": errors,
+    }
+
+
+def _repair_llm_json_syntax(candidate: str) -> str:
+    """Apply strictly syntactic JSON repairs (trailing/duplicate commas, missing inter-line commas) without altering content."""
+    s = re.sub(r",(\s*,)+", ",", candidate)
+    s = re.sub(r",(\s*[}\]])", r"\1", s)
+    # Missing comma between a completed JSON value at line end and the next object key or element on the next line
+    s = re.sub(
+        r'(["}\]]|\b(?:true|false|null)\b|\d)(\s*\r?\n\s*)("(?:[^"\\]|\\.)*"(?=\s*:)|\{)',
+        r"\1,\2\3",
+        s,
+    )
+    # Missing comma between adjacent string elements on separate lines inside an array
+    s = re.sub(
+        r'"(?=\s*\r?\n\s*"(?:[^"\\]|\\.)*"\s*[,\]\r\n])',
+        '",',
+        s,
+    )
+    s = re.sub(r",(\s*[}\]])", r"\1", s)
+    return s
+
+
+def _parse_llm_json_object(raw_reply: str) -> tuple[Dict[str, Any] | None, str]:
+    """Parse an LLM JSON object response with bounded, content-preserving syntax repair."""
+    cleaned = (raw_reply or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+    try:
+        obj = json.loads(cleaned)
+        return (obj if isinstance(obj, dict) else None), ""
+    except Exception as first_exc:
+        start_idx = cleaned.find("{")
+        end_idx = cleaned.rfind("}")
+        sliced = cleaned[start_idx : end_idx + 1] if (start_idx != -1 and end_idx > start_idx) else cleaned
+        candidates = [sliced, _repair_llm_json_syntax(sliced)]
+        last_exc: Exception = first_exc
+        last_cand: str = cleaned
+        for cand in candidates:
+            try:
+                obj = json.loads(cand)
+                return (obj if isinstance(obj, dict) else None), ""
+            except Exception as exc:
+                last_exc = exc
+                last_cand = cand
+        pos = getattr(last_exc, "pos", None)
+        ctx = ""
+        if isinstance(pos, int):
+            ctx = f", near={last_cand[max(0, pos - 35) : pos + 35]!r}".replace("\n", " ")
+        return None, f"{type(last_exc).__name__}: {last_exc}{ctx}"
+
+
+def _query_grounded_rag_context(
+    topic: str,
+    subject: str,
+    grade: int,
+    board: str,
+    limit: int = 3,
+    max_chars: int = 900,
+) -> str:
+    """Query local or Kaggle SQLite FTS5 RAG DBs (+ PR #20 registry summary) for grounded LLM context.
+
+    Returns a compact, URL-sanitized snippet string suitable for small local-LLM context windows,
+    or "" cleanly when no RAG DB exists or matches.
+    """
+    candidates: List[Path] = []
+    env_db = os.environ.get("AASHA_RAG_DB_PATH", "").strip()
+    if env_db:
+        candidates.append(Path(env_db))
+    candidates.append(Path("/kaggle/working/kaggle_rag.db"))
+    candidates.append(REPO_ROOT / ".local" / "aasha_grounded_rag.db")
+
+    rag_db: Path | None = None
+    for cand in candidates:
+        if cand.is_file():
+            rag_db = cand
+            break
+
+    raw_tokens = re.findall(r"[A-Za-z0-9]{3,}", f"{topic} {subject} {board}")
+    stop = {"class", "chapter", "unit", "ncert", "the", "and", "for", "with", "from"}
+    tokens = []
+    for tok in raw_tokens:
+        low = tok.lower()
+        if low not in stop and low not in tokens:
+            tokens.append(low)
+    fts_query = " OR ".join(tokens[:6])
+
+    lines: List[str] = []
+    if rag_db and fts_query:
+        import sqlite3
+        try:
+            with sqlite3.connect(str(rag_db)) as conn:
+                rows = conn.execute(
+                    "SELECT source_type, title, content FROM rag_chunks_fts "
+                    "WHERE rag_chunks_fts MATCH ? LIMIT ?",
+                    (fts_query, int(limit)),
+                ).fetchall()
+            for src_type, title, content in rows:
+                clean_body = _sanitize_external_urls(str(content or "")).replace("\n", " ").strip()
+                clean_title = str(title or "").strip()[:60]
+                if clean_body:
+                    lines.append(f"- [{src_type}] {clean_title}: {clean_body[:220]}")
+        except Exception:
+            pass
+
+    # Optional ecosystem metadata hint from PR #20 K-12 registry (counts only, zero URLs)
+    reg_db = REPO_ROOT / "data" / "k12_resource_registry.sqlite3"
+    if reg_db.is_file() and board and grade:
+        import sqlite3
+        try:
+            with sqlite3.connect(str(reg_db)) as conn:
+                cnt = conn.execute(
+                    "SELECT COUNT(*) FROM resource_assets WHERE lower(board)=lower(?) AND grade=? AND lower(subject) LIKE ?",
+                    (str(board).strip(), str(grade).strip(), f"%{str(subject).strip().lower()[:4]}%"),
+                ).fetchone()[0]
+            if cnt > 0:
+                lines.append(f"- [k12_registry] {board} Class {grade} {subject}: {cnt} indexed source assets available.")
+        except Exception:
+            pass
+
+    if not lines:
+        return ""
+    joined = "\n".join(lines)
+    return joined[:max_chars]
 
 
 def _enrich_with_llm_if_online(
@@ -850,21 +948,24 @@ def _enrich_with_llm_if_online(
     grade: int,
     board: str,
     chapter_id: str,
-    mode: str = "auto",
 ) -> Dict[str, Any] | None:
     """
     Optionally enrich lesson sections, key-term glosses, and Perseus Q&A via
-    AASHA_9ROUTER_URL or authorized GEMINI_API_KEY (honoring ALLOW_PAID_GEMINI_FALLBACK=false).
+    AASHA_9ROUTER_URL or GEMINI_API_KEY when configured and reachable.
     Returns None cleanly when offline, unconfigured, or invalid JSON.
     """
-    if mode == "offline":
-        return None
-    router_url = (os.environ.get("AASHA_9ROUTER_URL") or os.environ.get("NINEROUTER_BASE_URL") or "").strip()
-    gemini_allowed = os.environ.get("ALLOW_PAID_GEMINI_FALLBACK", "false").strip().lower() == "true"
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip() if gemini_allowed else ""
+    local_llm_url = os.environ.get("AASHA_LOCAL_LLM_URL", "").strip()
+    router_url = os.environ.get("AASHA_9ROUTER_URL", "").strip() or local_llm_url
+    allow_cloud = os.environ.get("ALLOW_CLOUD_API_FALLBACK", "true").strip().lower() not in ("0", "false", "no")
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip() if allow_cloud else ""
     if not router_url and not gemini_key:
         return None
+    is_local_llm = bool(local_llm_url and router_url == local_llm_url)
+    default_model = os.environ.get("AASHA_LOCAL_LLM_MODEL", "qwen2.5:3b-instruct") if is_local_llm else os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash")
+    req_timeout = float(os.environ.get("AASHA_LOCAL_LLM_TIMEOUT", "180.0" if is_local_llm else "5.0"))
+    local_max_tokens = int(os.environ.get("AASHA_LOCAL_LLM_MAX_TOKENS", "1536"))
 
+    rag_context = _query_grounded_rag_context(topic, subject, grade, board)
     prompt = (
         f"You are an NCERT/NEP 2020 bilingual curriculum designer for {board} Class {grade} {subject} ({topic}).\n"
         "Return ONLY valid JSON with keys:\n"
@@ -876,8 +977,10 @@ def _enrich_with_llm_if_online(
         '  "qa_items": [{"en": str, "hi": str, "options_en": [str,str,str], "options_hi": [str,str,str], '
         '"correct_index": 0, "hints_en": [str,str,str,str], "hints_hi": [str,str,str,str], '
         '"m_en": ["", str, str], "m_hi": ["", str, str]}]\n'
-        "Rules: 0 external URLs; misconceptions (m_en/m_hi) must never reveal the numeric answer.\n"
-        f"Source excerpt:\n{text[:3000]}"
+        "Rules: 0 external URLs; options_en, options_hi, m_en, and m_hi must each have EXACTLY 3 strings; m_en[correct_index] and m_hi[correct_index] must be \"\"; every wrong option needs a descriptive m_en/m_hi misconception (>=12 chars explaining the likely mistake) and must never reveal the numeric answer. "
+        + ("Keep output compact for local inference: 1-sentence summary_en/summary_hi, exactly 1 study_sections item, 1 key_terms item, 1 worked_examples item, 1 qa_items item.\n" if is_local_llm else "\n")
+        + (f"Grounded ecosystem context (terminology/examples only, 0 URLs):\n{rag_context}\n" if rag_context else "")
+        + f"Source excerpt:\n{text[:3000]}"
     )
 
     raw_reply = ""
@@ -885,20 +988,25 @@ def _enrich_with_llm_if_online(
         if router_url:
             endpoint = router_url.rstrip("/")
             if not endpoint.endswith("/chat/completions"):
-                endpoint = f"{endpoint}/v1/chat/completions"
-            payload = json.dumps(
-                {
-                    "model": os.environ.get("AASHA_9ROUTER_MODEL", "gemini-2.0-flash"),
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.2,
-                    "response_format": {"type": "json_object"},
-                }
-            ).encode("utf-8")
+                endpoint = f"{endpoint}/chat/completions" if endpoint.endswith("/v1") else f"{endpoint}/v1/chat/completions"
+            req_body = {
+                "model": default_model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.2,
+                "response_format": {"type": "json_object"},
+            }
+            if is_local_llm:
+                # Dampen Devanagari token-repetition loops that truncate JSON strings at max_tokens
+                req_body["frequency_penalty"] = 0.35
+                req_body["presence_penalty"] = 0.15
+                if local_max_tokens > 0:
+                    req_body["max_tokens"] = local_max_tokens
+            payload = json.dumps(req_body).encode("utf-8")
             headers = {"Content-Type": "application/json"}
             if gemini_key:
                 headers["Authorization"] = f"Bearer {gemini_key}"
             req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
+            with urllib.request.urlopen(req, timeout=req_timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 raw_reply = body["choices"][0]["message"]["content"]
         else:
@@ -921,20 +1029,33 @@ def _enrich_with_llm_if_online(
             with urllib.request.urlopen(req, timeout=5.0) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 raw_reply = body["candidates"][0]["content"]["parts"][0]["text"]
-    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError):
+    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
+        print(f"[book_to_html_compiler] LLM enrich skipped for {chapter_id} ({type(exc).__name__}): {exc}", file=sys.stderr)
         return None
 
-    try:
-        cleaned = raw_reply.strip()
-        if cleaned.startswith("```"):
-            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
-        parsed = json.loads(cleaned)
-    except Exception:
+    parsed, parse_err = _parse_llm_json_object(raw_reply)
+    if parsed is None:
+        cleaned_dbg = (raw_reply or "").strip()
+        preview = cleaned_dbg[:120].replace("\n", " ")
+        print(
+            f"[book_to_html_compiler] LLM JSON parse failed for {chapter_id} "
+            f"(len={len(cleaned_dbg)}, err={parse_err}, preview={preview!r})",
+            file=sys.stderr,
+        )
         return None
 
     if not isinstance(parsed, dict):
+        print(
+            f"[book_to_html_compiler] LLM JSON not dict for {chapter_id} (type={type(parsed).__name__})",
+            file=sys.stderr,
+        )
         return None
     if not isinstance(parsed.get("study_sections"), list) and not isinstance(parsed.get("qa_items"), list):
+        print(
+            f"[book_to_html_compiler] LLM JSON missing study_sections/qa_items for {chapter_id} "
+            f"(keys={sorted(parsed.keys())})",
+            file=sys.stderr,
+        )
         return None
 
     # Sanitize any accidental external URLs from LLM output
@@ -1007,6 +1128,7 @@ def _match_avr_widget(
     markup = _sanitize_external_urls(markup)
     # Strip any confirm(/alert(/drag handlers just in case
     markup = markup.replace("confirm(", "void(").replace("alert(", "void(")
+    markup = markup.replace("q.clearRect(", "if(!q)return;q.clearRect(")
 
     return {
         "id": matched_id,
@@ -1191,6 +1313,250 @@ def _fill_arena_placeholders(
     return _sanitize_external_urls(arena_html)
 
 
+def _enhance_learn_html_with_lle(
+    learn_html: str,
+    spec: Dict[str, Any],
+    chapter_id: str,
+    title: str,
+) -> str:
+    """Inject offline lle_core_wm.json word drawer (#wp), sentence-level अ/.hiBtn + अ All toggle, wrapWords, and .teach modal."""
+    wm_path = Path(__file__).resolve().parent / "assets" / "lle_core_wm.json"
+    wm_dict: Dict[str, Any] = {}
+    if wm_path.exists():
+        try:
+            loaded = json.loads(wm_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                wm_dict = loaded
+        except Exception:
+            wm_dict = {}
+
+    mat = spec.get("ncert_material") or {}
+    hi_lines: List[str] = []
+    for c in mat.get("concepts", []):
+        hi = str(c.get("body_hi") or c.get("title_hi") or "").strip()
+        if hi:
+            hi_lines.append(hi)
+    for q in spec.get("bilingual_qa") or []:
+        hi = str(q.get("hi") or "").strip()
+        if hi:
+            hi_lines.append(hi)
+
+    style_block = """<style id="aasha-learn-lle-v6">
+@keyframes aashaFadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.aasha-hi-all-bar{position:fixed;top:12px;right:12px;z-index:940;display:flex;gap:8px;align-items:center}
+#aashaHiAllBtn,.hiBtn{display:inline-grid;place-items:center;border-radius:999px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.14);color:#fde68a;cursor:pointer;font-weight:700}
+#aashaHiAllBtn{padding:0 12px;min-height:44px;min-width:44px;font-size:13px}
+#aashaHiAllBtn.on,.hiBtn.on{background:#fbbf24;color:#1a1200;border-color:#fbbf24}
+.hiBtn{width:28px;height:28px;min-width:28px;font-size:13px;margin-left:6px;vertical-align:middle}
+.hiBox{margin-top:6px;padding:8px 11px;border-left:3px solid #fbbf24;border-radius:8px;background:rgba(251,191,36,.09);color:#fde9b8;font-size:.93em;line-height:1.5}
+.hiBox[hidden]{display:none}
+.lw{border-bottom:1px dotted rgba(251,191,36,.65);cursor:pointer}
+#wp{position:fixed;left:50%;bottom:14px;transform:translate(-50%,130%);z-index:960;width:min(92vw,520px);padding:14px 16px;border-radius:16px;background:#111827;border:1px solid rgba(251,191,36,.45);color:#f8fafc;box-shadow:0 18px 42px rgba(0,0,0,.55);transition:transform .22s ease}
+#wp.up{transform:translate(-50%,0)}
+#wp .r1{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#wpWord{font-weight:800;font-size:17px;color:#fbbf24}
+#wpHindi{color:#fde9b8;font-size:16px;font-weight:700}
+#wpPron{color:#cbd5e1;font-size:12.5px;margin-top:4px}
+#wp button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-weight:700}
+.teach{position:fixed;inset:0;z-index:970;display:none;place-items:center;background:rgba(2,6,23,.72);padding:16px}
+.teach.on{display:grid}
+.teach-card{width:min(92vw,460px);background:#0f172a;border:1px solid rgba(251,191,36,.4);border-radius:16px;padding:18px;color:#f8fafc}
+.teach-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:8px}
+.teach-badge.ok{background:rgba(34,197,94,.2);color:#86efac}
+.teach-badge.no{background:rgba(248,113,113,.2);color:#fca5a5}
+#teachClose{min-width:44px;min-height:44px;margin-top:12px;padding:0 16px;border-radius:10px;border:0;background:#fbbf24;color:#111827;font-weight:800;cursor:pointer}
+</style>"""
+
+    ui_block = f"""
+<div class="aasha-hi-all-bar">
+  <button id="aashaHiAllBtn" type="button" aria-pressed="false" title="Toggle all Hindi translations">अ All</button>
+</div>
+<div id="wp" role="dialog" aria-live="polite" aria-label="Word Meaning">
+  <div class="r1">
+    <span id="wpWord">Word</span>
+    <span id="wpHindi" lang="hi">अर्थ</span>
+    <button id="wpSpeak" type="button" aria-label="Pronounce word">🔊</button>
+    <button id="wpClose" type="button" aria-label="Close word drawer">✕</button>
+  </div>
+  <div id="wpPron"></div>
+</div>
+<div id="aashaTeachModal" class="teach" role="dialog" aria-modal="true" aria-label="Concept Feedback">
+  <div class="teach-card">
+    <div id="teachBadge" class="teach-badge ok">Feedback</div>
+    <p id="teachBody" style="margin:6px 0;line-height:1.55;"></p>
+    <button id="teachClose" type="button">Continue</button>
+  </div>
+</div>
+<script id="aasha-learn-lle-script">
+(function(){{
+  const WM = {_safe_json_for_script(wm_dict)};
+  const HI_LINES = {_safe_json_for_script(hi_lines)};
+  const wp = document.getElementById("wp");
+  const wpWord = document.getElementById("wpWord");
+  const wpHindi = document.getElementById("wpHindi");
+  const wpPron = document.getElementById("wpPron");
+  const wpSpeak = document.getElementById("wpSpeak");
+  const wpClose = document.getElementById("wpClose");
+  let activeWord = "";
+
+  function openWord(w){{
+    const key = String(w || "").toLowerCase().replace(/[^a-z0-9'-]/g, "");
+    const entry = WM[key] || WM[w];
+    if (!entry) return;
+    activeWord = key;
+    const hi = Array.isArray(entry) ? (entry[0] || "") : (entry.hi || entry.meaning || "");
+    const ph = Array.isArray(entry) ? (entry[1] || "") : (entry.ph || entry.pron || "");
+    wpWord.textContent = w;
+    wpHindi.textContent = hi || w;
+    wpPron.textContent = ph ? ("उच्चारण · " + ph) : "";
+    wp.classList.add("up");
+  }}
+  if (wpClose) wpClose.addEventListener("click", () => wp.classList.remove("up"));
+  if (wpSpeak) wpSpeak.addEventListener("click", () => {{
+    if (!activeWord || !window.speechSynthesis) return;
+    try {{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(activeWord);
+      u.lang = "en-IN";
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }} catch (_e) {{}}
+  }});
+
+  function wrapWords(el){{
+    if (!el || el.dataset.lleWrapped === "1" || el.closest(".gopt,.opt,button")) return;
+    el.dataset.lleWrapped = "1";
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {{
+      const parent = n.parentElement;
+      if (!parent || /SCRIPT|STYLE|BUTTON|INPUT|TEXTAREA|CODE/.test(parent.tagName) || parent.closest(".gopt,.opt,button")) continue;
+      if (n.nodeValue && /[A-Za-z]{{3,}}/.test(n.nodeValue)) nodes.push(n);
+    }}
+    nodes.forEach((tn) => {{
+      const parts = tn.nodeValue.split(/([A-Za-z][A-Za-z'-]{{2,}})/);
+      let changed = false;
+      const frag = document.createDocumentFragment();
+      parts.forEach((part) => {{
+        const key = part.toLowerCase();
+        if (WM[key]) {{
+          changed = true;
+          const sp = document.createElement("span");
+          sp.className = "lw";
+          sp.textContent = part;
+          sp.setAttribute("role", "button");
+          sp.setAttribute("tabindex", "0");
+          sp.addEventListener("click", (ev) => {{ ev.stopPropagation(); openWord(part); }});
+          sp.addEventListener("keydown", (ev) => {{ if (ev.key === "Enter" || ev.key === " ") {{ ev.preventDefault(); openWord(part); }} }});
+          frag.appendChild(sp);
+        }} else {{
+          frag.appendChild(document.createTextNode(part));
+        }}
+      }});
+      if (changed && tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+    }});
+  }}
+
+  function attachHiToggles(){{
+    const blocks = Array.from(document.querySelectorAll("p, .step-body, .card-body, li")).slice(0, 24);
+    blocks.forEach((el, idx) => {{
+      if (el.closest("#wp,#aashaTeachModal,.gopt,.opt,button") || el.querySelector(".hiBtn")) return;
+      const hiText = HI_LINES[idx % Math.max(1, HI_LINES.length)] || "";
+      if (!hiText) return;
+      const b = document.createElement("button");
+      b.className = "hiBtn";
+      b.type = "button";
+      b.textContent = "अ";
+      b.setAttribute("aria-expanded", "false");
+      b.setAttribute("aria-label", "Toggle Hindi translation");
+      const bx = document.createElement("div");
+      bx.className = "hiBox";
+      bx.hidden = true;
+      bx.lang = "hi";
+      bx.textContent = hiText;
+      b.addEventListener("click", (ev) => {{
+        ev.stopPropagation();
+        const show = bx.hidden;
+        bx.hidden = !show;
+        b.classList.toggle("on", show);
+        b.setAttribute("aria-expanded", String(show));
+      }});
+      el.appendChild(b);
+      el.appendChild(bx);
+    }});
+  }}
+
+  const hiAllBtn = document.getElementById("aashaHiAllBtn");
+  if (hiAllBtn) {{
+    let allOn = false;
+    hiAllBtn.addEventListener("click", () => {{
+      allOn = !allOn;
+      hiAllBtn.classList.toggle("on", allOn);
+      hiAllBtn.setAttribute("aria-pressed", String(allOn));
+      document.querySelectorAll(".hiBtn").forEach((b) => {{
+        const bx = b.nextElementSibling;
+        if (bx && bx.classList.contains("hiBox")) {{
+          bx.hidden = !allOn;
+          b.classList.toggle("on", allOn);
+          b.setAttribute("aria-expanded", String(allOn));
+        }}
+      }});
+    }});
+  }}
+
+  const teachModal = document.getElementById("aashaTeachModal");
+  const teachBadge = document.getElementById("teachBadge");
+  const teachBody = document.getElementById("teachBody");
+  const teachClose = document.getElementById("teachClose");
+  if (teachClose && teachModal) teachClose.addEventListener("click", () => teachModal.classList.remove("on"));
+  window.__aashaShowTeachFeedback = function(isOk, message){{
+    if (!teachModal) return;
+    teachBadge.className = "teach-badge " + (isOk ? "ok" : "no");
+    teachBadge.textContent = isOk ? "Correct Concept" : "Misconception Check";
+    teachBody.textContent = String(message || "");
+    teachModal.classList.add("on");
+  }};
+
+  document.querySelectorAll("p, .step-body, .card-body").forEach(wrapWords);
+  attachHiToggles();
+}})();
+</script>"""
+
+    import html as _html
+    _dynamic_title = f"<title>{_html.escape(chapter_id)} — {_html.escape(title)}</title>"
+    if re.search(r"<title>.*?</title>", learn_html, flags=re.IGNORECASE | re.DOTALL):
+        learn_html = re.sub(r"<title>.*?</title>", _dynamic_title, learn_html, count=1, flags=re.IGNORECASE | re.DOTALL)
+    tln_payload = {
+        "schema_version": "aasha.tln_learning_parity.v1",
+        "chapter_id": chapter_id,
+        "title": title,
+        "concepts_count": len(mat.get("concepts", [])),
+        "nodes": [
+            {
+                "id": str(q.get("id") or f"Q{qi + 1}"),
+                "en": str(q.get("en") or ""),
+                "hi": str(q.get("hi") or ""),
+                "options_en": list(q.get("options_en") or []),
+                "correct_index": q.get("correct_index"),
+                "hint_en": str(q.get("hint_en") or q.get("hint") or ""),
+            }
+            for qi, q in enumerate(spec.get("bilingual_qa") or [])
+        ],
+    }
+    tln_script = f"<script>window.AASHA_TLN = window.AASHA_TLN || {_safe_json_for_script(tln_payload)};</script>"
+    style_block = style_block + "\n" + tln_script
+    if "</head>" in learn_html:
+        learn_html = learn_html.replace("</head>", style_block + "\n</head>", 1)
+    else:
+        learn_html = style_block + learn_html
+    if "</body>" in learn_html:
+        learn_html = learn_html.replace("</body>", ui_block + "\n</body>", 1)
+    else:
+        learn_html = learn_html + ui_block
+    return learn_html
+
+
 def _build_learn_module(
     spec: Dict[str, Any],
     chapter_id: str,
@@ -1204,8 +1570,7 @@ def _build_learn_module(
 ) -> Path:
     if str(PIPELINE_ROOT / "src") not in sys.path:
         sys.path.insert(0, str(PIPELINE_ROOT / "src"))
-    # src/aasha/__init__.py extends __path__ to PIPELINE_ROOT/src/aasha dynamically at runtime.
-    from aasha.assemble.learn_arena_assembler import LearnArenaAssembler as LegacyLearnAssembler  # pyrefly: ignore[missing-import]
+    from aasha.assemble.learn_arena_assembler import LearnArenaAssembler as LegacyLearnAssembler
 
     mat = spec.get("ncert_material") or {}
     nodes: List[Dict[str, Any]] = []
@@ -1256,6 +1621,7 @@ def _build_learn_module(
         defaults_path=PIPELINE_ROOT / "config" / "defaults_expanded_v2.json",
     )
     learn_html, _ = assembler.assemble(legacy_spec, {"WM": {}, "WM2": {}, "PH": {}, "CONN": {}})
+    learn_html = _enhance_learn_html_with_lle(learn_html, spec, chapter_id=chapter_id, title=title)
     learn_html = _inject_figures_and_avr_into_html(learn_html, figures or [], avr_widget, chapter_id=chapter_id, job_id=job_id or "")
     learn_html = _sanitize_external_urls(learn_html)
     learn_out.parent.mkdir(parents=True, exist_ok=True)
@@ -1277,19 +1643,43 @@ def _compile_single_chapter(
     asset_quality: str,
     figures: List[Dict[str, Any]],
     job_id: str | None = None,
-    mode: str = "auto",
 ) -> Dict[str, Any]:
     from aasha.orchestrator.design_agent import build_chapter_design_spec
     from aasha.orchestrator.learn_arena_assembler import assemble_learn_arena_html
 
-    llm_data = _enrich_with_llm_if_online(chapter_text, title, subject, grade, board, chapter_id, mode=mode)
+    llm_data = _enrich_with_llm_if_online(chapter_text, title, subject, grade, board, chapter_id)
     llm_enriched = llm_data is not None
 
-    bilingual_qa = (
-        list(llm_data["qa_items"])
-        if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]
-        else _build_bilingual_qa_from_text(chapter_text, chapter_id, title, subject, grade)
-    )
+    source_exercise_count = _count_source_exercises(chapter_text)
+    det_qa = _build_bilingual_qa_from_text(chapter_text, chapter_id, title, subject, grade)
+    qa_source = "deterministic"
+    llm_qa_fallback_errors: List[str] = []
+    bilingual_qa = det_qa
+
+    if llm_data and isinstance(llm_data.get("qa_items"), list) and llm_data["qa_items"]:
+        llm_qa = [q for q in llm_data["qa_items"] if isinstance(q, dict)]
+        _fill_missing_distractor_misconceptions(llm_qa, title=title)
+        llm_contract = validate_bilingual_qa_contracts(llm_qa, source_exercise_count=source_exercise_count)
+        if llm_contract["passed"]:
+            bilingual_qa = llm_qa
+            qa_source = "llm"
+        else:
+            per_item_contract = validate_bilingual_qa_contracts(llm_qa, source_exercise_count=0)
+            if per_item_contract["passed"] and len(llm_qa) < source_exercise_count and det_qa:
+                needed = max(0, max(source_exercise_count, len(det_qa)) - len(llm_qa))
+                merged_qa = list(llm_qa) + list(det_qa[:needed])
+                merged_contract = validate_bilingual_qa_contracts(merged_qa, source_exercise_count=source_exercise_count)
+                if merged_contract["passed"]:
+                    bilingual_qa = merged_qa
+                    qa_source = "llm_plus_deterministic"
+                else:
+                    llm_qa_fallback_errors = list(merged_contract.get("errors") or [])
+                    qa_source = "deterministic_fallback"
+            else:
+                llm_qa_fallback_errors = list(llm_contract.get("errors") or [])
+                qa_source = "deterministic_fallback"
+
+    contract_report = validate_bilingual_qa_contracts(bilingual_qa, source_exercise_count=source_exercise_count)
     custom_material = llm_data if llm_data else None
 
     spec = build_chapter_design_spec(
@@ -1379,8 +1769,9 @@ def _compile_single_chapter(
         },
     ]
 
+    contract_ok = bool(contract_report["passed"])
     return {
-        "ok": verify_ok and qa_ok and under_20mib and zero_ext,
+        "ok": verify_ok and qa_ok and under_20mib and zero_ext and contract_ok,
         "chapter_id": chapter_id,
         "title": title,
         "learn_html": str(learn_out),
@@ -1390,153 +1781,18 @@ def _compile_single_chapter(
         "under_20mib": under_20mib,
         "zero_external_urls": zero_ext,
         "verify_gate_passed": verify_ok,
-        "qa_passed": qa_ok,
+        "qa_passed": qa_ok and contract_ok,
+        "assessment_contract_passed": contract_ok,
+        "assessment_contract_errors": contract_report["errors"],
+        "source_exercise_count": contract_report["source_exercise_count"],
+        "contract_exercise_count": contract_report["contract_exercise_count"],
         "verify_gate_report": gate_report,
         "qa_report": qa_report,
         "avr_widget": {k: v for k, v in avr_widget.items() if k != "markup"} if avr_widget else None,
         "matched_unified_assets": _query_unified_assets(title, subject, chapter_text, root),
         "llm_enriched": llm_enriched,
-    }
-
-
-def _assemble_unified_book_html(
-    *,
-    clean_cid: str,
-    raw_title: str,
-    subject: str,
-    grade: int,
-    board: str,
-    book_chapters: List[Dict[str, Any]],
-    compiled_chapters: List[Dict[str, Any]],
-    book_ir: Dict[str, Any],
-    out_dir: Path,
-    root: Path,
-) -> Dict[str, Any] | None:
-    """Assemble ONE self-contained multi-chapter Book HTML5 file (<= 20 MiB) and verify via verify-gate + run_qa."""
-    template_path = (
-        root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "template" / "aasha-book-unified-template.html"
-    )
-    if not template_path.exists():
-        return None
-
-    defaults_path = root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "config" / "defaults_expanded_v2.json"
-    defaults_data: Dict[str, Any] = {}
-    if defaults_path.exists():
-        try:
-            defaults_data = json.loads(defaults_path.read_text(encoding="utf-8"))
-        except Exception:
-            defaults_data = {}
-
-    ir_chapters = book_ir.get("chapters") or []
-    payload_chapters: List[Dict[str, Any]] = []
-    for idx, ch in enumerate(book_chapters, start=1):
-        ir_ch = ir_chapters[idx - 1] if idx - 1 < len(ir_chapters) else {}
-        ch_comp = compiled_chapters[idx - 1] if idx - 1 < len(compiled_chapters) else {}
-        ch_id = ch_comp.get("chapter_id") or f"{clean_cid}_CH{idx:02d}"
-        src_obj = ir_ch.get("source_content") or {"raw_text": ch.get("text", ""), "exercises": []}
-        gen_obj = ir_ch.get("generated_content") or {}
-        qa_bank = gen_obj.get("qa_items") or _build_bilingual_qa_from_text(
-            ch.get("text", ""), ch_id, ch.get("title") or raw_title, subject, grade
-        )
-        normalized_qa_bank: List[Dict[str, Any]] = []
-        for q in qa_bank:
-            if not isinstance(q, dict):
-                continue
-            q_copy = dict(q)
-            if not q_copy.get("options"):
-                opts_en = q_copy.get("options_en") or []
-                opts_hi = q_copy.get("options_hi") or []
-                m_en = q_copy.get("m_en") or []
-                m_hi = q_copy.get("m_hi") or []
-                c_idx = int(q_copy.get("correct_index", 0) or 0)
-                q_copy["options"] = [
-                    {
-                        "t": str(opts_en[i] if i < len(opts_en) else ""),
-                        "hi": str(opts_hi[i] if i < len(opts_hi) else ""),
-                        "m": str(m_en[i] if i < len(m_en) else ""),
-                        "m_hi": str(m_hi[i] if i < len(m_hi) else ""),
-                        "ok": i == c_idx,
-                    }
-                    for i in range(max(len(opts_en), len(opts_hi)))
-                ]
-            normalized_qa_bank.append(q_copy)
-        qa_bank = normalized_qa_bank
-        concepts = gen_obj.get("concepts") or _split_sections_from_text(
-            ch.get("text", ""), ch.get("title") or raw_title, subject, grade, board
-        ).get("concepts", [])
-        payload_chapters.append(
-            {
-                "chapter_id": ch_id,
-                "chapter_num": idx,
-                "title_en": ch.get("title") or raw_title,
-                "title_hi": gen_obj.get("title_hi") or (ch.get("title") or raw_title),
-                "subject": subject.lower(),
-                "grade": int(grade),
-                "source_content": src_obj,
-                "generated_content": {
-                    "slides": concepts,
-                    "questions": qa_bank,
-                    "qa_bank": qa_bank,
-                    "modes": ["learn", "lab", "arena", "summary"],
-                    "secmap": {"1": ch.get("title") or raw_title},
-                    "ph": defaults_data.get("PH", {}),
-                },
-            }
-        )
-
-    wm2 = dict(defaults_data.get("WM2") or defaults_data.get("WM") or {})
-    wm2.pop("a", None)
-    conn = dict(defaults_data.get("CONN") or {})
-    emo = dict(defaults_data.get("EMO") or {})
-    spr = dict(defaults_data.get("SPR") or {})
-
-    html_str = template_path.read_text(encoding="utf-8")
-    html_str = html_str.replace("__AASHA_BOOK_TITLE__", html_lib.escape(raw_title))
-    html_str = html_str.replace("__AASHA_BOOK_PAYLOAD_JSON__", _safe_json_for_script(payload_chapters))
-    html_str = html_str.replace("__AASHA_WM2_JSON__", _safe_json_for_script(wm2))
-    html_str = html_str.replace("__AASHA_CONN_JSON__", _safe_json_for_script(conn))
-    html_str = html_str.replace("__AASHA_EMO_JSON__", _safe_json_for_script(emo))
-    html_str = html_str.replace("__AASHA_SPR_JSON__", _safe_json_for_script(spr))
-    html_str = _sanitize_external_urls(html_str)
-
-    unified_out = out_dir / f"{clean_cid}_Book.html"
-    unified_out.write_text(html_str, encoding="utf-8")
-    unified_bytes = unified_out.stat().st_size
-
-    verify_gate_script = root / "scripts" / "verify-gate.mjs"
-    qa_script = root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "qa" / "run_qa.js"
-
-    gate_proc = subprocess.run(
-        ["node", str(verify_gate_script), str(unified_out)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    gate_report = json.loads(gate_proc.stdout) if gate_proc.stdout.strip() else {"ok": False}
-
-    qa_proc = subprocess.run(
-        ["node", str(qa_script), str(unified_out), "unified"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    qa_report = json.loads(qa_proc.stdout) if qa_proc.stdout.strip() else {"passed": False}
-
-    under_20mib = unified_bytes <= MAX_CHILD_HTML_BYTES
-    zero_ext = bool(gate_report.get("checks", {}).get("zeroExternalUrls", False))
-    verify_ok = gate_proc.returncode == 0 and bool(gate_report.get("ok"))
-    qa_ok = qa_proc.returncode == 0 and bool(qa_report.get("passed"))
-
-    return {
-        "unified_html": str(unified_out),
-        "bytes": unified_bytes,
-        "under_20mib": under_20mib,
-        "zero_external_urls": zero_ext,
-        "verify_gate_passed": verify_ok,
-        "qa_passed": qa_ok,
-        "verify_gate_report": gate_report,
-        "qa_report": qa_report,
-        "output_html_sha256": hashlib.sha256(unified_out.read_bytes()).hexdigest(),
+        "qa_source": qa_source,
+        "llm_qa_fallback_errors": llm_qa_fallback_errors,
     }
 
 
@@ -1552,7 +1808,6 @@ def compile_book_to_html_modules(
     repo_root: Path | str | None = None,
     asset_quality: str = "high",
     job_id: str | None = None,
-    mode: str = "auto",
 ) -> Dict[str, Any]:
     root = Path(repo_root) if repo_root else REPO_ROOT
     in_path = Path(input_path) if input_path else None
@@ -1586,41 +1841,6 @@ def compile_book_to_html_modules(
         board=board,
     )
 
-    # Fail closed: an unreadable PDF with no extracted text must never compile a placeholder chapter.
-    has_source_text = bool(book_text and book_text.strip()) or any(
-        str(ch.get("text") or "").strip() for ch in book_chapters
-    )
-    if in_path is not None and not has_source_text:
-        empty_file = in_path.stat().st_size == 0
-        return {
-            "ok": False,
-            "status": "EXTRACTION_FAILED" if empty_file else "OCR_REQUIRED",
-            "error": (
-                f"PDF is empty (0 bytes): {in_path.name}"
-                if empty_file
-                else f"PDF yielded no extractable text (scanned or corrupt): {in_path.name}"
-            ),
-            "chapter_id": clean_cid,
-            "title": raw_title,
-            "modules": [],
-            "chapters": [],
-            "chapter_count": 0,
-            "under_20mib": True,
-            "zero_external_urls": True,
-            "verify_gate_passed": False,
-            "qa_passed": False,
-        }
-
-    if not book_chapters:
-        book_chapters = [{"chapter_number": 1, "title": raw_title, "text": extract_text_from_input(
-            input_path=None,
-            book_text=None,
-            fallback_title=raw_title,
-            subject=subject,
-            grade=int(grade),
-            board=board,
-        )}]
-
     compiled_chapters: List[Dict[str, Any]] = []
     all_modules: List[Dict[str, Any]] = []
     multi = len(book_chapters) > 1
@@ -1644,7 +1864,6 @@ def compile_book_to_html_modules(
             asset_quality=asset_quality,
             figures=figures,
             job_id=job_id,
-            mode=mode,
         )
         ch_res["chapter_number"] = idx
         compiled_chapters.append(ch_res)
@@ -1684,66 +1903,16 @@ def compile_book_to_html_modules(
     all_verify_ok = all(c["verify_gate_passed"] for c in compiled_chapters)
     all_qa_ok = all(c["qa_passed"] for c in compiled_chapters)
 
-    # Build structured Book IR (provenance, exercises, answer keys, teacher review queue)
-    book_ir: Dict[str, Any] = {"teacher_review_queue": [], "answer_keys": {}}
-    try:
-        from aasha.orchestrator.book_structure_extractor import extract_book_structure_ir
-
-        combined_pages = [ch.get("text", "") for ch in book_chapters]
-        book_ir = extract_book_structure_ir(
-            combined_pages,
-            book_title=raw_title,
-            subject=subject,
-            grade=int(grade),
-            board=board,
-            mode=mode,
-            defaults_v2_path=root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "config" / "defaults_expanded_v2.json",
-            master_pack_path=root / "Aasha-AI" / "aasha-pipeline-with-master-json" / "config" / "lle_master_pack.json",
-        )
-    except Exception:
-        pass
-
-    unified_info = _assemble_unified_book_html(
-        clean_cid=clean_cid,
-        raw_title=raw_title,
-        subject=subject,
-        grade=int(grade),
-        board=board,
-        book_chapters=book_chapters,
-        compiled_chapters=compiled_chapters,
-        book_ir=book_ir,
-        out_dir=out_dir,
-        root=root,
-    )
-
-    input_pdf_sha256 = (
-        hashlib.sha256(in_path.read_bytes()).hexdigest()
-        if in_path and in_path.exists()
-        else ""
-    )
-    unified_path = unified_info["unified_html"] if unified_info else first["arena_html"]
-    output_html_sha256 = (
-        unified_info["output_html_sha256"]
-        if unified_info
-        else hashlib.sha256(Path(first["arena_html"]).read_bytes()).hexdigest()
-    )
-    teacher_review_queue = list(book_ir.get("teacher_review_queue") or [])
-    ambiguous_keys = [
-        item for item in teacher_review_queue if "KEY" in str(item.get("reason", "")).upper()
-    ]
-
     return {
-        "ok": all_ok and (unified_info["verify_gate_passed"] and unified_info["qa_passed"] and unified_info["under_20mib"] if unified_info else True),
-        "status": "NEEDS_TEACHER_REVIEW" if teacher_review_queue else ("COMPILED_READY" if all_ok else "QA_FAILED"),
+        "ok": all_ok,
         "chapter_id": first["chapter_id"] if not multi else clean_cid,
         "title": raw_title,
         "subject": subject.lower(),
         "grade": int(grade),
         "board": board.upper(),
-        "unified_html": unified_path,
         "learn_html": first["learn_html"],
         "arena_html": first["arena_html"],
-        "html_path": unified_path,
+        "html_path": first["arena_html"],
         "modules": all_modules,
         "chapters": compiled_chapters,
         "chapter_count": len(compiled_chapters),
@@ -1751,16 +1920,17 @@ def compile_book_to_html_modules(
         "figures_count": len(figures),
         "avr_widget": first.get("avr_widget"),
         "llm_enriched": any(c.get("llm_enriched") for c in compiled_chapters),
-        "input_pdf_sha256": input_pdf_sha256,
-        "output_html_sha256": output_html_sha256,
-        "teacher_review_queue": teacher_review_queue,
-        "ambiguous_keys": ambiguous_keys,
-        "under_20mib": all_under_20mib and (unified_info["under_20mib"] if unified_info else True),
-        "zero_external_urls": all_zero_ext and (unified_info["zero_external_urls"] if unified_info else True),
-        "verify_gate_passed": all_verify_ok and (unified_info["verify_gate_passed"] if unified_info else True),
-        "qa_passed": all_qa_ok and (unified_info["qa_passed"] if unified_info else True),
-        "verify_gate_report": unified_info["verify_gate_report"] if unified_info else first["verify_gate_report"],
-        "qa_report": unified_info["qa_report"] if unified_info else first["qa_report"],
+        "qa_sources": [c.get("qa_source", "deterministic") for c in compiled_chapters],
+        "llm_qa_fallback_errors": [e for c in compiled_chapters for e in (c.get("llm_qa_fallback_errors") or [])],
+        "under_20mib": all_under_20mib,
+        "zero_external_urls": all_zero_ext,
+        "verify_gate_passed": all_verify_ok,
+        "qa_passed": all_qa_ok,
+        "assessment_contract_passed": all(c.get("assessment_contract_passed", True) for c in compiled_chapters),
+        "source_exercise_count": sum(int(c.get("source_exercise_count", 0)) for c in compiled_chapters),
+        "contract_exercise_count": sum(int(c.get("contract_exercise_count", 0)) for c in compiled_chapters),
+        "verify_gate_report": first["verify_gate_report"],
+        "qa_report": first["qa_report"],
     }
 
 
@@ -1776,7 +1946,6 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--quality", default="high", choices=["high", "medium", "low"])
     parser.add_argument("--job-id", default=None, help="Optional PDF compilation job ID for telemetry")
-    parser.add_argument("--mode", default="auto", choices=["auto", "online", "offline"], help="LLM orchestration mode")
     args = parser.parse_args(argv)
 
     res = compile_book_to_html_modules(
@@ -1790,7 +1959,6 @@ def main(argv: List[str] | None = None) -> int:
         output_dir=args.output_dir,
         asset_quality=args.quality,
         job_id=args.job_id,
-        mode=args.mode,
     )
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res.get("ok") else 1

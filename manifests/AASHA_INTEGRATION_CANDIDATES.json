@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "generated_at_utc": "2026-12-25T00:58:20.252218+00:00",
+  "generated_at_utc": "2026-12-23T20:00:49.175944+00:00",
   "promotion_rule": "PENDING_REVIEW — requires teacher validation + automated verification before production.",
   "daily_experiments": [
     {

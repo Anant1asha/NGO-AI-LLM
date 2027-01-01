@@ -6803,5 +6803,21 @@
         }
       }
     ]
+  },
+  "v6_discovery_policy": {
+    "reuse_ratio_target": 0.9,
+    "fallback_ratio_cap": 0.1,
+    "fallback_agent": "CHIEF_RESEARCHER",
+    "trigger_condition": "ZERO_REGISTRY_MATCH_ONLY",
+    "required_gates": [
+      "license_verified",
+      "external_urls_stripped",
+      "AashaExperienceContract_wrapped",
+      "headless_dom_smoke_certified"
+    ],
+    "kpack_labs_per_chapter": {
+      "min": 2,
+      "max": 4
+    }
   }
 }

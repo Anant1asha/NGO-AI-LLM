@@ -592,6 +592,7 @@ def build_unified_asset_db(
     all_rows.extend(res_rows)
     counts["resource_library_targets"] = res_n
 
+
     oss_rows, oss_n = _collect_local_oss_db(repo_root)
     all_rows.extend(oss_rows)
     counts["local_oss_catalog_db"] = oss_n

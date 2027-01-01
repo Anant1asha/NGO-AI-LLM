@@ -8,21 +8,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { resolvePythonBin } from '../../scripts/lib/python_bin.mjs';
 
 const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REDEEM_AUTH_MAX_FAILURES = 5;
-const REDEEM_AUTH_WINDOW_MS = 15 * 60 * 1000;
+const dbPath = process.env.AASHA_DB_PATH || path.join(__dirname, 'aasha_local.db');
+const db = new Database(dbPath);
+db.pragma('journal_mode = WAL');
 
-export function buildServer(opts = {}) {
-  const dbPath = opts.dbPath || process.env.AASHA_DB_PATH || process.env.DB_PATH || path.join(__dirname, 'aasha_local.db');
-  const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  const redeemAuthFailures = new Map();
-
-  db.exec(`
+db.exec(`
   CREATE TABLE IF NOT EXISTS students (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -135,33 +129,9 @@ const upsertItem = db.prepare(`
 `);
 for (const row of defaultItems) upsertItem.run(...row);
 
-  const app = Fastify({ logger: false, bodyLimit: 32 * 1024 * 1024 });
-  app.addHook('onClose', async () => {
-    try {
-      if (typeof db.close === 'function') db.close();
-    } catch {}
-  });
+export function buildServer() {
+  const app = Fastify({ logger: false });
   app.register(cors, { origin: true });
-
-  function getExpectedStaffPin() {
-    return process.env.AASHA_STAFF_PIN || '1080';
-  }
-
-  function verifyStudioStaffPin(request, reply) {
-    const provided = String(
-      request.body?.staffPin ??
-      request.headers?.['x-staff-pin'] ??
-      request.query?.staffPin ??
-      ''
-    ).trim();
-    if (provided !== getExpectedStaffPin()) {
-      reply.code(403).send({ status: 'error', error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required' });
-      return false;
-    }
-    return true;
-  }
-
-  app.get('/healthz', async () => ({ status: 'ok', service: 'aasha-centre-server' }));
 
   app.get('/api/health', async () => ({
     status: 'ok',
@@ -236,75 +206,39 @@ for (const row of defaultItems) upsertItem.run(...row);
   app.post('/api/student/:id/redeem', async (req, reply) => {
     const { id } = req.params;
     const { itemId, staffPin } = req.body || {};
-    const authKey = req.ip;
-    const nowMs = Date.now();
-    const authState = redeemAuthFailures.get(authKey);
-
-    if (authState && nowMs < authState.windowStartedAt + REDEEM_AUTH_WINDOW_MS
-      && authState.failures >= REDEEM_AUTH_MAX_FAILURES) {
-      const retryAfter = Math.ceil((authState.windowStartedAt + REDEEM_AUTH_WINDOW_MS - nowMs) / 1000);
-      reply.header('retry-after', String(retryAfter));
-      return reply.code(429).send({ error: 'AUTH_RATE_LIMITED', retryAfterSeconds: retryAfter });
-    }
-    if (authState && nowMs >= authState.windowStartedAt + REDEEM_AUTH_WINDOW_MS) {
-      redeemAuthFailures.delete(authKey);
-    }
-
-    const expectedPin = getExpectedStaffPin();
+    const expectedPin = process.env.AASHA_STAFF_PIN || '1080';
     if (String(staffPin || '') !== expectedPin) {
-      const current = redeemAuthFailures.get(authKey);
-      const windowStartedAt = current?.windowStartedAt ?? nowMs;
-      const failures = nowMs >= windowStartedAt + REDEEM_AUTH_WINDOW_MS
-        ? 1
-        : (current?.failures ?? 0) + 1;
-      redeemAuthFailures.set(authKey, { failures, windowStartedAt });
-      if (failures >= REDEEM_AUTH_MAX_FAILURES) {
-        const retryAfter = Math.ceil((windowStartedAt + REDEEM_AUTH_WINDOW_MS - nowMs) / 1000);
-        reply.header('retry-after', String(retryAfter));
-        return reply.code(429).send({ error: 'AUTH_RATE_LIMITED', retryAfterSeconds: retryAfter });
-      }
-      return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required' });
+      return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required (1080)' });
     }
-    redeemAuthFailures.delete(authKey);
-
-    const result = db.transaction(() => {
-      const item = db.prepare('SELECT * FROM store_items WHERE item_id = ?').get(itemId);
-      if (!item || item.stock_qty <= 0) return { error: 'ITEM_UNAVAILABLE', statusCode: 400 };
-
-      const balance = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id);
-      const currentBalance = Number(balance?.balance || 0);
-      if (currentBalance < item.cost_coins) {
-        return {
-          error: 'INSUFFICIENT_COINS',
-          statusCode: 400,
-          balance: currentBalance,
-          required: item.cost_coins
-        };
-      }
-
-      const updatedAt = new Date().toISOString();
-      const redemptionId = crypto.randomUUID();
+    const item = db.prepare('SELECT * FROM store_items WHERE item_id = ?').get(itemId);
+    if (!item || item.stock_qty <= 0) {
+      return reply.code(400).send({ error: 'ITEM_UNAVAILABLE' });
+    }
+    const bal = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id) || { balance: 0 };
+    if (bal.balance < item.cost_coins) {
+      return reply.code(400).send({ error: 'INSUFFICIENT_COINS', balance: bal.balance, required: item.cost_coins });
+    }
+    const now = new Date().toISOString();
+    const redemptionId = crypto.randomUUID();
+    const tx = db.transaction(() => {
       db.prepare('UPDATE token_balances SET balance = balance - ?, updated_at = ? WHERE student_id = ?')
-        .run(item.cost_coins, updatedAt, id);
-      db.prepare('UPDATE store_items SET stock_qty = stock_qty - 1 WHERE item_id = ? AND stock_qty > 0')
+        .run(item.cost_coins, now, id);
+      db.prepare('UPDATE store_items SET stock_qty = stock_qty - 1 WHERE item_id = ?')
         .run(itemId);
       db.prepare(`
         INSERT INTO token_transactions (tx_id, student_id, delta, reason, chapter_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(crypto.randomUUID(), id, -item.cost_coins, `redeem:${itemId}`, null, updatedAt);
+      `).run(crypto.randomUUID(), id, -item.cost_coins, `redeem:${itemId}`, null, now);
       db.prepare(`
         INSERT INTO redemptions (redemption_id, student_id, item_id, cost_coins, staff_pin_verified, redeemed_at)
         VALUES (?, ?, ?, ?, 1, ?)
-      `).run(redemptionId, id, itemId, item.cost_coins, updatedAt);
-      return { item, redemptionId, balance: currentBalance - item.cost_coins };
-    }).immediate();
-
-    if (result.error) {
-      const { error, statusCode, ...details } = result;
-      return reply.code(statusCode).send({ error, ...details });
-    }
-    return { status: 'redeemed', ...result };
+      `).run(redemptionId, id, itemId, item.cost_coins, now);
+    });
+    tx();
+    const updated = db.prepare('SELECT * FROM token_balances WHERE student_id = ?').get(id);
+    return { status: 'redeemed', redemptionId, item, balance: updated.balance };
   });
+
   // Phase D: Centre Facilitator Cohort & Store Inventory Dashboard API
   app.get('/api/teacher/cohort-summary', async () => {
     const students = db.prepare(`
@@ -332,7 +266,7 @@ for (const row of defaultItems) upsertItem.run(...row);
 
   app.post('/api/teacher/restock', async (req, reply) => {
     const { itemId, addQty = 20, staffPin } = req.body || {};
-    const expectedPin = getExpectedStaffPin();
+    const expectedPin = process.env.AASHA_STAFF_PIN || '1080';
     if (String(staffPin || '') !== expectedPin) {
       return reply.code(403).send({ error: 'INVALID_STAFF_PIN', message: 'Centre Staff PIN required (1080)' });
     }
@@ -659,7 +593,7 @@ for (const row of defaultItems) upsertItem.run(...row);
 
   // Phase D/E: Dual Learn & Arena 26-Module Catalogue Endpoint
   app.get('/api/catalogue/learn-arena-modules', async () => {
-    const manifestPath = path.resolve(__dirname, '../../manifests/PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json');
+    const manifestPath = path.resolve(__dirname, '../../PHASE_E_13CHAPTER_LEARN_ARENA_BATCH_MANIFEST.json');
     let manifest = { chapters_compiled: 13, total_html5_modules_generated: 26, total_qa_checks_passed: '871/871', modules: [] };
     try {
       if (fs.existsSync(manifestPath)) {
@@ -1081,7 +1015,7 @@ for (const row of defaultItems) upsertItem.run(...row);
     const itemId = String(body.itemId || '').trim();
     const qty = Number(body.qty || 0);
     const staffPin = String(body.staffPin || '');
-    const expectedPin = getExpectedStaffPin();
+    const expectedPin = process.env.AASHA_STAFF_PIN || '1234';
     if (staffPin !== expectedPin) {
       return reply.code(403).send({ status: 'error', error: 'INVALID_STAFF_PIN' });
     }
@@ -2094,7 +2028,7 @@ for (const row of defaultItems) upsertItem.run(...row);
 
   // Phase G76: Offline Teacher PDF Upload -> 7-Agent Orchestrator Job Queue Endpoints
   const repoRootDir = path.resolve(__dirname, '../..');
-  const g77JobsRoot = path.resolve(process.env.JOB_WORK_ROOT || '/work', 'g77_studio_jobs');
+  const g77JobsRoot = path.join(repoRootDir, 'Aasha-AI/aasha-pipeline-with-master-json/output/g77_studio_jobs');
 
   function resolveSafeJobDir(rawJobId) {
     const safeId = String(rawJobId || '').replace(/[^A-Za-z0-9._-]/g, '_');
@@ -2106,8 +2040,6 @@ for (const row of defaultItems) upsertItem.run(...row);
     }
     return resolved;
   }
-
-  const MAX_RAW_PDF_BYTES = 25 * 1024 * 1024;
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_pdf_jobs (
@@ -2123,25 +2055,24 @@ for (const row of defaultItems) upsertItem.run(...row);
       input_path TEXT,
       html_path TEXT,
       modules_json TEXT,
-      exec_sha256 TEXT,
-      input_pdf_sha256 TEXT,
-      output_html_sha256 TEXT,
-      review_status TEXT,
-      error_reason TEXT
+      exec_sha256 TEXT
     )
   `);
-  for (const colDef of [
-    'input_path TEXT',
-    'html_path TEXT',
-    'modules_json TEXT',
-    'exec_sha256 TEXT'
+  const existingStudioPdfCols = new Set(
+    db.prepare('PRAGMA table_info(studio_pdf_jobs)').all().map((c) => c.name)
+  );
+  for (const [colName, colDef] of [
+    ['input_path', 'input_path TEXT'],
+    ['html_path', 'html_path TEXT'],
+    ['modules_json', 'modules_json TEXT'],
+    ['exec_sha256', 'exec_sha256 TEXT']
   ]) {
-    try { db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`); } catch {}
+    if (!existingStudioPdfCols.has(colName)) {
+      db.exec(`ALTER TABLE studio_pdf_jobs ADD COLUMN ${colDef}`);
+    }
   }
 
   app.post('/api/studio/pdf-compile-job', async (request, reply) => {
-    if (!verifyStudioStaffPin(request, reply)) return;
-
     const body = request.body || {};
     const pdfName = String(body.pdfName || '').trim();
     if (!pdfName) {
@@ -2151,51 +2082,27 @@ for (const row of defaultItems) upsertItem.run(...row);
     const grade = Math.max(1, Math.min(12, Number(body.grade ?? 8)));
     const board = String(body.board || 'NCERT').trim().toUpperCase();
     const createdAt = new Date().toISOString();
-    const jobId = String(body.jobId || `PDFJOB-${Date.now()}-${board}-G${grade}`).trim();
-
-    const existingJob = db.prepare(`SELECT job_id FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
-    if (existingJob) {
-      return reply.code(409).send({ status: 'error', error: 'JOB_ALREADY_EXISTS', jobId });
-    }
-
-    let savedInputPath = null;
-    let inputPdfSha256 = null;
-    const jobDir = resolveSafeJobDir(jobId);
-
-    if (typeof body.pdfBase64 === 'string' && body.pdfBase64.trim()) {
-      const cleanedB64 = body.pdfBase64.replace(/^data:application\/pdf;base64,/i, '').trim();
-      const pdfBuf = Buffer.from(cleanedB64, 'base64');
-      if (pdfBuf.length === 0 || pdfBuf.length > MAX_RAW_PDF_BYTES) {
-        return reply.code(413).send({
-          status: 'error',
-          error: pdfBuf.length === 0 ? 'EMPTY_PDF_PAYLOAD' : 'PDF_EXCEEDS_25MIB_LIMIT',
-          sizeBytes: pdfBuf.length
-        });
-      }
-      if (pdfBuf.subarray(0, 5).toString('ascii') !== '%PDF-') {
-        return reply.code(400).send({ status: 'error', error: 'INVALID_PDF_MAGIC_BYTES' });
-      }
-      inputPdfSha256 = crypto.createHash('sha256').update(pdfBuf).digest('hex');
-      fs.mkdirSync(jobDir, { recursive: true });
-      savedInputPath = path.join(jobDir, 'input.pdf');
-      fs.writeFileSync(savedInputPath, pdfBuf);
-    } else if (typeof body.bookText === 'string' && body.bookText.trim()) {
-      inputPdfSha256 = crypto.createHash('sha256').update(body.bookText, 'utf-8').digest('hex');
-      fs.mkdirSync(jobDir, { recursive: true });
-      savedInputPath = path.join(jobDir, 'input.txt');
-      fs.writeFileSync(savedInputPath, body.bookText, 'utf-8');
-    } else {
-      fs.mkdirSync(jobDir, { recursive: true });
-    }
-
+    const jobId = String(body.jobId || `PDFJOB-${Date.now()}-${board}-G${grade}`);
     const jobSha256 = crypto.createHash('sha256')
-      .update(`${jobId}|${pdfName}|${subject}|${grade}|${board}|${inputPdfSha256 || 'NO_INPUT'}|${createdAt}`, 'utf-8')
+      .update(`${jobId}|${pdfName}|${subject}|${grade}|${board}|${createdAt}`, 'utf-8')
       .digest('hex');
 
+    let savedInputPath = null;
+    const jobDir = resolveSafeJobDir(jobId);
+    fs.mkdirSync(jobDir, { recursive: true });
+    if (typeof body.pdfBase64 === 'string' && body.pdfBase64.trim()) {
+      const cleanedB64 = body.pdfBase64.replace(/^data:application\/pdf;base64,/i, '').trim();
+      savedInputPath = path.join(jobDir, 'input.pdf');
+      fs.writeFileSync(savedInputPath, Buffer.from(cleanedB64, 'base64'));
+    } else if (typeof body.bookText === 'string' && body.bookText.trim()) {
+      savedInputPath = path.join(jobDir, 'input.txt');
+      fs.writeFileSync(savedInputPath, body.bookText, 'utf-8');
+    }
+
     db.prepare(`
-      INSERT INTO studio_pdf_jobs (job_id, pdf_name, subject, grade, board, job_sha256, created_at, input_path, input_pdf_sha256)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(jobId, pdfName, subject, grade, board, jobSha256, createdAt, savedInputPath, inputPdfSha256);
+      INSERT INTO studio_pdf_jobs (job_id, pdf_name, subject, grade, board, job_sha256, created_at, input_path)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(jobId, pdfName, subject, grade, board, jobSha256, createdAt, savedInputPath);
 
     return {
       status: 'ok',
@@ -2207,8 +2114,6 @@ for (const row of defaultItems) upsertItem.run(...row);
       queueStatus: 'QUEUED_FOR_7AGENT_ORCHESTRATOR',
       inputSaved: Boolean(savedInputPath),
       inputPath: savedInputPath,
-      inputPdfSha256,
-      input_pdf_sha256: inputPdfSha256,
       job_sha256: jobSha256
     };
   });
@@ -2217,32 +2122,33 @@ for (const row of defaultItems) upsertItem.run(...row);
     const rows = db.prepare(`
       SELECT job_id AS jobId, pdf_name AS pdfName, subject, grade, board, status,
              job_sha256 AS jobSha256, created_at AS createdAt, html_path AS htmlPath,
-             modules_json AS modulesJson
+             modules_json AS modulesJson, exec_sha256 AS execSha256
       FROM studio_pdf_jobs
       ORDER BY id DESC
       LIMIT 25
     `).all();
-    const jobs = rows.map(({ modulesJson, ...rest }) => {
+    const jobs = rows.map((row) => {
       let modules = [];
-      if (modulesJson) {
+      if (row.modulesJson) {
         try {
-          const parsed = JSON.parse(modulesJson);
+          const parsed = JSON.parse(row.modulesJson);
           if (Array.isArray(parsed)) modules = parsed;
         } catch {
           modules = [];
         }
       }
+      const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+      const chaptersCompiled = arenaModules.length > 0 ? arenaModules.length : modules.length;
       return {
-        ...rest,
-        executionStatus: rest.status,
+        ...row,
         modules,
+        chaptersCompiled
       };
     });
     return { status: 'ok', count: jobs.length, jobs };
   });
 
   app.post('/api/studio/pdf-compile-job/:jobId/execute', async (request, reply) => {
-    if (!verifyStudioStaffPin(request, reply)) return;
     const jobId = String(request.params.jobId || '').trim();
     const row = db.prepare(`SELECT * FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
     if (!row) {
@@ -2256,8 +2162,6 @@ for (const row of defaultItems) upsertItem.run(...row);
     const inputFile = (row.input_path && fs.existsSync(row.input_path))
       ? row.input_path
       : (fs.existsSync(candidatePdf) ? candidatePdf : (fs.existsSync(candidateTxt) ? candidateTxt : null));
-
-    db.prepare(`UPDATE studio_pdf_jobs SET status = 'RUNNING', error_reason = NULL WHERE job_id = ?`).run(jobId);
 
     const compilerScript = path.join(repoRootDir, 'src/aasha/orchestrator/book_to_html_compiler.py');
     const args = [
@@ -2274,111 +2178,40 @@ for (const row of defaultItems) upsertItem.run(...row);
       args.push('--text', `${row.board} Class ${row.grade} ${row.subject} — ${row.pdf_name}`);
     }
 
-    let compiled = {};
-    try {
-      const pythonBin = resolvePythonBin(repoRootDir);
-      const { stdout } = await execFileAsync(pythonBin, args, {
-        cwd: repoRootDir,
-        env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
-        maxBuffer: 10 * 1024 * 1024,
-        timeout: 120000
-      });
-      compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
-    } catch (err) {
-      const reason = String(err?.message || 'COMPILER_EXECUTION_FAILED').slice(0, 500);
-      db.prepare(`
-        UPDATE studio_pdf_jobs
-        SET status = 'EXTRACTION_FAILED', review_status = 'NEEDS_TEACHER_REVIEW', error_reason = ?
-        WHERE job_id = ?
-      `).run(reason, jobId);
-      return reply.code(422).send({
-        status: 'error',
-        jobId,
-        executionStatus: 'EXTRACTION_FAILED',
-        reviewStatus: 'NEEDS_TEACHER_REVIEW',
-        errorReason: reason
-      });
-    }
-
+    const { stdout } = await execFileAsync('python3', args, {
+      cwd: repoRootDir,
+      env: { ...process.env, PYTHONPATH: path.join(repoRootDir, 'src') },
+      maxBuffer: 10 * 1024 * 1024
+    });
+    const compiled = JSON.parse(String(stdout || '{}').trim().split('\n').pop() || '{}');
     const htmlPath = compiled.html_path || compiled.arena_html || null;
     const modules = Array.isArray(compiled.modules) ? compiled.modules : [];
+    const arenaModules = modules.filter((m) => m && (m.type === 'arena' || m.arena || m.arena_html));
+    const chaptersCompiled = Number.isFinite(Number(compiled.chapters_compiled))
+      ? Number(compiled.chapters_compiled)
+      : (Array.isArray(compiled.chapters)
+          ? compiled.chapters.length
+          : (arenaModules.length > 0 ? arenaModules.length : (htmlPath ? 1 : 0)));
     const under20MiB = Boolean(compiled.under_20mib);
     const zeroExternalUrls = Boolean(compiled.zero_external_urls);
     const qaPassed = Boolean(compiled.qa_passed);
-    const ambiguousKeys = Array.isArray(compiled.ambiguous_keys) ? compiled.ambiguous_keys : [];
-    const ocrRequired = Boolean(compiled.ocr_required || compiled.status === 'OCR_REQUIRED');
-    const extractionFailed = compiled.ok === false || compiled.status === 'EXTRACTION_FAILED';
-    const needsTeacherReview = Boolean(
-      compiled.needs_teacher_review ||
-      compiled.status === 'NEEDS_TEACHER_REVIEW' ||
-      ambiguousKeys.length > 0 ||
-      ocrRequired
-    );
-
-    const execStatus = extractionFailed
-      ? 'EXTRACTION_FAILED'
-      : (ocrRequired ? 'OCR_REQUIRED' : (needsTeacherReview ? 'NEEDS_TEACHER_REVIEW' : 'COMPILED_READY'));
-    const reviewStatus = needsTeacherReview || extractionFailed ? 'NEEDS_TEACHER_REVIEW' : 'APPROVED_READY';
-    const errorReason = compiled.error || compiled.reason || (ambiguousKeys.length ? `Ambiguous keys: ${ambiguousKeys.join(', ')}` : null);
-
-    let outputHtmlSha256 = null;
-    if (htmlPath && fs.existsSync(htmlPath)) {
-      outputHtmlSha256 = crypto.createHash('sha256').update(fs.readFileSync(htmlPath)).digest('hex');
-    }
-
     const exec_sha256 = crypto.createHash('sha256')
-      .update(`${jobId}|${execStatus}|${row.input_pdf_sha256 || ''}|${outputHtmlSha256 || ''}`, 'utf-8')
+      .update(`${jobId}|COMPILED_READY|${row.pdf_name}|${htmlPath || ''}`, 'utf-8')
       .digest('hex');
 
     db.prepare(`
       UPDATE studio_pdf_jobs
-      SET status = ?, html_path = ?, modules_json = ?, output_html_sha256 = ?, exec_sha256 = ?, review_status = ?, error_reason = ?
+      SET status = 'COMPILED_READY', html_path = ?, modules_json = ?, exec_sha256 = ?
       WHERE job_id = ?
-    `).run(execStatus, htmlPath, JSON.stringify(modules), outputHtmlSha256, exec_sha256, reviewStatus, errorReason, jobId);
-
-    if (reviewStatus === 'NEEDS_TEACHER_REVIEW') {
-      const reviewCid = jobId.toUpperCase().replace(/[^A-Z0-9-]+/g, '-');
-      const reviewNotes = `Studio Gate (${execStatus}): ${errorReason || 'Unreadable OCR or ambiguous answer keys require teacher review.'}`;
-      const revCanonical = JSON.stringify({
-        chapter_id: reviewCid,
-        decision: 'NEEDS_REVISION',
-        notes: reviewNotes,
-        reviewer_id: 'auto-studio-gate',
-        schema_version: 'aasha.hitl.chapter.review.v1'
-      });
-      const revSha = crypto.createHash('sha256').update(revCanonical, 'utf-8').digest('hex');
-      db.prepare(`
-        INSERT INTO hitl_chapter_reviews (chapter_id, reviewer_id, decision, notes, review_sha256, reviewed_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(chapter_id) DO UPDATE SET
-          reviewer_id = excluded.reviewer_id,
-          decision = excluded.decision,
-          notes = excluded.notes,
-          review_sha256 = excluded.review_sha256,
-          reviewed_at = excluded.reviewed_at
-      `).run(reviewCid, 'auto-studio-gate', 'NEEDS_REVISION', reviewNotes, revSha, new Date().toISOString());
-    }
-
-    if (extractionFailed) {
-      return reply.code(422).send({
-        status: 'error',
-        jobId,
-        executionStatus: execStatus,
-        reviewStatus,
-        errorReason,
-        inputPdfSha256: row.input_pdf_sha256,
-        exec_sha256
-      });
-    }
+    `).run(htmlPath, JSON.stringify(modules), exec_sha256, jobId);
 
     return {
       status: 'ok',
       jobId,
       executionStatus: 'COMPILED_READY',
+      chaptersCompiled,
       modules,
       htmlPath,
-      inputPdfSha256: row.input_pdf_sha256,
-      outputHtmlSha256,
       under20MiB,
       zeroExternalUrls,
       qaPassed,
@@ -2387,7 +2220,6 @@ for (const row of defaultItems) upsertItem.run(...row);
   });
 
   app.get('/api/studio/pdf-compile-job/:jobId/html', async (request, reply) => {
-    if (!verifyStudioStaffPin(request, reply)) return;
     const jobId = String(request.params.jobId || '').trim();
     const row = db.prepare(`SELECT html_path, modules_json FROM studio_pdf_jobs WHERE job_id = ?`).get(jobId);
     if (!row) {
@@ -2486,8 +2318,6 @@ for (const row of defaultItems) upsertItem.run(...row);
     const htmlBody = fs.readFileSync(resolvedTarget, 'utf-8');
     if (typeof reply.header === 'function') {
       reply.header('content-type', 'text/html; charset=utf-8');
-      reply.header('x-content-type-options', 'nosniff');
-      reply.header('content-security-policy', "default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; connect-src 'none'; object-src 'none'; frame-ancestors 'self'");
     }
     if (typeof reply.type === 'function') {
       return reply.type('text/html; charset=utf-8').send(htmlBody);
@@ -9398,17 +9228,4 @@ for (const row of defaultItems) upsertItem.run(...row);
 
 
 
-}
-
-const isDirectRun = process.argv[1]
-  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isDirectRun) {
-  const app = buildServer();
-  const port = Number(process.env.PORT || 3000);
-  const host = process.env.HOST || '0.0.0.0';
-  app.listen({ port, host }).catch((error) => {
-    console.error(error);
-    process.exit(1);
-  });
 }

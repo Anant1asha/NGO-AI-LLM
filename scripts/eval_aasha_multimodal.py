@@ -147,6 +147,7 @@ def run_eval() -> Dict[str, Any]:
         elif ctype == "anti_spoiler":
             leaked = _check_anti_spoiler(inp["qa_items"])
             should_flag = exp["should_flag_spoiler"]
+            # Also verify whether compiler validator itself flags spoiler!
             val_res = validate_bilingual_qa_contracts(inp["qa_items"], source_exercise_count=0)
             compiler_flagged = any("SPOILER" in e.upper() or "HINT" in e.upper() for e in val_res.get("errors", []))
             ok = (bool(leaked) == should_flag) and (compiler_flagged if should_flag else not compiler_flagged)
@@ -188,6 +189,7 @@ def run_eval() -> Dict[str, Any]:
             fpath = Path(inp["path"])
             raw = fpath.read_text(encoding="utf-8", errors="ignore")
             size_b = fpath.stat().st_size
+            # Ignore inline JS string literals of schemas/namespaces, check src/href/url attributes
             attr_urls = re.findall(
                 r'(?:src|href)\s*=\s*["\']((?:https?:)?//(?!www\.w3\.org/)[^"\']+)["\']',
                 raw,

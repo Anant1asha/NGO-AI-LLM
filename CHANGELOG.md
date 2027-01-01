@@ -171,6 +171,35 @@
   - `npm run test:master`: PASS (`48/48` checks across `8/8` chapters, `<= 20 MiB`, `0` external URLs).
   - `npm run test:billing`: PASS (`6/6` OI-001 billing telemetry & spend cap tests).
 - **Security & Git Sync**: Zero-secret staged scan clean (`0` violations); `NGO-AI-LLM` and `Aasha-AI` synchronized strictly to `origin/aios/v2-bootstrap` with zero pushes to `main`/`master`.
+## [TASK-TEAS-01] 2026-12-14T21:36:36Z — Deterministic TEAS Mastery Engine (M = 0.6*H + 0.4*R) & Server-Authoritative Certification
+- Added `Aasha-AI/server/teas_evaluator.mjs` implementing `computeTeasMastery()` (`M = 0.6 * H + 0.4 * R`), `validateQuestionContract()` (rejecting missing/ambiguous `c: true` / `correct_answer` keys without defaulting to option 0), `evaluateAttemptWithAnswerKey()`, and `buildCanonicalTeasEvent()` across all 16 canonical TEAS fields.
+- Added additive SQLite migration on `mastery_events`, server-side validation/grading in `POST /api/sync/quiz-results` (single coin issuance per `(student_id, chapter_id)`), `GET /api/student/:id/teas-mastery`, and immutable USB sync replay in `Aasha-AI/server/server.js`.
+- Updated `handleChapterMasteryMessage()` in `Aasha-AI/aasha-student-pwa/src/app.js` and `syncNowWithServer()` in `src/sync.js` so client progress is provisional until server TEAS sync reconciles `state.coins` and `state.progress`.
+- Added `tests/test_teas_evaluator_and_authority.mjs`, updated `sw_cache_manifest.json` (Merkle `c70dfc90fb9eee22ac42df8bc159d810235465665c1aa6b66f932387cec51732`), and verified `23/23` `npm run verify` + Chromium 156 CDP.
+
+## [PWA-3PLANE-RECENT-JOBS-LIST-AND-SW] 2026-12-14T18:45:30Z — Wire GET /api/platform/jobs into Student/Teacher PWA 3-Plane Hub & Network-First SW
+- Added `fetchThreePlaneJobs()` and recent-job rendering (`[data-testid="three-plane-jobs-list"]` with XSS escaping) to `renderThreePlaneLoopStatusCard()` and `attachVerifiedModulesHubHandlers()` in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js` and hydrated in `index.html`).
+- Added `/api/platform/jobs` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js`.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,807,634` bytes, Merkle `44c8183980745d9bcce5b94f7fda699b610d36d40475f07f4f87233fc2c10930`), expanded `test_verified_modules_hub_feature.mjs` & `test_phase_fg_offline_pwa_sw_precache.mjs`, and verified `23/23` suites + pre-bundle parity/workflow lints.
+
+## [CENTER-SERVER-COLAB-QUEUE-RUNNER-AND-JOB-LIST] 2026-12-14T14:41:01Z — Add /api/platform/jobs, /api/platform/process-colab-queue & PWA Run Queue Control
+- Added `--once` one-shot CLI mode to `scripts/kolibri_colab_harvester.py` so local/cloud runners can drain `colab_queue/` and exit with JSON telemetry.
+- Added `GET /api/platform/jobs` and `POST /api/platform/process-colab-queue` (using `execFileAsync` with zero shell interpolation and 15s timeout) in `Aasha-AI/server/server.js`.
+- Added `processColabQueue()` and the `Run Queue` (`data-action="process-colab-queue"`) button to `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`).
+- Updated `sw_cache_manifest.json` (`65` assets, `28,805,653` bytes, Merkle `2e26902b13838d4cde0b99fa22511ca0d00bdd86354c1a20f766cd37addb0ef6`), expanded `test_platform_boot_and_deploy_http.mjs` (`23/23` HTTP checks) & `test_verified_modules_hub_feature.mjs`, and verified `23/23` suites + pre-bundle parity/workflow lints.
+
+## [KOLIBRI-HARVESTER-GURUKUL-SQLITE-GROUNDING] 2026-12-14T14:07:13Z — Ground Kolibri Colab Harvester in Gurukul SQLite & Support PWA 3-Plane Jobs
+- Added `query_gurukul_items(op_db_path, keyword, limit=5)` and updated `process_job()` in `scripts/kolibri_colab_harvester.py` to support optional `channel_id` (enabling `pwa_3plane_hub` jobs using `topic`, `grade`, and `subject`), prepend grounded `gurukul_curriculum_items` Q&A from `aasha_operational.db` into `perseus_collected`, and guard `fetch_studio_channel_metadata(channel_id)`.
+- Added `test_pwa_job_grounds_in_gurukul_sqlite_without_channel_id` in `tests/test_kolibri_colab_harvester.py` (`6/6` tests PASS) and verified `23/23` suites + pre-bundle parity/workflow lints.
+
+## [PWA-GURUKUL-CURRICULUM-HUB-AND-SW] 2026-12-13T19:15:29Z — Wire /api/gurukul/stats into Student/Teacher PWA Hub & Network-First SW
+- Added `fetchGurukulStats()` and `renderGurukulCurriculumCard()` in `Aasha-AI/aasha-student-pwa/src/features/verified_modules_hub.js` (re-exported in `src/app.js`, rendered in `renderActiveTab("modules" | "3plane")`, and hydrated in `index.html`).
+- Added `/api/gurukul/stats` to `PRECACHE_ASSETS` and `NETWORK_FIRST_API_PATHS` in `Aasha-AI/aasha-student-pwa/sw.js`.
+- Updated `sw_cache_manifest.json` (`65` assets, `28,804,503` bytes, Merkle `0c62b5ef96c5fd08a81f21a772d6c5f071b38b4648b0c477d4238abe7dc2bf7a`), expanded `test_verified_modules_hub_feature.mjs` & `test_phase_fg_offline_pwa_sw_precache.mjs`, and verified `23/23` suites.
+
+## [GURUKUL-LIVE-API-ENDPOINTS] 2026-12-13T14:57:48Z — Add GET /api/gurukul/stats & GET /api/gurukul/items on Centre Server
+- Added `openOperationalDbReadonly()`, `GET /api/gurukul/stats`, and `GET /api/gurukul/items` (parameterized `subject`, `q`, and clamped `limit` queries) in `Aasha-AI/server/server.js` reading `gurukul_curriculum_items` from `aasha_operational.db`.
+- Expanded `tests/test_platform_boot_and_deploy_http.mjs` (`21/21` live HTTP checks) and verified `23/23` suites + pre-bundle lints.
 
 ## [GURUKUL-DATASET-INGESTOR-AND-SLIM-SYNC-BUNDLE] 2026-12-13T13:39:50Z — Gurukul Zip/CSV Ingestor + Slim Git-Tracked Sync Bundle
 - Added `src/aasha/orchestrator/gurukul_dataset_ingestor.py` to ingest `gurukul_2_v1.zip` / `gurukul_dataset.csv` into `aasha_operational.db` (`gurukul_curriculum_items` idempotent upsert) and compile bilingual offline HTML5 modules (`<= 20 MiB`, `0` external URLs, `__AASHA_QA_HARNESS__`) into `HITL_REVIEW_QUEUE/`.

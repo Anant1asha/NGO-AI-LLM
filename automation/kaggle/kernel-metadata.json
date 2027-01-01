@@ -1,6 +1,6 @@
 {
-  "id": "pavanshrivastav/aasha-gpu-worker",
-  "title": "aasha-gpu-worker",
+  "id": "pavanshrivastav/aasha-aios-v6-unified-gpu-factory",
+  "title": "AASHA AIOS v6 Unified GPU Factory",
   "code_file": "kaggle_v6_unified_automation.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -9,9 +9,24 @@
   "enable_tpu": false,
   "enable_internet": true,
   "dataset_sources": [
+    "pavanshrivastav/aasha-aios-v6-bundle",
+    "pavanshrivastav/aasha-v6-assets",
+    "pavanshrivastav/anant-asha-plan",
+    "nitirajkulkarni/tctm-stock-performance",
+    "pavanshrivastav/kids-pdf-books",
+    "zara2099/math-simulation-learning-dataset",
+    "pavanshrivastav/math-simulation-learning-dataset",
     "pavanshrivastav/safe-learning"
   ],
   "competition_sources": [],
   "kernel_sources": [],
-  "model_sources": []
+  "model_sources": [
+    "keras/gemma/Keras/gemma_1.1_instruct_7b_en/5",
+    "google/gemma/PyTorch/7b-quant/2",
+    "google/gemma/Gguf/7b-it/1",
+    "google/gemma-4/Gguf/gemma-4-e4b-it-qat-q4_0-gguf/2",
+    "andy2709/kimi-k3-int3-t4/PyTorch/int3-t4-p7/2",
+    "qwen-lm/qwen-3/Gguf/32b-gguf/1"
+  ],
+  "machine_shape": "NvidiaTeslaT4"
 }
