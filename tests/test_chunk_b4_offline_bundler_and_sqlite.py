@@ -65,12 +65,18 @@ class TestChunkB4OfflineBundlerAndSQLiteExporter(unittest.TestCase):
             DualOutputSQLiteExporter.verify_teas_sqlite_gz("/nonexistent/teas_content.db.gz")
 
     def test_b4_06_execute_chunk_b4_cycle_end_to_end(self) -> None:
-        res = execute_chunk_b4_bundler_and_sqlite_cycle(self.repo_root)
-        self.assertEqual(res["status"], "B4_OFFLINE_BUNDLER_AND_SQLITE_EXPORTER_VERIFIED")
-        self.assertTrue(res["under_20mib_ceiling"])
-        self.assertEqual(res["external_urls_remaining"], 0)
-        self.assertTrue(res["sqlite_verification"]["valid"])
-        self.assertEqual(res["sqlite_verification"]["sqlite_integrity"], "ok")
+        live_db = self.repo_root / "Aasha-AI" / "aasha-student-pwa" / "public" / "teas_content.db.gz"
+        orig_bytes = live_db.read_bytes() if live_db.exists() else None
+        try:
+            res = execute_chunk_b4_bundler_and_sqlite_cycle(self.repo_root)
+            self.assertEqual(res["status"], "B4_OFFLINE_BUNDLER_AND_SQLITE_EXPORTER_VERIFIED")
+            self.assertTrue(res["under_20mib_ceiling"])
+            self.assertEqual(res["external_urls_remaining"], 0)
+            self.assertTrue(res["sqlite_verification"]["valid"])
+            self.assertEqual(res["sqlite_verification"]["sqlite_integrity"], "ok")
+        finally:
+            if orig_bytes is not None:
+                live_db.write_bytes(orig_bytes)
 
 
 if __name__ == "__main__":
