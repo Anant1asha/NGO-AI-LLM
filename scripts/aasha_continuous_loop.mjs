@@ -39,7 +39,8 @@ export const V3_TASK_SPECIFICATION = {
     task_id: 'AASHA-ARGON-SUPERADMIN-AUTONOMOUS-BUILDER-V3',
     engine_target: 'gemini-argon-antigravity-runner',
     execution_mode: 'HYBRID_3_PLANE_CONTINUOUS_CHUNK_ENGINE',
-    autonomy_policy: 'AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF',
+    autonomy_policy: 'STRICT_ADMIN_PENDING_REVIEW',
+    human_approval_required: true,
     swarm_capacity: 1080,
     infinity_rap_adapter: 'HYDRO_INFINITY_APACHE2_CLEANROOM_ADAPTER',
     version: '6.0.0',
@@ -403,7 +404,7 @@ function printSection18Report(info) {
   console.log('             📋 REQUIRED SECTION 18 RUN REPORT                        ');
   console.log('======================================================================');
   console.log(`- **Plane**: ${info.activePlane}`);
-  console.log(`- **Autonomy Gate**: AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF (human_approval_required=false)`);
+  console.log(`- **Autonomy Gate**: STRICT_ADMIN_PENDING_REVIEW (human_approval_required=true)`);
   console.log(`- **Release Status**: PENDING_REVIEW`);
   console.log(`- **Swarm Capacity**: 1,080 Stackless Coroutine Agents (6 Divisions x 180 Agents, 0 B Idle RAM)`);
   console.log(`- **Active Phase**: ${info.activePhase}`);

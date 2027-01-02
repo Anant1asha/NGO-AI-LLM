@@ -33,8 +33,8 @@ class TestZeroApprovalAsyncIDEBusAndB1(unittest.TestCase):
             grounding_oracle_passed=True,
         )
         self.assertTrue(decision.authorized)
-        self.assertFalse(decision.human_approval_required)
-        self.assertEqual(decision.execution_policy, "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF")
+        self.assertTrue(decision.human_approval_required)
+        self.assertEqual(decision.execution_policy, "STRICT_ADMIN_PENDING_REVIEW")
         self.assertEqual(decision.blocked_reason, "NONE")
         self.assertEqual(len(decision.proof_token_sha256), 64)
 
@@ -49,7 +49,7 @@ class TestZeroApprovalAsyncIDEBusAndB1(unittest.TestCase):
             grounding_oracle_passed=True,
         )
         self.assertFalse(decision.authorized)
-        self.assertFalse(decision.human_approval_required)
+        self.assertTrue(decision.human_approval_required)
         self.assertEqual(decision.blocked_reason, "PROTECTED_BRANCH_VIOLATION:main")
 
     def test_za_03_autonomous_gate_blocks_secret_violation(self) -> None:
@@ -268,7 +268,7 @@ class TestZeroApprovalAsyncIDEBusAndB1(unittest.TestCase):
             )
             self.assertEqual(summary["status"], "ZERO_APPROVAL_ASYNC_IDE_AND_B1_VERIFIED")
             self.assertTrue(summary["autonomous_authorization"]["authorized"])
-            self.assertFalse(summary["autonomous_authorization"]["human_approval_required"])
+            self.assertTrue(summary["autonomous_authorization"]["human_approval_required"])
             self.assertTrue(summary["anti_contradiction_oracle"]["passed"])
             self.assertTrue(summary["chunk_b1_validation"]["valid"])
             self.assertIn("B1", summary["ide_cloud_sync"]["completed_chunks"])

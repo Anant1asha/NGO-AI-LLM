@@ -49,5 +49,5 @@ def test_g22_04_end_to_end_chunk_g22_sync_and_oracle_proof() -> None:
     assert summary["status"] == "G22_SOLAR_COLD_STORAGE_LAB_COMMUNITY_RADIO_AND_25M_LEARNER_SEAL_VERIFIED"
     assert summary["oracle_proof"]["passed"] is True
     assert summary["autonomous_authorization"]["authorized"] is True
-    assert summary["autonomous_authorization"]["human_approval_required"] is False
+    assert summary["autonomous_authorization"]["human_approval_required"] is True
     assert summary["next_focus_unit"].startswith("G23:")

@@ -48,5 +48,5 @@ def test_g10_04_end_to_end_chunk_g10_sync_and_oracle_proof() -> None:
     assert summary["status"] == "G10_MULTI_MODAL_BRAILLE_SIGN_ACCESSIBILITY_AND_OLYMPIAD_ENGINE_VERIFIED"
     assert summary["oracle_proof"]["passed"] is True
     assert summary["autonomous_authorization"]["authorized"] is True
-    assert summary["autonomous_authorization"]["human_approval_required"] is False
+    assert summary["autonomous_authorization"]["human_approval_required"] is True
     assert summary["next_focus_unit"].startswith("G11:")

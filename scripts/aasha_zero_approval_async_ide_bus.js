@@ -54,8 +54,8 @@ function evaluateAutonomousZeroHilGate({
     branchSafe
   );
   const payload = {
-    approval_mode: 'AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF',
-    human_approval_required: false,
+    approval_mode: 'STRICT_ADMIN_PENDING_REVIEW',
+    human_approval_required: true,
     interactive_prompts_blocked: true,
     authorized,
     tests_passed: Boolean(testsPassed),

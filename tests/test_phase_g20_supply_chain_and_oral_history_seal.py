@@ -50,5 +50,5 @@ def test_g20_04_end_to_end_chunk_g20_sync_and_oracle_proof() -> None:
     assert summary["status"] == "G20_SUPPLY_CHAIN_SIMULATOR_ORAL_HISTORY_AND_5M_LEARNER_MVP_SEAL_VERIFIED"
     assert summary["oracle_proof"]["passed"] is True
     assert summary["autonomous_authorization"]["authorized"] is True
-    assert summary["autonomous_authorization"]["human_approval_required"] is False
+    assert summary["autonomous_authorization"]["human_approval_required"] is True
     assert summary["next_focus_unit"].startswith("G21:")

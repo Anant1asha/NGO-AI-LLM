@@ -48,5 +48,5 @@ def test_g15_04_end_to_end_chunk_g15_sync_and_oracle_proof() -> None:
     assert summary["status"] == "G15_SOLAR_LIBRARY_STEM_FAIR_AND_100000_CENTRE_SEAL_VERIFIED"
     assert summary["oracle_proof"]["passed"] is True
     assert summary["autonomous_authorization"]["authorized"] is True
-    assert summary["autonomous_authorization"]["human_approval_required"] is False
+    assert summary["autonomous_authorization"]["human_approval_required"] is True
     assert summary["next_focus_unit"].startswith("G16:")

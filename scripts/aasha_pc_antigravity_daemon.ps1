@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     AASHA AIOS V3 — Plane 3 (Mode D Local PC) Zero-Approval Async IDE Daemon
 .DESCRIPTION
@@ -8,7 +8,7 @@
     and WITHOUT ever overwriting or contradicting the V3 CRDT chunk cursor.
 
     Key Guarantees:
-    1. ZERO HUMAN APPROVAL: Executes autonomously via AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF.
+    1. STRICT ADMIN REVIEW GATE: Operates under STRICT_ADMIN_PENDING_REVIEW (human_approval_required: true).
     2. JOIN-SEMILATTICE CRDT MERGE: Never wipes completed_chunks, active_chunk_id, vector_clock,
        or cursor_lock_sha256 in docs/archive/state/PC_ANTIGRAVITY_STATE.json. Always merges with
        docs/archive/state/COLAB_ANTIGRAVITY_STATE.json and docs/archive/state/IDE_CLOUD_ASYNC_BUS.json.

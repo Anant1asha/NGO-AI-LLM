@@ -99,8 +99,8 @@ class AutonomousCryptographicProofGate:
         )
 
         proof_payload = {
-            "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
-            "human_approval_required": False,
+            "approval_mode": "STRICT_ADMIN_PENDING_REVIEW",
+            "human_approval_required": True,
             "interactive_prompts_blocked": True,
             "authorized": authorized,
             "tests_passed": bool(tests_passed),
@@ -340,8 +340,8 @@ class AsyncLocalIDEBridgeBus:
         )
 
         for st in (merged_pc, merged_colab):
-            st["approval_mode"] = "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF"
-            st["human_approval_required"] = False
+            st["approval_mode"] = "STRICT_ADMIN_PENDING_REVIEW"
+            st["human_approval_required"] = True
             st["lamport_epoch"] = lamport_epoch
             st["vector_clock"] = copy.deepcopy(merged_vc)
             st["git_commit_sha"] = git_sha
@@ -349,8 +349,8 @@ class AsyncLocalIDEBridgeBus:
         bus_manifest = {
             "schema_version": "3.0.0-ASYNC-IDE-BUS",
             "task_id": "AASHA-ARGON-SUPERADMIN-AUTONOMOUS-BUILDER-V3",
-            "approval_mode": "AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
-            "human_approval_required": False,
+            "approval_mode": "STRICT_ADMIN_PENDING_REVIEW",
+            "human_approval_required": True,
             "lamport_epoch": lamport_epoch,
             "vector_clock": merged_vc,
             "cursor_lock_sha256": cursor_sha,
@@ -574,8 +574,8 @@ def _attach_unified_api() -> None:
         )
         return AutonomousDecisionResult(
             authorized=authorized,
-            human_approval_required=False,
-            execution_policy="AUTONOMOUS_ZERO_HIL_CRYPTO_PROOF",
+            human_approval_required=True,
+            execution_policy="STRICT_ADMIN_PENDING_REVIEW",
             blocked_reason=blocked_reason,
             proof_token_sha256=res["cryptographic_proof_sha256"],
         )

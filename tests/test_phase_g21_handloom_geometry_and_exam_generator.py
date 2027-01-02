@@ -48,5 +48,5 @@ def test_g21_04_end_to_end_chunk_g21_sync_and_oracle_proof() -> None:
     assert summary["status"] == "G21_HANDLOOM_GEOMETRY_SIMULATOR_BLOCK_EXAM_GEN_AND_10M_LEARNER_SEAL_VERIFIED"
     assert summary["oracle_proof"]["passed"] is True
     assert summary["autonomous_authorization"]["authorized"] is True
-    assert summary["autonomous_authorization"]["human_approval_required"] is False
+    assert summary["autonomous_authorization"]["human_approval_required"] is True
     assert summary["next_focus_unit"].startswith("G22:")
