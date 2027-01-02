@@ -68,3 +68,6 @@ graphify-out/*
 
 # Scratch / Nested Clones
 scratch/
+
+# Generated PWA chapter staging directory (populated by stage_learn_arena_bundles.mjs)
+Aasha-AI/aasha-student-pwa/chapters/

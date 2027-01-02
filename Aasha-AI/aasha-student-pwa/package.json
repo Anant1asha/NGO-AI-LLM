@@ -2,5 +2,9 @@
   "name": "aasha-student-pwa",
   "version": "2.2.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "stage:chapters": "node scripts/stage_learn_arena_bundles.mjs",
+    "check:chapters": "node scripts/stage_learn_arena_bundles.mjs --check-only"
+  }
 }
